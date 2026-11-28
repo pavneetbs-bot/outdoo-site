@@ -91,7 +91,7 @@ function bayOf(c, k) { return (c.bays || []).find(b => b.key === k) || null; }
 function spanOf(c, k) { const b = bayOf(c, k); return b ? Math.max(Math.trunc(+b.span || 1), 1) : 1; }
 
 function build(c, lay, opts) {
-  const g = new THREE.Group(), L = +lay.L, W = +lay.W, H = /^10/.test(lay.height || '') ? 10 : 8.5, bay = +(c.bay || 4), FM = frameMat(lay), T = /75/.test(String(lay.panel || '')) ? 0.246 : 0.164, TI = lay.ip75 || +((lay.items || {}).ipanel75) > 0 ? 0.246 : 0.164, DH = lay.full_doors ? H : 8;   // 327 (owner): PUF walls 50 mm (75 mm upgrade) inside the outer line; inside walls TI
+  const g = new THREE.Group(), L = +lay.L, W = +lay.W, H = Math.min(/^10/.test(lay.height || '') ? 10 : 8.5, +lay.hcap > 6 ? +lay.hcap : 99) /* 351: lowered to fit under a chajja */, bay = +(c.bay || 4), FM = frameMat(lay), T = /75/.test(String(lay.panel || '')) ? 0.246 : 0.164, TI = lay.ip75 || +((lay.items || {}).ipanel75) > 0 ? 0.246 : 0.164, DH = lay.full_doors ? H : Math.min(8, H - 0.2);   // 327 (owner): PUF walls 50 mm (75 mm upgrade) inside the outer line; inside walls TI
   const tracks = Math.max(2, parseInt(lay.tracks || '2', 10) || 2);
   if (opts && opts.bare) {} else if (opts && opts.site && opts.site.kind === 'terrace') terrace(g, L, W, opts.site); else if (opts && opts.studio) { studio(g, L, W, lay, c); if (opts.look && opts.look.items && opts.look.items.length) { const lg = new THREE.Group(); lg.position.y = -0.6; g.add(lg); aroundOn(lg, { around: opts.look.items, nolab: true }, 0); } } else site(g, L, W);   // 299: Complete the look round the cabin   // 192: bare = the cabin alone (space planner)
   box(g, L + 0.6, 0.6, W + 0.6, L / 2, -0.3, W / 2, mat('deck')).userData.under = 1;
@@ -437,7 +437,7 @@ function drawPlot(tg, t) {
 // 193j: things around the cabin (sofa, planters, a pergola…) drawn by space3d's own models, loaded the first time they're needed
 let AROUND = null, AROUND_LOADING = false;
 function aroundOn(tg, t, y) {
-  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=159').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
+  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=160').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
   try { const r = AROUND(t.around, { sel: t.asel != null ? t.asel : null, labels: !t.nolab }); r.g.position.y = y; tg.add(r.g); } catch (e) { if (window.console) console.warn(e); }
 }
 function itemAt(hits) { const h = hits[0]; if (!h) return null; let o = h.object, hd = null; while (o) { if (hd == null && o.userData && o.userData.it != null) hd = o; if (o.name === 'planitems') return hd; o = o.parent; } return null; }

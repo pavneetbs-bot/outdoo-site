@@ -4,11 +4,11 @@
 // Rules: nothing goes over the parapet / boundary, nothing sits on another thing or on a block (decking is a floor: things
 // stand on it); railings / gates snap to the edge, wall-type things to the parapet or a block when near. Blocks on the roof
 // move only in step 1. Undo / redo. Saved in this browser (localStorage outrr_plan). Phase 2: pick the real design per item + cart.
-import * as S3 from './space3d.js?v=159';
+import * as S3 from './space3d.js?v=160';
 import { layUrl } from './floorlay.js?v=12';
-import * as P2 from './plan2d.js?v=41';
+import * as P2 from './plan2d.js?v=42';
 import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=4';
-import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=149';
+import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=150';
 import * as TM from './terrace-match.js?v=5';
 
 const KEY = 'outrr_plan', PAR = 0.75;
@@ -536,7 +536,49 @@ function flushWalls(R, it) {   // 304: the faces round a thing — the parapet, 
     const oz = Math.min(R.z + R.d, b.z + b.d) - Math.max(R.z, b.z), ox = Math.min(R.x + R.w, b.x + b.w) - Math.max(R.x, b.x);
     if (oz > 0.5 && ox < Math.min(R.w, b.w) - 0.5) { if (b.x + b.w / 2 < cx) W.left = Math.max(W.left, b.x + b.w); else W.right = Math.min(W.right, b.x); }
     if (ox > 0.5 && oz < Math.min(R.d, b.d) - 0.5) { if (b.z + b.d / 2 < cz) W.back = Math.max(W.back, b.z + b.d); else W.front = Math.min(W.front, b.z); } });
+  if (t.kind === 'terrace' && olAny()) {   /* 351 (owner): a roof with cuts / turns / a slanted or curved wall — the wall is found by walking out from the middle along every row, the nearest point of it wins */
+    const smp = (a0, a1) => { const n = Math.max(2, Math.ceil((a1 - a0) / 0.5)); return Array.from({ length: n + 1 }, (_, k) => a0 + 0.3 + Math.max(0, a1 - a0 - 0.6) * k / n); };
+    smp(R.z, R.z + R.d).forEach(z => { if (!floorPt(cx, z)) return; const dl = wallDist(cx, z, -1, 0, cx + 1), dr = wallDist(cx, z, 1, 0, +t.pw - cx + 1); if (dl != null) W.left = Math.max(W.left, cx - dl); if (dr != null) W.right = Math.min(W.right, cx + dr); });
+    smp(R.x, R.x + R.w).forEach(x => { if (!floorPt(x, cz)) return; const db = wallDist(x, cz, 0, -1, cz + 1), df = wallDist(x, cz, 0, 1, +t.pd - cz + 1); if (db != null) W.back = Math.max(W.back, cz - db); if (df != null) W.front = Math.min(W.front, cz + df); }); }
   return W; }
+/* 351 (owner): a porta cabin in a corner with cuts / turns / a slanted wall / a chajja — 1) it leans on whatever wall is there, 2) the gap left by a slanted / stepped wall is a site filler, 3) a chajja over it is found and three ways out are offered */
+const FLB = new Set(['mumty', 'room', 'lift', 'troom']);
+function olAny() { const t = S.site; return t.kind === 'terrace' && (olOn() || Object.values(t.cuts || {}).some(c => c && (c.type === 'notch' || c.type === 'slant'))); }
+function floorPt(x, z, nb) { const t = S.site; if (!inside({ x: x - 0.01, z: z - 0.01, w: 0.02, d: 0.02 })) return false; return nb || !(t.kind === 'terrace' ? t.blocks || [] : []).some(b => FLB.has(b.type) && x > +b.x + 0.005 && x < +b.x + +b.w - 0.005 && z > +b.z + 0.005 && z < +b.z + +b.d - 0.005); }
+function wallDist(x, z, ux, uz, max, nb) { if (!floorPt(x, z, nb)) return 0; let d = 0; while (d < max) { const n = d + 0.25; if (!floorPt(x + ux * n, z + uz * n, nb)) { let lo = d, hi = n; for (let k = 0; k < 6; k++) { const m = (lo + hi) / 2; if (floorPt(x + ux * m, z + uz * m, nb)) lo = m; else hi = m; } return lo; } d = n; } return null; }
+function parGap(R, ws, edge) { const t = S.site, P = P0(); if (!olAny()) return ws === 'left' ? edge - P : ws === 'right' ? t.pw - P - edge : ws === 'back' ? edge - P : t.pd - P - edge;   /* 351: the parapet of any shape — the nearest point of it along that side */
+  const xs = ws === 'left' || ws === 'right', u0 = xs ? R.z : R.x, u1 = xs ? R.z + R.d : R.x + R.w, ux = ws === 'left' ? -1 : ws === 'right' ? 1 : 0, uz = ws === 'back' ? -1 : ws === 'front' ? 1 : 0, n = Math.max(2, Math.ceil((u1 - u0) / 0.5)); let g = 99;
+  for (let k = 0; k <= n; k++) { const u = u0 + 0.3 + Math.max(0, u1 - u0 - 0.6) * k / n, x = xs ? edge - ux * 0.02 : u, z = xs ? u : edge - uz * 0.02; if (!floorPt(x, z, true)) { g = Math.min(g, 0); continue; } const d = wallDist(x, z, ux, uz, 40, true); if (d != null) g = Math.min(g, d - 0.02); }
+  return g; }
+function cabHt(it) { const L = cabinLay(it); let H = /^10/.test(L.height || '') ? 10 : 8.5; if (+it.hcap > 6) H = Math.min(H, +it.hcap); return 0.6 + H + 0.3; }
+function cabFill(it) { delete it.fill; delete it.fillSq; const t = S.site; if (!it || it.cat !== 'cabin' || it.old || t.kind !== 'terrace' || !olAny()) return;
+  const e = it.ex || {}, rot = it.rot || 0, wE = {}, Ht = cabHt(it), out = [], rc = v => Math.round(v * 100) / 100; ['l', 'r', 'b', 'f'].forEach(k => { wE[cabWorld({ l: 'left', r: 'right', b: 'back', f: 'front' }[k], rot)] = +e[k] || 0; });
+  const B = Object.assign({}, rectI(it)), sh = sd => Math.max(0, (wE[sd] || 0.3) - 0.3); B.x += sh('left'); B.w -= sh('left') + sh('right'); B.z += sh('back'); B.d -= sh('back') + sh('front');   /* the body with its plinth (what meets the wall) */
+  [['left', -1, 0], ['right', 1, 0], ['back', 0, -1], ['front', 0, 1]].forEach(([sd, ux, uz]) => { if (wE[sd] > 0.45) return;   /* a side with its projection isn't against a wall */
+    const vert = !!ux, a0 = vert ? B.z : B.x, a1 = vert ? B.z + B.d : B.x + B.w, ex = ux < 0 ? B.x : B.x + B.w, ez = uz < 0 ? B.z : B.z + B.d, n = Math.max(4, Math.ceil((a1 - a0) / 0.25)), step = (a1 - a0) / n, SS = [];
+    for (let k = 0; k <= n; k++) { const a = a0 + 0.03 + (a1 - a0 - 0.06) * k / n, x = vert ? ex + ux * 0.02 : a, z = vert ? a : ez + uz * 0.02, d = wallDist(x, z, ux, uz, 3.05); SS.push({ a, d: d == null ? null : d + 0.02 }); }
+    if (!SS.some(q => q.d != null && q.d <= 0.12)) return;   /* only where the cabin already touches that wall somewhere */
+    let run = null; const pt = (a, d) => vert ? [rc(ex + ux * d), rc(a)] : [rc(a), rc(ez + uz * d)];
+    const fin = () => { if (run && run.length >= 2) { const pts = [pt(run[0].a, 0)].concat(run.map(q => pt(q.a, q.d)), [pt(run[run.length - 1].a, 0)]), area = run.reduce((q, z) => q + z.d * step, 0);
+      if (area > 0.15) out.push({ side: sd, pts, h: rc(Ht), area: rc(area), sq: Math.round(area + (run[0].d + run[run.length - 1].d) * Ht) }); } run = null; };
+    SS.forEach(q => { if (q.d != null && q.d > 0.12) (run = run || []).push(q); else fin(); }); fin(); });
+  if (out.length) { it.fill = out; it.fillSq = out.reduce((q, f) => q + f.sq, 0); } }
+function cabCj(it) { delete it.cj; const t = S.site; if (!it || it.cat !== 'cabin' || it.old || t.kind !== 'terrace') return null; const R = rectI(it), top = cabHt(it);
+  for (const b of t.blocks || []) { if (b.type !== 'mumty' && b.type !== 'room') continue; let e; try { e = mumtyProj(t, b); } catch (er) { continue; } const h = +b.h || 9; if (top <= h - 0.05) continue;
+    const Z = [['left', +b.x - e.l, +b.z - e.b, e.l, +b.d + e.b + e.f], ['right', +b.x + +b.w, +b.z - e.b, e.r, +b.d + e.b + e.f], ['back', +b.x, +b.z - e.b, +b.w, e.b], ['front', +b.x, +b.z + +b.d, +b.w, e.f]];
+    let best = null; for (const [sd, x, z, w, d] of Z) { if (!(w > 0.05 && d > 0.05)) continue; const ox = Math.min(R.x + R.w, x + w) - Math.max(R.x, x), oz = Math.min(R.z + R.d, z + d) - Math.max(R.z, z);
+      if (ox > 0.05 && oz > 0.05 && (!best || ox * oz > best.a)) best = { a: ox * oz, sd, dep: (sd === 'left' || sd === 'right' ? ox : oz) + 0.05 }; }
+    if (best) return (it.cj = { bid: b.id, bt: b.type, side: best.sd, dep: +best.dep.toFixed(2), h, low: Math.floor((h - 1) * 12) / 12 }); }
+  return null; }
+function ftLbl(v) { const s = fiL(v); return /′/.test(s) ? s : s + '′'; }
+function cjDo(act) { const it = S.sel != null ? S.items[S.sel] : null; if (!it || it.cat !== 'cabin') return; cabCj(it); const c = it.cj; const t = S.site; if (!c && act !== 'cjr') return;
+  if (act === 'cjl') { if (c.low < 7) { suToast('The chajja is too low for a cabin under it (' + ftLbl(c.h) + ') — move it clear or cut the chajja', true); return; } it.hcap = c.low; suToast('Cabin walls ' + ftLbl(c.low) + ' high so it fits under the chajja'); }
+  else if (act === 'cjm') { const v = { left: [-1, 0], right: [1, 0], back: [0, -1], front: [0, 1] }[c.side], x0 = it.x, z0 = it.z; it.x = r2(it.x - v[0] * 0 + (c.side === 'left' ? -c.dep : c.side === 'right' ? c.dep : 0)); it.z = r2(it.z + (c.side === 'back' ? -c.dep : c.side === 'front' ? c.dep : 0));
+    if (clashes(it, S.sel)) { it.x = x0; it.z = z0; suToast('No room to move it clear of the chajja here', true); return; } suToast('Moved ' + ftLbl(c.dep) + ' clear of the chajja'); }
+  else if (act === 'cjc') { const b = (t.blocks || []).find(q => q.id === c.bid); if (!b) return; const k = { left: 'l', right: 'r', back: 'b', front: 'f' }[c.side]; b.pj = Object.assign({}, b.pj || {}, { [k]: 0 });
+    t.cjCut = (t.cjCut || []).filter(q => !(q.bid === b.id && q.side === c.side)).concat({ bid: b.id, side: c.side, len: +(k === 'l' || k === 'r' ? +b.d : +b.w).toFixed(2) }); try { rccSync(); } catch (e) {} suToast('The chajja on that side is cut back (civil work added to the proposal)'); }
+  else if (act === 'cjr') { delete it.hcap; suToast('Cabin back to its standard height'); }
+  cabFixAll(); draw(true); }
 function cabFlush(it, i) { const R3 = v => Math.round(v * 1000) / 1000;   // 302 / 304 (owner): dropped near the parapet or a stairs room / room / lift → its body sits flush against it, exactly there (the projection on that side goes, cabWalls)
   const e = it.ex || {}, rot = it.rot || 0, R = rectI(it), wE = {}, Wf = flushWalls(R, it); ['l', 'r', 'b', 'f'].forEach(k => { const ws = cabWorld({ l: 'left', r: 'right', b: 'back', f: 'front' }[k], rot); wE[ws] = Math.max(0, (e[k] || 0.3) - 0.3); });
   const near = (d, ex) => d < Math.max(1.6, ex + 0.6) && d > -(ex + 2);
@@ -562,7 +604,7 @@ function doorMove(it, i) {   // 304 (owner): a big thing put in front of a room 
       return !S.items.some((o, j) => !att(o) && !(CAT[o.cat] && CAT[o.cat].kind === 'floor') && !DZOK.has(o.cat) && !isDecor(o) && hit(z, j === i ? r : rectI(o))); };
     const sd = cs.find(free); if (!sd) { hitB.forEach((b2, k) => { b2.door = old[k]; }); void cur; return ''; } moved.push((BLKD[b.type] || 'room') + ' door → ' + sd + ' side'); }
   return moved.join(', '); }
-function cabFixAll() { for (let k = 0; k < 2; k++) S.items.forEach(o => { if (o.cat === 'cabin' && o.layBase) try { cabWalls(o); } catch (e) {} }); deckLevels(); try { stoolsFix(); } catch (e) {} const nw = S.items.find(o => o.cat === 'cabin' && (o.cabTouch || []).length && !o.joinAsked); if (nw && S.su && S.su.on) { nw.joinAsked = true; S.msg = 'Two cabins are joined — pick one and tap “Door between?” to add a swing door between them.'; } }   // 268: two passes (both drop their projection where they meet)
+function cabFixAll() { for (let k = 0; k < 2; k++) S.items.forEach(o => { if (o.cat === 'cabin' && o.layBase) try { cabWalls(o); } catch (e) {} }); deckLevels(); try { stoolsFix(); } catch (e) {} const nw = S.items.find(o => o.cat === 'cabin' && (o.cabTouch || []).length && !o.joinAsked); if (nw && S.su && S.su.on) { nw.joinAsked = true; S.msg = 'Two cabins are joined — pick one and tap “Door between?” to add a swing door between them.'; } S.items.forEach(o => { if (o.cat === 'cabin') { try { cabFill(o); } catch (e) {} try { cabCj(o); } catch (e) {} } }); }   // 268: two passes (both drop their projection where they meet)
 function deckLevels() {   // 259 (owner): a deck joined to a cabin is at the cabin's floor level (0.6 ft up), not on the terrace floor
   const cs = S.items.filter(o => o.cat === 'cabin').map(rectI); S.items.forEach(o => { if (o.cat !== 'deck' || o.ef) return; const r = rectI(o);
     const j = cs.some(c => { const ox = Math.min(r.x + r.w, c.x + c.w) - Math.max(r.x, c.x), oz = Math.min(r.z + r.d, c.z + c.d) - Math.max(r.z, c.z); return (ox > 1 && oz > -0.6 && oz < 0.4) || (oz > 1 && ox > -0.6 && ox < 0.4); });
@@ -577,7 +619,7 @@ function cabWalls(it) {
   const solid = {}, parOn = {};
   Object.keys(LSN).forEach(sd => { const ws = cabWorld(sd, rot), tol = eT({ front: 'f', back: 'b', left: 'l', right: 'r' }[sd]) + 0.8, iv = [];
     const xs = ws === 'left' || ws === 'right', u0 = xs ? R.z : R.x, u1 = xs ? R.z + R.d : R.x + R.w, edge = ws === 'left' ? R.x : ws === 'right' ? R.x + R.w : ws === 'back' ? R.z : R.z + R.d;
-    const par = ws === 'left' ? edge - P : ws === 'right' ? t.pw - P - edge : ws === 'back' ? edge - P : t.pd - P - edge; if (par <= tol) { if ((t.high || {})[ws]) iv.push([u0, u1]); else parOn[sd] = 1; }   // 269 (owner): a low parapet keeps the glass (windows / one long glass run) — only a tall wall makes the side solid
+    const par = parGap(R, ws, edge); if (par <= tol) { if ((t.high || {})[ws]) iv.push([u0, u1]); else parOn[sd] = 1; }   // 269 (owner): a low parapet keeps the glass (windows / one long glass run) — only a tall wall makes the side solid
     obs.forEach(o => { const gap = ws === 'left' ? edge - (o.x + o.w) : ws === 'right' ? o.x - edge : ws === 'back' ? edge - (o.z + o.d) : o.z - edge; if (gap < -0.6 || gap > tol) return;
       const a = Math.max(u0, xs ? o.z : o.x), b = Math.min(u1, xs ? o.z + o.d : o.x + o.w); if (b - a > 0.3) iv.push([a, b]); });
     if (!iv.length) return;
@@ -589,7 +631,7 @@ function cabWalls(it) {
     PG.forEach(([o, q]) => { const gap = ws === 'left' ? edge - (q.x + q.w) : ws === 'right' ? q.x - edge : ws === 'back' ? edge - (q.z + q.d) : q.z - edge; const ov = Math.min(u1, xs ? q.z + q.d : q.x + q.w) - Math.max(u0, xs ? q.z : q.x); if (gap > -0.6 && gap <= (o.szBy ? 0.15 : tol) && ov > 2) (pgTouch[sd] = pgTouch[sd] || []).push([o, ws]); }); });   // 268: a pergola sized by hand isn't stretched back to the cabin
   const ps = (base.proj && Array.isArray(base.proj.sides)) ? base.proj.sides : [], drop = ps.filter(sd => pgTouch[sd] || parOn[sd] || (solid[sd] || []).reduce((a, r) => a + Math.max(0, Math.min(sideLen(sd), r[1]) - Math.max(0, r[0])), 0) >= sideLen(sd) * 0.5);
   const base2 = drop.length ? Object.assign(JSON.parse(JSON.stringify(base)), { proj: Object.assign({}, base.proj, { sides: ps.filter(sd => !drop.includes(sd)) }) }) : base;
-  const parD = {}, touchC = []; Object.keys(LSN).forEach(sd => { const ws = cabWorld(sd, rot), edge = ws === 'left' ? R.x : ws === 'right' ? R.x + R.w : ws === 'back' ? R.z : R.z + R.d; parD[sd] = ws === 'left' ? edge - P : ws === 'right' ? t.pw - P - edge : ws === 'back' ? edge - P : t.pd - P - edge;   // 268: how far each side is from the parapet; which sides touch another cabin
+  const parD = {}, touchC = []; Object.keys(LSN).forEach(sd => { const ws = cabWorld(sd, rot), edge = ws === 'left' ? R.x : ws === 'right' ? R.x + R.w : ws === 'back' ? R.z : R.z + R.d; parD[sd] = parGap(R, ws, edge);   // 268: how far each side is from the parapet; which sides touch another cabin
     const xs = ws === 'left' || ws === 'right', u0 = xs ? R.z : R.x, u1 = xs ? R.z + R.d : R.x + R.w, tol = eT({ front: 'f', back: 'b', left: 'l', right: 'r' }[sd]) + 0.8;
     if (S.items.some(o => o !== it && o.cat === 'cabin' && (q => { const gap = ws === 'left' ? edge - (q.x + q.w) : ws === 'right' ? q.x - edge : ws === 'back' ? edge - (q.z + q.d) : q.z - edge, ov = Math.min(u1, xs ? q.z + q.d : q.x + q.w) - Math.max(u0, xs ? q.z : q.x); return gap > -0.6 && gap <= tol && ov > 3; })(rectI(o)))) touchC.push(sd); });
   it.cabTouch = touchC; const isH = /HYBRID/.test(it.sku || ''), solidLen = sd => (solid[sd] || []).reduce((a, r) => a + Math.max(0, Math.min(sideLen(sd), r[1]) - Math.max(0, r[0])), 0);
@@ -599,7 +641,7 @@ function cabWalls(it) {
   { const e0 = it.ex || e, bc = (o => [Cw[0] + o[0], Cw[1] + o[1]])(rotV([(e0.l - e0.r) / 2, (e0.b - e0.f) / 2], rot)); cabinFoot(it); const e1 = it.ex, o1 = rotV([(e1.l - e1.r) / 2, (e1.b - e1.f) / 2], rot), f1 = foot(it);
     it.x = Math.round((bc[0] - o1[0] - f1[0] / 2) * 1000) / 1000; it.z = Math.round((bc[1] - o1[1] - f1[1] / 2) * 1000) / 1000; }
   { const R1 = rectI(it); drop.filter(sd => !pgTouch[sd]).forEach(sd => { const ws = cabWorld(sd, rot), xs = ws === 'left' || ws === 'right', edge = ws === 'left' ? R1.x : ws === 'right' ? R1.x + R1.w : ws === 'back' ? R1.z : R1.z + R1.d, u0 = xs ? R1.z : R1.x, u1 = xs ? R1.z + R1.d : R1.x + R1.w;   // 268 (owner): a side whose projection was dropped against a wall moves up flush to it — no gap
-    let g = ws === 'left' ? edge - P : ws === 'right' ? t.pw - P - edge : ws === 'back' ? edge - P : t.pd - P - edge; obs.forEach(o => { const ov = Math.min(u1, xs ? o.z + o.d : o.x + o.w) - Math.max(u0, xs ? o.z : o.x); if (ov <= 0.3) return; const gp = ws === 'left' ? edge - (o.x + o.w) : ws === 'right' ? o.x - edge : ws === 'back' ? edge - (o.z + o.d) : o.z - edge; if (gp > -0.05) g = Math.min(g, gp); });
+    let g = parGap(R1, ws, edge); obs.forEach(o => { const ov = Math.min(u1, xs ? o.z + o.d : o.x + o.w) - Math.max(u0, xs ? o.z : o.x); if (ov <= 0.3) return; const gp = ws === 'left' ? edge - (o.x + o.w) : ws === 'right' ? o.x - edge : ws === 'back' ? edge - (o.z + o.d) : o.z - edge; if (gp > -0.05) g = Math.min(g, gp); });
     if (g > 0.02 && g < eT({ front: 'f', back: 'b', left: 'l', right: 'r' }[sd]) + 1) { const v = Math.round(g * 1000) / 1000; if (ws === 'left') it.x -= v; else if (ws === 'right') it.x += v; else if (ws === 'back') it.z -= v; else it.z += v; } }); }
   const R2 = rectI(it); Object.values(pgTouch).forEach(arr => arr.forEach(([o, ws]) => { const q = rectI(o), grp = S.items.filter(d => d !== o && d.cat === 'deck' && sameR(rectI(d), q)), nq = Object.assign({}, q);   // the pergola (and the deck under it) runs up to the cabin
     if (ws === 'left') nq.w = R2.x - q.x; else if (ws === 'right') { nq.x = R2.x + R2.w; nq.w = q.x + q.w - nq.x; } else if (ws === 'back') nq.d = R2.z - q.z; else { nq.z = R2.z + R2.d; nq.d = q.z + q.d - nq.z; }
@@ -1305,7 +1347,7 @@ function propPlan() { const t = S.site, f = t.floor || {}, k = (S.su || {}).thm,
   return { site: t, items: S.items, su: S.su, name: S.pname, themeName: (THEMES6.find(z => z[0] === k) || [0, ''])[1], layoutName: flMat(k)[1] + ((S.su || {}).path === false ? '' : f.layout === 'curve' ? ', curved path' : ', straight path'), floorDesc: rows, who: (window.ACC && window.ACC.name) || '' }; }
 async function propPaint() { const el = document.getElementById('ppRoot'); if (!el) return;
   if (!S._ppOk && window.acRequire && !window.ASSIST && !window.outrrPropTest && (window.OUTRR_SUPA || {}).url) return window.acRequire(() => { S._ppOk = 1; propPaint(); }, 'Sign in to see your proposal');
-  S._ppOk = 1; PPM = PPM || await import('./proposal.js?v=5'); const R = await propRates(), plan = propPlan(), E = PPM.estimate(plan, R); S.padd = S.padd || {};
+  S._ppOk = 1; PPM = PPM || await import('./proposal.js?v=6'); const R = await propRates(), plan = propPlan(), E = PPM.estimate(plan, R); S.padd = S.padd || {};
   const su = S.su || {}, snapSvg = sn => { try { return sn ? P2.svg(Object.assign({}, S.site, { blocks: sn.blocks, floor: null }), { items: sn.items, road: ['front'] }) : ''; } catch (e) { return ''; } }, bef = snapSvg(su.before), bas = rmAny() ? snapSvg(su.base) : '';   // 284 (owner): before → base → after
   let aft = ''; try { aft = P2.svg(S.site, { items: S.items, north: su.north, road: ['front'] }); } catch (e) {}
   el.innerHTML = `<style>${PPM.CSS}</style>` + PPM.page(plan, R, E, { tab: S.ptab, add: S.padd, before: bef, base: bas, after: bef ? aft : '' });
@@ -1606,6 +1648,7 @@ function suClick0(e) { const b = e.target.closest('[data-su]'); if (!b || b.disa
     case 'cuse': { const c = suCab()[+a[1]]; if (c) { const u = a.slice(2).join(':'); c.use = c.use.includes(u) ? c.use.filter(z => z !== u) : c.use.concat(u); } su.dirty = true; break; }
     case 'cin': { const c = suCab()[+a[1]]; if (c) c[a[2]] = !c[a[2]]; su.dirty = true; break; }
     case 'cglz': { const c = suCab()[+a[1]]; if (c) c.glaze = a[2]; su.dirty = true; break; }
+    case 'cjl': case 'cjm': case 'cjc': case 'cjr': cjDo(a[0]); break;   /* 351 */
     case 'cjd': { const it = S.sel != null ? S.items[S.sel] : null; if (!it || it.cat !== 'cabin') break; it.joinDoor = (it.joinDoor || []).length ? [] : (it.cabTouch || []).slice(); it.joinAsked = true; try { cabWalls(it); } catch (e) {} suToast((it.joinDoor || []).length ? 'Swing door added between the cabins' : 'No door between the cabins'); draw(true); break; }
     case 'cgs': { const c = suCab()[+a[1]]; if (c) c.gs = +a[2]; su.dirty = true; break; }
     case 'cdoor': { const c = suCab()[+a[1]]; if (c) { const d0 = suDoors(c); c.door = a[2] === 'auto' ? [] : d0.includes(a[2]) ? d0.filter(z => z !== a[2]) : d0.concat(a[2]); } su.dirty = true; break; }   // 259: more than one entrance
@@ -1812,11 +1855,13 @@ function suUp0() { const D = SUD; SUD = null; if (!D) return;
     if (dmv) { if (dmv === 'x' || clashes(it, i)) (S.site.blocks || []).forEach(b => { if (b._d0 !== undefined) b.door = b._d0; }); else { S.msg = 'Moved the ' + dmv + ' so it stays free'; suToast(S.msg); } } (S.site.blocks || []).forEach(b => { delete b._d0; });
     S._igDec = false; if (big) { const m = decorFit(); if (m) S.msg = m; } }
   else if (D.G.some(j => clashes(S.items[j], j))) { D.G.forEach((j, k) => Object.assign(S.items[j], JSON.parse(keep[k]))); S.msg = 'It can\'t go there'; }   // a group moves together or not at all
-  cabFixAll(); const sel0 = S.sel != null ? S.items[S.sel] : null; scrAfter(D.G.map(j => S.items[j])); if (sel0) S.sel = S.items.indexOf(sel0); draw(true); suPaint(); }
+  cabFixAll(); const sel0 = S.sel != null ? S.items[S.sel] : null; scrAfter(D.G.map(j => S.items[j])); if (sel0) S.sel = S.items.indexOf(sel0);
+  { const cj = D.G.length === 1 && S.items[D.G[0]] && S.items[D.G[0]].cj; if (cj) { S.sel = D.G[0]; S.msg = 'The cabin runs under the ' + (cj.bt === 'mumty' ? 'stairs room' : 'room') + '\'s chajja (' + ftLbl(cj.h) + ' high) — Lower it, Move it clear or Cut the chajja (tools above it)'; suToast(S.msg, true); } else { const fq = D.G.length === 1 && S.items[D.G[0]] && S.items[D.G[0]].fillSq; if (fq) suToast('Gap to the wall closed with a site filler (' + fq + ' sq ft)'); } }   /* 351 */
+  draw(true); suPaint(); }
 function suPopHtml() { const it = S.sel != null ? S.items[S.sel] : null; if (!it) return ''; const c = CAT[it.cat] || {}, G = grpOf(S.sel), Lg = G.length > 1 && it.cat === 'fbench';
   return `<div class="pl-tb" style="visibility:hidden"><span class="pl-tbn">${esc(G.length > 1 && G.some(j => S.items[j].cat === 'pergola') ? 'Pergola + deck' : Lg ? 'L seating · 1 arm' : it.cat === 'feature' ? 'Feature wall' + (it.label && it.label !== c.t ? ' · ' + it.label : '') : it.label || c.t || '')}</span>` +
     (!it.segs && !it.box && !it.lock ? `<button type="button" data-su="mv" class="${S.suMv ? 'on' : ''}"><i>✥</i>Move</button>` : '') + (!att(it) && !it.segs && !it.lock ? '<button type="button" data-su="rot"><i>↻</i>Turn</button>' : '') + ((Lg || (it.cat === 'bar' && it.shape === 'L')) && !it.lock ? '<button type="button" data-su="flip"><i>⇋</i>Flip</button>' : '') + (it.cat === 'mstair' && !it.old ? '<button type="button" data-su="mstt"><i>⇄</i>Kind</button>' : '') + ((c.size && c.size !== 'fixed' || it.cat === 'cabin' || it.cat === 'mstair' || SZOK.has(it.cat)) && !it.lock ? `<button type="button" data-su="sz" class="${S.suSz ? 'on' : ''}"><i>⤢</i>Size</button>` : '') +
-    (it.cat === 'cabin' && (it.cabTouch || []).length ? `<button type="button" data-su="cjd" class="${(it.joinDoor || []).length ? 'on' : ''}" title="A door into the cabin it touches"><i>🚪</i>${(it.joinDoor || []).length ? 'Door ✓' : 'Door between?'}</button>` : '') + '<button type="button" data-su="del"><i>🗑</i>Remove</button><button type="button" class="ok" data-su="unsel"><i>✓</i>Done</button></div>'; }
+    (it.cat === 'cabin' && (it.cabTouch || []).length ? `<button type="button" data-su="cjd" class="${(it.joinDoor || []).length ? 'on' : ''}" title="A door into the cabin it touches"><i>🚪</i>${(it.joinDoor || []).length ? 'Door ✓' : 'Door between?'}</button>` : '') + (it.cat === 'cabin' && it.cj ? `<button type="button" data-su="cjl" title="Lower walls so it fits under the chajja"><i>↧</i>Lower to ${ftLbl(it.cj.low)}</button><button type="button" data-su="cjm"><i>⇥</i>Move clear</button><button type="button" data-su="cjc"><i>✂</i>Cut chajja</button>` : it.cat === 'cabin' && it.hcap ? '<button type="button" data-su="cjr"><i>↥</i>Standard height</button>' : '') + '<button type="button" data-su="del"><i>🗑</i>Remove</button><button type="button" class="ok" data-su="unsel"><i>✓</i>Done</button></div>'; }
 const SZOK = new Set(['sofa', 'swing', 'dining', 'bench', 'table', 'water', 'sculpture', 'jacuzzi', 'umbrella', 'firepit', 'rack']);   // 257 (owner): every thing can be sized in the 2D setup
 const szLim = (it, c) => SZOK.has(it.cat) ? [[r2(c.w * 0.5), r2(c.d * 0.5)], [r2(c.w * 2.5), r2(c.d * 2.5)]] : [c.min || [1, 1], c.max || [80, 80]];
 // 258 (owner): add more right under the 2D plan — only what this round is for (round 2: the big pieces; round 3: + furniture, decor and plants)
@@ -2762,6 +2807,7 @@ addEventListener('pagehide', () => lockGo(false));
 window.outrrPlanFloor = (k, L) => { S.su = S.su || { green: 'balanced', have: {}, rm: {} }; S.su.flay = L; themeApply(k); };   // for tests
 window.outrrPlanProp = () => { window.outrrPropTest = 1; S.su = S.su || { green: 'balanced', have: {}, rm: {} }; suOpen(SUQ.indexOf('prop')); };   // for tests
 window.outrrPlanTheme = k => { S.su = S.su || { green: 'balanced', have: {}, rm: {} }; themeApply(k); };   // for tests
+window.outrrCabTest = (x, z) => { const i = S.items.findIndex(o => o.cat === 'cabin' && !o.old); if (i < 0) return null; const it = S.items[i]; it.x = x; it.z = z; S._hand = true; cabFlush(it, i); pushFlush(it, i); S._hand = false; cabFixAll(); S.sel = i; draw(true); suPaint(); return { x: it.x, z: it.z, w: it.w, d: it.d, ex: it.ex, fill: it.fillSq, cj: it.cj, clash: clashes(it, i) }; };   /* 351 test hook */
 window.outrrPlanSu = q => { S.su = S.su || { green: 'balanced', have: {}, rm: {} }; suOpen(SUQ.indexOf(q)); };   // for tests
 window.outrrPlanState = () => S; window.outrrSuPaint = () => suPaint(); window.outrrPlanMove = (i, x, z) => on3d({ t: 'move', i, x, z }); window.outrrPlanLW = () => lifewall(); window.outrrPlanPrice = it => fromPrice(it);   // for tests
 // 193j: the cabin studio / pergola designer add things around their design with the planner's own rules, on a plan object { site, items, sel }

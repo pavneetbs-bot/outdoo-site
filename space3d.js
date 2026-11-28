@@ -5,9 +5,9 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=149';
-import { pergolaModel } from './pergola3d.js?v=136';
-import { outline, sofaLayout } from './plan2d.js?v=41';
+import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=150';
+import { pergolaModel } from './pergola3d.js?v=137';
+import { outline, sofaLayout } from './plan2d.js?v=42';
 import { plantModel } from './plants3d.js?v=4';
 import { layCanvas, layPeriod, layRot, SPECS as LSPEC } from './floorlay.js?v=12';
 import { studioFloor, wall as sWall, person as sPerson } from './studio3d.js?v=9';   // 294: the design studio setting (planters)
@@ -1375,6 +1375,7 @@ function pgO(it) {   // 193g: the pergola as set up in its designer (finish, col
 }
 function model(it, P) {   // the inner model, footprint w × d from (0, 0) to (w, d)
   if (it.cat === 'cabin' && P.cabinCfg && P.cabinCfg(it)) { let c0 = P.cabinCfg(it), l0 = P.cabinLay(it); if (themeKey() === 'tropical') { c0 = Object.assign({}, c0, { shades: [{ name: 'TropGrey', hex: '#6E6C68' }].concat(c0.shades || []) }); { const sl = l0.sill || {}, wf = {}; [['front', { shade: 'TropGrey' }], ['back', { shade: 'TropGrey' }], ['right', { shade: 'TropGrey' }], ['left', { fin: 'wpc' }]].forEach(([k, v]) => { if (!(+sl[k] > 0)) wf[k] = v; else wf[k] = Object.assign({}, (P.cabinLay(it).wall_fin || {})[k] || {}, { shade: (((P.cabinLay(it).wall_fin || {})[k] || {}).shade) || ((P.cabinCfg(it).shades || [])[0] || {}).name || 'none' }); }); l0 = Object.assign({}, l0, { wall_fin: wf }); } }   /* 334: walls on the parapet keep their plain shade */   // 292: tropical cabin = grey textured walls + a dark-wood clad side
+    if (+it.hcap > 6) l0 = Object.assign({}, l0, { hcap: +it.hcap });   /* 351 */
     const b = cabinModel(c0, l0); { const lb = b.g.getObjectByName('labels'); if (lb) lb.visible = false; } b.g.userData.lay = l0; { const tk = themeKey(), fn = { tropical: tropCabin, turkish: turCabin, santorini: santCabin, modern: modCabin, boho: bohoCabin }[tk]; if (fn) themeOut(b.g, fn); } const h = new THREE.Group(); b.g.position.y = 0.6; h.add(b.g); return h; }   // 253: no "Wall / Swing door" tags in the plan
   if (it.cat === 'pergola' && !it.cfgId && !it.pick && !P.fullPergola) {   // 245 (owner): in the plan a light, simple pergola — 4 slim posts, a frame, thin rafters; the chosen design shows in full
     const h = new THREE.Group(), y0 = it.deck ? 0.6 : 0, H = (+it.h || 8), w = +it.w, d = +it.d, TW = themeKey() === 'tropical', fm = (THEMES[THEME] || {}).pot != null ? mat('c_pgs_' + THEME, THEMES[THEME].frame, { metalness: THEMES[THEME].metal ? 0.55 : TW ? 0.02 : 0.3, roughness: TW ? 0.8 : 0.5 }) : mat('c_pgs', 0x2F2F2F, { metalness: 0.35, roughness: 0.5 }), sp = Math.max(w, d) > 16 ? 3 : 2;   // 274: the theme's frame
@@ -1686,7 +1687,13 @@ function floorFin(g, t, items) {
 export const FUSION = { pergola: 'modern', cabin: 'modern', bar: 'turkish', privacy: 'modern', water: 'modern', feature: 'fusion', fbench: 'fusion', plant: 'tropical', swing: 'boho', firepit: 'modern', umbrella: 'modern', sofa: 'turkish' };   // 300 (owner): pergola Modern, feature wall Modern + Boho, seating Modern + Turkish, floor Tropical + Modern
 export const FU_GRP = { counter: 'bar', rack: 'bar', stool: 'bar', planter: 'plant', frp: 'plant', vgarden: 'plant', dining: 'sofa', chair: 'sofa', table: 'sofa' };
 function fuOf(it, P) { const g = FU_GRP[it.cat] || it.cat, m = (P && P.fmix) || {}; return m[g] || FUSION[g] || 'fusion'; }
+function cabFillers(items, P) {   /* 351 (owner): the site filler between a cabin and a slanted / stepped wall — closing panel + top flashing, cabin height */
+  (P.items || []).forEach(it => { if (!it || it.cat !== 'cabin' || !Array.isArray(it.fill)) return; it.fill.forEach(f => { if (!Array.isArray(f.pts) || f.pts.length < 3) return;
+    const sh = new THREE.Shape(); f.pts.forEach((q, k) => k ? sh.lineTo(+q[0], +q[1]) : sh.moveTo(+q[0], +q[1])); sh.closePath(); const h = +f.h || 9.4;
+    const gm = new THREE.ExtrudeGeometry(sh, { depth: h - 0.08, bevelEnabled: false }); gm.rotateX(Math.PI / 2); const m = new THREE.Mesh(gm, mat('c_cfill', 0xE6E2DA, { roughness: 0.85 })); m.position.y = h - 0.08; m.castShadow = true; m.receiveShadow = true; items.add(m);
+    const g2 = new THREE.ExtrudeGeometry(sh, { depth: 0.08, bevelEnabled: false }); g2.rotateX(Math.PI / 2); const t2 = new THREE.Mesh(g2, mat('c_cflash', 0x6E6C68, { metalness: 0.4, roughness: 0.5 })); t2.position.y = h; items.add(t2); }); }); }
 function drawItems(items, H, P) {   // 193j: the plan's things as 3D holders (also drawn by the cabin / pergola designers)
+  try { cabFillers(items, P); } catch (e) {}   /* 351 */
   (P.items || []).forEach((it, i) => { if (!it) return; const T0 = THEME; if (T0 === 'fusion') THEME = fuOf(it, P); try { drawOne(it, i); } finally { THEME = T0; } });   // 300: Fusion — each element in its own theme
   function drawOne(it, i) {
     if (it.mode === 'mst') return;   // 263: the stairs to the stairs-room roof are drawn with the roof
