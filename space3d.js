@@ -5,9 +5,9 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=152';
-import { pergolaModel } from './pergola3d.js?v=139';
-import { outline, sofaLayout } from './plan2d.js?v=42';
+import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=153';
+import { pergolaModel } from './pergola3d.js?v=140';
+import { outline, sofaLayout } from './plan2d.js?v=43';
 import { plantModel } from './plants3d.js?v=4';
 import { layCanvas, layPeriod, layRot, SPECS as LSPEC } from './floorlay.js?v=12';
 import { studioFloor, wall as sWall, person as sPerson } from './studio3d.js?v=9';   // 294: the design studio setting (planters)
@@ -1690,6 +1690,12 @@ function fuOf(it, P) { const g = FU_GRP[it.cat] || it.cat, m = (P && P.fmix) || 
 function cabFillers(items, P) {   /* 351 (owner): the site filler between a cabin and a slanted / stepped wall — closing panel + top flashing, cabin height */
   (P.items || []).forEach(it => { if (!it || it.cat !== 'cabin' || !Array.isArray(it.fill)) return; it.fill.forEach(f => { if (!Array.isArray(f.pts) || f.pts.length < 3) return;
     const sh = new THREE.Shape(); f.pts.forEach((q, k) => k ? sh.lineTo(+q[0], +q[1]) : sh.moveTo(+q[0], +q[1])); sh.closePath(); const h = +f.h || 9.4;
+    if (!it.fillOff) {   /* 352: joined into the cabin — plinth floor, an outer wall along the parapet side, the roof slab; the inside stays open to the cabin */
+      const sl = (y0, t, m) => { const g = new THREE.ExtrudeGeometry(sh, { depth: t, bevelEnabled: false }); g.rotateX(Math.PI / 2); const ms = new THREE.Mesh(g, m); ms.position.y = y0 + t; ms.castShadow = ms.receiveShadow = true; items.add(ms); };
+      sl(0, 0.6, mat('c_cxpl', 0x5A564F, { roughness: 0.8 })); sl(h - 0.35, 0.35, mat('c_cxrf', 0x6E6C68, { metalness: 0.3, roughness: 0.55 }));
+      const wm = mat('c_cxw', 0xF2F0EA, { roughness: 0.85 }); for (let k = 0; k < f.pts.length - 1; k++) { const p0 = f.pts[k], p1 = f.pts[k + 1], dx = p1[0] - p0[0], dz = p1[1] - p0[1], ln = Math.hypot(dx, dz); if (ln < 0.05) continue;
+        const ms = new THREE.Mesh(new THREE.BoxGeometry(ln, h - 0.95, 0.16), wm); ms.position.set((p0[0] + p1[0]) / 2, 0.6 + (h - 0.95) / 2, (p0[1] + p1[1]) / 2); ms.rotation.y = -Math.atan2(dz, dx); ms.castShadow = ms.receiveShadow = true; items.add(ms); }
+      return; }
     const gm = new THREE.ExtrudeGeometry(sh, { depth: h - 0.08, bevelEnabled: false }); gm.rotateX(Math.PI / 2); const m = new THREE.Mesh(gm, mat('c_cfill', 0xE6E2DA, { roughness: 0.85 })); m.position.y = h - 0.08; m.castShadow = true; m.receiveShadow = true; items.add(m);
     const g2 = new THREE.ExtrudeGeometry(sh, { depth: 0.08, bevelEnabled: false }); g2.rotateX(Math.PI / 2); const t2 = new THREE.Mesh(g2, mat('c_cflash', 0x6E6C68, { metalness: 0.4, roughness: 0.5 })); t2.position.y = h; items.add(t2); }); }); }
 function drawItems(items, H, P) {   // 193j: the plan's things as 3D holders (also drawn by the cabin / pergola designers)

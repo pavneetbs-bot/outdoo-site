@@ -35,6 +35,7 @@ export const RATES = { v: 1, design_pct: 5, lw_min: 1000000, valid_days: 7, earl
   elec: { n: 'Electrical & plumbing points', g: 'c', u: 'area', p: 40, l: 70, lw: 1, ps: 'Points for lights, water, power', ls: 'Concealed, DB, outdoor sockets' },
   paint: { n: 'Painting (parapet & walls)', g: 'c', u: 'sqft', p: 45, l: 80, lw: 1, ps: 'Exterior emulsion', ls: 'Textured / premium exterior' },
   cab_fill: { n: 'Cabin site filler', g: 's', u: 'sqft', p: 650, l: 950, ps: 'MS frame + PUF panel closing the gap between the cabin and a slanted / stepped wall, flashing on top', ls: 'Same in the cabin\'s outer finish, sealed, powder-coated flashing' },
+  cab_ext: { n: 'Cabin extended into the gap (site-built)', g: 's', u: 'sqft', p: 2400, l: 3200, ps: 'MS frame, PUF wall along the parapet, plinth floor + roof joined to the cabin, flashing', ls: 'Same in the cabin\'s finish and glazing, sealed joints' },
   chajja_cut: { n: 'Chajja cutting (for the cabin)', g: 'c', u: 'rft', p: 1200, l: 1200, ps: 'RCC chajja cut back, edge plastered + waterproofed', ls: 'Same' },
   coping: { n: 'Parapet coping', g: 'c', u: 'rft', p: 450, l: 900, lw: 1, ps: 'Granite / kota', ls: 'Marble / sandstone, nosing' },
   dismantle: { n: 'Dismantling & debris', g: 'c', u: 'area', p: 30, l: 30, lw: 1, ps: 'Old floor out, debris removed', ls: 'Same' },
@@ -116,7 +117,7 @@ export function calc(plan, R, tier, brandLW) { const t = plan.site || {}, f = t.
   if (su0.heat === 'want') add('heat', A);
   add('waterproof', sp.has && sp.fix !== 'grout' ? Math.max(0, A - sA) : A); add('elec', A);
   const wallA = per * (+t.par || 3) + blocks.filter(b => b.type !== 'shaft').reduce((a, b) => a + 2 * (b.w + b.d) * (+b.h || 9), 0); add('paint', wallA);
-  { const fq = (plan.items || []).reduce((q, o) => q + (o && o.cat === 'cabin' && !o.old ? +o.fillSq || 0 : 0), 0); if (fq) add('cab_fill', fq); const cc = (t.cjCut || []).reduce((q, c) => q + (+c.len || 0), 0); if (cc) add('chajja_cut', cc); }   /* 351 */
+  { const fq = (plan.items || []).reduce((q, o) => q + (o && o.cat === 'cabin' && !o.old && o.fillOff ? +o.fillSq || 0 : 0), 0); if (fq) add('cab_fill', fq); const fx = (plan.items || []).reduce((q, o) => q + (o && o.cat === 'cabin' && !o.old && !o.fillOff ? Math.ceil(+o.fillArea || 0) : 0), 0); if (fx) add('cab_ext', fx); const cc = (t.cjCut || []).reduce((q, c) => q + (+c.len || 0), 0); if (cc) add('chajja_cut', cc); }   /* 351 */
   if (t.coping && t.coping.state && t.coping.state !== 'old') add('coping', per);
   const fa = (plan.su || {}).flAct; if (fa === 'change' || ((plan.su || {}).rm || {}).floor0) add('dismantle', A); else if (fa === 'refurb') add('refurb', A);
   const sum = g => lines.filter(x => x.g === g).reduce((a, x) => a + x.amt, 0), main = ['s', 'f', 'li', 'c'].reduce((a, g) => a + sum(g), 0), design = main * (+R.design_pct || 0) / 100;

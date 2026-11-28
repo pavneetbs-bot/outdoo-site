@@ -4,11 +4,11 @@
 // Rules: nothing goes over the parapet / boundary, nothing sits on another thing or on a block (decking is a floor: things
 // stand on it); railings / gates snap to the edge, wall-type things to the parapet or a block when near. Blocks on the roof
 // move only in step 1. Undo / redo. Saved in this browser (localStorage outrr_plan). Phase 2: pick the real design per item + cart.
-import * as S3 from './space3d.js?v=162';
+import * as S3 from './space3d.js?v=163';
 import { layUrl } from './floorlay.js?v=12';
-import * as P2 from './plan2d.js?v=42';
+import * as P2 from './plan2d.js?v=43';
 import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=4';
-import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=152';
+import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=153';
 import * as TM from './terrace-match.js?v=5';
 
 const KEY = 'outrr_plan', PAR = 0.75;
@@ -562,7 +562,14 @@ function cabFill(it) { delete it.fill; delete it.fillSq; const t = S.site; if (!
     const fin = () => { if (run && run.length >= 2) { const pts = [pt(run[0].a, 0)].concat(run.map(q => pt(q.a, q.d)), [pt(run[run.length - 1].a, 0)]), area = run.reduce((q, z) => q + z.d * step, 0);
       if (area > 0.15) out.push({ side: sd, pts, h: rc(Ht), area: rc(area), sq: Math.round(area + (run[0].d + run[run.length - 1].d) * Ht) }); } run = null; };
     SS.forEach(q => { if (q.d != null && q.d > 0.12) (run = run || []).push(q); else fin(); }); fin(); });
-  if (out.length) { it.fill = out; it.fillSq = out.reduce((q, f) => q + f.sq, 0); } }
+  if (out.length) { it.fill = out; it.fillSq = out.reduce((q, f) => q + f.sq, 0); it.fillArea = +out.reduce((q, f) => q + f.area, 0).toFixed(1); }
+  cabOpen(it); }
+/* 352 (owner: "cabin mei jodo"): the filler joined into the cabin — the cabin wall opens there (lay.open, local side ranges) and the gap is built as part of the room (floor, outer wall along the parapet, roof) */
+function cabOpen(it) { const L0 = it.layout; if (!L0) return; delete L0.open; if (!it.fill || it.fillOff) return; const L = +L0.L || 12, W = +L0.W || 10, e = it.ex || { l: 0.3, r: 0.3, b: 0.3, f: 0.3 }, rot = it.rot || 0, R = rectI(it);
+  const Cw = [R.x + R.w / 2, R.z + R.d / 2], Lc = [(L + (+e.r || 0) - (+e.l || 0)) / 2, (W + (+e.f || 0) - (+e.b || 0)) / 2], loc = q => { const v = rotV([q[0] - Cw[0], q[1] - Cw[1]], -rot); return [Lc[0] + v[0], Lc[1] + v[1]]; }, op = {};
+  it.fill.forEach(f => { const sd = Object.keys(LSN).find(k => cabWorld(k, rot) === f.side); if (!sd) return; const a = f.pts[0], b = f.pts[f.pts.length - 1], g = q => sd === 'front' || sd === 'back' ? q[0] : W - q[1], u = [g(loc(a)), g(loc(b))].sort((m, n) => m - n);
+    if (u[1] - u[0] > 1) (op[sd] = op[sd] || []).push([Math.max(0, u[0] + 0.15), u[1] - 0.15]); });
+  if (Object.keys(op).length) L0.open = op; }
 function cabCj(it) { delete it.cj; const t = S.site; if (!it || it.cat !== 'cabin' || it.old || t.kind !== 'terrace') return null; const R = rectI(it), top = cabHt(it);
   for (const b of t.blocks || []) { if (b.type !== 'mumty' && b.type !== 'room') continue; let e; try { e = mumtyProj(t, b); } catch (er) { continue; } const h = +b.h || 9; if (top <= h - 0.05) continue;
     const Z = [['left', +b.x - e.l, +b.z - e.b, e.l, +b.d + e.b + e.f], ['right', +b.x + +b.w, +b.z - e.b, e.r, +b.d + e.b + e.f], ['back', +b.x, +b.z - e.b, +b.w, e.b], ['front', +b.x, +b.z + +b.d, +b.w, e.f]];
@@ -1360,7 +1367,7 @@ function propPlan() { const t = S.site, f = t.floor || {}, k = (S.su || {}).thm,
   return { site: t, items: S.items, su: S.su, name: S.pname, themeName: (THEMES6.find(z => z[0] === k) || [0, ''])[1], layoutName: flMat(k)[1] + ((S.su || {}).path === false ? '' : f.layout === 'curve' ? ', curved path' : ', straight path'), floorDesc: rows, who: (window.ACC && window.ACC.name) || '' }; }
 async function propPaint() { const el = document.getElementById('ppRoot'); if (!el) return;
   if (!S._ppOk && window.acRequire && !window.ASSIST && !window.outrrPropTest && (window.OUTRR_SUPA || {}).url) return window.acRequire(() => { S._ppOk = 1; propPaint(); }, 'Sign in to see your proposal');
-  S._ppOk = 1; PPM = PPM || await import('./proposal.js?v=6'); const R = await propRates(), plan = propPlan(), E = PPM.estimate(plan, R); S.padd = S.padd || {};
+  S._ppOk = 1; PPM = PPM || await import('./proposal.js?v=7'); const R = await propRates(), plan = propPlan(), E = PPM.estimate(plan, R); S.padd = S.padd || {};
   const su = S.su || {}, snapSvg = sn => { try { return sn ? P2.svg(Object.assign({}, S.site, { blocks: sn.blocks, floor: null }), { items: sn.items, road: ['front'] }) : ''; } catch (e) { return ''; } }, bef = snapSvg(su.before), bas = rmAny() ? snapSvg(su.base) : '';   // 284 (owner): before → base → after
   let aft = ''; try { aft = P2.svg(S.site, { items: S.items, north: su.north, road: ['front'] }); } catch (e) {}
   el.innerHTML = `<style>${PPM.CSS}</style>` + PPM.page(plan, R, E, { tab: S.ptab, add: S.padd, before: bef, base: bas, after: bef ? aft : '' });
@@ -1662,6 +1669,7 @@ function suClick0(e) { const b = e.target.closest('[data-su]'); if (!b || b.disa
     case 'cin': { const c = suCab()[+a[1]]; if (c) c[a[2]] = !c[a[2]]; su.dirty = true; break; }
     case 'cglz': { const c = suCab()[+a[1]]; if (c) c.glaze = a[2]; su.dirty = true; break; }
     case 'cjl': case 'cjm': case 'cjc': case 'cjr': cjDo(a[0]); break;   /* 351 */
+    case 'fjoin': { const it = S.sel != null ? S.items[S.sel] : null; if (it && it.cat === 'cabin') { it.fillOff = !it.fillOff; cabFixAll(); suToast(it.fillOff ? 'Gap closed with a solid filler' : 'Gap joined into the cabin — its wall opens there'); draw(true); } break; }   /* 352 */
     case 'cjd': { const it = S.sel != null ? S.items[S.sel] : null; if (!it || it.cat !== 'cabin') break; it.joinDoor = (it.joinDoor || []).length ? [] : (it.cabTouch || []).slice(); it.joinAsked = true; try { cabWalls(it); } catch (e) {} suToast((it.joinDoor || []).length ? 'Swing door added between the cabins' : 'No door between the cabins'); draw(true); break; }
     case 'cgs': { const c = suCab()[+a[1]]; if (c) c.gs = +a[2]; su.dirty = true; break; }
     case 'cdoor': { const c = suCab()[+a[1]]; if (c) { const d0 = suDoors(c); c.door = a[2] === 'auto' ? [] : d0.includes(a[2]) ? d0.filter(z => z !== a[2]) : d0.concat(a[2]); } su.dirty = true; break; }   // 259: more than one entrance
@@ -1870,12 +1878,12 @@ function suUp0() { const D = SUD; SUD = null; if (!D) return;
     S._igDec = false; if (big) { const m = decorFit(); if (m && !S.msg) S.msg = m; } }
   else if (D.G.some(j => clashes(S.items[j], j))) { D.G.forEach((j, k) => Object.assign(S.items[j], JSON.parse(keep[k]))); S.msg = 'It can\'t go there'; }   // a group moves together or not at all
   cabFixAll(); const sel0 = S.sel != null ? S.items[S.sel] : null; scrAfter(D.G.map(j => S.items[j])); if (sel0) S.sel = S.items.indexOf(sel0);
-  { const cj = D.G.length === 1 && S.items[D.G[0]] && S.items[D.G[0]].cj; if (cj) { S.sel = D.G[0]; S.msg = 'The cabin runs under the ' + (cj.bt === 'mumty' ? 'stairs room' : 'room') + '\'s chajja (' + ftLbl(cj.h) + ' high) — Lower it, Move it clear or Cut the chajja (tools above it)'; suToast(S.msg, true); } else { const fq = D.G.length === 1 && S.items[D.G[0]] && S.items[D.G[0]].fillSq; if (fq) suToast('Gap to the wall closed with a site filler (' + fq + ' sq ft)'); } }   /* 351 */
+  { const cj = D.G.length === 1 && S.items[D.G[0]] && S.items[D.G[0]].cj; if (cj) { S.sel = D.G[0]; S.msg = 'The cabin runs under the ' + (cj.bt === 'mumty' ? 'stairs room' : 'room') + '\'s chajja (' + ftLbl(cj.h) + ' high) — Lower it, Move it clear or Cut the chajja (tools above it)'; suToast(S.msg, true); } else { const fq = D.G.length === 1 && S.items[D.G[0]] && S.items[D.G[0]].fillSq; if (fq) suToast(S.items[D.G[0]].fillOff ? 'Gap to the wall closed with a site filler (' + fq + ' sq ft)' : 'Gap to the wall joined into the cabin (' + S.items[D.G[0]].fillArea + ' sq ft more inside)'); } }   /* 351 */
   draw(true); suPaint(); }
 function suPopHtml() { const it = S.sel != null ? S.items[S.sel] : null; if (!it) return ''; const c = CAT[it.cat] || {}, G = grpOf(S.sel), Lg = G.length > 1 && it.cat === 'fbench';
   return `<div class="pl-tb" style="visibility:hidden"><span class="pl-tbn">${esc(G.length > 1 && G.some(j => S.items[j].cat === 'pergola') ? 'Pergola + deck' : Lg ? 'L seating · 1 arm' : it.cat === 'feature' ? 'Feature wall' + (it.label && it.label !== c.t ? ' · ' + it.label : '') : it.label || c.t || '')}</span>` +
     (!it.segs && !it.box && !it.lock ? `<button type="button" data-su="mv" class="${S.suMv ? 'on' : ''}"><i>✥</i>Move</button>` : '') + (!att(it) && !it.segs && !it.lock ? '<button type="button" data-su="rot"><i>↻</i>Turn</button>' : '') + ((Lg || (it.cat === 'bar' && it.shape === 'L')) && !it.lock ? '<button type="button" data-su="flip"><i>⇋</i>Flip</button>' : '') + (it.cat === 'mstair' && !it.old ? '<button type="button" data-su="mstt"><i>⇄</i>Kind</button>' : '') + ((c.size && c.size !== 'fixed' || it.cat === 'cabin' || it.cat === 'mstair' || SZOK.has(it.cat)) && !it.lock ? `<button type="button" data-su="sz" class="${S.suSz ? 'on' : ''}"><i>⤢</i>Size</button>` : '') +
-    (it.cat === 'cabin' && (it.cabTouch || []).length ? `<button type="button" data-su="cjd" class="${(it.joinDoor || []).length ? 'on' : ''}" title="A door into the cabin it touches"><i>🚪</i>${(it.joinDoor || []).length ? 'Door ✓' : 'Door between?'}</button>` : '') + (it.cat === 'cabin' && it.cj ? `<button type="button" data-su="cjl" title="Lower walls so it fits under the chajja"><i>↧</i>Lower to ${ftLbl(it.cj.low)}</button><button type="button" data-su="cjm"><i>⇥</i>Move clear</button><button type="button" data-su="cjc"><i>✂</i>Cut chajja</button>` : it.cat === 'cabin' && it.hcap ? '<button type="button" data-su="cjr"><i>↥</i>Standard height</button>' : '') + '<button type="button" data-su="del"><i>🗑</i>Remove</button><button type="button" class="ok" data-su="unsel"><i>✓</i>Done</button></div>'; }
+    (it.cat === 'cabin' && (it.cabTouch || []).length ? `<button type="button" data-su="cjd" class="${(it.joinDoor || []).length ? 'on' : ''}" title="A door into the cabin it touches"><i>🚪</i>${(it.joinDoor || []).length ? 'Door ✓' : 'Door between?'}</button>` : '') + (it.cat === 'cabin' && it.fill ? `<button type="button" data-su="fjoin" title="The gap to the wall: part of the room, or closed"><i>${it.fillOff ? '⊞' : '▣'}</i>${it.fillOff ? 'Join gap to cabin' : 'Close gap (solid)'}</button>` : '') + (it.cat === 'cabin' && it.cj ? `<button type="button" data-su="cjl" title="Lower walls so it fits under the chajja"><i>↧</i>Lower to ${ftLbl(it.cj.low)}</button><button type="button" data-su="cjm"><i>⇥</i>Move clear</button><button type="button" data-su="cjc"><i>✂</i>Cut chajja</button>` : it.cat === 'cabin' && it.hcap ? '<button type="button" data-su="cjr"><i>↥</i>Standard height</button>' : '') + '<button type="button" data-su="del"><i>🗑</i>Remove</button><button type="button" class="ok" data-su="unsel"><i>✓</i>Done</button></div>'; }
 const SZOK = new Set(['sofa', 'swing', 'dining', 'bench', 'table', 'water', 'sculpture', 'jacuzzi', 'umbrella', 'firepit', 'rack']);   // 257 (owner): every thing can be sized in the 2D setup
 const szLim = (it, c) => SZOK.has(it.cat) ? [[r2(c.w * 0.5), r2(c.d * 0.5)], [r2(c.w * 2.5), r2(c.d * 2.5)]] : [c.min || [1, 1], c.max || [80, 80]];
 // 258 (owner): add more right under the 2D plan — only what this round is for (round 2: the big pieces; round 3: + furniture, decor and plants)
