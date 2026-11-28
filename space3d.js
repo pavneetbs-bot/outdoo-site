@@ -5,8 +5,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=170';
-import { pergolaModel } from './pergola3d.js?v=157';
+import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=171';
+import { pergolaModel } from './pergola3d.js?v=158';
 import { outline, sofaLayout } from './plan2d.js?v=43';
 import { plantModel } from './plants3d.js?v=4';
 import { layCanvas, layPeriod, layRot, SPECS as LSPEC } from './floorlay.js?v=12';
@@ -1053,6 +1053,28 @@ export function generic(cat, w, d, h, it) {   // centred on (0, 0), on the floor
       const ch = mChar(), wW = mWW(), tk = mTeak(), L = mLed(), bh = 3.1, cg = mat('c_m_cushg', 0xD3CCC0, { roughness: 1 }); box(g, sw - 0.3, 0.3, sdp - 0.3, sx, 0.15, sz - 0.1, ch); box(g, sw, 1.1, sdp, sx, 0.85, sz, wW); box(g, sw - 0.4, 0.04, 0.05, sx, 0.25, sz + sdp / 2 - 0.12, L, false); cush(g, sw - 0.1, 0.3, sdp - 0.12, sx, 1.55, sz + 0.03, cg);
       box(g, sw, bh, 0.2, sx, bh / 2, zb + 0.1, wW); const ns = Math.max(4, Math.round(sw / 0.32)); for (let k = 0; k < ns; k++) box(g, 0.22, bh - 0.12, 0.1, sx - sw / 2 + (k + 0.5) * sw / ns, bh / 2 + 0.04, zb + 0.25, tk); box(g, sw + 0.04, 0.08, 0.36, sx, bh + 0.04, zb + 0.17, ch); box(g, sw - 0.3, 0.03, 0.04, sx, bh - 0.04, zb + 0.33, L, false);
       const n2 = Math.max(2, Math.round(sw / 1.7)); for (let k = 0; k < n2; k++) { const c = cush(g, sw / n2 - 0.15, 1.05, 0.32, sx - sw / 2 + (k + 0.5) * sw / n2, 2.15, zb + 0.5, k % 3 === 1 ? cg : K.cush); c.rotation.x = -0.12; }
+    } else if (themeKey() === 'boho') {   // 355 Boho (Ibiza) built-in seat — A (`__bfv` 'lime', default) = rough lime-wash banquette with rounded arms + back cap, a raw log shelf on the back, cane baskets in cubbies under the seat, oatmeal mattress, kilim / rust / mustard pillows, a terracotta pot with pampas on the arm; B ('daybed') = raw timber platform on log legs, cane front + back panels in timber frames, same cushions
+      const BV = globalThis.__bfv || 'lime', oat = mat('c_b_oat', 0xD6C6A6, { roughness: 1 }), rust = mat('c_b_rust', 0xB0603A, { roughness: 1 }), must = mat('c_b_must', 0xC99A45, { roughness: 1 }), tim = bTim(), cn = caneMat(), dk = mat('c_b_cub', 0x5A4A3A, { roughness: 1 }), terra = mat('c_b_terra', 0xB8734A, { roughness: 0.9 });
+      const kil = cvMat('c_b_kil', x => { x.fillStyle = '#EFE6D4'; x.fillRect(0, 0, 256, 256); x.strokeStyle = '#3A2E25'; x.lineWidth = 6; for (let i = -256; i < 512; i += 64) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + 64, 128); x.lineTo(i, 256); x.stroke(); } x.fillStyle = '#B0603A'; for (let i = 0; i < 256; i += 64) x.fillRect(i + 26, 120, 14, 14); x.fillStyle = '#C99A45'; x.fillRect(0, 0, 256, 10); x.fillRect(0, 246, 256, 10); }, [1, 1]);
+      const AW = sw > 5 ? 0.6 : 0, iw = sw - 2 * AW, bh = 3.2, rcx = (r, L, x, y, z, m) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 16), m); c.rotation.z = Math.PI / 2; c.position.set(x, y, z); c.castShadow = true; g.add(c); return c; };
+      if (BV === 'daybed') {
+        box(g, sw, 0.25, sdp, sx, 1.2, sz, tim); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => cyl(g, 0.13, 0.15, 1.1, sx + a * (sw / 2 - 0.2), 0.55, sz + b * (sdp / 2 - 0.2), tim, 10)); if (sw > 6) [-1, 1].forEach(b => cyl(g, 0.13, 0.15, 1.1, sx, 0.55, sz + b * (sdp / 2 - 0.2), tim, 10));
+        const np = Math.max(2, Math.round(sw / 2.2)); for (let k = 0; k < np; k++) { const px = sx - sw / 2 + (k + 0.5) * sw / np, pw = sw / np - 0.12; box(g, pw, 0.7, 0.04, px, 0.7, sz + sdp / 2 - 0.05, cn, false); }
+        box(g, sw, 0.08, 0.1, sx, 1.02, sz + sdp / 2 - 0.05, tim); box(g, sw, 0.08, 0.1, sx, 0.36, sz + sdp / 2 - 0.05, tim);
+        [-1, 1].forEach(s => cyl(g, 0.11, 0.11, bh, sx + s * (sw / 2 - 0.12), bh / 2, zb + 0.15, tim, 10)); rcx(0.11, sw + 0.2, sx, bh, zb + 0.15, tim); rcx(0.07, sw - 0.2, sx, 1.75, zb + 0.15, tim);
+        box(g, sw - 0.3, bh - 1.85, 0.05, sx, (bh + 1.75) / 2, zb + 0.15, cn, false); [-1, 1].forEach(s => { const ax = sx + s * (sw / 2 - 0.07); box(g, 0.05, 0.75, sdp - 0.35, ax, 1.75, sz, cn, false); box(g, 0.12, 0.1, sdp - 0.1, ax, 2.17, sz, tim); cyl(g, 0.07, 0.07, 0.9, ax, 1.75, sz + sdp / 2 - 0.12, tim, 10); });
+        cush(g, sw - 0.2, 0.42, sdp - 0.25, sx, 1.53, sz + 0.05, oat);
+      } else {
+        const lw = rustLime(); box(g, sw - 0.25, 0.25, sdp - 0.3, sx, 0.125, sz - 0.1, mat('c_b_plin', 0xCFC4B0, { roughness: 1 })); box(g, sw, 1.15, sdp, sx, 0.825, sz, lw); rcx(0.1, sw, sx, 1.35, sz + sdp / 2 - 0.1, lw);
+        box(g, sw, bh - 0.17, 0.35, sx, (bh - 0.17) / 2, zb + 0.175, lw); rcx(0.175, sw, sx, bh - 0.17, zb + 0.175, lw); rcx(0.14, sw + 0.3, sx, bh + 0.12, zb + 0.2, tim);
+        if (AW) [-1, 1].forEach(s => { const ax = sx + s * (sw / 2 - AW / 2); box(g, AW, 1.1, sdp, ax, 1.95, sz, lw); const c = new THREE.Mesh(new THREE.CylinderGeometry(AW / 2, AW / 2, sdp, 16), lw); c.rotation.x = Math.PI / 2; c.position.set(ax, 2.5, sz); c.castShadow = true; g.add(c); });
+        const nb = Math.max(1, Math.floor(iw / 2.1)); for (let k = 0; k < nb; k++) { const bx = sx - iw / 2 + (k + 0.5) * iw / nb, bw = Math.min(1.5, iw / nb - 0.35); box(g, bw + 0.12, 0.62, 0.02, bx, 0.72, sz + sdp / 2 + 0.005, dk, false); box(g, bw, 0.5, 0.42, bx, 0.68, sz + sdp / 2 - 0.17, cn); }
+        cush(g, iw - 0.08, 0.36, sdp - 0.3, sx, 1.6, sz + 0.06, oat);
+        if (AW) { const ax = sx + sw / 2 - AW / 2; cyl(g, 0.24, 0.17, 0.42, ax, 3.03 + 0.21 - 0.21, sz, terra, 14); pampas(g, ax, 3.2, sz, 0.55); }
+      }
+      const n2 = Math.max(2, Math.round(iw / 1.7)), pm = [oat, kil, oat, rust, kil]; for (let k = 0; k < n2; k++) { const c = cush(g, iw / n2 - 0.15, 1.15, 0.36, sx - iw / 2 + (k + 0.5) * iw / n2, 2.3, zb + 0.55, pm[k % pm.length]); c.rotation.x = -0.14; }
+      [[-0.3, must], [0.25, rust]].forEach(([f, m], i) => { const c = cush(g, 0.95, 0.95, 0.28, sx + f * iw * 0.9, 2.05, zb + 0.95, i ? m : must); c.rotation.set(-0.25, 0, i ? 0.12 : -0.1); });
+      [-1, 1].forEach(s => { const bo = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, sdp - 0.6, 16), kil); bo.rotation.x = Math.PI / 2; bo.position.set(sx + s * (iw / 2 - 0.3), 2.02, sz + 0.05); bo.castShadow = true; g.add(bo); });
     } else if (themeKey() === 'santorini') {   // 338 (owner's refs + "detailing"): Cycladic built-in seat — hand-plastered lime (bumpy), rounded arm returns at both ends, a stepped rounded back, piped cushions, striped bolsters, a folded throw, niche with plates / lantern glowing at night, a terracotta pot with an olive on the arm, warm LED under the lip; A = white linen + fine blue stripes, B (`__sfv = 'navy'`) = navy + striped pillows
       const lw = plasterMat(), NV = globalThis.__sfv === 'navy', wht = mat('c_s_lin', 0xF1ECE2, { roughness: 1 }), nav = mat('c_s_navy', 0x15264D, { roughness: 1 }), fs = fineStripe(), blu = sBlue(), seat = NV ? nav : wht, pip = NV ? wht : blu, AW = sw > 5 ? 0.55 : 0, iw = sw - 2 * AW, bh = 3.3, rc = (L, x, y, z, ax, r) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 16), lw); if (ax === 'x') c.rotation.z = Math.PI / 2; else c.rotation.x = Math.PI / 2; c.position.set(x, y, z); c.castShadow = true; g.add(c); return c; };
       box(g, sw - 0.25, 0.35, sdp - 0.25, sx, 0.175, sz - 0.12, lw); box(g, iw, 1.05, sdp, sx, 0.88, sz, lw); rc(iw, sx, 1.2, sz + sdp / 2 - 0.2, 'x', 0.2); box(g, iw - 0.4, 0.04, 0.05, sx, 0.33, sz + sdp / 2 - 0.12, mat('c_cove', 0xFFD9A0, { emissive: 0xFFB15E, emissiveIntensity: 1.4 }), false);
