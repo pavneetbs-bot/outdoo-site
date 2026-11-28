@@ -124,7 +124,10 @@ function build(c, lay, opts) {
           const fs = floorSym(kind, e - a - 0.2, dep), [fx, fz] = sf.at((a + e) / 2, -dep / 2 - 0.2); fs.position.set(fx, 0.08, fz); fs.rotation.y = side === 'front' ? 0 : side === 'back' ? Math.PI : side === 'right' ? Math.PI / 2 : -Math.PI / 2; labels.add(fs); } }
       if (!b || (!b.glass && !b.door)) {
         piece(wg, sf, a, e, 0, H, WM, T);   // 330 (owner): a solid panel on a parapet side runs floor to roof — one seamless wall inside, no black strip
-        if (k === 'window') { const w0 = S0 ? S0 + 0.35 : 3, ww = S0 ? 0.1 : 0.18; piece(wg, sf, a + (e - a) * ww, e - (e - a) * ww, w0, 6.4, mat('glass'), T + 0.06, 0.01); piece(wg, sf, a + (e - a) * ww, e - (e - a) * ww, w0 - 0.06, w0, FM, T + 0.1); piece(wg, sf, a + (e - a) * ww, e - (e - a) * ww, 6.4, 6.46, FM, T + 0.1); piece(wg, sf, (a + e) / 2 - 0.03, (a + e) / 2 + 0.03, w0, 6.4, FM, T + 0.1); }   // 302: on the parapet a big window from just above it
+        if (k === 'window') { const z = (lay.winsz || {})[side + ':' + i];   /* 356: each window its own width / height / height from the floor */
+          let x0 = a + (e - a) * (S0 ? 0.1 : 0.18), x1 = e - (e - a) * (S0 ? 0.1 : 0.18), w0 = S0 ? S0 + 0.35 : 3, w1 = 6.4;
+          if (z) { const ww = Math.min(+z[0] || 2.5, e - a - 0.3), m = (a + e) / 2; x0 = m - ww / 2; x1 = m + ww / 2; w0 = Math.max(+z[2] || 3, S0 ? S0 + 0.1 : 0.3); w1 = Math.min(H - 0.3, w0 + (+z[1] || 3.5)); }
+          piece(wg, sf, x0, x1, w0, w1, mat('glass'), T + 0.06, 0.01); piece(wg, sf, x0, x1, w0 - 0.06, w0, FM, T + 0.1); piece(wg, sf, x0, x1, w1, w1 + 0.06, FM, T + 0.1); piece(wg, sf, x0 - 0.06, x0, w0, w1, FM, T + 0.1); piece(wg, sf, x1, x1 + 0.06, w0, w1, FM, T + 0.1); piece(wg, sf, (x0 + x1) / 2 - 0.03, (x0 + x1) / 2 + 0.03, w0, w1, FM, T + 0.1); }   // 302: on the parapet a big window from just above it
         if (k === 'vent') piece(wg, sf, a + (e - a) * 0.3, e - (e - a) * 0.3, 6.6, 7.5, mat('glass'), T + 0.06);
       } else if (b.door) {
         const leaves = k === 'fold' ? 6 : k === 'slide' ? tracks : sp > 1 ? 2 : 1, dh = Math.min(DH, H);
@@ -470,7 +473,7 @@ function drawPlot(tg, t) {
 // 193j: things around the cabin (sofa, planters, a pergola…) drawn by space3d's own models, loaded the first time they're needed
 let AROUND = null, AROUND_LOADING = false;
 function aroundOn(tg, t, y) {
-  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=181').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
+  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=182').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
   try { const r = AROUND(t.around, { sel: t.asel != null ? t.asel : null, labels: !t.nolab }); r.g.position.y = y; tg.add(r.g); } catch (e) { if (window.console) console.warn(e); }
 }
 function itemAt(hits) { const h = hits[0]; if (!h) return null; let o = h.object, hd = null; while (o) { if (hd == null && o.userData && o.userData.it != null) hd = o; if (o.name === 'planitems') return hd; o = o.parent; } return null; }
