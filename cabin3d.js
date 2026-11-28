@@ -184,7 +184,9 @@ function build(c, lay, opts) {
       for (let z = z0 + B + 0.5; z < z1 - B - 0.2; z += 0.5) box(cg, fl - 0.04, 0.012, 0.026, L / 2, y1 - 0.03, z, GR, false);   // 6 in panel joints
       [[fl, 0.03, L / 2, z0 + B + 0.015], [fl, 0.03, L / 2, z1 - B - 0.015]].forEach(([w, d, x, z]) => box(cg, w, y1 - y0, d, x, (y0 + y1) / 2, z, BM, false)); [[x0 + B + 0.015], [x1 - B - 0.015]].forEach(([x]) => box(cg, 0.03, y1 - y0, fw, x, (y0 + y1) / 2, W / 2, BM, false));   // risers
       LP = [];   // cove LED on the band's inside edge, linear LEDs in the field, downlights in the band
-      [[fl, 0.06, L / 2, z0 + B + 0.08], [fl, 0.06, L / 2, z1 - B - 0.08]].forEach(([w, d, x, z]) => LP.push([x, y0 + 0.07, z, 'c', w, d])); [[x0 + B + 0.08], [x1 - B - 0.08]].forEach(([x]) => LP.push([x, y0 + 0.07, W / 2, 'c', 0.06, fw]));
+      [[fl - 0.2, 0.1, L / 2, z0 + B + 0.1], [fl - 0.2, 0.1, L / 2, z1 - B - 0.1]].forEach(([w, d, x, z]) => LP.push([x, y1 - 0.035, z, 'c', w, d])); [[x0 + B + 0.1], [x1 - B - 0.1]].forEach(([x]) => LP.push([x, y1 - 0.035, W / 2, 'c', 0.1, fw - 0.2]));   /* 354b: cove line seen from below, round the raised field */
+      const RW = M.rwash || (M.rwash = new THREE.MeshStandardMaterial({ color: 0xFFF4E2, emissive: 0xFFB86B, emissiveIntensity: 0.45 }));   // risers lit by the cove
+      cg.children.slice(-4).forEach(m => { m.material = RW; });
       if (fw > 3) [W / 2 - fw / 4, W / 2 + fw / 4].forEach(z => LP.push([L / 2, y1 - 0.04, z, 'l', Math.max(1, fl - 1.2), 0.08]));
       const xs = []; { const n2 = Math.max(1, Math.round((x1 - x0) / 3)); for (let i = 0; i < n2; i++) xs.push(x0 + (i + 0.5) * (x1 - x0) / n2); } xs.forEach(x => { LP.push([x, y0 - 0.045, z0 + B / 2, 'd'], [x, y0 - 0.045, z1 - B / 2, 'd']); });
     } else {
@@ -197,12 +199,12 @@ function build(c, lay, opts) {
   if (LP) LP.forEach(p => { const [x, y, z, k, w, d] = p;   /* 354 */
     if (k === 's') { const hs = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.1, 20), mat(0xF1F0EC)); hs.position.set(x, y - 0.05, z); lg.add(hs); const ln = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.012, 20), mat('light')); ln.position.set(x, y - 0.105, z); lg.add(ln); }
     else if (k === 'd') { const rg = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.01, 24), mat(0x2B2B2B)); rg.position.set(x, y, z); lg.add(rg); const ln = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.012, 20), mat('light')); ln.position.set(x, y - 0.004, z); lg.add(ln); }
-    else box(lg, w, k === 'c' ? 0.03 : 0.02, d, x, y, z, k === 'c' ? (M.cove || (M.cove = new THREE.MeshStandardMaterial({ color: 0xFFE2B0, emissive: 0xFFB86B, emissiveIntensity: 2.2 }))) : mat('light'), false); });
+    else box(lg, w, k === 'c' ? 0.03 : 0.02, d, x, y, z, k === 'c' ? (M.cove || (M.cove = new THREE.MeshStandardMaterial({ color: 0xFFE2B0, emissive: 0xFFB86B, emissiveIntensity: 1.6 }))) : mat('light'), false); });
   else for (let x = 2; x < L; x += 4) for (let z = 2; z < W; z += 4) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.05, 20), mat('light')); l.position.set(x, ly - 0.03, z); lg.add(l); }
   const pl = new THREE.PointLight(0xFFE9C0, LP && ceil ? 28 : 60, Math.max(L, W) * 1.6, 1.4); pl.position.set(L / 2, ly - 0.5, W / 2); lg.add(pl);
   const nl = new THREE.Group(); nl.name = 'night'; g.add(nl); nl.visible = false;   // evening: warm light from every ceiling light (max 6) and under the projection
   const spots = []; for (let x = 2; x < L; x += 4) for (let z = 2; z < W; z += 4) spots.push([x, z]);
-  spots.filter((_, j) => spots.length <= 6 || j % Math.ceil(spots.length / 6) === 0).slice(0, 6).forEach(([x, z]) => { const p = new THREE.PointLight(0xFFD9A0, 26, 16, 1.6); p.position.set(x, ly - 0.6, z); nl.add(p); });
+  spots.filter((_, j) => spots.length <= 6 || j % Math.ceil(spots.length / 6) === 0).slice(0, 6).forEach(([x, z]) => { const p = new THREE.PointLight(0xFFD9A0, LP && ceil ? 10 : 26, 16, 1.6); p.position.set(x, ly - (LP && ceil ? 1.2 : 0.6), z);   /* 354b: a PVC ceiling is close — softer evening light */ nl.add(p); });
   // things inside
   const FOOT = { toilet: [4, 6], wc: [4, 4], pantry: [6, 2], pdoor: [3, 0.6], gdoorp: [3, 0.6] };
   const placesG = new THREE.Group(); placesG.name = 'places'; g.add(placesG);
@@ -468,7 +470,7 @@ function drawPlot(tg, t) {
 // 193j: things around the cabin (sofa, planters, a pergola…) drawn by space3d's own models, loaded the first time they're needed
 let AROUND = null, AROUND_LOADING = false;
 function aroundOn(tg, t, y) {
-  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=168').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
+  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=169').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
   try { const r = AROUND(t.around, { sel: t.asel != null ? t.asel : null, labels: !t.nolab }); r.g.position.y = y; tg.add(r.g); } catch (e) { if (window.console) console.warn(e); }
 }
 function itemAt(hits) { const h = hits[0]; if (!h) return null; let o = h.object, hd = null; while (o) { if (hd == null && o.userData && o.userData.it != null) hd = o; if (o.name === 'planitems') return hd; o = o.parent; } return null; }
