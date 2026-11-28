@@ -161,7 +161,18 @@ function build(c, lay, opts) {
   }
   [[-0.25, W / 2, 0.3, W + 0.5], [L + 0.25, W / 2, 0.3, W + 0.5]].forEach(([x, z, w, d]) => box(roof, w, 0.5, d, x, H + 0.25, z, FM));
   [[L / 2, -0.25, L + 0.8, 0.3], [L / 2, W + 0.25, L + 0.8, 0.3]].forEach(([x, z, w, d]) => box(roof, w, 0.5, d, x, H + 0.25, z, FM));
-  const items = lay.items || {}, ceil = +items.ceiling > 0, ly = ceil ? H - 0.62 : H - 0.03;
+  const items = lay.items || {}, ceil = +items.ceiling > 0, pufU = !ceil && !/glass|metal/i.test(lay.roof || ''), ly = ceil ? H - 0.62 : pufU ? H - 0.34 : H - 0.03;   /* 353: lights hang under the MS frame */
+  if (pufU) {   /* 353 (owner): a PUF roof seen from inside = plain white ribbed liner (1 m panels) on an MS frame that shows below it */
+    const ug = new THREE.Group(); ug.name = 'pufUnder'; roof.add(ug); const LN = mat(0xF6F5F1), RB = mat(0xE7E5DF);
+    box(ug, L - 0.1, 0.02, W - 0.1, L / 2, H - 0.012, W / 2, LN, false);
+    for (let x = 0.55; x < L - 0.1; x += 0.55) box(ug, 0.05, 0.025, W - 0.12, x, H - 0.03, W / 2, RB, false);   // liner ribs
+    for (let x = 3.28; x < L - 0.3; x += 3.28) box(ug, 0.03, 0.04, W - 0.12, x, H - 0.04, W / 2, mat(0xCFCCC4), false);   // panel joints
+    const pw = 0.16, ph = 0.33, py = H - 0.02 - ph / 2;
+    box(ug, L - 0.1, ph, pw, L / 2, py, 0.05 + pw / 2, FM, false); box(ug, L - 0.1, ph, pw, L / 2, py, W - 0.05 - pw / 2, FM, false);   // ring beam on the walls
+    box(ug, pw, ph, W - 0.1, 0.05 + pw / 2, py, W / 2, FM, false); box(ug, pw, ph, W - 0.1, L - 0.05 - pw / 2, py, W / 2, FM, false);
+    const n = Math.max(1, Math.round(L / 4)); for (let i = 1; i < n; i++) box(ug, 0.13, 0.28, W - 0.3, i * L / n, H - 0.16, W / 2, FM, false);   // MS purlins across, ~4 ft apart
+    if (W > 11) box(ug, L - 0.3, 0.3, 0.13, L / 2, H - 0.17, W / 2, FM, false);   // a beam along the middle on wide cabins
+  }
   if (ceil) { const cg = new THREE.Group(); cg.name = 'ceiling'; g.add(cg); const ct = String(lay.ceiling_type || '');   // 188: the false ceiling type shows
     const CM = /real wood/i.test(ct) ? mat('oak') : /pvc wooden/i.test(ct) ? mat(0xB08A62) : mat('ceiling');
     box(cg, L - 0.3, 0.1, W - 0.3, L / 2, H - 0.6, W / 2, CM, false);
@@ -439,7 +450,7 @@ function drawPlot(tg, t) {
 // 193j: things around the cabin (sofa, planters, a pergola…) drawn by space3d's own models, loaded the first time they're needed
 let AROUND = null, AROUND_LOADING = false;
 function aroundOn(tg, t, y) {
-  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=163').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
+  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=166').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
   try { const r = AROUND(t.around, { sel: t.asel != null ? t.asel : null, labels: !t.nolab }); r.g.position.y = y; tg.add(r.g); } catch (e) { if (window.console) console.warn(e); }
 }
 function itemAt(hits) { const h = hits[0]; if (!h) return null; let o = h.object, hd = null; while (o) { if (hd == null && o.userData && o.userData.it != null) hd = o; if (o.name === 'planitems') return hd; o = o.parent; } return null; }
@@ -598,6 +609,7 @@ function topCam() {   // from above: a terrace is seen whole, road at the bottom
   else { R.ortho.position.set(R.L / 2, 100, R.W / 2 + 0.001); R.ortho.up.set(0, 0, -1); R.ortho.lookAt(R.L / 2, 0, R.W / 2); }
 }
 function setView(v, keepCam) {
+  R.vreq = v; const up = v === 'ceil'; if (up) v = 'inside';   /* 353: the roof step looks up at the ceiling from inside */
   R.view = v; const L = R.L, W = R.W, H = R.H, cx = L / 2, cz = W / 2, d = Math.max(L, W), C = R.controls;
   visible(v);
   C.maxPolarAngle = Math.PI * 0.58; C.minPolarAngle = 0; R.cam.fov = 40; C.enableZoom = true; C.rotateSpeed = 1; C.autoRotate = v === '360'; C.enabled = true; C.enableRotate = true; C.autoRotateSpeed = 1.1; C.enablePan = false;
@@ -608,8 +620,8 @@ function setView(v, keepCam) {
     R.ortho.position.set(p[0], p[1], p[2]); R.ortho.lookAt(cx, H / 2, cz); C.enabled = false;
   } else if (v === 'inside') {   // stand just inside the main door, eyes at 5 ft, turn on the spot; tap the floor to walk
     R.active = R.cam; R.cam.fov = 70;
-    if (!keepCam) { const st = R.start || [cx, Math.max(1.5, W - 2.5), cx, cz]; R.cam.position.set(st[0], 5, st[1]); const dx = st[2] - st[0], dz = st[3] - st[1], n = Math.hypot(dx, dz) || 1; C.target.set(st[0] + dx / n * 0.4, 4.9, st[1] + dz / n * 0.4); }
-    C.minPolarAngle = Math.PI * 0.3; C.maxPolarAngle = Math.PI * 0.7; C.minDistance = C.maxDistance = 0.4; C.enableZoom = false; C.rotateSpeed = -0.45; C.autoRotateSpeed = 0.6;
+    if (!keepCam) { const st = R.start || [cx, Math.max(1.5, W - 2.5), cx, cz]; R.cam.position.set(st[0], 5, st[1]); const dx = st[2] - st[0], dz = st[3] - st[1], n = Math.hypot(dx, dz) || 1; if (up) { R.cam.position.set(st[0] + dx / n * 1.2, 4.6, st[1] + dz / n * 1.2); C.target.set(st[0] + dx / n * 1.45, 4.92, st[1] + dz / n * 1.45); } else C.target.set(st[0] + dx / n * 0.4, 4.9, st[1] + dz / n * 0.4); }
+    C.minPolarAngle = Math.PI * 0.3; C.maxPolarAngle = Math.PI * (up ? 0.88 : 0.7); C.minDistance = C.maxDistance = 0.4; C.enableZoom = false; C.rotateSpeed = -0.45; C.autoRotateSpeed = 0.6;
   } else {   // 3d / roof off / 360
     R.active = R.cam; C.minDistance = 3; C.maxDistance = Math.max(d * 4, R.ts ? Math.max(R.ts.pw, R.ts.pd) * 2.4 : 0); C.maxPolarAngle = Math.PI * 0.93;   // go round and under: see the ceiling from below
     C.enablePan = true; C.screenSpacePanning = true; buttons();   // move the model: right-drag / two fingers, or the ✋ move mode
@@ -728,7 +740,7 @@ export function show(el, c, lay, view, opts) {
   opts = opts || {}; ensure(el); R.last = [el, c, lay, view, opts]; R.studio = !!opts.studio;
   const ts = opts.site && opts.site.kind === 'terrace' ? opts.site : null;
   const key = JSON.stringify(lay) + '|' + (opts.furn || 'none') + '|' + JSON.stringify(ts) + (opts.studio ? '|S' + JSON.stringify(opts.look || '') : ''), dimKey = [lay.L, lay.W, lay.height, ts ? 't' + (ts.place || ts.whole ? 'W' : 'c') : 'g'].join('x');
-  let reset = view !== R.view;
+  let reset = view !== (R.vreq || R.view);
   if (key !== R.key) {
     if (R.group) { R.scene.remove(R.group); R.group.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
     R.ts = ts; const b = build(c, lay, opts); R.group = b.g; R.L = b.L; R.W = b.W; R.H = b.H; R.scene.add(b.g); R.key = key; R.c = c; R.lay = lay; R.start = startSpot(c, lay, b.L, b.W);
@@ -743,7 +755,7 @@ export function show(el, c, lay, view, opts) {
 }
 export function zoom(f) { if (!R || R.active !== R.cam) return; const C = R.controls, v = R.cam.position.clone().sub(C.target), len = Math.max(C.minDistance, Math.min(C.maxDistance, v.length() * f)); R.cam.position.copy(C.target).add(v.setLength(len)); C.update(); }
 export function panMode(on) { if (!R) return; R.pan = !!on; buttons(); }
-export function home() { if (R && R.group) setView(R.view, false); }
+export function home() { if (R && R.group) setView(R.vreq || R.view, false); }
 export function resize() { if (R && R.el) size(); }
 export function snapshot() { return R ? R.renderer.domElement.toDataURL('image/png') : null; }
 window.Cabin3D = { show, snapshot, onEvent, zoom, resize, panMode, home, _r: () => R };
