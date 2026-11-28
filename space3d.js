@@ -5,8 +5,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=163';
-import { pergolaModel } from './pergola3d.js?v=150';
+import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=164';
+import { pergolaModel } from './pergola3d.js?v=151';
 import { outline, sofaLayout } from './plan2d.js?v=43';
 import { plantModel } from './plants3d.js?v=4';
 import { layCanvas, layPeriod, layRot, SPECS as LSPEC } from './floorlay.js?v=12';
@@ -578,7 +578,8 @@ function bohoCabin(g) {   // 299 (Ibiza refs): warm white lime walls + roof edge
   const lw = bLime(), tm = bTim(); const gl = []; g.traverse(o => { if (!o.isMesh || !o.material || !o.material.color) return; const c = o.material.color.getHex(); if (c === 0xBFDCE6 && o.material.opacity < 0.34) { gl.push(o); return; } if (o.material.map) return;
     if (c === 0xF2F0EB || c === 0x6E6C68 || c === 0xE4E1DA || c === 0x5A564F) o.material = lw; else if (c === 0x2B2B2B || c === 0x9C7650 || c === 0x8B5A2B || c === 0x7A5537) o.material = tm; });
   g.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(g.matrixWorld).invert(), B = new THREE.Box3(), V0 = new THREE.Vector3(), V1 = new THREE.Vector3(), ar = new THREE.Group();
-  gl.forEach(o => { B.setFromObject(o).applyMatrix4(inv); B.getSize(V0); B.getCenter(V1); const vx = V0.x < 0.3, vz = V0.z < 0.3; if (!(vx || vz) || V0.y < 4.5) return; const w = vx ? V0.z : V0.x, h = V0.y; if (w < 1.6) return;
+  const ARCH = (globalThis.__bcv || 'rustic') === 'lime';   /* 353b (owner: "arches nahi achi lag rahi"): the rustic cabins have straight timber-framed glass, no arches */
+  gl.forEach(o => { if (!ARCH) return; B.setFromObject(o).applyMatrix4(inv); B.getSize(V0); B.getCenter(V1); const vx = V0.x < 0.3, vz = V0.z < 0.3; if (!(vx || vz) || V0.y < 4.5) return; const w = vx ? V0.z : V0.x, h = V0.y; if (w < 1.6) return;
     const a = w / 2 - 0.3, c0 = Math.max(a * 0.4, h - a - 0.35), geo = new THREE.ShapeGeometry(khWall(w, h, a, c0, a + 0.001), 20);
     [-1, 1].forEach(sg => { const m = new THREE.Mesh(geo, lw); const t = (vx ? V0.x : V0.z) / 2 + 0.03; if (vx) { m.rotation.y = Math.PI / 2; m.position.set(V1.x + sg * t, B.min.y, V1.z); } else m.position.set(V1.x, B.min.y, V1.z + sg * t); ar.add(m);
       const rim = new THREE.Mesh(new THREE.ShapeGeometry(khRim(a, c0, a + 0.001, 0.1), 20), tm); rim.position.copy(m.position); rim.rotation.copy(m.rotation); if (vx) rim.position.x += sg * 0.01; else rim.position.z += sg * 0.01; ar.add(rim); }); });
