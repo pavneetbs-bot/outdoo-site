@@ -4,11 +4,11 @@
 // Rules: nothing goes over the parapet / boundary, nothing sits on another thing or on a block (decking is a floor: things
 // stand on it); railings / gates snap to the edge, wall-type things to the parapet or a block when near. Blocks on the roof
 // move only in step 1. Undo / redo. Saved in this browser (localStorage outrr_plan). Phase 2: pick the real design per item + cart.
-import * as S3 from './space3d.js?v=169';
+import * as S3 from './space3d.js?v=170';
 import { layUrl } from './floorlay.js?v=12';
 import * as P2 from './plan2d.js?v=43';
 import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=4';
-import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=159';
+import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=160';
 import * as TM from './terrace-match.js?v=5';
 
 const KEY = 'outrr_plan', PAR = 0.75;
@@ -289,7 +289,7 @@ function coverAC() {   // one cover over each AC unit that has none yet
   let n = 0; t.blocks.filter(b => b.type === 'ac' && !S.items.some(o => o.mode === 'ac' && o.bid === b.id)).forEach(b => { const it = { cat: 'accover', mode: 'ac', bid: b.id, label: 'AC cover', rot: 0 }; S.items.push(it); attach(it, S.items.length - 1); n++; });
   return n;
 }
-function cabinH(it) { const L = cabinLay(it); return /^10/.test(String(L.height || '')) ? 10 : 8.5; }
+function cabinH(it) { const L = cabinLay(it); return +L.hclear > 6 ? +L.hclear : /^10/.test(String(L.height || '')) ? 10 : 8.5; }
 function pergolaAttach(it, i) {   // a pergola against a cabin / mumty / room: those posts go (zones), and next to a cabin it takes the cabin's height + deck
   const t = S.site, r = rectI(it), zones = []; let cab = null;
   const obs = S.items.filter((o, j) => j !== i && o.cat === 'cabin').map(o => [rectI(o), o]).concat((t.kind === 'terrace' ? t.blocks : []).filter(b => ['mumty', 'room', 'lift'].includes(b.type)).map(b => [b, null]));
@@ -550,7 +550,7 @@ function parGap(R, ws, edge) { const t = S.site, P = P0(); if (!olAny()) return 
   const xs = ws === 'left' || ws === 'right', u0 = xs ? R.z : R.x, u1 = xs ? R.z + R.d : R.x + R.w, ux = ws === 'left' ? -1 : ws === 'right' ? 1 : 0, uz = ws === 'back' ? -1 : ws === 'front' ? 1 : 0, n = Math.max(2, Math.ceil((u1 - u0) / 0.5)); let g = 99;
   for (let k = 0; k <= n; k++) { const u = u0 + 0.3 + Math.max(0, u1 - u0 - 0.6) * k / n, x = xs ? edge - ux * 0.02 : u, z = xs ? u : edge - uz * 0.02; if (!floorPt(x, z, true)) { g = Math.min(g, 0); continue; } const d = wallDist(x, z, ux, uz, 40, true); if (d != null) g = Math.min(g, d - 0.02); }
   return g; }
-function cabHt(it) { const L = cabinLay(it); let H = /^10/.test(L.height || '') ? 10 : 8.5; if (+it.hcap > 6) H = Math.min(H, +it.hcap); return 0.6 + H + 0.3; }
+function cabHt(it) { const L = cabinLay(it); let H = +L.hclear > 6 ? +L.hclear : /^10/.test(L.height || '') ? 10 : 8.5; if (+it.hcap > 6) H = Math.min(H, +it.hcap); return 0.6 + H + 0.3; }
 function cabFill(it) { delete it.fill; delete it.fillSq; const t = S.site; if (!it || it.cat !== 'cabin' || it.old || t.kind !== 'terrace' || !olAny()) return;
   const e = it.ex || {}, rot = it.rot || 0, wE = {}, Ht = cabHt(it), out = [], rc = v => Math.round(v * 100) / 100; ['l', 'r', 'b', 'f'].forEach(k => { wE[cabWorld({ l: 'left', r: 'right', b: 'back', f: 'front' }[k], rot)] = +e[k] || 0; });
   const B = Object.assign({}, rectI(it)), sh = sd => Math.max(0, (wE[sd] || 0.3) - 0.3); B.x += sh('left'); B.w -= sh('left') + sh('right'); B.z += sh('back'); B.d -= sh('back') + sh('front');   /* the body with its plinth (what meets the wall) */
