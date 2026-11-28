@@ -4,11 +4,11 @@
 // Rules: nothing goes over the parapet / boundary, nothing sits on another thing or on a block (decking is a floor: things
 // stand on it); railings / gates snap to the edge, wall-type things to the parapet or a block when near. Blocks on the roof
 // move only in step 1. Undo / redo. Saved in this browser (localStorage outrr_plan). Phase 2: pick the real design per item + cart.
-import * as S3 from './space3d.js?v=160';
+import * as S3 from './space3d.js?v=162';
 import { layUrl } from './floorlay.js?v=12';
 import * as P2 from './plan2d.js?v=42';
 import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=4';
-import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=150';
+import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=152';
 import * as TM from './terrace-match.js?v=5';
 
 const KEY = 'outrr_plan', PAR = 0.75;
@@ -590,6 +590,19 @@ function cabFlush(it, i) { const R3 = v => Math.round(v * 1000) / 1000;   // 302
   let nx = R2.x, nz = R2.z; if (D.left) nx = Wf.left; else if (D.right) nx = Wf.right - R2.w; if (D.back) nz = Wf.back; else if (D.front) nz = Wf.front - R2.d;
   it.x = R3(it.x + nx - R2.x); it.z = R3(it.z + nz - R2.z);
   const c = clashes(it, i); if (c && c !== 'door') { it.x = ox; it.z = oz; it.ex = ex0; it.w = w0; it.d = d0; } }
+const ROT_OF = { back: 0, right: 90, front: 180, left: 270 };
+function wallStick(G) {   // 352 (owner): fixed seating always sits against a wall (back to it); a food counter may stand free but within 1 ft of a wall it sticks to it (drag it away = free again)
+  const its = G.map(j => S.items[j]).filter(Boolean); if (!its.length || its.some(o => o.old)) return; const k = its[0].cat; if (k !== 'counter' && k !== 'fbench') return;
+  const uni = () => { const R = its.map(rectI), x0 = Math.min(...R.map(r => r.x)), z0 = Math.min(...R.map(r => r.z)); return { x: x0, z: z0, w: Math.max(...R.map(r => r.x + r.w)) - x0, d: Math.max(...R.map(r => r.z + r.d)) - z0 }; };
+  const gaps = () => { const R = uni(), W = flushWalls(R, its[0]); return { left: R.x - W.left, right: W.right - (R.x + R.w), back: R.z - W.back, front: W.front - (R.z + R.d) }; };
+  const flush = sd => { const g = gaps()[sd], dx = sd === 'left' ? -g : sd === 'right' ? g : 0, dz = sd === 'back' ? -g : sd === 'front' ? g : 0; its.forEach(o => { o.x = r2(o.x + dx); o.z = r2(o.z + dz); }); };
+  const turn = sd => { const it = its[0], R = rectI(it), cx = R.x + R.w / 2, cz = R.z + R.d / 2; it.rot = ROT_OF[sd]; const f = foot(it); it.x = r2(cx - f[0] / 2); it.z = r2(cz - f[1] / 2); };
+  const one = its.length === 1 && its[0].shape !== 'curve', SD = ['left', 'right', 'back', 'front'], ok = v => v > -0.6;
+  if (k === 'counter') { if (!one) return; const g = gaps(), nb = SD.filter(sd => ok(g[sd]) && g[sd] < 1).sort((a, b) => g[a] - g[b]); if (!nb.length) return;
+    turn(nb[0]); flush(nb[0]); const g2 = gaps(), ax = nb[0] === 'left' || nb[0] === 'right' ? ['back', 'front'] : ['left', 'right'], p = ax.filter(sd => ok(g2[sd]) && g2[sd] < 1).sort((a, b) => g2[a] - g2[b])[0]; if (p) flush(p); return; }
+  if (one) { const g = gaps(), sd = SD.filter(z => ok(g[z])).sort((a, b) => g[a] - g[b])[0]; if (!sd) return; turn(sd); flush(sd);
+    const g2 = gaps(), ax = sd === 'left' || sd === 'right' ? ['back', 'front'] : ['left', 'right'], p = ax.filter(z => ok(g2[z]) && g2[z] < 1).sort((a, b) => g2[a] - g2[b])[0]; if (p) flush(p); return; }
+  const g = gaps(), sx = g.left <= g.right ? 'left' : 'right', sz = g.back <= g.front ? 'back' : 'front'; flush(sx); flush(sz); }   /* L / curved seating: into the nearest corner */
 function pushFlush(it, i) {   // 304 (owner): a thing dropped a little into the parapet / a block sits flush against it, right there (≤ 1.5 ft)
   const t = S.site, p = P0();
   for (let n = 0; n < 3; n++) { const r = rectI(it); const bs = (t.kind === 'terrace' ? t.blocks || [] : []).filter(b => b.type !== 'ac' && hit(r, b) && !(b.type === 'shaft' && OVSH.has(it.cat))); if (!bs.length) break;
@@ -659,7 +672,7 @@ const CSS = `#plOv{-webkit-user-select:none;user-select:none;-webkit-touch-callo
 #plOv .pl-hd{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #E2D6C4;background:#fff}#plOv .pl-hd h2{margin:0;font-size:16px}#plOv .pl-hd small{color:#7A7268}
 #plOv .pl-x{margin-left:8px;border:0;background:#F3ECE2;width:38px;height:38px;border-radius:50%;font-size:18px;cursor:pointer}
 #plOv .pl-st{display:flex;gap:6px}#plOv .pl-st button{border:1px solid #E2D6C4;background:#fff;border-radius:99px;padding:7px 14px;font:inherit;font-size:13px;cursor:pointer}#plOv .pl-st button.on{background:#C26445;color:#fff;border-color:#C26445;font-weight:700}
-#plOv .pl-bd{flex:1;display:flex;min-height:0}#plOv .pl-3d{flex:1;position:relative;min-width:0;background:#E9ECE4}#plOv #pl3d{position:absolute;inset:0}
+#plOv .pl-bd{flex:1;display:flex;min-height:0}#plOv .pl-mv3{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:6;display:none;align-items:center;flex-wrap:wrap;justify-content:center;gap:6px;max-width:calc(100% - 90px);background:#fff;border-radius:14px;box-shadow:0 6px 22px rgba(0,0,0,.16);padding:7px 9px;font:500 13px Inter,system-ui,sans-serif;color:#2E2E2E}#plOv .pl-mv3 b{font-weight:600;padding:0 4px}#plOv .pl-mv3 span{color:#8A8278;font-size:12px}#plOv .pl-mv3 i{flex-basis:100%;text-align:center;font-style:normal;font-size:12px;color:#6B645B}@media (max-width:760px){#plOv .pl-mv3{top:8px;padding:5px 7px;gap:4px;font-size:12px}#plOv .pl-mv3 button{padding:6px 9px;font-size:12px}}#plOv .pl-mv3 button{border:1px solid #DDD6CC;background:#fff;border-radius:10px;padding:7px 11px;font:600 13px Inter,system-ui,sans-serif;color:#2E2E2E;cursor:pointer;touch-action:manipulation}#plOv .pl-mv3 button.on{background:#C26445;border-color:#C26445;color:#fff}#plOv .pl-3d{flex:1;position:relative;min-width:0;background:#E9ECE4}#plOv #pl3d{position:absolute;inset:0}
 #plOv .pl-side{width:380px;max-width:42vw;background:#fff;border-left:1px solid #E2D6C4;display:flex;flex-direction:column;min-height:0}#plOv .pl-pn{flex:1;overflow:auto;padding:16px}
 #plOv .pl-ft{border-top:1px solid #E2D6C4;padding:12px 16px;display:flex;align-items:center;gap:10px}#plOv .pl-tot b{display:block;font-size:20px}#plOv .pl-tot small{color:#7A7268;font-size:11.5px}
 #plOv .pl-go{margin-left:auto;background:#2E2E2E;color:#fff;border:0;border-radius:12px;padding:12px 18px;font:inherit;font-weight:700;cursor:pointer}
@@ -719,7 +732,7 @@ function shell() {
   if (EL) return; const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   EL = document.createElement('div'); EL.id = 'plOv'; EL.setAttribute('role', 'dialog'); EL.setAttribute('aria-label', 'Plan your space');
   EL.innerHTML = '<div class="pl-hd"><div><h2>Plan your space</h2><small>Set up your terrace or lawn, then place what you\'d like on it</small></div><div class="pl-sv" id="plSv"></div><div class="pl-st" id="plSt"></div><button type="button" class="pl-x" data-pl="close" aria-label="Close">✕</button></div>' +
-    '<div class="pl-bd"><div class="pl-3d"><div class="pl-tabs3" id="plT3"></div><div id="pl3d"></div><div class="pl-pop" id="plPop"></div><div class="pl-z" id="plZ"></div><div class="pl-cmp" id="plCmp" title="North"></div></div><div class="pl-side"><button type="button" class="pl-mhdl" aria-label="Drag to make the view bigger or smaller"><i></i></button><div class="pl-pn" id="plPn"></div><div class="pl-ft" id="plFt"></div></div></div>';
+    '<div class="pl-bd"><div class="pl-3d"><div class="pl-tabs3" id="plT3"></div><div id="pl3d"></div><div class="pl-pop" id="plPop"></div><div class="pl-mv3" id="plMv3"></div><div class="pl-z" id="plZ"></div><div class="pl-cmp" id="plCmp" title="North"></div></div><div class="pl-side"><button type="button" class="pl-mhdl" aria-label="Drag to make the view bigger or smaller"><i></i></button><div class="pl-pn" id="plPn"></div><div class="pl-ft" id="plFt"></div></div></div>';
   document.body.appendChild(EL);
   EL.addEventListener('click', onClick); EL.addEventListener('change', onInput);
   document.addEventListener('keydown', e => { if (!EL || EL.style.display === 'none' || (S.su && S.su.on) || !(e.ctrlKey || e.metaKey) || /input|textarea|select/i.test((e.target && e.target.tagName) || '')) return; const k = String(e.key).toLowerCase(); if (k === 'z' || k === 'y') { e.preventDefault(); undo(k === 'y' || e.shiftKey ? 1 : -1); } });
@@ -806,7 +819,7 @@ function stepPlace() {
     if (!att(sel) && c.kind !== 'edge' && !sel.lock) T.place += '<p class="pl-h" style="margin-top:6px">Against a wall? <small style="font-weight:400;color:#7A7268">it stays on it when moved</small></p><div class="pl-tabs">' + [['free', 'Free'], ['left', 'Left'], ['right', 'Right'], ['back', 'Back'], ['front', 'Front']].map(([k2, l2]) => btn(`data-pl="wside:${k2}"`, (sel.wside || 'free') === k2, l2)).join('') + '</div>';
     T.design += `<p style="margin:10px 0 0;font-size:14px">${fp && fp.price != null ? (lock ? '🔒 Price after sign-in' : (fp.plants ? '' : 'From ') + '<b>' + rs(fp.price) + '</b>') : fp && fp.soon ? 'Coming soon' : 'Our team will price it'} <small style="color:#7A7268">· ${fp ? fp.n : 0} ${fp && fp.plants ? 'plants' : 'designs'}</small></p>`;
     const look = !!(S.su && S.su.done && S.site.kind === 'terrace');   // 239: after the setup the 3D only shows — sizes and places change on the 2D plan
-    if (look) { T.size = sel.cat === 'plant' ? plantPicker(sel) : ''; T.place = ''; T.design = '<p class="pl-sub" style="margin:0 0 8px">Sizes and places change on the 2D plan.</p>' + T.design; }
+    if (look) { T.size = sel.cat === 'plant' ? plantPicker(sel) : ''; T.place = ''; T.design = '<p class="pl-sub" style="margin:0 0 8px">' + (mv3Ok(S.sel) ? 'Tap ✥ Move on the 3D to move it · sizes change on the 2D plan.' : 'Sizes and places change on the 2D plan.') + '</p>' + T.design; }
     { const tabs = [['size', 'Size'], ['place', 'Place'], ['design', 'Design & price']].filter(([k]) => T[k]); if (!T[S.edTab]) S.edTab = tabs.length ? tabs[0][0] : 'size';
       if (tabs.length > 1) h += '<div class="pl-etabs">' + tabs.map(([k, l]) => btn(`data-pl="etab:${k}"`, S.edTab === k, l)).join('') + '</div>'; h += '<div class="pl-epane">' + (T[S.edTab] || '') + '</div>'; }
     if (look) h += '<div class="pl-act"><button type="button" data-pl="plan2d">📐 Change on the 2D plan</button><button type="button" data-pl="done" style="margin-left:auto;background:#2E2E2E;color:#fff;border:0">Done</button></div></div>';
@@ -1123,7 +1136,7 @@ function suPlan() { const su = S.su, t = S.site, rd = ['front'].concat(t.road_ba
   const bv = befView(SUQ[su.q]); if (bv) return P2.svg(bv.site, { items: S.items.map(o => o.old ? o : null), measure: !!su.meas, sel: S.sel != null && S.items[S.sel] && S.items[S.sel].old ? { k: 'it', i: S.sel } : null, grp: S.sel != null ? grpOf(S.sel) : null, wl: S.sel != null && S.suSz ? S.sel : null, north: su.north, road: rd });
   return P2.svg(t, { items: el ? S.items.map(o => isDecor(o) ? null : o) : S.items, measure: !!su.meas, sel: S.sel != null ? { k: 'it', i: S.sel } : null, grp: S.sel != null ? grpOf(S.sel) : null, wl: S.sel != null && S.suSz ? S.sel : null, wlab: S.sel != null && S.suSz && S.items[S.sel] && S.items[S.sel].cat === 'cabin' ? (L => ['L ' + (+L.L || 12) + "'", 'W ' + (+L.W || 10) + "'"])(cabinLay(S.items[S.sel])) : null, north: su.north, road: rd }); }
 function rccSync() { const t = S.site; if (!t) return; const R = []; (t.blocks || []).forEach(b => { if (b.type !== 'mumty' || !b.pj) return; try { const e = mumtyProj(t, b); if (Math.max(e.l, e.r, e.b, e.f) <= 2.01) return; R.push({ x: +b.x - e.l, z: +b.z - e.b, w: +b.w + e.l + e.r, d: +b.d + e.b + e.f, cols: mumtyCols(t, b) }); } catch (er) {} }); if (R.length) t.rcc = R; else delete t.rcc; }   /* 349e */
-function suPaint() { try { rccSync(); fl0Show(); } catch (e) {} if (S.magic) return; try { const su0 = S.su; if (su0 && su0.on && SUQ.indexOf(SUQ[su0.q]) <= SUQ.indexOf('b3d')) { if (su0.oldDirty) suOld(su0.oldPlaced); suExShow(befQ()); } suGone(!befQ()); } catch (e) { console.error(e); }
+function suPaint() { if (S._noPaint) return; try { rccSync(); fl0Show(); } catch (e) {} if (S.magic) return; try { const su0 = S.su; if (su0 && su0.on && SUQ.indexOf(SUQ[su0.q]) <= SUQ.indexOf('b3d')) { if (su0.oldDirty) suOld(su0.oldPlaced); suExShow(befQ()); } suGone(!befQ()); } catch (e) { console.error(e); }
   const su = S.su, q = SUQ[su.q], B = S.bsel || {}, terr = S.site.kind === 'terrace', chip = (k, on, tx) => `<button type="button" data-su="${k}" class="${on ? 'on' : ''}" aria-pressed="${!!on}">${tx}</button>`;
   const big = (k, on, e, t, sm) => chip(k, on, `<i>${e}</i><b>${t}</b>${sm ? `<small>${sm}</small>` : ''}`), next = (tx, dis) => `<div class="pl-subar"><button type="button" class="pl-go" data-su="next"${dis ? ' disabled' : ''}>${su.addK ? 'Add it to my plan →' : su.edK ? 'Save changes ✓' : tx || 'Next →'}</button></div>`;
   const P2Q = ['asbuilt', 'base', 'eplan', 'plan'].includes(q) && !su.addK && !su.edK;
@@ -1843,6 +1856,7 @@ function suUp0() { const D = SUD; SUD = null; if (!D) return;
   const keep = D.G.map(j => JSON.stringify(S.items[j])); D.G.forEach((j, k) => { const o = S.items[j]; o.x = r2(D.xs[k][0] + (D.dx || 0)); o.z = r2(D.xs[k][1] + (D.dz || 0)); delete o.wside; });
   { const R1 = D.G.map(j => rectI(S.items[j])), p = P0(), t = S.site, x0 = Math.min(...R1.map(r => r.x)), x1 = Math.max(...R1.map(r => r.x + r.w)), z0 = Math.min(...R1.map(r => r.z)), z1 = Math.max(...R1.map(r => r.z + r.d));   // 258: dragged past the parapet → sits flush inside it (the border band included)
     const dx = x0 < p ? p - x0 : x1 > +t.pw - p ? +t.pw - p - x1 : 0, dz = z0 < p ? p - z0 : z1 > +t.pd - p ? +t.pd - p - z1 : 0; if (dx || dz) D.G.forEach(j => { S.items[j].x = r2(S.items[j].x + dx); S.items[j].z = r2(S.items[j].z + dz); }); }
+  try { wallStick(D.G); } catch (e) {}   /* 352 */
   if (D.G.length === 1 && S.items[D.G[0]].cat === 'mstair') { mstDrop(S.items[D.G[0]]); S.sel = S.items.findIndex(o => o.cat === 'mstair'); S.suMv = true; draw(true); return suPaint(); }   // 302: slides along the stairs room (or onto another of its walls)
   if (D.G.length === 1) { const i = D.G[0], it = S.items[i];
     if (CAT[it.cat] && CAT[it.cat].kind === 'wall') { delete it.wside; snapWall(it, true); }   // 268 (owner): dragged by hand → the wall it is dropped on wins over the wall picked before   // 242: a wall panel dropped anywhere goes onto the nearest wall at that spot
@@ -1853,7 +1867,7 @@ function suUp0() { const D = SUD; SUD = null; if (!D) return;
       if (!ok) { Object.assign(it, JSON.parse(keep[0])); S.msg = why; suToast(why, true); dmv = dmv ? 'x' : ''; } } else if (wl) settle(it, i, [it.x, it.z]);
     S._hand = false; if (big && !clashes(it, i) && JSON.stringify(it) !== keep[0]) it.hand = true;   /* 304: placed by hand — keeps a 3 ft walkway at doors from now on */
     if (dmv) { if (dmv === 'x' || clashes(it, i)) (S.site.blocks || []).forEach(b => { if (b._d0 !== undefined) b.door = b._d0; }); else { S.msg = 'Moved the ' + dmv + ' so it stays free'; suToast(S.msg); } } (S.site.blocks || []).forEach(b => { delete b._d0; });
-    S._igDec = false; if (big) { const m = decorFit(); if (m) S.msg = m; } }
+    S._igDec = false; if (big) { const m = decorFit(); if (m && !S.msg) S.msg = m; } }
   else if (D.G.some(j => clashes(S.items[j], j))) { D.G.forEach((j, k) => Object.assign(S.items[j], JSON.parse(keep[k]))); S.msg = 'It can\'t go there'; }   // a group moves together or not at all
   cabFixAll(); const sel0 = S.sel != null ? S.items[S.sel] : null; scrAfter(D.G.map(j => S.items[j])); if (sel0) S.sel = S.items.indexOf(sel0);
   { const cj = D.G.length === 1 && S.items[D.G[0]] && S.items[D.G[0]].cj; if (cj) { S.sel = D.G[0]; S.msg = 'The cabin runs under the ' + (cj.bt === 'mumty' ? 'stairs room' : 'room') + '\'s chajja (' + ftLbl(cj.h) + ' high) — Lower it, Move it clear or Cut the chajja (tools above it)'; suToast(S.msg, true); } else { const fq = D.G.length === 1 && S.items[D.G[0]] && S.items[D.G[0]].fillSq; if (fq) suToast('Gap to the wall closed with a site filler (' + fq + ' sq ft)'); } }   /* 351 */
@@ -2489,7 +2503,7 @@ function draw(rec) { if (QUIET) return; try { rccSync(); } catch (e) {} if (S.su
   document.getElementById('plZ').innerHTML = (S.su && S.su.done ? '' : `<button type="button" data-pl="undo" aria-label="Undo" title="Undo (Ctrl+Z)"${S.hi > 0 ? '' : ' disabled'}>↶</button><button type="button" data-pl="redo" aria-label="Redo" title="Redo (Ctrl+Y)"${S.hi < S.hist.length - 1 ? '' : ' disabled'}>↷</button>`) +
     `<button type="button" data-pl="view" class="${S.view === 'top' ? 'on' : ''}" aria-label="${S.view === 'top' ? '3D view' : 'Top view'}" title="${S.view === 'top' ? '3D view' : 'Top view'}">${S.view === 'top' ? '🧊' : '▦'}</button><button type="button" data-pl="zin" aria-label="Zoom in">+</button><button type="button" data-pl="zout" aria-label="Zoom out">−</button><button type="button" data-pl="home" aria-label="Whole space" title="Whole space">⌖</button><button type="button" data-pl="pan" class="${S.pan ? 'on' : ''}" aria-label="Move the view" title="Move the view">✋</button><button type="button" data-pl="lab" class="${S.lab ? 'on' : ''}" aria-label="Show names" title="Show names">🏷</button>${S.su && S.su.done ? '<button type="button" data-pl="plan2d" aria-label="Edit the 2D plan" title="Edit the 2D plan">📐</button>' : ''}<button type="button" data-pl="night" class="${S.night ? 'on' : ''}" aria-label="${S.night ? 'Day view' : 'Night view'}" title="${S.night ? 'Day view' : 'Night view'}">${S.night ? '☀️' : '🌙'}</button>` + (S.items.length ? '<button type="button" data-pl="share" aria-label="Share this plan" title="Share this plan">🔗</button><button type="button" data-pl="pdf" aria-label="Save as PDF" title="Save as PDF">⎙</button>' : '');
   try { tabs3(); } catch (e) {}
-  try { S3.show(document.getElementById('pl3d'), { creepers: crOn(), site: S.site, items: S.items, sel: S.step === 1 ? S.sel : null, cabinCfg, cabinLay, pergolaSku: 'MTO-PG-TW', noDrag: !!(S.su && S.su.done), theme: (S.su && S.su.theme) || 'natural', fmix: S.su && S.su.fmix, night: !!S.night, labels: !!S.lab }, { place: S.step === 0, view: S.view }); } catch (e) { if (window.console) console.warn(e); }
+  try { S3.show(document.getElementById('pl3d'), { creepers: crOn(), site: S.site, items: S.items, sel: S.step === 1 ? S.sel : null, cabinCfg, cabinLay, pergolaSku: 'MTO-PG-TW', noDrag: !!(S.su && S.su.done), moveG: S.su && S.su.done && S.mv3 && S.sel != null && mv3Ok(S.sel) ? grpOf(S.sel) : null, theme: (S.su && S.su.theme) || 'natural', fmix: S.su && S.su.fmix, night: !!S.night, labels: !!S.lab }, { place: S.step === 0, view: S.view }); } catch (e) { if (window.console) console.warn(e); } try { mv3Bar(); } catch (e) {}
 }
 
 function onClick(e) {
@@ -2577,6 +2591,9 @@ function act(a) {   // one button's action on S; true = draw again
     case 'prop': if (it) { save(); const same = S.items.filter(o => o.cfgId === it.cfgId && JSON.stringify(o.cfg || {}) === JSON.stringify(it.cfg || {}) && o.w === it.w && o.d === it.d).length; const ok = window.mtoPropFromPlan(JSON.parse(JSON.stringify(it)), same); if (ok) { close(); return; } } break;   // 199
     case 'ctab': popAt(null); { const el = document.getElementById('plPop'); if (el) { el.dataset.stick = ''; el.style.display = 'none'; } } openTab(+a[1]); return;
     case 'ctx': S.ctabs = (S.ctabs || []).filter(j => j !== +a[1]); tabs3(); return;
+    case 'mv3': S.mv3 = !S.mv3; S.msg = ''; draw(false); return;   // 352
+    case 'mv3x': S.mv3 = false; S.sel = null; S.msg = ''; draw(false); return;
+    case 'mv3u': { const h = (S.mv3H || []).pop(); if (h) { const o = JSON.parse(h); S.items = o.items; S.site = o.site; } S.msg = ''; draw(true); return; }
     case 'popx': { const el = document.getElementById('plPop'); if (el) { el.dataset.stick = ''; el.style.display = 'none'; } return; }
     case 'design': if (it) { ev('plan_design', { ref: it.cat }); save(); const ok = window.mtoFromPlan && window.mtoFromPlan(S.sel, JSON.parse(JSON.stringify(it)), JSON.parse(JSON.stringify(S.site))); if (ok) { close(); return; } S.msg = 'Couldn\'t open the designer — try again'; } break;
     case 'pdeck': if (it) { it.deck = !it.deck; it.deckAuto = false; } break;
@@ -2630,6 +2647,17 @@ function onInput(e) {
     if (t.blocks.some((o, j) => j !== +i && hit(b, o)) || cutHit(t, b, PAR)) { Object.assign(b, JSON.parse(keep)); S.msg = 'That would touch another one — move or shrink that first'; } S.items = S.items.filter((x, j) => settle(x, j)); }
   draw();
 }
+const MV3 = new Set(['plant', 'planter', 'frp', 'bar', 'counter', 'fbench', 'feature', 'vgarden', 'graffiti', 'water', 'sofa', 'dining', 'chair', 'table', 'swing', 'umbrella', 'firepit', 'sculpture', 'jacuzzi', 'stool', 'rack', 'bench', 'pergola']);   // 352 (owner): what moves in the 3D (sizes stay on the 2D); never a cabin, screens, roof structures or what is already there
+const mv3Ok = i => { const it = S.items[i]; return !!(it && !it.old && !it.lock && !it.segs && !it.box && !att(it) && (MV3.has(it.cat) || (it.cat === 'deck' && grpOf(i).some(j => S.items[j].cat === 'pergola')))); };
+function mv3Bar() { const el = document.getElementById('plMv3'); if (!el) return; const su = S.su || {}, i = S.sel, it = i != null ? S.items[i] : null;
+  if (!su.done || !it) { el.style.display = 'none'; S.mv3 = false; return; } const G = grpOf(i), nm = G.some(j => S.items[j].cat === 'pergola') && G.length > 1 ? 'Pergola + deck' : (it.label || (CAT[it.cat] || {}).t || it.cat);
+  el.style.display = 'flex'; el.innerHTML = `<b>${esc(nm)}</b>` + (mv3Ok(i) ? `<button type="button" data-pl="mv3" class="${S.mv3 ? 'on' : ''}">✥ ${S.mv3 ? 'Drag it on the floor' : 'Move'}</button>` + ((S.mv3H || []).length ? '<button type="button" data-pl="mv3u" title="Undo the last move">↶</button>' : '') : '<span>Moves on the 2D plan</span>') + '<button type="button" data-pl="mv3x">✓ Done</button>' + (S.msg ? `<i>${esc(S.msg)}</i>` : ''); }
+function move3d(i, x, z) { if (!S.mv3 || !mv3Ok(i)) return false; const it = S.items[i], G = grpOf(i), snap = JSON.stringify({ items: S.items, site: S.site }); S.msg = '';
+  SUD = { mv: true, drag: true, G, xs: G.map(j => [S.items[j].x, S.items[j].z]), dx: r2(x - it.x), dz: r2(z - it.z) }; const sel0 = it;
+  S._noPaint = true; try { suUp0(); } catch (e) { console.warn(e); } finally { S._noPaint = false; }
+  if (JSON.stringify({ items: S.items, site: S.site }) !== snap) { (S.mv3H = S.mv3H || []).push(snap); if (S.mv3H.length > 20) S.mv3H.shift(); }
+  S.sel = S.items.indexOf(sel0); if (S.sel < 0) S.sel = null; try { if (S.su && S.su.thm) themeFloor(S.su.thm); } catch (e) {} ev('plan_move3d', { ref: it.cat }); return true; }
+window.outrrMv3 = (i, x, z) => { S.mv3 = true; S.sel = i; const r = move3d(i, x, z); draw(true); return [r, S.msg, S.items[S.sel] && [S.items[S.sel].x, S.items[S.sel].z, S.items[S.sel].rot]]; };   /* test hook */
 function moveItem(i, x, z) { const it = S.items[i]; if (!it || it.lock || att(it)) return false; const keep = JSON.stringify(it); it.x = x; it.z = z; if (!settle(it, i, [x, z])) { Object.assign(it, JSON.parse(keep)); S.msg = 'It doesn\'t fit there'; }
   else if (!onW(it)) { undo1(it, keep); S.msg = 'No room there on the ' + it.wside + ' wall — or pick "Free" to move it off the wall'; }
   else if (CAT[it.cat] && CAT[it.cat].kind === 'wall' && !it.wside && it.on && it.on.side) it.wside = it.on.side;   // a panel put on a parapet stays on it
@@ -2639,9 +2667,9 @@ function on3d(ev) {
   if (ev.t === 'block') { const b = t.blocks[ev.i]; if (!b || b.lock) return; const keep = { x: b.x, z: b.z, side: b.side }; b.x = ev.x; b.z = ev.z;
     if (keep.side && keep.side !== 'free') b.side = keep.side; else b.side = b.x <= PAR + 1 ? 'left' : b.x + b.w >= t.pw - PAR - 1 ? 'right' : b.z <= PAR + 1 ? 'back' : b.z + b.d >= t.pd - PAR - 1 ? 'front' : 'free'; wallB(t, b, b.side);
     if (t.blocks.some((o, j) => j !== ev.i && hit(b, o))) { Object.assign(b, keep); S.msg = 'It can\'t go on top of another one'; } else if (cutHit(t, b, PAR)) { Object.assign(b, keep); S.msg = 'That corner is cut — it can\'t go there'; } }
-  else if (ev.t === 'move') { if (!moveItem(ev.i, ev.x, ev.z)) return; }
+  else if (ev.t === 'move') { if (S.su && S.su.done) { if (!move3d(ev.i, ev.x, ev.z)) return; } else if (!moveItem(ev.i, ev.x, ev.z)) return; }
   else if (ev.t === 'hover') return;   // 256 (owner): no Customise popover on the 3D — cabins / pergolas are customised in step 3 (Pick designs), after furniture & decor
-  else if (ev.t === 'sel') { S.sel = ev.i; popAt(null); }
+  else if (ev.t === 'sel') { if (S.mv3 && ev.i != null && S.sel != null && !grpOf(S.sel).includes(ev.i)) { S.msg = 'Tap ✓ Done first, then pick the next thing'; mv3Bar(); return; } if (!(S.mv3 && ev.i == null)) { if (ev.i == null || !(S.sel != null && grpOf(S.sel).includes(ev.i))) S.mv3 = false; S.sel = ev.i; } S.msg = ''; popAt(null); }
   draw();
 }
 // 248 (owner): a pergola / cabin in the plan — hover (or tap) → 'Customise' popover; each one customised opens as its own tab over the viewer; 'View in plan' brings it back updated

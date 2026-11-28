@@ -5,8 +5,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=150';
-import { pergolaModel } from './pergola3d.js?v=137';
+import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=152';
+import { pergolaModel } from './pergola3d.js?v=139';
 import { outline, sofaLayout } from './plan2d.js?v=42';
 import { plantModel } from './plants3d.js?v=4';
 import { layCanvas, layPeriod, layRot, SPECS as LSPEC } from './floorlay.js?v=12';
@@ -1793,8 +1793,9 @@ function pDown(e) { if (R) R.dirty = true;
   if (R.place) return;
   const hits = ray.intersectObjects(R.holders.filter(Boolean), true), h = hits.find(z => z.object.userData.hit != null) || hits[0];
   let i = null; if (h) { let o = h.object; while (o && o.userData.it == null) o = o.parent; if (o) i = o.userData.it; }
-  if (i != null && f && (R.pan || R.P.noDrag || (() => { const q = R.P.items[i] || {}; return q.segs || q.box || q.lock; })())) { R.tapItem = i; return; }   // 259 (owner): a finger on a thing still turns / zooms the view — it is only a tap if it doesn't move
-  if (i != null && f) { const it = R.P.items[i]; R.drag = { kind: 'item', i, obj: R.holders[i], f0: f.clone(), x0: +it.x, z0: +it.z, moved: false, fixed: !!(it.segs || it.box || it.lock || R.P.noDrag), pos0: R.holders[i].position.clone() }; R.controls.enabled = false; e.preventDefault(); }
+  const mvG = i != null && R.P.moveG && R.P.moveG.includes(i) ? R.P.moveG : null;   /* 352 (owner): after the setup a picked thing moves only once Move is tapped (its group with it) */
+  if (i != null && f && !mvG && (R.pan || R.P.noDrag || (() => { const q = R.P.items[i] || {}; return q.segs || q.box || q.lock; })())) { R.tapItem = i; return; }   // 259 (owner): a finger on a thing still turns / zooms the view — it is only a tap if it doesn't move
+  if (i != null && f) { const it = R.P.items[i]; R.drag = { kind: 'item', i, obj: R.holders[i], f0: f.clone(), x0: +it.x, z0: +it.z, moved: false, fixed: mvG ? false : !!(it.segs || it.box || it.lock || R.P.noDrag), pos0: R.holders[i].position.clone(), grp: (mvG || [i]).filter(j => R.holders[j]).map(j => ({ o: R.holders[j], p0: R.holders[j].position.clone() })), snap: mvG ? 4 : 2 }; R.controls.enabled = false; e.preventDefault(); }
   else R.tapEmpty = true;
 }
 let HOV = { i: null, t: 0 };
@@ -1807,8 +1808,9 @@ function pHover(e) {   // 248: hovering a pergola / cabin → the planner shows 
 function pMove(e) { if (R) R.dirty = true;
   pHover(e); const d = R && R.drag; if (!d) return; const f = floorAt(e); if (!f) return;
   if (d.fixed) return; const dx = f.x - d.f0.x, dz = f.z - d.f0.z; if (!d.moved && Math.hypot(e.clientX - R.down.x, e.clientY - R.down.y) < 5) return; d.moved = true;
-  d.nx = Math.round((d.x0 + dx) * 2) / 2; d.nz = Math.round((d.z0 + dz) * 2) / 2;
-  if (d.side === 'left' || d.side === 'right') d.nx = d.x0; if (d.side === 'back' || d.side === 'front') d.nz = d.z0;   // on a wall: slides along it only d.obj.position.set(d.pos0.x + (d.nx - d.x0), d.pos0.y, d.pos0.z + (d.nz - d.z0));
+  const sn = d.snap || 2; d.nx = Math.round((d.x0 + dx) * sn) / sn; d.nz = Math.round((d.z0 + dz) * sn) / sn;   /* 352: 3 in steps when moving after the setup */
+  if (d.side === 'left' || d.side === 'right') d.nx = d.x0; if (d.side === 'back' || d.side === 'front') d.nz = d.z0;   /* on a wall: slides along it only */
+  (d.grp || [{ o: d.obj, p0: d.pos0 }]).forEach(q => q.o.position.set(q.p0.x + (d.nx - d.x0), q.p0.y, q.p0.z + (d.nz - d.z0)));
 }
 function pUp(e) { if (R) R.dirty = true;
   if (!R) return; const d = R.drag; R.drag = null; R.controls.enabled = true;
@@ -1819,7 +1821,7 @@ function pUp(e) { if (R) R.dirty = true;
   if (R.tapEmpty && tap) H({ t: 'sel', i: null });
   R.tapEmpty = false;
 }
-window.Space3D = { show, onEvent, zoom, home, resize, snapshot, panMode, nightMode, topView, _r: () => R };
+window.Space3D = { show, onEvent, zoom, home, resize, snapshot, panMode, nightMode, topView, _r: () => R, _T: THREE };
 
 // 199b: a small 3D preview of one design (planters…) on a plain patio — the customiser shows it next to the photo.
 // items: [{cat, cfgId, pick, cfg, w, d, h}] — drawn side by side (0.5 ft apart), front to the camera.
