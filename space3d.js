@@ -5,8 +5,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=195';
-import { pergolaModel } from './pergola3d.js?v=182';
+import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=196';
+import { pergolaModel } from './pergola3d.js?v=183';
 import { outline, sofaLayout } from './plan2d.js?v=43';
 import { plantModel } from './plants3d.js?v=4';
 import { layCanvas, layPeriod, layRot, SPECS as LSPEC } from './floorlay.js?v=12';
@@ -106,8 +106,8 @@ function waterLib(g, w, d, code, K, wo) {
     const cr = new THREE.Shape(), W2 = w / 2 + 0.5; cr.moveTo(-W2, FH); cr.lineTo(W2, FH); cr.lineTo(W2, FH + 0.45); cr.lineTo(a * 0.6, FH + 0.45); cr.absarc(0, FH + 0.45, a * 0.6, 0, Math.PI, false); cr.lineTo(-W2, FH + 0.45); cr.lineTo(-W2, FH);
     const cm = new THREE.Mesh(new THREE.ExtrudeGeometry(cr, { depth: ft + 0.2, bevelEnabled: false, curveSegments: 16 }), lw); cm.position.set(0, 0, fz - ft / 2 - 0.1); cm.castShadow = true; g.add(cm); box(g, w + 1.1, 0.12, ft + 0.4, 0, FH + 0.48, fz, cv);
     const bf = bz + bd / 2 + 0.01; iznikPlane(g, w - 0.2, 0.75, 0, 0.55, bf); box(g, w + 0.2, 0.12, 0.3, 0, 1.36, bf - 0.1, cv); }
-  if (themeKey() === 'fusion' && kind !== 'geyser') {   /* 362 Fusion wall fountain — A (`__fwv` 'sub', default) = black granite wall, a tall niche lined in the bar's vertical green subway tiles, a steel spillway pouring one sheet into a charcoal pool, warm LED under the lip, ferns in black pots either side; B ('teak') = charcoal wall with a teak slat panel, three black spouts into a pebble pool */
-    const FV = globalThis.__fwv || 'sub', ch = mChar(), zF = fz + ft / 2, wsm = mat('c_tk_water', 0xBFE3EE, { transparent: true, opacity: 0.6, roughness: 0.05 }), bk = mat('c_fu_blk', 0x232323, { roughness: 0.5, metalness: 0.3 });
+  if (themeKey() === 'fusion' && kind !== 'geyser') {   /* 362 Fusion wall fountain (owner picked B: default 'teak') — A (`__fwv` 'sub') = black granite wall, a tall niche lined in the bar's vertical green subway tiles, a steel spillway pouring one sheet into a charcoal pool, warm LED under the lip, ferns in black pots either side; B ('teak') = charcoal wall with a teak slat panel, three black spouts into a pebble pool */
+    const FV = globalThis.__fwv || 'teak', ch = mChar(), zF = fz + ft / 2, wsm = mat('c_tk_water', 0xBFE3EE, { transparent: true, opacity: 0.6, roughness: 0.05 }), bk = mat('c_fu_blk', 0x232323, { roughness: 0.5, metalness: 0.3 });
     box(g, w, FH, ft, 0, FH / 2, fz, FV === 'sub' ? blkGranite() : ch); box(g, w + 0.15, 0.12, ft + 0.15, 0, FH + 0.06, fz, bk);
     trough(bz); box(g, w + 0.12, 0.14, 0.3, 0, 1.58, bz + bd / 2 - 0.1, ch);
     if (FV === 'sub') { const nw = Math.min(w * 0.5, 3.5), nh = FH - 2.2; const ng = new THREE.PlaneGeometry(nw, nh), uv = ng.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * nw, uv.getY(i) * nh); const nm = new THREE.Mesh(ng, M.c_fu_sub || (M.c_fu_sub = new THREE.MeshStandardMaterial({ map: subTex(), roughness: 0.12, metalness: 0.15 }))); nm.position.set(0, 1.6 + nh / 2, zF + 0.01); g.add(nm);
@@ -1377,8 +1377,8 @@ export function generic(cat, w, d, h, it) {   // centred on (0, 0), on the floor
       { const PB = 1.0; box(g, w, PB, 0.9, 0, PB / 2, 0, dw); fernsT(0, PB + 0.05, 0, w - 0.3, 0.7, Math.round(w * 50), 83); [-1, 1].forEach(e => box(g, 0.3, H, 0.3, e * (w / 2 - 0.15), H / 2, 0, dk)); box(g, w, 0.18, 0.35, 0, H, 0, dk); box(g, w, 0.14, 0.3, 0, PB + 0.4, 0, dk);
         const nl = Math.max(4, Math.round((w - 0.6) / 0.32)); for (let i = 0; i < nl; i++) { const lv = box(g, 0.08, H - PB - 0.55, 0.42, -w / 2 + 0.3 + (i + 0.5) * (w - 0.6) / nl, PB + 0.45 + (H - PB - 0.55) / 2, 0, dw); lv.rotation.y = 0.55; } return g; } }
 
-    else if (themeKey() === 'fusion') {   /* 362 Fusion screens — parapet (mode par / tank): A (`__fsv` 'teak', default) = black posts every ~4 ft, horizontal teak slats with gaps, a black cap with a warm LED under it; B ('cane') = black frames with woven cane panels. Partition: A (`__fpt` 'sub', default) = black frame panels of the bar's vertical green subway tiles over a black planter of ferns; B ('teak') = vertical teak slats in a black frame over the planter */
-      const PAR = it && (it.mode === 'par' || it.mode === 'tank'), bk = mat('c_fu_blk', 0x232323, { roughness: 0.5, metalness: 0.3 }), tk = mTeak(), V = PAR ? (globalThis.__fsv || 'teak') : (globalThis.__fpt || 'sub'), B0 = PAR ? 0.25 : 1.2;
+    else if (themeKey() === 'fusion') {   /* 362 Fusion screens (owner picked B for both: parapet 'cane', partition 'teak') — parapet (mode par / tank): A (`__fsv` 'teak', default) = black posts every ~4 ft, horizontal teak slats with gaps, a black cap with a warm LED under it; B ('cane') = black frames with woven cane panels. Partition: A (`__fpt` 'sub', default) = black frame panels of the bar's vertical green subway tiles over a black planter of ferns; B ('teak') = vertical teak slats in a black frame over the planter */
+      const PAR = it && (it.mode === 'par' || it.mode === 'tank'), bk = mat('c_fu_blk', 0x232323, { roughness: 0.5, metalness: 0.3 }), tk = mTeak(), V = PAR ? (globalThis.__fsv || 'cane') : (globalThis.__fpt || 'teak'), B0 = PAR ? 0.25 : 1.2;
       box(g, w, B0, PAR ? 0.35 : 1.0, 0, B0 / 2, 0, bk); if (!PAR) { box(g, w - 0.2, 0.06, 0.8, 0, B0 + 0.01, 0, mat('pb_soil', 0x4A3A2A)); bgvSpray(g, 77, (put, rnd) => { for (let j = 0; j < Math.round(w * 50); j++) put((rnd() - 0.5) * (w - 0.3), B0 + rnd() * 0.9, (rnd() - 0.5) * 0.8, true); }); }
       const np = Math.max(1, Math.round(w / 4)), pw = w / np, ih = H - B0 - 0.2; for (let k = 0; k <= np; k++) box(g, 0.16, H - B0, 0.16, -w / 2 + k * pw + (k === 0 ? 0.08 : k === np ? -0.08 : 0), B0 + (H - B0) / 2, 0, bk);
       for (let k = 0; k < np; k++) { const cx = -w / 2 + (k + 0.5) * pw, iw = pw - 0.16;
