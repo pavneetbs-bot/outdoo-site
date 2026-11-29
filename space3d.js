@@ -5,8 +5,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=223';
-import { pergolaModel } from './pergola3d.js?v=210';
+import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=226';
+import { pergolaModel } from './pergola3d.js?v=213';
 import { outline, sofaLayout } from './plan2d.js?v=44';
 import { plantModel } from './plants3d.js?v=4';
 import { layCanvas, layPeriod, layRot, SPECS as LSPEC } from './floorlay.js?v=12';
@@ -1557,8 +1557,8 @@ export function generic(cat, w, d, h, it) {   // centred on (0, 0), on the floor
     box(g, 0.7, 0.08, 0.35, w / 2 - rim / 2, H + 0.02, d / 2 - rim / 2, mat('c_jpanel', 0x1E1E1E, { roughness: 0.3 }), false);   // control panel
     box(g, Math.min(3, w * 0.5), H * 0.4, 0.8, 0, H * 0.2, d / 2 + 0.4, sk);   // one step up
     const ul = new THREE.Mesh(new THREE.PlaneGeometry(iw * 0.8, id * 0.8), mat('c_julight', 0x6FE3FF, { emissive: 0x3FD0FF, emissiveIntensity: 1.4, transparent: true, opacity: 0.55 })); ul.rotation.x = -Math.PI / 2; ul.position.y = B + 0.05; nightOnly(ul, g);
-  } else if (cat === 'lights') {
-    cyl(g, 0.15, 0.2, (h || 3) - 0.4, 0, ((h || 3) - 0.4) / 2, 0, K.frame, 10); cyl(g, 0.3, 0.25, 0.4, 0, (h || 3) - 0.2, 0, mat('c_lamp', 0xFFE2A8, { emissive: WARM, emissiveIntensity: 1 }), 12);
+  } else if (cat === 'lights') {   /* 372 (owner: "bollard nahi chahiye kahi bhi"): an in-ground light set flush in the floor, glowing up */
+    cyl(g, 0.24, 0.24, 0.04, 0, 0.02, 0, mat('lt_ss', 0x9A9A96, { roughness: 0.35, metalness: 0.8 }), 20); cyl(g, 0.16, 0.16, 0.045, 0, 0.025, 0, glow(LT.lens), 16);
   } else if (cat === 'umbrella' && themeKey()) {   // 275: the theme's umbrella
     const TK = themeKey(), H = h || 8, r = Math.min(w, d) / 2; cyl(g, 0.9, 1, 0.4, 0, 0.2, 0, K.dark, 16);
     if (TK === 'tropical') { cyl(g, 0.12, 0.12, H, 0, H / 2, 0, K.wood2, 8); const th = new THREE.Mesh(new THREE.ConeGeometry(r, 2.2, 14, 3), mat('c_thatch', 0xC7A46A, { roughness: 1, side: THREE.DoubleSide })); th.position.y = H - 0.4; th.castShadow = true; g.add(th); for (let k = 0; k < 28; k++) { const a = k / 28 * Math.PI * 2; box(g, 0.08, 0.5, 0.02, Math.cos(a) * r * 0.98, H - 1.6, Math.sin(a) * r * 0.98, mat('c_thatch2', 0xB18E56)).rotation.y = -a; } }
@@ -1684,6 +1684,7 @@ function build(P) {
   if (P.measure && terr) { try { g.add(measures(P)); } catch (e) {} }
   if (terr && t.light === 'full') try { wallLights(g, t); } catch (e) {}
   if (terr && t.light && t.light !== 'none') try { mumtyLights(g, t); } catch (e) {}
+  if (terr && t.light && t.light !== 'none') try { doorSconces(g, t); } catch (e) { if (window.console) console.warn('doorSconces', e); }
   { const L = []; g.traverse(o => { if (o.isLight && !o.isDirectionalLight && !o.isHemisphereLight && !o.isAmbientLight) L.push(o); });   // 259 (owner: heavy, keeps moving): lamps only at night, and only so many on a phone
     /* 370 (owner: "kahi bohot bright kahi dark"): lamps are merged by area (one real light per 6 ft cell, at their middle, with their summed power, reach grown to cover them) instead of dropping every other one anywhere; the fixtures' lenses / washes still show at each lamp */
     const mx = LITE ? 12 : 24, C = new Map(), wp = new THREE.Vector3(); g.updateMatrixWorld(true);
@@ -1779,6 +1780,49 @@ function mumtyLights(g, t) { const gm = glow(LENS); (t.blocks || []).filter(b =>
       const dk = new THREE.Mesh(new THREE.CircleGeometry(0.16, 14), gm); dk.rotation.x = Math.PI / 2; dk.position.set(x + nx * 0.7, h - 0.01, z + nz * 0.7); g.add(dk);
       const wl = Math.min(h - 0.4, 6), wsh = new THREE.Mesh(new THREE.PlaneGeometry(4.2, wl), washMat()); wsh.position.set(x + nx * 0.06, h - 0.2 - wl / 2, z + nz * 0.06);   /* 370: a ~40° scallop, gone in 6 ft */ wsh.rotation.y = Math.atan2(nx, nz); wsh.visible = !!(R && R.night); if (R) (R.nl || (R.nl = [])).push(wsh); g.add(wsh); } };
   run('left', b.x, b.z, b.d, false, -1, 0); run('right', b.x + b.w, b.z, b.d, false, 1, 0); run('back', b.x, b.z, b.w, true, 0, -1); run('front', b.x, b.z + b.d, b.w, true, 0, 1); }); }
+/* 372 lighting phase 2 — the theme's own wall light, and the lights each element was missing (no bollards anywhere) */
+function lampLight(g, x, y, z, col, pw, dist) { const l = new THREE.PointLight(col || curK(), pw || 1, dist || 7, 2); l.position.set(x, y, z); g.add(l); return l; }
+function halo(g, x, y, z, sx, sy) { const s = new THREE.Sprite(haloMat()); s.scale.set(sx, sy || sx, 1); s.position.set(x, y, z); nightOnly(s, g); return s; }
+function sconce(g, x, y, z, nx, nz) {   /* a wall light in the theme's style, its back on the wall, facing (nx, nz) */
+  const th = themeKey(), ry = Math.atan2(nx, nz), c = new THREE.Group(); c.position.set(x, y, z); c.rotation.y = ry; g.add(c);
+  const brk = (m, out) => { box(c, 0.05, 0.05, out, 0, 0.35, out / 2, m, false); box(c, 0.22, 0.22, 0.04, 0, 0.35, 0.02, m, false); };
+  if (th === 'turkish') { const br = mat('c_brass', 0xB08D57, { metalness: 0.8, roughness: 0.35 }); brk(br, 0.55); const gl = mat('c_tk_mlamp', 0xffffff, { map: mosaicTex(), emissive: 0xffffff, emissiveMap: mosaicTex(), emissiveIntensity: 0.6 }); const b = new THREE.Mesh(new THREE.SphereGeometry(0.26, 16, 12), gl); b.position.set(0, -0.05, 0.55); c.add(b); cyl(c, 0.02, 0.02, 0.35, 0, 0.17, 0.55, br, 6); cyl(c, 0.08, 0.14, 0.1, 0, -0.33, 0.55, br, 10); lampLight(g, x + nx * 0.6, y, z + nz * 0.6, LT.k22, 0.55, 6); }
+  else if (th === 'santorini') { const wt = mat('c_s_lant', 0xF2F0EA, { roughness: 0.5 }); brk(wt, 0.45); santLantern(c, 0, -0.45, 0.45); lampLight(g, x + nx * 0.5, y, z + nz * 0.5, LT.k22, 0.55, 6); }
+  else if (th === 'tropical') { const dk = mat('c_t_dk', 0x3A2618, { roughness: 0.7 }); brk(dk, 0.5); const cm = caneMat().clone(); cm.side = THREE.DoubleSide; const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.6, 12, 1, true), cm); sh.position.set(0, -0.05, 0.5); c.add(sh); const bl = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), mat('c_b_bulb', 0xFFE2B8, { emissive: 0xFFB86B, emissiveIntensity: 1.4 })); bl.position.set(0, -0.05, 0.5); c.add(bl); lampLight(g, x + nx * 0.55, y, z + nz * 0.55, LT.k22, 0.55, 6); }
+  else if (th === 'boho') { const tb = mat('c_b_tim', 0x8A6440, { roughness: 0.8 }); brk(tb, 0.6); bPendant(c, 0, -0.5, 0.6, 0.4); lampLight(g, x + nx * 0.6, y - 0.3, z + nz * 0.6, LT.k22, 0.55, 6); }
+  else { const blk = mat('lt_blk', 0x1E1E1E, { roughness: 0.45, metalness: 0.4 }), gm = glow(LT.lens); cyl(c, 0.13, 0.13, 0.75, 0, 0, 0.17, blk, 16); [-1, 1].forEach(sg => { const ln = new THREE.Mesh(new THREE.CircleGeometry(0.1, 14), gm); ln.rotation.x = sg > 0 ? -Math.PI / 2 : Math.PI / 2; ln.position.set(0, sg * 0.376, 0.17); c.add(ln);
+      const wm = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.6), washMat()); wm.position.set(0, sg * (0.38 + 1.3), 0.04); if (sg > 0) wm.rotation.z = Math.PI; nightOnly(wm, c); }); lampLight(g, x + nx * 0.35, y, z + nz * 0.35, curK(), 1, 6); return; }
+  halo(c, 0, -0.05, 0.3, 1.1); }   /* a lantern glows round itself (no downlight scallop) */
+function doorSconces(g, t) {   /* beside the door of the stairs room and every built room */
+  const pw = +t.pw, pd = +t.pd; (t.blocks || []).filter(b => b.type === 'mumty' || b.type === 'room').forEach(b => { const x = +b.x + +b.w / 2, z = +b.z + +b.d / 2, h = +b.h > 0 ? +b.h : 9; if (h < 6.5) return;
+    const DD = { front: [0, 1], back: [0, -1], left: [-1, 0], right: [1, 0] }[b.door], dx = DD ? DD[0] * pw : pw / 2 - x, dz = DD ? DD[1] * pd : pd / 2 - z, xs = Math.abs(dx) / pw > Math.abs(dz) / pd;
+    const nx = xs ? Math.sign(dx) : 0, nz = xs ? 0 : Math.sign(dz), dw = Math.min(3.2, (xs ? +b.d : +b.w) - 1), off = dw / 2 + 0.7, y = 0.6 + Math.min(7.4, h - 0.8);
+    const fx = xs ? x + nx * (+b.w / 2) : x + off, fz = xs ? z + off : z + nz * (+b.d / 2); if ((xs ? +b.d : +b.w) >= dw + 1.8) sconce(g, fx, y, fz, nx, nz); }); }
+function cabSconces(hd, m) {   /* the cabin's / pod's door(s): a wall light beside each, outside */
+  hd.updateMatrixWorld(true); const bb = new THREE.Box3(), D = []; m.traverse(o => { if (!o.isMesh || !o.userData.door) return; bb.setFromObject(o); const c0 = hd.worldToLocal(bb.getCenter(new THREE.Vector3())), sz = bb.getSize(new THREE.Vector3()), a = hd.worldToLocal(bb.min.clone()), b = hd.worldToLocal(bb.max.clone()); D.push({ c: c0, xs: Math.abs(b.x - a.x) < Math.abs(b.z - a.z), top: Math.max(a.y, b.y), x0: Math.min(a.x, b.x), x1: Math.max(a.x, b.x), z0: Math.min(a.z, b.z), z1: Math.max(a.z, b.z) }); });
+  const G = []; D.forEach(d => { const k = G.find(q => q.xs === d.xs && Math.hypot(q.c.x - d.c.x, q.c.z - d.c.z) < 4.5); if (k) { k.x0 = Math.min(k.x0, d.x0); k.x1 = Math.max(k.x1, d.x1); k.z0 = Math.min(k.z0, d.z0); k.z1 = Math.max(k.z1, d.z1); k.top = Math.max(k.top, d.top); } else G.push(Object.assign({}, d)); });
+  G.slice(0, 3).forEach(q => { const cx = (q.x0 + q.x1) / 2, cz = (q.z0 + q.z1) / 2, y = Math.max(5.5, q.top - 0.35); if (q.xs) { const nx = Math.sign(cx) || 1; sconce(hd, nx > 0 ? q.x1 + 0.12 : q.x0 - 0.12, y, q.z1 + 0.7, nx, 0); } else { const nz = Math.sign(cz) || 1; sconce(hd, q.x1 + 0.7, y, nz > 0 ? q.z1 + 0.12 : q.z0 - 0.12, 0, nz); } }); }
+function pendantAt(g, x, y, z, s) {   /* the theme's hanging light (over a dining table / bar under a pergola) */
+  const th = themeKey(), cord = (l) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, l, 4), mat('c_cord', 0x222222)); c.position.set(x, y + l / 2, z); g.add(c); };
+  if (th === 'boho' || th === 'tropical') bPendant(g, x, y - 0.4, z, 0.55 * (s || 1));
+  else if (th === 'turkish') { cord(1.2); const gl = mat('c_tk_mlamp', 0xffffff, { map: mosaicTex(), emissive: 0xffffff, emissiveMap: mosaicTex(), emissiveIntensity: 0.9 }); const b = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 12), gl); b.position.set(x, y - 0.3, z); g.add(b); }
+  else if (th === 'santorini') { cord(1); santLantern(g, x, y - 0.75, z); }
+  else { cord(1.2); const sh = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.45, 20, 1, true), mat('lt_blk2', 0x1E1E1E, { roughness: 0.45, metalness: 0.4, side: THREE.DoubleSide })); sh.position.set(x, y - 0.2, z); g.add(sh); const ln = new THREE.Mesh(new THREE.CircleGeometry(0.36, 18), glow(LT.lens)); ln.rotation.x = Math.PI / 2; ln.position.set(x, y - 0.42, z); g.add(ln); }
+  halo(g, x, y - 0.4, z, 1.4); }
+function underPg(it, P) { const cx = +it.x + foot(it)[0] / 2, cz = +it.z + foot(it)[1] / 2; return (P.items || []).find(o => o.cat === 'pergola' && (q => cx > +o.x && cx < +o.x + q[0] && cz > +o.z && cz < +o.z + q[1])(foot(o))) || null; }
+function moreLights(hd, it, P) {   /* what each element was missing */
+  const w = +it.w || 2, d = +it.d || 2, h = +it.h || 3, pg = underPg(it, P), pH = pg ? (pg.deck ? 0.6 : 0) + (+pg.h || 8) : 0;
+  if (it.cat === 'lights') { halo(hd, 0, 1.6, 0, 1.1, 3.2); lampLight(hd, 0, 0.6, 0, curK(), 0.6, 6); }
+  else if (it.cat === 'sculpture') { const blk = mat('lt_blk', 0x1E1E1E, { roughness: 0.45, metalness: 0.4 }), z1 = d / 2 + 1.1; box(hd, 0.3, 0.18, 0.3, 0, 0.09, z1, blk, false); const ln = new THREE.Mesh(new THREE.CircleGeometry(0.1, 12), glow(LT.lens)); ln.rotation.x = -Math.PI / 2 + 0.5; ln.position.set(0, 0.2, z1 - 0.08); hd.add(ln); halo(hd, 0, h * 0.55, 0.1, Math.max(1.6, w * 1.3), h * 1.1); lampLight(hd, 0, 0.6, z1, curK(), 1.4, 9); }
+  else if (it.cat === 'firepit') { if (COVT || coveStrip) { const r = Math.max(w, d) * 0.5 + 3.2; if (!COVT) coveStrip(new THREE.Group(), 1, 1, 0, 0, 0); const fl = new THREE.Mesh(new THREE.CircleGeometry(r, 28), COVT.c); fl.rotation.x = -Math.PI / 2; fl.position.y = 0.04; fl.material = COVT.c.clone(); fl.material.color.setHex(LT.k22); nightOnly(fl, hd); } lampLight(hd, 0, 1.4, 0, LT.k22, 2.2, 12); halo(hd, 0, 1.4, 0, Math.max(w, d) * 0.9, 1.6); }
+  else if (it.cat === 'dining' && pg && pH > 6) { const n = w > 6.5 ? 2 : 1; for (let k = 0; k < n; k++) pendantAt(hd, n > 1 ? (k ? 1 : -1) * w * 0.2 : 0, pH - 1.6 - (+hd.position.y || 0), 0); lampLight(hd, 0, pH - 2.6, 0, curK(), 1.6, 9); }
+  else if (it.cat === 'bar' && it.shape !== 'curve') { const gm = glow(LT.lens), zf = it.shape === 'L' ? d / 2 - 0.05 : d * 0.2 + 0.05; const m = new THREE.Mesh(new THREE.BoxGeometry(w - 0.5, 0.04, 0.05), gm); m.position.set(0, 0.14, zf); nightOnly(m, hd);   /* LED at the foot of the bar front */
+    if (pg && pH > 6 && !['turkish'].includes(themeKey())) { const n = Math.max(2, Math.min(3, Math.round(w / 3))); for (let k = 0; k < n; k++) pendantAt(hd, -w / 2 + w * (k + 0.5) / n, pH - 1.4 - (+hd.position.y || 0), -d * 0.15, 0.8); } }
+  else if (it.cat === 'swing') { const sx = w / 2 + 0.7; lantern(hd, sx, 0.45, d * 0.2, 0.6); halo(hd, sx, 0.6, d * 0.2, 1.6); lampLight(hd, sx, 0.8, d * 0.2, LT.k22, 0.8, 6); }
+  else if (it.cat === 'umbrella') { const H = +it.h || 8, y = H - 1.55, rg = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.05, 8, 24), glow(LT.lens)); rg.rotation.x = Math.PI / 2; rg.position.set(0, y, 0); hd.add(rg); halo(hd, 0, y - 0.6, 0, Math.max(w, d) * 0.55, 2.2); lampLight(hd, 0, y - 0.3, 0, curK(), 1.2, 10); }   /* an LED ring under the canopy, clamped on the pole */
+  else if (it.cat === 'feature' && !themeKey()) { const n = Math.max(2, Math.round(w / 3.5)); for (let k = 0; k < n; k++) { const x = -w / 2 + w * (k + 0.5) / n; upLight(hd, x, d / 2 + 0.45, d / 2 + 0.06, Math.max(4, h)); const wm = new THREE.Mesh(new THREE.PlaneGeometry(2.4, Math.min(h, 6)), washMat()); wm.rotation.z = Math.PI; wm.position.set(x, Math.min(h, 6) / 2 + 0.1, d / 2 + 0.05); nightOnly(wm, hd); } }   /* grazing up the plain feature wall */
+}
+
 // the setup's own lights: pergola profile, cove under bar / feature wall, spikes in planters, downlights on screens every 4 ft
 function deckCove(hd, w, d, top, gm) {   /* 370 (owner: "deck mei cove lights nahi"): a warm LED line tucked under the deck's nosing on every side, seen from outside */
   const y = Math.max(0.12, top - 0.07), t = 0.06, fh = Math.max(0.15, y - 0.02); [[w - 0.2, t, 0, d / 2 + 0.03, 0], [w - 0.2, t, 0, -d / 2 - 0.03, Math.PI], [t, d - 0.2, w / 2 + 0.03, 0, Math.PI / 2], [t, d - 0.2, -w / 2 - 0.03, 0, -Math.PI / 2]].forEach(([a, b, x, z, ry]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(a, 0.05, b), gm); m.position.set(x, y, z); nightOnly(m, hd);
@@ -1967,8 +2011,8 @@ function drawItems(items, H, P) {   // 193j: the plan's things as 3D holders (al
       return;
     }
     const [fw, fd] = foot(it), hd = new THREE.Group(), cxI = +it.x + fw / 2, czI = +it.z + fd / 2, lvI = ['deck', 'pergola', 'cabin', 'turf', 'pathway', 'privacy'].includes(it.cat) ? 0 : (d0 => d0 ? deckTop(d0) : 0)((P.items || []).find(o => o.cat === 'deck' && (q => cxI > +o.x && cxI < +o.x + q[0] && czI > +o.z && czI < +o.z + q[1])(foot(o)))); hd.userData.it = i; hd.position.set(cxI, +lvI || 0, czI);   /* 259: things on a raised deck stand on it */ hd.rotation.y = -(+it.rot || 0) * Math.PI / 180; items.add(hd);
-    try { itemLights(hd, it, P); } catch (e) {}
-    const m = model(it, P), ex = (it.cat === 'cabin' || it.pod) && it.ex ? it.ex : null; m.position.set(-it.w / 2 + (ex ? ex.l : 0), 0, -it.d / 2 + (ex ? ex.b : 0)); hd.add(m);   // a cabin's body sits inside its plinth / projections
+    try { itemLights(hd, it, P); } catch (e) {} if ((P.site || {}).light && (P.site || {}).light !== 'none') try { moreLights(hd, it, P); } catch (e) { if (window.console) console.warn('moreLights', e); }
+    const m = model(it, P), ex = (it.cat === 'cabin' || it.pod) && it.ex ? it.ex : null; m.position.set(-it.w / 2 + (ex ? ex.l : 0), 0, -it.d / 2 + (ex ? ex.b : 0)); hd.add(m); if ((it.cat === 'cabin' || it.pod) && (P.site || {}).light && (P.site || {}).light !== 'none') try { cabSconces(hd, m); } catch (e) {}   // a cabin's body sits inside its plinth / projections
     const hit = new THREE.Mesh(new THREE.BoxGeometry(Math.max(it.w, 0.8), Math.max(+it.h || 3, 2), Math.max(it.d, 0.8)), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = Math.max(+it.h || 3, 2) / 2; hit.userData.hit = i; hd.add(hit);
     if (P.labels !== false && it.cat !== 'cabin' && !NOLABEL.has(it.cat)) { const tg = tag(it.label || it.cat); tg.position.y = (it.cat === 'pergola' ? 10 : Math.max(+it.h || 3, 3)) + 1.4; hd.add(tg); }
     if (P.sel === i) { const sz = [it.w + 0.6, Math.max(+it.h || 3, 1) + 0.4, it.d + 0.6], ln = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(...sz)), new THREE.LineBasicMaterial({ color: 0xC26445 })); ln.position.y = sz[1] / 2; hd.add(ln);
