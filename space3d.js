@@ -5,8 +5,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=199';
-import { pergolaModel } from './pergola3d.js?v=186';
+import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=200';
+import { pergolaModel } from './pergola3d.js?v=187';
 import { outline, sofaLayout } from './plan2d.js?v=43';
 import { plantModel } from './plants3d.js?v=4';
 import { layCanvas, layPeriod, layRot, SPECS as LSPEC } from './floorlay.js?v=12';
@@ -1095,8 +1095,8 @@ export function generic(cat, w, d, h, it) {   // centred on (0, 0), on the floor
       const ch = mChar(), wW = mWW(), tk = mTeak(), L = mLed(), bh = 3.1, cg = mat('c_m_cushg', 0xD3CCC0, { roughness: 1 }); box(g, sw - 0.3, 0.3, sdp - 0.3, sx, 0.15, sz - 0.1, ch); box(g, sw, 1.1, sdp, sx, 0.85, sz, wW); box(g, sw - 0.4, 0.04, 0.05, sx, 0.25, sz + sdp / 2 - 0.12, L, false); cush(g, sw - 0.1, 0.3, sdp - 0.12, sx, 1.55, sz + 0.03, cg);
       box(g, sw, bh, 0.2, sx, bh / 2, zb + 0.1, wW); const ns = Math.max(4, Math.round(sw / 0.32)); for (let k = 0; k < ns; k++) box(g, 0.22, bh - 0.12, 0.1, sx - sw / 2 + (k + 0.5) * sw / ns, bh / 2 + 0.04, zb + 0.25, tk); box(g, sw + 0.04, 0.08, 0.36, sx, bh + 0.04, zb + 0.17, ch); box(g, sw - 0.3, 0.03, 0.04, sx, bh - 0.04, zb + 0.33, L, false);
       const n2 = Math.max(2, Math.round(sw / 1.7)); for (let k = 0; k < n2; k++) { const c = cush(g, sw / n2 - 0.15, 1.05, 0.32, sx - sw / 2 + (k + 0.5) * sw / n2, 2.15, zb + 0.5, k % 3 === 1 ? cg : K.cush); c.rotation.x = -0.12; }
-    } else if (themeKey() === 'fusion') {   /* 363 Fusion fixed seating — A (`__ffb` 'teak', default) = a charcoal box floating on a recessed plinth with a warm LED, a teak slat front band, a tall teak slat back on a black frame, greige cushions with bottle-green + cane-weave accent pillows; B ('cane') = black base with cane front panels in black frames, teak seat edge, a plain charcoal back, the same cushions */
-      const FV = globalThis.__ffb || 'teak', ch = mChar(), bk = mat('c_fu_blk', 0x232323, { roughness: 0.5, metalness: 0.3 }), tk = mTeak(), L = mLed(), gr = mat('c_fu_greige', 0xA89E8C, { roughness: 1 }), gn = mat('c_fu_gcush', 0x1F5A3E, { roughness: 1 }), bh = 3.1;
+    } else if (themeKey() === 'fusion') {   /* 363 Fusion fixed seating (owner picked B: default 'cane') — A (`__ffb` 'teak') = a charcoal box floating on a recessed plinth with a warm LED, a teak slat front band, a tall teak slat back on a black frame, greige cushions with bottle-green + cane-weave accent pillows; B ('cane') = black base with cane front panels in black frames, teak seat edge, a plain charcoal back, the same cushions */
+      const FV = globalThis.__ffb || 'cane', ch = mChar(), bk = mat('c_fu_blk', 0x232323, { roughness: 0.5, metalness: 0.3 }), tk = mTeak(), L = mLed(), gr = mat('c_fu_greige', 0xA89E8C, { roughness: 1 }), gn = mat('c_fu_gcush', 0x1F5A3E, { roughness: 1 }), bh = 3.1;
       box(g, sw - 0.3, 0.3, sdp - 0.3, sx, 0.15, sz - 0.1, bk); box(g, sw - 0.4, 0.04, 0.05, sx, 0.25, sz + sdp / 2 - 0.12, L, false); box(g, sw, 1.1, sdp, sx, 0.85, sz, ch);
       if (FV === 'cane') { const np = Math.max(1, Math.round(sw / 1.8)), pw = (sw - 0.2) / np; for (let k = 0; k < np; k++) { const cx = sx - sw / 2 + 0.1 + (k + 0.5) * pw; const p = new THREE.Mesh(new THREE.BoxGeometry(pw - 0.25, 0.7, 0.03), caneMat()); p.position.set(cx, 0.85, sz + sdp / 2 + 0.01); g.add(p); [-1, 1].forEach(e => box(g, 0.06, 0.78, 0.05, cx + e * (pw / 2 - 0.1), 0.85, sz + sdp / 2 + 0.02, bk)); } box(g, sw + 0.04, 0.1, 0.12, sx, 1.42, sz + sdp / 2 - 0.02, tk); box(g, sw, bh, 0.25, sx, bh / 2, zb + 0.12, ch); }
       else { const nf = Math.max(6, Math.round(sw / 0.3)); for (let i = 0; i < nf; i++) box(g, sw / nf - 0.05, 0.6, 0.06, sx - sw / 2 + (i + 0.5) * sw / nf, 0.9, sz + sdp / 2 + 0.02, tk); box(g, sw, bh, 0.2, sx, bh / 2, zb + 0.1, bk); const ns = Math.max(4, Math.round(sw / 0.32)); for (let k = 0; k < ns; k++) box(g, 0.22, bh - 0.12, 0.1, sx - sw / 2 + (k + 0.5) * sw / ns, bh / 2 + 0.04, zb + 0.25, tk); box(g, sw + 0.04, 0.08, 0.36, sx, bh + 0.04, zb + 0.17, bk); box(g, sw - 0.3, 0.03, 0.04, sx, bh - 0.04, zb + 0.33, L, false); }

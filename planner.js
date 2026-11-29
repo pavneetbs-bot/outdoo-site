@@ -4,11 +4,11 @@
 // Rules: nothing goes over the parapet / boundary, nothing sits on another thing or on a block (decking is a floor: things
 // stand on it); railings / gates snap to the edge, wall-type things to the parapet or a block when near. Blocks on the roof
 // move only in step 1. Undo / redo. Saved in this browser (localStorage outrr_plan). Phase 2: pick the real design per item + cart.
-import * as S3 from './space3d.js?v=209';
+import * as S3 from './space3d.js?v=210';
 import { layUrl } from './floorlay.js?v=12';
 import * as P2 from './plan2d.js?v=43';
 import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=4';
-import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=199';
+import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=200';
 import * as TM from './terrace-match.js?v=5';
 
 const KEY = 'outrr_plan', PAR = 0.75;
@@ -1309,7 +1309,7 @@ const TH_FLOOR = { tropical: { tile: 'stone', lay: 'trop_field', border: { w: 1,
   fusion: { tile: 'grey', ts: [2, 4], lay: 'mod_field', border: { w: 1, c: 'pebble' }, turf: true, path: 'trop_path', seat: 'trop_field', pg: 'mod_deck', fire: 'mod_border' },   // 300 (owner): floor Tropical + Modern
   boho: { tile: 'stone', lay: 'boho_field', border: { w: 0.67, c: 'stone', lay: 'boho_border' }, path: 'boho_path', seat: 'boho_rug', rugs: 'berber', jute: true, fire: 'boho_rug' } };
 // 276 (owner): grass never under a fire pit — it always stands on the theme's stone / Moroccan / tiles; decks are always WPC boards (fabricated, never civil)
-const FU_TH = [['modern', 'Modern'], ['boho', 'Boho'], ['turkish', 'Turkish'], ['tropical', 'Tropical'], ['santorini', 'Santorini']], FU_MIXN = { feature: 'Teak + subway tile', fbench: 'Teak + black', cabin: 'Modern + Tropical', pergola: 'Modern + Tropical', bar: 'Modern + Subway tile', privacy: 'Cane + black', water: 'Teak + black' };   // 300 (owner): Fusion — the customer picks each element's theme
+const FU_TH = [['modern', 'Modern'], ['boho', 'Boho'], ['turkish', 'Turkish'], ['tropical', 'Tropical'], ['santorini', 'Santorini']], FU_MIXN = { feature: 'Teak + subway tile', fbench: 'Cane + black', cabin: 'Modern + Tropical', pergola: 'Modern + Tropical', bar: 'Modern + Subway tile', privacy: 'Cane + black', water: 'Teak + black' };   // 300 (owner): Fusion — the customer picks each element's theme
 const FU_DEF = { pergola: 'fusion', cabin: 'fusion', bar: 'fusion', privacy: 'fusion', water: 'fusion', feature: 'fusion', fbench: 'fusion' }, FU_G = [['pergola', 'Pergola'], ['feature', 'Feature wall'], ['fbench', 'Seating'], ['bar', 'Bar'], ['cabin', 'Cabin'], ['privacy', 'Screens'], ['water', 'Water feature']], FU_IN = { bar: ['bar', 'counter'] };
 function fuPick(g) { const m = (S.su || {}).fmix || {}; return m[g] || FU_DEF[g]; }
 function fuHtml() { const su = S.su || {}; if (su.thm !== 'fusion') return ''; const has = g => S.items.some(o => !o.old && (FU_IN[g] || [g]).includes(o.cat)), G = FU_G.filter(([g]) => has(g)); if (!G.length) return '';
