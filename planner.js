@@ -4,11 +4,11 @@
 // Rules: nothing goes over the parapet / boundary, nothing sits on another thing or on a block (decking is a floor: things
 // stand on it); railings / gates snap to the edge, wall-type things to the parapet or a block when near. Blocks on the roof
 // move only in step 1. Undo / redo. Saved in this browser (localStorage outrr_plan). Phase 2: pick the real design per item + cart.
-import * as S3 from './space3d.js?v=216';
+import * as S3 from './space3d.js?v=217';
 import { layUrl } from './floorlay.js?v=12';
 import * as P2 from './plan2d.js?v=44';
 import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=4';
-import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=206';
+import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=207';
 import * as TM from './terrace-match.js?v=5';
 
 const KEY = 'outrr_plan', PAR = 0.75;
@@ -493,7 +493,7 @@ function cabinLay(it) { const c = cabinCfg(it); return (it.layout && (!it.lsku |
 const PODK = ['wroom', 'staffr', 'sroom'], PODQ = { wroom: { shower: 'normal' }, staffr: { bed: 'single', wc: false }, sroom: { racks: true } };   // 367: the pods' answers (su.pod[k][n])
 function podOpts(it) { const su = S.su || {}, k = it.cat, n = S.items.filter(o => o.cat === k && !o.old).indexOf(it); return Object.assign({}, PODQ[k] || {}, ((su.pod || {})[k] || [])[Math.max(0, n)] || {}); }
 function podSync(it) { if (!it || !CAT[it.cat] || !CAT[it.cat].pod || it.old || !window.mtoPodLay) return; const o = podOpts(it), L = r2(Math.max(4, it.w - 0.6)), W = r2(Math.max(4, it.d - 0.6)), key = JSON.stringify([it.sku, L, W, o]);
-  if (it._pk === key && it.layout) return; const lay = window.mtoPodLay(it.sku, CAT[it.cat].pod, L, W, o); if (!lay) return; it.layout = lay; it.lsku = it.sku; it.ex = { l: 0.3, r: 0.3, b: 0.3, f: 0.3 }; it._pk = key;
+  if (it._pk === key && it.layout) return; if (it.podOwn && it.layout && it._pk) { const k0 = JSON.parse(it._pk); if (k0[1] === L && k0[2] === W && JSON.stringify(k0[3]) === JSON.stringify(o)) return; } delete it.podOwn; const lay = window.mtoPodLay(it.sku, CAT[it.cat].pod, L, W, o); if (!lay) return; it.layout = lay; it.lsku = it.sku; it.ex = { l: 0.3, r: 0.3, b: 0.3, f: 0.3 }; it._pk = key;
   it.label = CAT[it.cat].t + (it.cat === 'staffr' ? ' · ' + (o.bed === 'bunk' ? 'bunk bed' : 'single bed') + (o.wc ? ' + washroom' : '') : it.cat === 'sroom' ? (o.racks ? ' · racks' : ' · empty') : o.shower === 'none' ? ' · WC + basin' : ' · with shower'); }
 function podSyncAll() { (S.items || []).forEach(o => { try { podSync(o); } catch (e) {} }); }
 function newItem(k) {
@@ -2033,7 +2033,7 @@ const shTop = b => b.h != null && b.h !== '' && +b.h >= 0 ? (+b.h < 1 ? Math.max
 function edDone() { const su = S.su; su.rev = false; su.edMain = false; su.edDoneAfter = false; try { if (su.thm) themeFloor(su.thm); flPlantsOff(); } catch (e) {} su.done = true; save(); suClose(); }   // 302
 function stMain(dec) {   // 302 (owner): after the setup every thing has its own ✎ — its answers (cabin walls, glass sides, entrance…) or, with no answers, its size / place on the 2D plan
   let h = ''; CATS.filter(c => dec ? DECOR.has(c.k) && c.k !== 'plant' && c.k !== 'planter' : !DECOR.has(c.k)).map(c => c.k).filter(c => S.items.some(o => o.cat === c && !o.old && !att(o) && o.mode !== 'tank')).forEach(c => grpsOf(c).forEach((g, m) => { const i = g.ix[0], it = S.items[i]; if (att(it) || it.mode === 'tank') return; const n = it.cat === 'feature' ? 'Feature wall' + (it.label && it.label !== CAT.feature.t ? ' · ' + it.label : '') : it.label || (CAT[it.cat] || {}).t || it.cat;
-    h += `<div class="pl-selr"><span class="pl-seln"><b>${esc(n)}</b><small>${esc(itSpec(it))}</small></span><button type="button" data-pl="${ADDQ[c] ? 'sted:' + c + ':' + m : 'stpk:' + i}" title="Change it" aria-label="Change">✎</button>${it.cat === 'cabin' && window.mtoFromPlan ? `<button type="button" class="pl-ccab" data-pl="ccab:${i}" title="Customise the whole cabin — walls, doors, rooms, roof, finishes">Customise</button>` : ''}</div>`; }));
+    h += `<div class="pl-selr"><span class="pl-seln"><b>${esc(n)}</b><small>${esc(itSpec(it))}</small></span><button type="button" data-pl="${ADDQ[c] ? 'sted:' + c + ':' + m : 'stpk:' + i}" title="Change it" aria-label="Change">✎</button>${(it.cat === 'cabin' || it.pod) && window.mtoFromPlan ? `<button type="button" class="pl-ccab" data-pl="ccab:${i}" title="Customise the whole cabin — walls, doors, rooms, roof, finishes">Customise</button>` : ''}</div>`; }));
   return h; }
 function stItems(k, q) {   // the current stage's things — tap to pick on the plan, ✎ its answers, 🗑 remove (like the old side list)
   const row = (i, it, ed) => { const n = it.cat === 'feature' ? 'Feature wall' + (it.label && it.label !== CAT.feature.t ? ' · ' + it.label : '') : it.label || (CAT[it.cat] || {}).t || it.cat; return `<div class="pl-selr${S.sel === i ? ' on' : ''}"><button type="button" class="pl-seln" data-su="ssel:${i}"><b>${esc(n)}</b><small>${esc(itSpec(it))}</small></button>${ed ? `<button type="button" data-su="sedit:${ed}" title="Change its choices" aria-label="Change">✎</button>` : it.old ? '' : `<button type="button" data-su="ssz:${i}" title="Size / place it on the plan" aria-label="Change">✎</button>`}<button type="button" data-su="sdel:${i}" title="Remove" aria-label="Remove">🗑</button></div>`; };
@@ -2691,7 +2691,7 @@ function act(a) {   // one button's action on S; true = draw again
     case 'ctx': S.ctabs = (S.ctabs || []).filter(j => j !== +a[1]); tabs3(); return;
     case 'mv3': S.mv3 = !S.mv3; S.msg = ''; draw(false); return;   // 352
     case 'mv3x': S.mv3 = false; S.sel = null; S.msg = ''; draw(false); return;
-    case 'ccab': { const i = a[1] != null ? +a[1] : S.sel, it = S.items[i]; if (!it || it.cat !== 'cabin' || !window.mtoFromPlan) return; ev('plan_design', { ref: 'cabin_custom' }); S.mv3 = false; save();   /* 364 (owner): the whole cabin customiser, opened after Size (size / shape are set on the plan); "Save to my plan" brings it back */
+    case 'ccab': { const i = a[1] != null ? +a[1] : S.sel, it = S.items[i]; if (!it || (it.cat !== 'cabin' && !it.pod) || !window.mtoFromPlan) return; ev('plan_design', { ref: 'cabin_custom' }); S.mv3 = false; save();   /* 364 (owner): the whole cabin customiser, opened after Size (size / shape are set on the plan); "Save to my plan" brings it back */
       const ok = window.mtoFromPlan(i, JSON.parse(JSON.stringify(it)), JSON.parse(JSON.stringify(S.site))); if (ok) { close(); return; } S.msg = 'Couldn\'t open the cabin customiser — try again'; draw(); return; }
     case 'mv3u': { const h = (S.mv3H || []).pop(); if (h) { const o = JSON.parse(h); S.items = o.items; S.site = o.site; } S.msg = ''; draw(true); return; }
     case 'popx': { const el = document.getElementById('plPop'); if (el) { el.dataset.stick = ''; el.style.display = 'none'; } return; }
@@ -2751,7 +2751,7 @@ const MV3 = new Set(['plant', 'planter', 'frp', 'bar', 'counter', 'fbench', 'fea
 const mv3Ok = i => { const it = S.items[i]; return !!(it && !it.old && !it.lock && !it.segs && !it.box && !att(it) && (MV3.has(it.cat) || (it.cat === 'deck' && grpOf(i).some(j => S.items[j].cat === 'pergola')))); };
 function mv3Bar() { const el = document.getElementById('plMv3'); if (!el) return; const su = S.su || {}, i = S.sel, it = i != null ? S.items[i] : null;
   if (!su.done || !it) { el.style.display = 'none'; S.mv3 = false; return; } const G = grpOf(i), nm = G.some(j => S.items[j].cat === 'pergola') && G.length > 1 ? 'Pergola + deck' : (it.label || (CAT[it.cat] || {}).t || it.cat);
-  el.style.display = 'flex'; el.innerHTML = `<b>${esc(nm)}</b>` + (it.cat === 'cabin' && window.mtoFromPlan ? '<button type="button" data-pl="ccab">✎ Customise cabin</button>' : '') + (mv3Ok(i) ? `<button type="button" data-pl="mv3" class="${S.mv3 ? 'on' : ''}">✥ ${S.mv3 ? 'Drag it on the floor' : 'Move'}</button>` + ((S.mv3H || []).length ? '<button type="button" data-pl="mv3u" title="Undo the last move">↶</button>' : '') : '<span>Moves on the 2D plan</span>') + '<button type="button" data-pl="mv3x">✓ Done</button>' + (S.msg ? `<i>${esc(S.msg)}</i>` : ''); }
+  el.style.display = 'flex'; el.innerHTML = `<b>${esc(nm)}</b>` + ((it.cat === 'cabin' || it.pod) && window.mtoFromPlan ? '<button type="button" data-pl="ccab">✎ Customise ' + (it.pod ? CAT[it.cat].t.toLowerCase() : 'cabin') + '</button>' : '') + (mv3Ok(i) ? `<button type="button" data-pl="mv3" class="${S.mv3 ? 'on' : ''}">✥ ${S.mv3 ? 'Drag it on the floor' : 'Move'}</button>` + ((S.mv3H || []).length ? '<button type="button" data-pl="mv3u" title="Undo the last move">↶</button>' : '') : '<span>Moves on the 2D plan</span>') + '<button type="button" data-pl="mv3x">✓ Done</button>' + (S.msg ? `<i>${esc(S.msg)}</i>` : ''); }
 function move3d(i, x, z) { if (!S.mv3 || !mv3Ok(i)) return false; const it = S.items[i], G = grpOf(i), snap = JSON.stringify({ items: S.items, site: S.site }); S.msg = '';
   SUD = { mv: true, drag: true, G, xs: G.map(j => [S.items[j].x, S.items[j].z]), dx: r2(x - it.x), dz: r2(z - it.z) }; const sel0 = it;
   S._noPaint = true; try { suUp0(); } catch (e) { console.warn(e); } finally { S._noPaint = false; }
