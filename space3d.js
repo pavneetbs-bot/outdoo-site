@@ -5,8 +5,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=193';
-import { pergolaModel } from './pergola3d.js?v=180';
+import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=195';
+import { pergolaModel } from './pergola3d.js?v=182';
 import { outline, sofaLayout } from './plan2d.js?v=43';
 import { plantModel } from './plants3d.js?v=4';
 import { layCanvas, layPeriod, layRot, SPECS as LSPEC } from './floorlay.js?v=12';
@@ -53,7 +53,7 @@ const W_FIN = [[/zellige/i, 'zellige'], [/stacked stone/i, 'stack'], [/granite/i
 export function wFin(name) { const r = W_FIN.find(p => p[0].test(String(name || ''))); return r ? r[1] : ''; }
 function waterLib(g, w, d, code, K, wo) {
   wo = wo || {};
-  if (themeKey() === 'modern') K = Object.assign({}, K, { stone: mChar() });
+  if (themeKey() === 'modern' || themeKey() === 'fusion') K = Object.assign({}, K, { stone: mChar() });
   if (themeKey() === 'tropical') K = Object.assign({}, K, { stone: mat('c_t_basin', 0x5E5C57, { roughness: 1 }) });   // 344: dark grey stone basin   // 298: Modern — charcoal basin under the dark ledge stone
   if (themeKey() === 'santorini') azPlane(g, w - 0.1, 0.7, 0, 0.42, d / 2 + 0.02);   // 296: Santorini — a blue-white tile band on the basin front
   let [fin0, kind, ex] = WLIB[code]; if (wo.fin) fin0 = wo.fin; const fin = !['glass', 'green', 'mirror'].includes(fin0) && themeKey() === 'tropical' ? 'tstone' : !['glass', 'mirror'].includes(fin0) && themeKey() === 'turkish' ? 'marble' : !['glass', 'mirror'].includes(fin0) && themeKey() === 'santorini' ? 'slime' : !['glass', 'mirror'].includes(fin0) && themeKey() === 'modern' ? 'ledge' : !['glass', 'mirror'].includes(fin0) && themeKey() === 'boho' ? 'blime' : fin0,   /* 294: Turkish = beige zellige */ FM = finMat(fin),   /* 292: tropical = rough grey stone face */ sheet = wo.anim ? wSheetA() : mat('c_wsheet2', 0xCFEFF8, { transparent: true, opacity: 0.42, roughness: 0.05, metalness: 0.05, emissive: 0x2E6F86, emissiveIntensity: 0.2, side: THREE.DoubleSide, depthWrite: false }), wat = mat('c_wpool', 0x5FA9C4, { roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.85 }), ss = mat('c_wss', 0xC9CED2, { metalness: 0.9, roughness: 0.25 }), led = mat('c_wled', 0xFFE2B0, { emissive: 0xFFB866, emissiveIntensity: 1.6 });
@@ -106,6 +106,20 @@ function waterLib(g, w, d, code, K, wo) {
     const cr = new THREE.Shape(), W2 = w / 2 + 0.5; cr.moveTo(-W2, FH); cr.lineTo(W2, FH); cr.lineTo(W2, FH + 0.45); cr.lineTo(a * 0.6, FH + 0.45); cr.absarc(0, FH + 0.45, a * 0.6, 0, Math.PI, false); cr.lineTo(-W2, FH + 0.45); cr.lineTo(-W2, FH);
     const cm = new THREE.Mesh(new THREE.ExtrudeGeometry(cr, { depth: ft + 0.2, bevelEnabled: false, curveSegments: 16 }), lw); cm.position.set(0, 0, fz - ft / 2 - 0.1); cm.castShadow = true; g.add(cm); box(g, w + 1.1, 0.12, ft + 0.4, 0, FH + 0.48, fz, cv);
     const bf = bz + bd / 2 + 0.01; iznikPlane(g, w - 0.2, 0.75, 0, 0.55, bf); box(g, w + 0.2, 0.12, 0.3, 0, 1.36, bf - 0.1, cv); }
+  if (themeKey() === 'fusion' && kind !== 'geyser') {   /* 362 Fusion wall fountain — A (`__fwv` 'sub', default) = black granite wall, a tall niche lined in the bar's vertical green subway tiles, a steel spillway pouring one sheet into a charcoal pool, warm LED under the lip, ferns in black pots either side; B ('teak') = charcoal wall with a teak slat panel, three black spouts into a pebble pool */
+    const FV = globalThis.__fwv || 'sub', ch = mChar(), zF = fz + ft / 2, wsm = mat('c_tk_water', 0xBFE3EE, { transparent: true, opacity: 0.6, roughness: 0.05 }), bk = mat('c_fu_blk', 0x232323, { roughness: 0.5, metalness: 0.3 });
+    box(g, w, FH, ft, 0, FH / 2, fz, FV === 'sub' ? blkGranite() : ch); box(g, w + 0.15, 0.12, ft + 0.15, 0, FH + 0.06, fz, bk);
+    trough(bz); box(g, w + 0.12, 0.14, 0.3, 0, 1.58, bz + bd / 2 - 0.1, ch);
+    if (FV === 'sub') { const nw = Math.min(w * 0.5, 3.5), nh = FH - 2.2; const ng = new THREE.PlaneGeometry(nw, nh), uv = ng.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * nw, uv.getY(i) * nh); const nm = new THREE.Mesh(ng, M.c_fu_sub || (M.c_fu_sub = new THREE.MeshStandardMaterial({ map: subTex(), roughness: 0.12, metalness: 0.15 }))); nm.position.set(0, 1.6 + nh / 2, zF + 0.01); g.add(nm);
+      [-1, 1].forEach(e => box(g, 0.08, nh + 0.1, 0.08, e * (nw / 2 + 0.04), 1.6 + nh / 2, zF + 0.04, bk)); box(g, nw + 0.16, 0.08, 0.08, 0, 1.6 + nh + 0.04, zF + 0.04, bk);
+      const ly = 1.6 + nh * 0.78; box(g, nw * 0.8, 0.06, 0.5, 0, ly, zF + 0.25, mat('c_steel', 0xA8A8A6, { metalness: 0.8, roughness: 0.3 })); box(g, nw * 0.78, 0.03, 0.04, 0, ly - 0.05, zF + 0.48, mLed(), false);
+      const sg = new THREE.Mesh(new THREE.PlaneGeometry(nw * 0.76, ly - 1.45), wsm); sg.position.set(0, (ly + 1.45) / 2, zF + 0.49); g.add(sg);
+      const s0 = new THREE.Sprite(haloMat()); s0.scale.set(nw, nh, 1); s0.position.set(0, 1.6 + nh / 2, zF + 0.3); nightOnly(s0, g);
+      [-1, 1].forEach(e => { const px = e * (w / 2 + 0.7); cyl(g, 0.45, 0.35, 1.3, px, 0.65, bz, bk, 16); bgvSpray(g, 40 + (e > 0 ? 3 : 1), (put, rnd) => { for (let j = 0; j < 260; j++) { const a = rnd() * 6.283, u = Math.sqrt(rnd()); put(px + Math.cos(a) * u * 0.9, 1.4 + rnd() * 1.3 - u * u * 0.4, bz + Math.sin(a) * u * 0.9, true); } }); }); }
+    else { const pw = Math.min(w - 1, 6), ph = FH - 2.0, ns = Math.max(6, Math.round(pw / 0.3)); for (let i = 0; i < ns; i++) box(g, pw / ns - 0.06, ph, 0.08, -pw / 2 + (i + 0.5) * pw / ns, 1.7 + ph / 2, zF + 0.04, mTeak());
+      const xs = pw > 3 ? [-pw / 3, 0, pw / 3] : [0], sy = 3.3; xs.forEach(px => { box(g, 0.25, 0.12, 0.6, px, sy, zF + 0.3, bk); const st = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.07, sy - 1.45, 8), wsm); st.position.set(px, (sy + 1.45) / 2 - 0.05, zF + 0.58); g.add(st); });
+      const s0 = new THREE.Sprite(haloMat()); s0.scale.set(pw, ph, 1); s0.position.set(0, 1.7 + ph / 2, zF + 0.3); nightOnly(s0, g); }
+    return; }
   if (themeKey() === 'boho' && kind !== 'geyser') {   /* 357 Boho (Ibiza) wall fountain — A (`__bwv` 'jar', default) = rough lime-wash face with soft rounded top corners, a tilted terracotta jar on a timber bracket pouring into the basin, a raw timber shelf higher up with small jars, a timber lip on the basin, terracotta jars with pampas either side; B ('stone') = rubble-stone face under a timber lintel, three terracotta roof-tile spouts pouring in a row */
     const BV = globalThis.__bwv || 'jar', lw = rustLime(), tim = bTim(), terra = mat('c_b_terra', 0xB8734A, { roughness: 0.9 }), zF = fz + ft / 2, wsm = mat('c_tk_water', 0xBFE3EE, { transparent: true, opacity: 0.6, roughness: 0.05 }), ST = BV === 'stone';
     { const r = 0.7, sh = new THREE.Shape(); sh.moveTo(-w / 2, 0); sh.lineTo(w / 2, 0); sh.lineTo(w / 2, FH - r); sh.quadraticCurveTo(w / 2, FH, w / 2 - r, FH); for (let k = 1; k < 8; k++) { const x = w / 2 - r - k * (w - 2 * r) / 8; sh.lineTo(x, FH + Math.sin(k * 2.1) * 0.06); } sh.lineTo(-w / 2 + r, FH); sh.quadraticCurveTo(-w / 2, FH, -w / 2, FH - r); sh.lineTo(-w / 2, 0);
@@ -1363,6 +1377,15 @@ export function generic(cat, w, d, h, it) {   // centred on (0, 0), on the floor
       { const PB = 1.0; box(g, w, PB, 0.9, 0, PB / 2, 0, dw); fernsT(0, PB + 0.05, 0, w - 0.3, 0.7, Math.round(w * 50), 83); [-1, 1].forEach(e => box(g, 0.3, H, 0.3, e * (w / 2 - 0.15), H / 2, 0, dk)); box(g, w, 0.18, 0.35, 0, H, 0, dk); box(g, w, 0.14, 0.3, 0, PB + 0.4, 0, dk);
         const nl = Math.max(4, Math.round((w - 0.6) / 0.32)); for (let i = 0; i < nl; i++) { const lv = box(g, 0.08, H - PB - 0.55, 0.42, -w / 2 + 0.3 + (i + 0.5) * (w - 0.6) / nl, PB + 0.45 + (H - PB - 0.55) / 2, 0, dw); lv.rotation.y = 0.55; } return g; } }
 
+    else if (themeKey() === 'fusion') {   /* 362 Fusion screens — parapet (mode par / tank): A (`__fsv` 'teak', default) = black posts every ~4 ft, horizontal teak slats with gaps, a black cap with a warm LED under it; B ('cane') = black frames with woven cane panels. Partition: A (`__fpt` 'sub', default) = black frame panels of the bar's vertical green subway tiles over a black planter of ferns; B ('teak') = vertical teak slats in a black frame over the planter */
+      const PAR = it && (it.mode === 'par' || it.mode === 'tank'), bk = mat('c_fu_blk', 0x232323, { roughness: 0.5, metalness: 0.3 }), tk = mTeak(), V = PAR ? (globalThis.__fsv || 'teak') : (globalThis.__fpt || 'sub'), B0 = PAR ? 0.25 : 1.2;
+      box(g, w, B0, PAR ? 0.35 : 1.0, 0, B0 / 2, 0, bk); if (!PAR) { box(g, w - 0.2, 0.06, 0.8, 0, B0 + 0.01, 0, mat('pb_soil', 0x4A3A2A)); bgvSpray(g, 77, (put, rnd) => { for (let j = 0; j < Math.round(w * 50); j++) put((rnd() - 0.5) * (w - 0.3), B0 + rnd() * 0.9, (rnd() - 0.5) * 0.8, true); }); }
+      const np = Math.max(1, Math.round(w / 4)), pw = w / np, ih = H - B0 - 0.2; for (let k = 0; k <= np; k++) box(g, 0.16, H - B0, 0.16, -w / 2 + k * pw + (k === 0 ? 0.08 : k === np ? -0.08 : 0), B0 + (H - B0) / 2, 0, bk);
+      for (let k = 0; k < np; k++) { const cx = -w / 2 + (k + 0.5) * pw, iw = pw - 0.16;
+        if (V === 'teak' && PAR) { for (let y = B0 + 0.2; y < H - 0.25; y += 0.32) box(g, iw, 0.22, 0.08, cx, y, 0, tk); }
+        else if (V === 'teak') { const ns = Math.max(4, Math.round(iw / 0.28)); for (let i = 0; i < ns; i++) box(g, iw / ns - 0.07, ih, 0.1, cx - iw / 2 + (i + 0.5) * iw / ns, B0 + ih / 2 + 0.1, 0, tk); }
+        else { const m = V === 'cane' ? caneMat() : (M.c_fu_sub || (M.c_fu_sub = new THREE.MeshStandardMaterial({ map: subTex(), roughness: 0.12, metalness: 0.15 }))), pg = new THREE.BoxGeometry(iw - 0.04, ih, 0.06); if (V !== 'cane') { const uv = pg.attributes.uv; for (let q = 0; q < uv.count; q++) uv.setXY(q, uv.getX(q) * iw, uv.getY(q) * ih); } const p = new THREE.Mesh(pg, m); p.position.set(cx, B0 + ih / 2 + 0.1, 0); p.castShadow = true; g.add(p); } }
+      box(g, w + 0.1, 0.12, PAR ? 0.4 : 0.3, 0, H + 0.02, 0, bk); if (PAR) box(g, w - 0.2, 0.03, 0.05, 0, H - 0.06, 0.16, mLed(), false); }
     else if (themeKey() === 'boho') {   /* 358 Boho (Ibiza) screens — parapet (mode par / tank): A (`__bsv` 'reed', default) = a lime base course, raw timber posts every ~4 ft, woven reed-mat panels, a timber cap; B ('bamboo') = uneven bamboo poles on the lime base bound by two rope-tied timber rails. Partition: A (`__bpt` 'cane', default) = raw timber frame panels with cane infill over a lime planter box with pampas; B ('reed') = reed panels between log posts on a lime plinth */
       const PAR = it && (it.mode === 'par' || it.mode === 'tank'), lw = rustLime(), tim = bTim(), log = mat('c_b_log', 0x5E432C, { roughness: 0.95 }), rope = mat('c_b_rope', 0xCDB58A, { roughness: 1 }), V = PAR ? (globalThis.__bsv || 'reed') : (globalThis.__bpt || 'cane');
       const panel = (pw, ph, x, y, m) => { const pg = new THREE.BoxGeometry(pw, ph, 0.06), uv = pg.attributes.uv; for (let q = 0; q < uv.count; q++) uv.setXY(q, uv.getX(q) * pw / 2, uv.getY(q) * ph / 2); const p = new THREE.Mesh(pg, m); p.position.set(x, y, 0); p.castShadow = true; g.add(p); };
@@ -1866,7 +1889,7 @@ function floorFin(g, t, items) {
     (f.pebble === 'near' ? pebNear(t, items) : [[E, E, pw - 2 * E, b], [E, pd - E - b, pw - 2 * E, b], [E, E + b, b, pd - 2 * E - 2 * b], [pw - E - b, E + b, b, pd - 2 * E - 2 * b]]).forEach(([x, z, w, d]) => { const tx = pm.map.clone(); tx.needsUpdate = true; tx.repeat.set(w / 2, d / 2);
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ map: tx, roughness: 1 })); m.rotation.x = -Math.PI / 2; m.position.set(x + w / 2, 0.04, z + d / 2); m.receiveShadow = true; g.add(m); }); }
 }
-export const FUSION = { pergola: 'fusion', cabin: 'fusion', bar: 'fusion', privacy: 'modern', water: 'modern', feature: 'fusion', fbench: 'fusion', plant: 'tropical', swing: 'boho', firepit: 'modern', umbrella: 'modern', sofa: 'turkish' };   // 300 (owner): pergola Modern, feature wall Modern + Boho, seating Modern + Turkish, floor Tropical + Modern
+export const FUSION = { pergola: 'fusion', cabin: 'fusion', bar: 'fusion', privacy: 'fusion', water: 'fusion', feature: 'fusion', fbench: 'fusion', plant: 'tropical', swing: 'boho', firepit: 'modern', umbrella: 'modern', sofa: 'turkish' };   // 300 (owner): pergola Modern, feature wall Modern + Boho, seating Modern + Turkish, floor Tropical + Modern
 export const FU_GRP = { counter: 'bar', rack: 'bar', stool: 'bar', planter: 'plant', frp: 'plant', vgarden: 'plant', dining: 'sofa', chair: 'sofa', table: 'sofa' };
 function fuOf(it, P) { const g = FU_GRP[it.cat] || it.cat, m = (P && P.fmix) || {}; return m[g] || FUSION[g] || 'fusion'; }
 function cabFillers(items, P) {   /* 351 (owner): the site filler between a cabin and a slanted / stepped wall — closing panel + top flashing, cabin height */
