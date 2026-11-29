@@ -80,9 +80,32 @@ function pdoor3(g, p, w, d, DH, dep) {   // 358 (owner): aluminium glass swing d
   for (const sd of [1, -1]) { box(dg, 0.06, 0.06, 0.12, hx, 3.45, sd * (lt / 2 + 0.06), S2); box(dg, 0.5, 0.06, 0.06, hx + hg * 0.22, 3.45, sd * (lt / 2 + 0.14), S2); box(dg, 0.12, 0.45, 0.02, hx, 3.3, sd * (lt / 2 + 0.01), S2); }
   for (const hy of [0.9, 3.4, lh - 0.9]) box(dg, 0.06, 0.3, lt + 0.04, hg * (lw / 2 - 0.02), hy, 0, S2);   // hinges
 }
+function cutClip(g, cg, pre, FM, H) {   /* 361: everything flat (floor, plinth, roof, ceiling, frame, lights) cut along the slanted wall, 0.3 ft outside it */
+  const off = 0.3, inside = (x, z) => (x - cg.A[0]) * cg.nx + (z - cg.A[1]) * cg.nz <= off, v = new THREE.Vector3();
+  const clip = (P) => { const o = []; for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length], ip = inside(p[0], p[1]), iq = inside(q[0], q[1]); if (ip) o.push(p); if (ip !== iq) { const fp = (p[0] - cg.A[0]) * cg.nx + (p[1] - cg.A[1]) * cg.nz - off, fq = (q[0] - cg.A[0]) * cg.nx + (q[1] - cg.A[1]) * cg.nz - off, t = fp / (fp - fq); o.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); } } return o; };
+  g.updateMatrixWorld(true); const todo = [];
+  g.children.forEach(ch => { if (pre.has(ch) || ['walls', 'hits', 'labels', 'wing'].includes(ch.name)) return; ch.traverse(m => { if (m.isMesh || m.isLight) todo.push(m); }); });
+  for (const m of todo) {
+    m.getWorldPosition(v); if (!m.isMesh || !(m.geometry && m.geometry.type === 'BoxGeometry') || Math.abs(m.rotation.x) + Math.abs(m.rotation.y) + Math.abs(m.rotation.z) > 1e-6) { if (!inside(v.x, v.z)) m.parent.remove(m); continue; }
+    const pr = m.geometry.parameters, hx = pr.width / 2, hz = pr.depth / 2, P = [[v.x - hx, v.z - hz], [v.x + hx, v.z - hz], [v.x + hx, v.z + hz], [v.x - hx, v.z + hz]];
+    if (P.every(p => inside(p[0], p[1]))) continue; const Q = clip(P); if (Q.length < 3) { m.parent.remove(m); continue; }
+    const sh = new THREE.Shape(Q.map(p => new THREE.Vector2(p[0] - v.x, p[1] - v.z))), eg = new THREE.ExtrudeGeometry(sh, { depth: pr.height, bevelEnabled: false });
+    eg.rotateX(Math.PI / 2); eg.translate(0, pr.height / 2, 0); m.geometry.dispose(); m.geometry = eg;
+  }
+  const ln = cg.len + 0.6, cx = (cg.A[0] + cg.B[0]) / 2 + cg.nx * 0.25, cz = (cg.A[1] + cg.B[1]) / 2 + cg.nz * 0.25, fa = box(g, ln, 0.5, 0.3, cx, H + 0.25, cz, FM); fa.rotation.y = -Math.atan2(cg.uz, cg.ux);   // fascia along the slant
+}
 function box(g, w, h, d, x, y, z, m, cast = true) { const b = new THREE.Mesh(new THREE.BoxGeometry(Math.max(w, 0.01), Math.max(h, 0.01), Math.max(d, 0.01)), m); b.position.set(x, y, z); b.castShadow = cast; b.receiveShadow = true; g.add(b); return b; }
 // a wall piece on one side: u runs along the wall (0..len), returns world position for (u, y, depth offset)
-function sideFrame(side, L, W) {
+function cutGeo(c, lay) {   // 361: = mto.js cbCut — the slanted wall from A to B across a corner
+  const t = lay && lay.cut; if (!t || !['fl', 'fr', 'bl', 'br'].includes(t.corner)) return null;
+  const bay = +(c.bay || 4), L = +lay.L, W = +lay.W, nL = Math.ceil(L / bay), nW = Math.ceil(W / bay), a = Math.max(1, Math.min(nL - 1, Math.floor(+t.a || 1))), b = Math.max(1, Math.min(nW - 1, Math.floor(+t.b || 1)));
+  const lf = /l$/.test(t.corner), fr = /^f/.test(t.corner), ax = lf ? a * bay : L - (nL - a) * bay, bz = fr ? b * bay : W - (nW - b) * bay;
+  const C = [lf ? 0 : L, fr ? W : 0], A = [lf ? ax : L - ax, C[1]], B = [C[0], fr ? W - bz : bz], len = Math.hypot(ax, bz), ux = (B[0] - A[0]) / len, uz = (B[1] - A[1]) / len;
+  let nx = uz, nz = -ux; if ((L / 2 - A[0]) * nx + (W / 2 - A[1]) * nz > 0) { nx = -nx; nz = -nz; }   // outward normal
+  return { A, B, C, len, ux, uz, nx, nz };
+}
+function sideFrame(side, L, W, cg) {
+  if (side === 'cut' && cg) return { at: (u, o) => [cg.A[0] + cg.ux * u + cg.nx * o, cg.A[1] + cg.uz * u + cg.nz * o], along: 'd', ang: Math.atan2(cg.uz, cg.ux) };
   // front: z = W, x = u (left → right); back: z = 0, x = u; right: x = L, z = W - u (front → back); left: x = 0, z = W - u
   if (side === 'front') return { at: (u, o) => [u, W + o], along: 'x' };
   if (side === 'back') return { at: (u, o) => [u, -o], along: 'x' };
@@ -91,6 +114,7 @@ function sideFrame(side, L, W) {
 }
 function piece(g, sf, a, e, y0, y1, m, t, off = 0) {   // a panel between u = a..e and height y0..y1, thickness t
   const [x0, z0] = sf.at(a, off), [x1, z1] = sf.at(e, off), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, len = Math.abs(e - a);
+  if (sf.along === 'd') { const bx = box(g, len, y1 - y0, t, cx, (y0 + y1) / 2, cz, m); bx.rotation.y = -sf.ang; return bx; }   /* 361: the slanted wall */
   return sf.along === 'x' ? box(g, len, y1 - y0, t, cx, (y0 + y1) / 2, cz, m) : box(g, t, y1 - y0, len, cx, (y0 + y1) / 2, cz, m);
 }
 // 188: a big readable label (sprite) and floor symbols (swing arc / slide arrows) drawn on a canvas
@@ -133,6 +157,7 @@ function build(c, lay, opts) {
   const g = new THREE.Group(), L = +lay.L, W = +lay.W, H = Math.min(+lay.hclear > 6 ? +lay.hclear : /^10/.test(lay.height || '') ? 10 : 8.5 /* 355 */, +lay.hcap > 6 ? +lay.hcap : 99) /* 351: lowered to fit under a chajja */, bay = +(c.bay || 4), FM = frameMat(lay), T = /75/.test(String(lay.panel || '')) ? 0.246 : 0.164, TI = lay.ip75 || +((lay.items || {}).ipanel75) > 0 ? 0.246 : 0.164, DH = lay.full_doors ? H : Math.min(8, H - 0.2);   // 327 (owner): PUF walls 50 mm (75 mm upgrade) inside the outer line; inside walls TI
   const tracks = Math.max(2, parseInt(lay.tracks || '2', 10) || 2);
   if (opts && opts.bare) {} else if (opts && opts.site && opts.site.kind === 'terrace') terrace(g, L, W, opts.site); else if (opts && opts.studio) { studio(g, L, W, lay, c); if (opts.look && opts.look.items && opts.look.items.length) { const lg = new THREE.Group(); lg.position.y = -0.6; g.add(lg); aroundOn(lg, { around: opts.look.items, nolab: true }, 0); } } else site(g, L, W);   // 299: Complete the look round the cabin   // 192: bare = the cabin alone (space planner)
+  const PRE = new Set(g.children);   /* 361: the setting (terrace / studio) is never cut */
   box(g, L + 0.6, 0.6, W + 0.6, L / 2, -0.3, W / 2, mat('deck')).userData.under = 1;
   const ff = String(lay.floor || ''), FL = /wood|plank|laminate/i.test(ff) ? floorTex('wood') : /no finish|client/i.test(ff) ? mat('cement') : /vinyl/i.test(ff) ? floorTex('vinyl') : mat('floor');   // 188: floor finish
   box(g, L, 0.05, W, L / 2, 0.02, W / 2, FL, false).userData.under = 1;
@@ -141,17 +166,17 @@ function build(c, lay, opts) {
   const walls = new THREE.Group(); walls.name = 'walls'; g.add(walls);
   const labels = new THREE.Group(); labels.name = 'labels'; g.add(labels);   // 188: "Wall", "Fixed glass", "Swing door"… + door direction on the floor
   const hits = new THREE.Group(); hits.name = 'hits'; g.add(hits);
-  const wallOf = {};
-  for (const side of SIDES) {
+  const wallOf = {}, CG = cutGeo(c, lay);   /* 361 */
+  for (const side of (CG && (lay.walls || {}).cut ? SIDES.concat(['cut']) : SIDES)) {
     const wg = new THREE.Group(); wg.name = 'wall-' + side; walls.add(wg); wallOf[side] = wg;
-    const ks = (lay.walls || {})[side] || [], len = side === 'front' || side === 'back' ? L : W, sf0 = sideFrame(side, L, W), sf = { at: (u, o) => sf0.at(u, o - T / 2), along: sf0.along };   // 327: the wall stands inside the cabin's outer line
+    const ks = (lay.walls || {})[side] || [], len = side === 'cut' ? CG.len : side === 'front' || side === 'back' ? L : W, sf0 = sideFrame(side, L, W, CG), sf = { at: (u, o) => sf0.at(u, o - T / 2), along: sf0.along };   // 327: the wall stands inside the cabin's outer line
     const sh = shadeHex(c, lay, side), WM = sh === 'wpc' ? mat('wpc') : sh ? mat(sh) : mat('puf');   // 188: wall finish / shade
     const S0 = Math.max(0, +((lay.sill || {})[side]) || 0);   // 302 (owner): a side on the parapet rests on it — frame, glass and wall start at the parapet top
     let prevSolid = false, prevGl = false; const runs = [], wide = Array.isArray(lay.wide) && lay.wide.includes(side), gRuns = [];   // 269 (owner): a wide side = one long glass run with MS posts every ~10 ft
     const OPN = ((lay.open || {})[side] || []).map(q => [Math.max(0, +q[0]), Math.min(len, +q[1])]).filter(q => q[1] - q[0] > 0.5);   /* 352: where a joined gap opens the wall */
     for (let i = 0; i < ks.length;) {
       const k = ks[i], b = bayOf(c, k), sp = spanOf(c, k), a = i * bay, e = Math.min((i + sp) * bay, len), solid = !b || (!b.glass && !b.door);
-      if (k === 'open') { if (prevSolid || prevGl || i === 0) { /* corner post where the wing opens */ } prevSolid = false; prevGl = false; i += sp; continue; }   /* 360: open into the wing — no wall */
+      if (k === 'open' || k === 'cutx') { prevSolid = false; prevGl = false; i += sp; continue; }   /* 360: open into the wing / 361: cut off — no wall */
       const post = (u) => piece(wg, sf, u - 0.06, u + 0.06, S0, H, FM, T + 0.04);
       { const ov = OPN.find(q => q[0] < e - 0.2 && q[1] > a + 0.2); if (ov) { const p0 = Math.max(a, ov[0]), p1 = Math.min(e, ov[1]); if (p0 > a + 0.05) piece(wg, sf, a, p0, 0, H, WM, T); if (p1 < e - 0.05) piece(wg, sf, p1, e, 0, H, WM, T); post(p0); post(p1); piece(wg, sf, p0, p1, H - 0.35, H, FM, T + 0.04); prevSolid = false; prevGl = false; i += sp; continue; } }   // 332 (owner: "pattiyan kyu"): on a parapet side the post starts at the sill — below it the knee wall hides it   // 329 (owner): MS posts run from the floor on every side, parapet sides too — the glass starts after the frame
       const hb = piece(hits, sf, a + 0.05, e - 0.05, 0, H, mat('hit'), 0.8); hb.userData = { bay: { side, i } }; hb.castShadow = false;
@@ -161,7 +186,7 @@ function build(c, lay, opts) {
       { const lt = BAY_LABEL[k] || BAY_LABEL[String(k).replace(/\d+$/, '')] || (b && b.name) || 'Wall', run = runs[runs.length - 1];   // one label per run of the same kind (not one per panel)
         if (run && run.t === lt && run.e === a && !(b && b.door)) run.e = e; else runs.push({ t: lt, a, e });
         if (b && b.door) { const kind = /^slide/.test(k) ? 'slide' : /^fold/.test(k) ? 'fold' : sp > 1 || k === 'double' || k === 'pdouble' ? 'swing2' : 'swing', dep = kind === 'slide' || kind === 'fold' ? 1.6 : Math.min(e - a - 0.2, 3.2);
-          const fs = floorSym(kind, e - a - 0.2, dep), [fx, fz] = sf.at((a + e) / 2, -dep / 2 - 0.2); fs.position.set(fx, 0.08, fz); fs.rotation.y = side === 'front' ? 0 : side === 'back' ? Math.PI : side === 'right' ? Math.PI / 2 : -Math.PI / 2; labels.add(fs); } }
+          const fs = floorSym(kind, e - a - 0.2, dep), [fx, fz] = sf.at((a + e) / 2, -dep / 2 - 0.2); fs.position.set(fx, 0.08, fz); fs.rotation.y = side === 'cut' ? Math.atan2(CG.nx, CG.nz) : side === 'front' ? 0 : side === 'back' ? Math.PI : side === 'right' ? Math.PI / 2 : -Math.PI / 2; labels.add(fs); } }
       if (!b || (!b.glass && !b.door)) {
         piece(wg, sf, a, e, 0, H, WM, T);   // 330 (owner): a solid panel on a parapet side runs floor to roof — one seamless wall inside, no black strip
         if (k === 'window') { const z = (lay.winsz || {})[side + ':' + i];   /* 356: each window its own width / height / height from the floor */
@@ -192,7 +217,7 @@ function build(c, lay, opts) {
     if (S0) { let i2 = 0; while (i2 < ks.length) { const k2 = ks[i2], b2 = bayOf(c, k2), sp2 = spanOf(c, k2), a2 = i2 * bay, e2 = Math.min((i2 + sp2) * bay, len); if (b2 && (b2.glass || b2.door)) { piece(wg, sf, a2, e2, 0, S0, WM, T); piece(wg, sf, a2, e2, S0 - 0.06, S0 + 0.04, FM, T * 0.4, T * 0.3);   /* 332: the glass profile sits on the outer half only — inside the knee wall runs up clean */ } i2 += sp2; } }   // 329 / 330: under a glass bay on a parapet side a PUF knee wall + the MS profile the glass sits on (only there — solid walls stay seamless)
     for (const [ga, ge] of gRuns) { const n = Math.ceil((ge - ga) / 10 - 0.01); for (let j = 1; j < n; j++) { const u = ga + (ge - ga) * j / n; piece(wg, sf, u - 0.08, u + 0.08, 0, H, FM, T + 0.06); } }
     for (const r of runs) { const lb = label(r.t, Math.min(3.8, Math.max(2.8, r.e - r.a - 0.4))), [lx, lz] = sf.at((r.a + r.e) / 2, T / 2 + 0.16); lb.position.set(lx, 4.4, lz);
-      lb.rotation.y = side === 'front' ? 0 : side === 'back' ? Math.PI : side === 'right' ? Math.PI / 2 : -Math.PI / 2; labels.add(lb); }
+      lb.rotation.y = side === 'cut' ? Math.atan2(CG.nx, CG.nz) : side === 'front' ? 0 : side === 'back' ? Math.PI : side === 'right' ? Math.PI / 2 : -Math.PI / 2; labels.add(lb); }
     { const [ox, oz] = sf0.at(0, 0), [ix, iz] = sf0.at(0, -1), fi = Math.abs(ix - ox) > Math.abs(iz - oz) ? (ix > ox ? 0 : 1) : (iz > oz ? 4 : 5), PM = mat('puf');   // 331 (owner): the wall finish / shade is outside only — the face looking into the cabin stays plain PUF
       wg.children.forEach(o => { if (!o.isMesh || o.material !== WM) return; o.userData.inF = fi; if (S0) o.userData.par = 1; if (WM !== PM) o.material = [0, 1, 2, 3, 4, 5].map(i => i === fi ? PM : WM); }); }
   }
@@ -322,6 +347,7 @@ function build(c, lay, opts) {
   }
   if (opts && opts.furn && opts.furn !== 'none') { const fg = new THREE.Group(); fg.name = 'furn'; g.add(fg); furnish(fg, c, lay, L, W, H, opts.furn); }
   if (opts && opts.site && opts.site.kind === 'terrace' && opts.site.place) { const hide = new THREE.Group(); hide.name = 'cabhide'; hide.visible = false; g.children.slice().forEach(ch => { if (ch.name !== 'site') hide.add(ch); }); g.add(hide); }   // 193e: while the terrace is set up, the terrace alone — the cabin comes after Next
+  if (CG) cutClip(g, CG, PRE, FM, H);
   const wg = lay.wing; if (wg && typeof wg === 'object' && SIDES.includes(wg.side) && wg.walls && !(opts && opts.sub)) {   /* 360: L / T cabin — the wing is a cabin of its own, joined where its walls are open */
     const bw = +(c.bay || 4), hz = wg.side === 'front' || wg.side === 'back', len0 = hz ? L : W, u0 = (+wg.at || 0) * bw, u1 = Math.min(((+wg.at || 0) + (+wg.n || 2)) * bw, len0), wd = +wg.d || 8;
     const x = hz ? u0 : wg.side === 'right' ? L : -wd, z = wg.side === 'front' ? W : wg.side === 'back' ? -wd : W - u1, mp = (o, pre) => { const r = {}; for (const kk in (o || {})) if (kk.indexOf(pre) === 0) r[kk.slice(pre.length)] = o[kk]; return r; };
@@ -523,7 +549,7 @@ function drawPlot(tg, t) {
 // 193j: things around the cabin (sofa, planters, a pergola…) drawn by space3d's own models, loaded the first time they're needed
 let AROUND = null, AROUND_LOADING = false;
 function aroundOn(tg, t, y) {
-  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=196').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
+  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=200').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
   try { const r = AROUND(t.around, { sel: t.asel != null ? t.asel : null, labels: !t.nolab }); r.g.position.y = y; tg.add(r.g); } catch (e) { if (window.console) console.warn(e); }
 }
 function itemAt(hits) { const h = hits[0]; if (!h) return null; let o = h.object, hd = null; while (o) { if (hd == null && o.userData && o.userData.it != null) hd = o; if (o.name === 'planitems') return hd; o = o.parent; } return null; }
