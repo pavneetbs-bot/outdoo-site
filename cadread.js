@@ -181,7 +181,9 @@ export async function prep(u8, pj, pageNo) {
   L.dark = dark;
   const img = c.toDataURL('image/jpeg', 0.85).split(',')[1], pct = (x, y) => [+((x - box[0]) / bw * 100).toFixed(1), +((y - box[1]) / bh * 100).toFixed(1)];
   const labels = words.filter(w => /[A-Za-z]{3,}/.test(w.s) && w.x >= box[0] && w.x <= box[2] && w.y >= box[1] && w.y <= box[3]).slice(0, 160).map(w => { const p = pct(w.x + w.w / 2, w.y + w.h / 2); return { t: w.s.slice(0, 40), x: p[0], y: p[1] }; });
-  return { page, img, labels, box, wall, rooms, full, mmPx: sc ? sc.mmPx : null, dimsUsed: sc ? sc.n : 0, lines: L, W: vp.width, H: vp.height, bgFrac: null };
+  // 370: the longest written dimension each way (the overall size round the drawing) — the roof size when no parapet can be traced
+  let over = null; if (sc) { const hz = sc.dims.filter(w => w.w >= w.h).sort((a, b) => b.w - a.w)[0], vt = sc.dims.filter(w => w.h > w.w).sort((a, b) => b.h - a.h)[0]; over = { h: hz ? [hz.x, hz.x + hz.w] : null, v: vt ? [vt.y, vt.y + vt.h] : null }; }
+  return { page, img, labels, box, wall, rooms, full, over, mmPx: sc ? sc.mmPx : null, dimsUsed: sc ? sc.n : 0, lines: L, W: vp.width, H: vp.height, bgFrac: null };
 }
 
 // 368: the sizes each kind can be (ft: longest side min / max, shortest side min / max) — a drawn box outside them is not that thing
@@ -291,8 +293,11 @@ export function toFeet(R, P) {
   // 345: the walls traced from the drawing give the roof's exact edge — its box replaces Claude's plot box
   let WL = Array.isArray(P.wall) && P.wall.length >= 4 ? P.wall : null, wb = WL ? [Math.min(...WL.map(q => q[0])), Math.min(...WL.map(q => q[1])), Math.max(...WL.map(q => q[0])), Math.max(...WL.map(q => q[1]))] : null;
   if (wb) { const cb = [X(pb[0]), Y(pb[1]), X(pb[2]), Y(pb[3])], ar = r => Math.max(0, r[2] - r[0]) * Math.max(0, r[3] - r[1]), ix = ar([Math.max(wb[0], cb[0]), Math.max(wb[1], cb[1]), Math.min(wb[2], cb[2]), Math.min(wb[3], cb[3])]);
-    if (ix < 0.5 * ar(cb) || ar(wb) > 0.85 * P.W * P.H) { WL = null; wb = null; } }   // the traced walls must be the roof Claude saw (not the sheet's frame / another drawing)
-  const pr = wb && P.mmPx ? wb : rect(pb), ox = pr[0], oy = pr[1], r5 = v => Math.round(v * 2) / 2, ft = v => r5(v * fpx);
+    if (ix < 0.5 * ar(cb) || ar(wb) > 0.85 * P.W * P.H || wb[2] - wb[0] < 0.75 * (cb[2] - cb[0]) || wb[3] - wb[1] < 0.75 * (cb[3] - cb[1])) { WL = null; wb = null; } }   // the traced walls must be the roof Claude saw (not the sheet's frame / another drawing)
+  const pr = wb && P.mmPx ? wb : rect(pb);
+  if (!wb && P.mmPx && P.over) { const cb = [X(pb[0]), Y(pb[1]), X(pb[2]), Y(pb[3])], fit = (s, a0, a1) => s && s[1] - s[0] > 0.8 * (a1 - a0) && s[1] - s[0] < 1.35 * (a1 - a0) && Math.min(s[1], a1) - Math.max(s[0], a0) > 0.6 * (a1 - a0);   /* 370 (Rohit): no parapet → the overall written size is the roof */
+    if (fit(P.over.h, cb[0], cb[2])) { pr[0] = P.over.h[0]; pr[2] = P.over.h[1]; } if (fit(P.over.v, cb[1], cb[3])) { pr[1] = P.over.v[0]; pr[3] = P.over.v[1]; } }
+  const ox = pr[0], oy = pr[1], r5 = v => Math.round(v * 2) / 2, ft = v => r5(v * fpx);
   const W = ft(pr[2] - pr[0]), D = ft(pr[3] - pr[1]); if (!(W >= 8 && D >= 8 && W <= 400 && D <= 400)) return null;
   const blocks = (R.blocks || []).filter(b => Array.isArray(b.box) && b.box.length === 4).map(b => { const q = rect(b.box); let x = ft(q[0] - ox), y = ft(q[1] - oy), w = ft(q[2] - q[0]), d = ft(q[3] - q[1]);
       x = Math.max(0, Math.min(W - 1, x)); y = Math.max(0, Math.min(D - 1, y)); w = Math.max(1, Math.min(W - x, w)); d = Math.max(1, Math.min(D - y, d));
@@ -333,11 +338,11 @@ export function toFeet(R, P) {
       const c4 = RC.filter(r => ok(r) && (S0.length === 2 || iou(r, cb) > 0.3) && r[0] - ex <= q[0] && q[0] <= r[2] + ex && r[1] - ex <= q[1] && q[1] <= r[3] + ex).sort((a, b) => iou(b, cb) - iou(a, cb)); if (c4.length) pick = c4[0]; }   /* a box of the written size round its label */
     if (!pick && it.kind === 'planter') { const c3 = ((P.lines && P.lines.dark) || []).filter(fits).map(r => [iou(r, cb), r]).filter(z => z[0] > 0.25).sort((a, b) => b[0] - a[0]); if (c3.length) pick = c3[0][1]; }
     if (!pick && it.kind !== 'cabin') { const c2 = RC.map(r => [iou(r, cb), r]).filter(z => z[0] > 0.45).sort((a, b) => b[0] - a[0]); if (c2.length) pick = c2[0][1]; }
-    let src = 'snap', cr = null;
+    let src = 'snap', cr = null; const cbHuge = it.kind === 'cabin' && (cb[2] - cb[0]) * (cb[3] - cb[1]) > 0.6 * (pr[2] - pr[0]) * (pr[3] - pr[1]);   /* 370 (Rohit): a cabin box over most of the roof = a house plan — keep it, the planner cuts it off the open things */
     if (pick) { [x0, y0, x1, y1] = pick; src = lab.length ? 'label box' : ((P.lines && P.lines.dark) || []).includes(pick) ? 'planter box' : 'box'; }
-    else if (it.kind === 'cabin' && (cr = cabRegion(P, lab, cb, fpx))) { [x0, y0, x1, y1] = cr.box; src = 'floor'; }
-    else if (it.kind === 'cabin' && (cr = cabWallCol(P, cb, fpx, blocks.filter(b => /stairs|lift|shaft|tank/.test(b.type)).map(b => [ox + b.x / fpx, oy + b.y / fpx, ox + (b.x + b.w) / fpx, oy + (b.y + b.d) / fpx])))) { [x0, y0, x1, y1] = cr.box; src = 'wall colour'; }
-    else if (it.kind === 'cabin' && (cr = cabWalls(P, cb, fpx, blocks.filter(b => /stairs|lift|shaft|tank/.test(b.type)).map(b => [ox + b.x / fpx, oy + b.y / fpx, ox + (b.x + b.w) / fpx, oy + (b.y + b.d) / fpx])))) { [x0, y0, x1, y1] = cr.box; src = 'walls traced'; }
+    else if (it.kind === 'cabin' && !cbHuge && (cr = cabRegion(P, lab, cb, fpx))) { [x0, y0, x1, y1] = cr.box; src = 'floor'; }
+    else if (it.kind === 'cabin' && !cbHuge && (cr = cabWallCol(P, cb, fpx, blocks.filter(b => /stairs|lift|shaft|tank/.test(b.type)).map(b => [ox + b.x / fpx, oy + b.y / fpx, ox + (b.x + b.w) / fpx, oy + (b.y + b.d) / fpx])))) { [x0, y0, x1, y1] = cr.box; src = 'wall colour'; }
+    else if (it.kind === 'cabin' && !cbHuge && (cr = cabWalls(P, cb, fpx, blocks.filter(b => /stairs|lift|shaft|tank/.test(b.type)).map(b => [ox + b.x / fpx, oy + b.y / fpx, ox + (b.x + b.w) / fpx, oy + (b.y + b.d) / fpx])))) { [x0, y0, x1, y1] = cr.box; src = 'walls traced'; }
     else if (it.kind === 'cabin') { const T3 = 3.5 / fpx, wl = (v, k, a0, a1) => { let best = null; for (const s of P.lines) { if (s[4] !== k) continue; const pos = k === 'v' ? s[0] : s[1], d = Math.abs(pos - v); if (d > T3) continue; const s0 = k === 'v' ? s[1] : s[0], s1 = k === 'v' ? s[3] : s[2], ov = Math.min(s1, a1) - Math.max(s0, a0); if (ov < (a1 - a0) * 0.35) continue; const sc = ov - d * 0.6; if (!best || sc > best[0]) best = [sc, pos]; } return best ? best[1] : v; };   /* a cabin's walls are its longest lines */
       const a = wl(x0, 'v', y0, y1), b = wl(x1, 'v', y0, y1), c = wl(y0, 'h', x0, x1), e = wl(y1, 'h', x0, x1); x0 = a; x1 = b; y0 = c; y1 = e; src = 'walls'; }
     else if (it.kind === 'privacy') { /* a screen's ends are where Claude saw them (the lines along a parapet run far past it) */ }

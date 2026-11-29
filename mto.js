@@ -4873,7 +4873,7 @@
       try { var buf = await f.arrayBuffer(), u8 = new Uint8Array(buf), bin = ''; for (var i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
         var A = window.OUTRR_SUPA || {}, tk = (window.acToken && await window.acToken()) || A.anon, CR = null, PP = null;
         try { var PB = window.PDFJS_BASE || 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/', imp = new Function('u', 'return import(u)'), pj = await imp(PB + 'pdf.min.mjs'); pj.GlobalWorkerOptions.workerSrc = PB + 'pdf.worker.min.mjs';   // 287: read the drawing's own lines + dimensions here (exact scale), send a gridded picture
-          CR = await imp(location.origin + '/cadread.js?v=6'); PP = await CR.prep(u8, pj, 1); if (!PP || !PP.mmPx) PP = null; } catch (e0) { PP = null; }
+          CR = await imp(location.origin + '/cadread.js?v=7'); PP = await CR.prep(u8, pj, 1); if (!PP || !PP.mmPx) PP = null; } catch (e0) { PP = null; }
         var r = await fetch(A.url + '/functions/v1/layouts', { method: 'POST', headers: { apikey: A.anon, Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'read', name: f.name, pdf: btoa(bin), img: PP ? PP.img : undefined, labels: PP ? PP.labels : undefined, token: window.ASSIST && window.ASSIST.token || null }) });
         var j = await r.json().catch(function () { return {}; });
         if (r.ok && j.reading && j.id) {   // 248: the drawing is read in the background — ask every 3 s (up to 4 min)
