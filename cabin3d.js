@@ -151,6 +151,7 @@ function build(c, lay, opts) {
     const OPN = ((lay.open || {})[side] || []).map(q => [Math.max(0, +q[0]), Math.min(len, +q[1])]).filter(q => q[1] - q[0] > 0.5);   /* 352: where a joined gap opens the wall */
     for (let i = 0; i < ks.length;) {
       const k = ks[i], b = bayOf(c, k), sp = spanOf(c, k), a = i * bay, e = Math.min((i + sp) * bay, len), solid = !b || (!b.glass && !b.door);
+      if (k === 'open') { if (prevSolid || prevGl || i === 0) { /* corner post where the wing opens */ } prevSolid = false; prevGl = false; i += sp; continue; }   /* 360: open into the wing — no wall */
       const post = (u) => piece(wg, sf, u - 0.06, u + 0.06, S0, H, FM, T + 0.04);
       { const ov = OPN.find(q => q[0] < e - 0.2 && q[1] > a + 0.2); if (ov) { const p0 = Math.max(a, ov[0]), p1 = Math.min(e, ov[1]); if (p0 > a + 0.05) piece(wg, sf, a, p0, 0, H, WM, T); if (p1 < e - 0.05) piece(wg, sf, p1, e, 0, H, WM, T); post(p0); post(p1); piece(wg, sf, p0, p1, H - 0.35, H, FM, T + 0.04); prevSolid = false; prevGl = false; i += sp; continue; } }   // 332 (owner: "pattiyan kyu"): on a parapet side the post starts at the sill — below it the knee wall hides it   // 329 (owner): MS posts run from the floor on every side, parapet sides too — the glass starts after the frame
       const hb = piece(hits, sf, a + 0.05, e - 0.05, 0, H, mat('hit'), 0.8); hb.userData = { bay: { side, i } }; hb.castShadow = false;
@@ -321,6 +322,12 @@ function build(c, lay, opts) {
   }
   if (opts && opts.furn && opts.furn !== 'none') { const fg = new THREE.Group(); fg.name = 'furn'; g.add(fg); furnish(fg, c, lay, L, W, H, opts.furn); }
   if (opts && opts.site && opts.site.kind === 'terrace' && opts.site.place) { const hide = new THREE.Group(); hide.name = 'cabhide'; hide.visible = false; g.children.slice().forEach(ch => { if (ch.name !== 'site') hide.add(ch); }); g.add(hide); }   // 193e: while the terrace is set up, the terrace alone — the cabin comes after Next
+  const wg = lay.wing; if (wg && typeof wg === 'object' && SIDES.includes(wg.side) && wg.walls && !(opts && opts.sub)) {   /* 360: L / T cabin — the wing is a cabin of its own, joined where its walls are open */
+    const bw = +(c.bay || 4), hz = wg.side === 'front' || wg.side === 'back', len0 = hz ? L : W, u0 = (+wg.at || 0) * bw, u1 = Math.min(((+wg.at || 0) + (+wg.n || 2)) * bw, len0), wd = +wg.d || 8;
+    const x = hz ? u0 : wg.side === 'right' ? L : -wd, z = wg.side === 'front' ? W : wg.side === 'back' ? -wd : W - u1, mp = (o, pre) => { const r = {}; for (const kk in (o || {})) if (kk.indexOf(pre) === 0) r[kk.slice(pre.length)] = o[kk]; return r; };
+    const wl = Object.assign({}, lay, { L: +wg.L || (hz ? u1 - u0 : wd), W: +wg.W || (hz ? wd : u1 - u0), walls: wg.walls, places: [], proj: null, gutter: null, deck_lights: [], sill: {}, wide: [], open: {}, onPar: null, touch: null, wing: null, winsz: mp(lay.winsz, 'w_'), leaves: mp(lay.leaves, 'w_'), fdir: mp(lay.fdir, 'w_'), items: Object.assign({}, lay.items, { exhaust: 0 }) });
+    const r2 = build(c, wl, { bare: true, sub: true }); r2.g.position.set(x, 0, z); r2.g.name = 'wing'; g.add(r2.g);
+  }
   return { g, L, W, H };
 }
 
@@ -516,7 +523,7 @@ function drawPlot(tg, t) {
 // 193j: things around the cabin (sofa, planters, a pergola…) drawn by space3d's own models, loaded the first time they're needed
 let AROUND = null, AROUND_LOADING = false;
 function aroundOn(tg, t, y) {
-  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=192').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
+  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=194').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
   try { const r = AROUND(t.around, { sel: t.asel != null ? t.asel : null, labels: !t.nolab }); r.g.position.y = y; tg.add(r.g); } catch (e) { if (window.console) console.warn(e); }
 }
 function itemAt(hits) { const h = hits[0]; if (!h) return null; let o = h.object, hd = null; while (o) { if (hd == null && o.userData && o.userData.it != null) hd = o; if (o.name === 'planitems') return hd; o = o.parent; } return null; }
