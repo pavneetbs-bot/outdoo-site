@@ -98,12 +98,14 @@ function box(g, w, h, d, x, y, z, m, cast = true) { const b = new THREE.Mesh(new
 // a wall piece on one side: u runs along the wall (0..len), returns world position for (u, y, depth offset)
 function cutGeo(c, lay) {   // 361: = mto.js cbCut — the slanted wall from A to B across a corner
   const t = lay && lay.cut; if (!t || !['fl', 'fr', 'bl', 'br'].includes(t.corner)) return null;
-  const bay = +(c.bay || 4), L = +lay.L, W = +lay.W, nL = Math.ceil(L / bay), nW = Math.ceil(W / bay), a = Math.max(1, Math.min(nL - 1, Math.floor(+t.a || 1))), b = Math.max(1, Math.min(nW - 1, Math.floor(+t.b || 1)));
-  const lf = /l$/.test(t.corner), fr = /^f/.test(t.corner), ax = lf ? a * bay : L - (nL - a) * bay, bz = fr ? b * bay : W - (nW - b) * bay;
+  const bay = +(c.bay || 4), L = +lay.L, W = +lay.W, nL = Math.ceil(L / bay), nW = Math.ceil(W / bay), lf = /l$/.test(t.corner), fr = /^f/.test(t.corner), r12 = v => Math.round(v * 12) / 12;
+  let ax, bz; if (t.ax != null) { ax = +t.ax; bz = +t.bz; } else { const a = Math.max(1, Math.min(nL - 1, Math.floor(+t.a || 1))), b = Math.max(1, Math.min(nW - 1, Math.floor(+t.b || 1))); ax = lf ? a * bay : L - (nL - a) * bay; bz = fr ? b * bay : W - (nW - b) * bay; }   /* 362: ft + inches (old saves: panels) */
+  ax = r12(Math.max(1, Math.min(L - 2, ax || bay))); bz = r12(Math.max(1, Math.min(W - 2, bz || bay)));
   const C = [lf ? 0 : L, fr ? W : 0], A = [lf ? ax : L - ax, C[1]], B = [C[0], fr ? W - bz : bz], len = Math.hypot(ax, bz), ux = (B[0] - A[0]) / len, uz = (B[1] - A[1]) / len;
   let nx = uz, nz = -ux; if ((L / 2 - A[0]) * nx + (W / 2 - A[1]) * nz > 0) { nx = -nx; nz = -nz; }   // outward normal
-  return { A, B, C, len, ux, uz, nx, nz };
+  return { A, B, C, len, ux, uz, nx, nz, xs: fr ? 'front' : 'back', zs: lf ? 'left' : 'right', xc: lf ? [0, ax] : [L - ax, L], zc: fr ? [0, bz] : [W - bz, W] };
 }
+function cutU(cg, side, a, e) { const cc = !cg ? null : side === cg.xs ? cg.xc : side === cg.zs ? cg.zc : null; if (!cc) return [a, e]; if (cc[0] <= a + 1e-6) a = Math.max(a, cc[1]); if (cc[1] >= e - 1e-6) e = Math.min(e, cc[0]); return [a, Math.max(a, e)]; }   /* 362: = mto.js cbCutU — a panel the cut runs through keeps its uncut part */
 function sideFrame(side, L, W, cg) {
   if (side === 'cut' && cg) return { at: (u, o) => [cg.A[0] + cg.ux * u + cg.nx * o, cg.A[1] + cg.uz * u + cg.nz * o], along: 'd', ang: Math.atan2(cg.uz, cg.ux) };
   // front: z = W, x = u (left → right); back: z = 0, x = u; right: x = L, z = W - u (front → back); left: x = 0, z = W - u
@@ -175,8 +177,8 @@ function build(c, lay, opts) {
     let prevSolid = false, prevGl = false; const runs = [], wide = Array.isArray(lay.wide) && lay.wide.includes(side), gRuns = [];   // 269 (owner): a wide side = one long glass run with MS posts every ~10 ft
     const OPN = ((lay.open || {})[side] || []).map(q => [Math.max(0, +q[0]), Math.min(len, +q[1])]).filter(q => q[1] - q[0] > 0.5);   /* 352: where a joined gap opens the wall */
     for (let i = 0; i < ks.length;) {
-      const k = ks[i], b = bayOf(c, k), sp = spanOf(c, k), a = i * bay, e = Math.min((i + sp) * bay, len), solid = !b || (!b.glass && !b.door);
-      if (k === 'open' || k === 'cutx') { prevSolid = false; prevGl = false; i += sp; continue; }   /* 360: open into the wing / 361: cut off — no wall */
+      const k = ks[i], b = bayOf(c, k), sp = spanOf(c, k), [a, e] = cutU(CG, side, i * bay, Math.min((i + sp) * bay, len)), solid = !b || (!b.glass && !b.door);
+      if (k === 'open' || k === 'cutx' || e - a < 0.05) { prevSolid = false; prevGl = false; i += sp; continue; }   /* 360: open into the wing / 361: cut off — no wall */
       const post = (u) => piece(wg, sf, u - 0.06, u + 0.06, S0, H, FM, T + 0.04);
       { const ov = OPN.find(q => q[0] < e - 0.2 && q[1] > a + 0.2); if (ov) { const p0 = Math.max(a, ov[0]), p1 = Math.min(e, ov[1]); if (p0 > a + 0.05) piece(wg, sf, a, p0, 0, H, WM, T); if (p1 < e - 0.05) piece(wg, sf, p1, e, 0, H, WM, T); post(p0); post(p1); piece(wg, sf, p0, p1, H - 0.35, H, FM, T + 0.04); prevSolid = false; prevGl = false; i += sp; continue; } }   // 332 (owner: "pattiyan kyu"): on a parapet side the post starts at the sill — below it the knee wall hides it   // 329 (owner): MS posts run from the floor on every side, parapet sides too — the glass starts after the frame
       const hb = piece(hits, sf, a + 0.05, e - 0.05, 0, H, mat('hit'), 0.8); hb.userData = { bay: { side, i } }; hb.castShadow = false;
@@ -549,7 +551,7 @@ function drawPlot(tg, t) {
 // 193j: things around the cabin (sofa, planters, a pergola…) drawn by space3d's own models, loaded the first time they're needed
 let AROUND = null, AROUND_LOADING = false;
 function aroundOn(tg, t, y) {
-  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=202').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
+  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=203').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
   try { const r = AROUND(t.around, { sel: t.asel != null ? t.asel : null, labels: !t.nolab }); r.g.position.y = y; tg.add(r.g); } catch (e) { if (window.console) console.warn(e); }
 }
 function itemAt(hits) { const h = hits[0]; if (!h) return null; let o = h.object, hd = null; while (o) { if (hd == null && o.userData && o.userData.it != null) hd = o; if (o.name === 'planitems') return hd; o = o.parent; } return null; }
