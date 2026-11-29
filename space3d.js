@@ -5,8 +5,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=229';
-import { pergolaModel } from './pergola3d.js?v=216';
+import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=233';
+import { pergolaModel } from './pergola3d.js?v=220';
 import { outline, sofaLayout } from './plan2d.js?v=44';
 import { plantModel } from './plants3d.js?v=4';
 import { layCanvas, layPeriod, layRot, SPECS as LSPEC } from './floorlay.js?v=12';
@@ -731,6 +731,7 @@ function ensure(el) {
   el.appendChild(renderer.domElement);
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0xeef0ea);
   const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+  skyEnv(pm, tx => { if (!R) return; R.envDay = tx; scene.environment = tx; if ('environmentIntensity' in scene && !R.night) scene.environmentIntensity = 0.85; R.dirty = true; });   /* 374: a real sky (Poly Haven, CC0) in glass / water / metal */
   const cam = new THREE.PerspectiveCamera(40, 1, 0.3, 1500), controls = new OrbitControls(cam, renderer.domElement);
   controls.enableDamping = !LITE; controls.dampingFactor = 0.25; controls.maxPolarAngle = Math.PI * 0.62;   /* 259 (owner): no gliding on after the finger lifts; 266: can look up from below (a pergola's ceiling) */ controls.minDistance = 3; controls.maxDistance = 260; controls.screenSpacePanning = true;
   const hemi = new THREE.HemisphereLight(0xffffff, 0xb8ad98, 0.75), sun = new THREE.DirectionalLight(0xffffff, 1.8);
@@ -740,10 +741,25 @@ function ensure(el) {
   const cv = renderer.domElement; cv.style.touchAction = 'none';
   cv.addEventListener('pointerdown', pDown); window.addEventListener('pointermove', pMove); window.addEventListener('pointerup', pUp);
   controls.addEventListener('change', () => { R.dirty = true; if (cam.position.y < 1.4) cam.position.y = 1.4; });   // 266: never under the floor R.dirty = true; R.t0 = 0;
-  size(); const loop = t => { R.raf = requestAnimationFrame(loop); const moved = controls.update(); if (moved || R.dirty || (t || 0) - R.t0 > 700) { R.dirty = false; R.t0 = t || 0; renderer.render(scene, cam); } }; loop();
+  size(); fxInit(); const loop = t => { R.raf = requestAnimationFrame(loop); const moved = controls.update(); if (moved || R.dirty || (t || 0) - R.t0 > 700 || R.aoDue) { R.dirty = false; R.t0 = t || 0; if (R.fx) { R.fx.ao.enabled = !moved; R.aoDue = !!moved; } rend(); } }; loop();   /* 374: AO is left out while the view moves and drawn once it stops */
   window.addEventListener('resize', size);
 }
-function size() { if (!R || !R.el) return; R.dirty = true; const w = R.el.clientWidth || 600, h = R.el.clientHeight || 400; R.renderer.setSize(w, h, false); R.renderer.domElement.style.width = '100%'; R.renderer.domElement.style.height = '100%'; R.cam.aspect = w / h; R.cam.updateProjectionMatrix(); }
+/* 374 phase 3 — real sky reflections, soft contact shadows (GTAO) + a little bloom on lamps at night (desktop only), and surface detail (normal + roughness maps, CC0 Poly Haven) on plain materials */
+let SKYP = null; function skyEnv(pm, cb) { const go = () => SKYP.then(tx => { if (tx) cb(pm.fromEquirectangular(tx).texture); }); if (!SKYP) SKYP = new Promise(res => new THREE.TextureLoader().load('/img/pbr/sky.jpg', tx => { tx.mapping = THREE.EquirectangularReflectionMapping; tx.colorSpace = THREE.SRGBColorSpace; res(tx); }, undefined, () => res(null))); go(); }
+function rend() { if (R.fx && R.fx.on) R.fx.comp.render(); else R.renderer.render(R.scene, R.cam); }
+function fxInit() { if (LITE || R.fxp || !window.Promise) return; R.fxp = Promise.all(['EffectComposer', 'RenderPass', 'GTAOPass', 'UnrealBloomPass', 'OutputPass'].map(n => import('./vendor/three/pp/' + n + '.js'))).then(([E, Rp, G, U, O]) => {
+    const w = R.el.clientWidth || 600, h = R.el.clientHeight || 400, comp = new E.EffectComposer(R.renderer); comp.addPass(new Rp.RenderPass(R.scene, R.cam));
+    const ao = new G.GTAOPass(R.scene, R.cam, w, h); ao.blendIntensity = 0.8; ao.updateGtaoMaterial({ radius: 1.6, distanceExponent: 1.5, thickness: 1.5, scale: 1, samples: 12, distanceFallOff: 1 }); ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, rings: 2, samples: 12 }); comp.addPass(ao);
+    const bl = new U.UnrealBloomPass(new THREE.Vector2(w, h), 0.32, 0.5, 0.9); bl.enabled = !!R.night; comp.addPass(bl); comp.addPass(new O.OutputPass());
+    R.fx = { comp, ao, bl, on: true }; size(); R.dirty = true; }).catch(e => { if (window.console) console.warn('fx', e); }); }
+const PBRT = {}; function pbrTex(k) { if (PBRT[k]) return PBRT[k]; const L = new THREE.TextureLoader(), ld = (f) => { const t = L.load('/img/pbr/pbr_' + k + '_' + f + '.jpg', () => { if (R) R.dirty = true; if (PV) PV.dirty = true; }); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }; return (PBRT[k] = { n: ld('n'), r: ld('r') }); }
+function pbrFam(m) { if (!m || !m.isMeshStandardMaterial || m.map || m.transparent || m.metalness > 0.5 || (m.userData && m.userData.pbrNo)) return null; if (m.emissive && m.emissiveIntensity > 0.3 && (m.emissive.r + m.emissive.g + m.emissive.b) > 0.2) return null; const c = {}; m.color.getHSL(c);
+  if (c.s > 0.22 && c.h > 0.02 && c.h < 0.13 && c.l < 0.6) return ['wood', 3, 0.7]; if (c.l > 0.68 && c.s < 0.25) return ['plastered', 5, 0.45]; return ['concrete', 6, 0.55]; }
+function boxUV(geo, T) { if (!geo || geo.userData.wuv === T || !geo.attributes.normal || !geo.attributes.uv) return; const p = geo.attributes.position, n = geo.attributes.normal, uv = geo.attributes.uv; for (let i = 0; i < p.count; i++) { const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i)); let u, v; if (ax >= ay && ax >= az) { u = p.getZ(i); v = p.getY(i); } else if (ay >= az) { u = p.getX(i); v = p.getZ(i); } else { u = p.getX(i); v = p.getY(i); } uv.setXY(i, u / T, v / T); } uv.needsUpdate = true; geo.userData.wuv = T; }
+function pbrDress(g) { try { g.traverse(o => { if (!o.isMesh || o.isInstancedMesh || Array.isArray(o.material)) return; const m = o.material, f = pbrFam(m); if (!f) return;
+    if (!m.userData.pbr) { const t = pbrTex(f[0]); m.normalMap = t.n; m.normalScale = new THREE.Vector2(f[2], f[2]); m.roughnessMap = t.r; m.roughness = Math.min(1, (m.roughness || 0.8) * 1.12); m.userData.pbr = f[0]; m.needsUpdate = true; }
+    if (o.geometry && o.geometry.type === 'BoxGeometry') boxUV(o.geometry, f[1]); }); } catch (e) {} }
+function size() { if (!R || !R.el) return; R.dirty = true; const w = R.el.clientWidth || 600, h = R.el.clientHeight || 400; R.renderer.setSize(w, h, false); if (R.fx) R.fx.comp.setSize(w, h); R.renderer.domElement.style.width = '100%'; R.renderer.domElement.style.height = '100%'; R.cam.aspect = w / h; R.cam.updateProjectionMatrix(); }
 
 // ---- the plot: a terrace (slab, parapet, building, blocks — from the cabin studio) or a lawn with a low boundary
 function lawn(g, t) {
@@ -1725,7 +1741,7 @@ function measures(P) {
 function night(on) { if (!R || R.night === on) return; R.night = on; R.dirty = true; (R.nl || []).forEach(m => { m.visible = on; }); R.scene.background = new THREE.Color(on ? 0x141B2B : 0xeef0ea);
   /* 370: night = a cool moon + dim blue sky (dark corners read blue-grey, not black) and Neutral tone mapping, which keeps a warm light warm whether it is bright or dim (ACES turned bright ones white, dim ones orange) */
   R.sun.intensity = on ? 0.16 : 1.8; R.sun.color.setHex(on ? 0x9DB4FF : 0xffffff); R.hemi.intensity = on ? 0.27 : 0.75; R.hemi.color.setHex(on ? 0x4A5A7C : 0xffffff); R.hemi.groundColor.setHex(on ? 0x1E1C1A : 0xb8ad98);
-  if ('environmentIntensity' in R.scene) R.scene.environmentIntensity = on ? 0.12 : 1; R.renderer.toneMapping = on && THREE.NeutralToneMapping != null ? THREE.NeutralToneMapping : THREE.ACESFilmicToneMapping; R.renderer.toneMappingExposure = on ? 0.95 : 1; }
+  if ('environmentIntensity' in R.scene) R.scene.environmentIntensity = on ? 0.12 : 0.85; R.renderer.toneMapping = on && THREE.NeutralToneMapping != null ? THREE.NeutralToneMapping : THREE.ACESFilmicToneMapping; R.renderer.toneMappingExposure = on ? 0.95 : 1; if (R.fx) R.fx.bl.enabled = on; }
 // 241: tropical planting in a pot — areca palm / big-leaf (monstera, bird of paradise) / round bush, size varies from pot to pot
 function tropical(g, w, d, it) { const sd = Math.abs(Math.round((+(it && it.x) || 1) * 13 + (+(it && it.z) || 1) * 7)), rnd = (k => () => (k = (k * 16807) % 2147483647) / 2147483647)(sd + 11), r = Math.min(w, d) / 2, sz = 0.8 + rnd() * 0.9, ty = sd % 3;
   const KT = C(), pot = (themeKey() === 'tropical' && sd % 4 === 0 ? mat('c_pott', 0xB06A47, { roughness: 0.9 }) : KT.tpot) || (sd % 2 ? mat('c_potc', 0x3A3836, { roughness: 0.7 }) : mat('c_pott', 0xB06A47, { roughness: 0.9 })); cyl(g, r * 0.92, r * 0.72, r * 1.7, 0, r * 0.85, 0, pot, 20); const y0 = r * 1.7;
@@ -2053,7 +2069,7 @@ export function show(el, P, opts) {
   const t = P.site || {}, key = JSON.stringify([t, P.items, P.sel, P.bad, P.labels, P.measure, P.theme, P.fmix, P.ptags, !!P.creepers]), dims = [t.kind, t.pw, t.pd].join('x');
   if (key !== R.key) {
     let G = null; try { G = build(P); } catch (e) { console.error('[space3d] build failed', e && e.stack || e); }   /* 369: a failed build used to leave an empty (blank) view */
-    if (G) { if (R.group) { R.scene.remove(R.group); R.group.traverse(o => { if (o.geometry) o.geometry.dispose(); }); } R.group = G; R.scene.add(R.group); R.key = key; }
+    if (G) { pbrDress(G); if (R.group) { R.scene.remove(R.group); R.group.traverse(o => { if (o.geometry) o.geometry.dispose(); }); } R.group = G; R.scene.add(R.group); R.key = key; }
     const pw = +t.pw || 30, pd = +t.pd || 60; R.sun.position.set(pw / 2 + 40, 80, pd / 2 + 30); R.sun.target.position.set(pw / 2, 0, pd / 2);
   }
   if (dims !== R.dims || (opts.view || '3d') !== R.view) { R.dims = dims; R.view = opts.view || '3d'; camHome(t, R.view); }
@@ -2065,13 +2081,13 @@ export function nightMode(on) { night(!!on); }
 export function busy(fn, msgs) {   // 268 (owner): switching the lights takes a moment — say what is happening on the viewer meanwhile
   const el = R && R.el; if (!el) { fn(); return; } let ov = el.querySelector('.s3-busy'); if (!ov) { ov = document.createElement('div'); ov.className = 's3-busy'; ov.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;background:rgba(20,24,34,.82);color:#FFE7C7;padding:12px 18px;border-radius:12px;font:600 14px Inter,system-ui,sans-serif;pointer-events:none;box-shadow:0 6px 24px rgba(0,0,0,.3)'; if (getComputedStyle(el).position === 'static') el.style.position = 'relative'; el.appendChild(ov); }
   const L = msgs || ['Switching on the lights…', 'Setting the mood…', 'Creating the ambience…'], k0 = Date.now(); let k = 0; ov.textContent = L[0]; ov.style.display = ''; const iv = setInterval(() => { k = (k + 1) % L.length; ov.textContent = L[k]; }, 650);
-  setTimeout(() => { try { fn(); } catch (e) {} if (R) { R.dirty = true; try { R.renderer.compile(R.scene, R.cam); R.renderer.render(R.scene, R.cam); } catch (e) {} } setTimeout(() => { clearInterval(iv); ov.style.display = 'none'; }, Math.max(300, 900 - (Date.now() - k0))); }, 60); }
+  setTimeout(() => { try { fn(); } catch (e) {} if (R) { R.dirty = true; try { R.renderer.compile(R.scene, R.cam); rend(); } catch (e) {} } setTimeout(() => { clearInterval(iv); ov.style.display = 'none'; }, Math.max(300, 900 - (Date.now() - k0))); }, 60); }
 export function topView(on) { if (!R || !R.P) return; R.view = on ? 'top' : '3d'; camHome(R.P.site || {}, R.view); R.dirty = true; }
 export function look(p, t) { if (!R) return; R.cam.position.set(p[0], p[1], p[2]); R.controls.target.set(t[0], t[1], t[2]); R.controls.update(); R.dirty = true; }   // 294: put the camera somewhere (tests / renders)
 export function home() { if (R) R.dirty = true; if (R && R.P) camHome(R.P.site || {}, R.view); }
 export function resize() { size(); }
 export function azimuth() { try { return R && R.controls ? R.controls.getAzimuthalAngle() : 0; } catch (e) { return 0; } }   // 278: for the planner's compass
-export function snapshot() { if (R) R.renderer.render(R.scene, R.cam); return R ? R.renderer.domElement.toDataURL('image/jpeg', 0.85) : null; }
+export function snapshot() { if (R) { if (R.fx) R.fx.ao.enabled = true; rend(); } return R ? R.renderer.domElement.toDataURL('image/jpeg', 0.85) : null; }
 
 // ---- picking and dragging: items (step 2) or the blocks already on the roof (step 1)
 function rayAt(e) { const r = R.renderer.domElement.getBoundingClientRect(); R.ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), R.cam); return R.ray; }
@@ -2318,3 +2334,5 @@ export function preview(el, items, opts) { try { lightTint(); } catch (e) {}
   const span = Math.max(W, D * 1.6, H * 1.8 + 1.5), tz = g.position.z, ty = Math.min(H * 0.5, 3);
   if (first || PV.span !== Math.round(span * 2)) { PV.span = Math.round(span * 2); PV.controls.target.set(0, ty, tz); PV.cam.position.set(span * 0.55, ty + span * 0.55, tz + span * 1.35); PV.controls.update(); }
 }
+export function _dbg() { let n = 0, f = {}; if (R && R.group) R.group.traverse(o => { if (o.isMesh && o.material && o.material.userData && o.material.userData.pbr) { n++; f[o.material.userData.pbr] = (f[o.material.userData.pbr] || 0) + 1; } }); return { fx: !!(R && R.fx), ao: R && R.fx ? R.fx.ao.enabled : null, n, f, env: !!(R && R.envDay) }; }
+export function _fx(on) { if (R && R.fx) { R.fx.on = !!on; R.dirty = true; } }
