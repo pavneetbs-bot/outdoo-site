@@ -4,7 +4,7 @@
 // Rules: nothing goes over the parapet / boundary, nothing sits on another thing or on a block (decking is a floor: things
 // stand on it); railings / gates snap to the edge, wall-type things to the parapet or a block when near. Blocks on the roof
 // move only in step 1. Undo / redo. Saved in this browser (localStorage outrr_plan). Phase 2: pick the real design per item + cart.
-import * as S3 from './space3d.js?v=247';
+import * as S3 from './space3d.js?v=248';
 import { layUrl } from './floorlay.js?v=12';
 import * as P2 from './plan2d.js?v=44';
 import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=4';
@@ -1470,12 +1470,12 @@ function propPlan() { const t = S.site, f = t.floor || {}, k = (S.su || {}).thm,
   return { site: t, items: S.items, su: S.su, name: S.pname, themeName: (THEMES6.find(z => z[0] === k) || [0, ''])[1], layoutName: flMat(k)[1] + ((S.su || {}).path === false ? '' : f.layout === 'curve' ? ', curved path' : ', straight path'), floorDesc: rows, who: (window.ACC && window.ACC.name) || '' }; }
 async function propPaint() { const el = document.getElementById('ppRoot'); if (!el) return;
   if (!S._ppOk && window.acRequire && !window.ASSIST && !window.outrrPropTest && (window.OUTRR_SUPA || {}).url) return window.acRequire(() => { S._ppOk = 1; propPaint(); }, 'Sign in to see your proposal');
-  S._ppOk = 1; PPM = PPM || await import('./proposal.js?v=8'); const R = await propRates(), plan = propPlan(), E = PPM.estimate(plan, R); S.padd = S.padd || {};
+  S._ppOk = 1; PPM = PPM || await import('./proposal.js?v=9'); const R = await propRates(), plan = propPlan(), E = PPM.estimate(plan, R); S.padd = S.padd || {};
   const su = S.su || {}, snapSvg = sn => { try { return sn ? P2.svg(Object.assign({}, S.site, { blocks: sn.blocks, floor: null }), { items: sn.items, road: ['front'] }) : ''; } catch (e) { return ''; } }, bef = snapSvg(su.before), bas = rmAny() ? snapSvg(su.base) : '';   // 284 (owner): before → base → after
   let aft = ''; try { aft = P2.svg(S.site, { items: S.items, north: su.north, road: ['front'] }); } catch (e) {}
   el.innerHTML = `<style>${PPM.CSS}</style>` + PPM.page(plan, R, E, { tab: S.ptab, add: S.padd, before: bef, base: bas, after: bef ? aft : '' });
   el.onclick = ev => { const b = ev.target.closest('[data-pp]'); if (!b) return; const a = b.getAttribute('data-pp').split(':');
-    if (a[0] === 'tab') { S.ptab = a[1]; propPaint(); } else if (a[0] === 'pdf') propPdf(plan, R, E); };
+    if (a[0] === 'tab') { S.ptab = a[1]; propPaint(); } else if (a[0] === 'pdf') propPdf(plan, R, E); else if (a[0] === 'pack') propPack(plan); };
   el.onchange = ev => { const b = ev.target.closest('[data-pp]'); if (!b) return; const a = b.getAttribute('data-pp').split(':'); if (a[0] === 'add') { S.padd[a[1]] = b.checked; ev_('plan_prop_add', a[1]); propPaint(); } };
   const v = document.getElementById('ppv'); if (v) { try { S3.show(v, { creepers: crOn(), site: S.site, items: S.items, sel: null, cabinCfg, cabinLay, pergolaSku: 'MTO-PG-TW', noDrag: true, labels: false, ptags: PPM.tags(plan), theme: (S.su && S.su.theme) || 'natural', fmix: S.su && S.su.fmix }, { view: '3d', on: () => {} }); setTimeout(() => { try { S3.resize(); S3.home(); } catch (e) {} }, 80); } catch (e) {} }
   if (!S._ppEv) { S._ppEv = 1; ev_('plan_proposal', E.lw ? 'lifewall' : 'outrr'); }
@@ -1485,6 +1485,13 @@ function markProp() { if (!S || !S._ppEv || !S.pid || S._ppSt === S.pid || S.sh)
 function ev_(k, r) { try { ev(k, { ref: r }); } catch (e) {} }
 function propPdf(plan, R, E) { let img = null; try { img = S3.snapshot(); } catch (e) {} const w = window.open('', '_blank'); if (!w) return;
   w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${(E.lw ? 'LifeWall' : 'outrr')} proposal — ${String(plan.name || (S.site.kind === 'ground' ? 'Lawn plan' : 'Terrace plan')).replace(/[<>]/g, '')}</title><style>body{margin:0;background:#fff}${PPM.CSS}@page{size:A4;margin:14mm}@media print{.pp{width:auto;min-height:0;margin:0;padding:0;border:0;box-shadow:none}}</style></head><body><div class="pp">${PPM.page(plan, R, E, { print: true, add: S.padd, img })}</div><script>setTimeout(function(){print()},400)<\/script></body></html>`); w.document.close(); ev_('plan_prop_pdf', E.lw ? 'lifewall' : 'outrr'); }
+function propPack(plan) { const w = window.open('', '_blank'); if (!w) { if (window.toast) window.toast('Allow pop-ups to download the design package'); return; }   /* 378 (owner): free design package, no prices */
+  w.document.write('<!doctype html><title>Preparing your design package…</title><p style="font:15px sans-serif;padding:24px">Preparing your design package…</p>');
+  const imgs = []; try { const a = S3.snapshot(); if (a) imgs.push(a); S3.topView(true); const b = S3.snapshot(); if (b) imgs.push(b); S3.topView(false); } catch (e) {}
+  const su = S.su || {}; let p2 = '', bef = ''; try { p2 = P2.svg(S.site, { items: S.items, north: su.north, road: ['front'], measure: true }); } catch (e) {}
+  try { if (su.before) bef = P2.svg(Object.assign({}, S.site, { blocks: su.before.blocks, floor: null }), { items: su.before.items, road: ['front'] }); } catch (e) {}
+  const nm = String(plan.name || (S.site.kind === 'ground' ? 'Lawn plan' : 'Terrace plan')).replace(/[<>]/g, '');
+  w.document.open(); w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Design package — ${nm}</title><style>body{margin:0;background:#fff}${PPM.CSS}@page{size:A4;margin:14mm}@media print{.pp{width:auto;min-height:0;margin:0;padding:0;border:0;box-shadow:none}}</style></head><body><div class="pp">${PPM.pack(plan, { imgs, plan: p2, before: bef })}</div><script>setTimeout(function(){print()},500)<\/script></body></html>`); w.document.close(); ev_('plan_pack', S.site.kind || 'terrace'); }
 function themeFloor(k) { const t = S.site; if (!TH_FLOOR[k]) return; const su = S.su || {}; t.scrLite = k === 'santorini' ? 'profile' : su.scrLite || 'oneway'; const L = su.pcurve ? 'curve' : 'runner';   /* 351: the layout is the path's shape (straight / curved) */
   S._flRec = true; try { t.floor = floorFor(k, L); } finally { S._flRec = false; }
   if (su.path === false && t.floor && t.floor.zones) t.floor.zones = t.floor.zones.filter(z => !(z.k === 'stone' || z.k === 'path' || z.run)); if (t.floor) t.floor.plights = su.path !== false && su.plights !== false;   /* 373 */   /* 349 (owner): pathway off — the floor under it is the theme's main floor */
@@ -2886,7 +2893,7 @@ function putPieces(list) {   // 199: each piece takes a placeholder's spot (same
   const dummies = S.items.filter(o => o.cat === list[0].cat && !o.pick && !o.cfgId && !o.lock && !att(o)); let last = null, first = -1;
   list.forEach((p0, k) => { const it = Object.assign({}, p0), dm = dummies[k];
     if (dm) { const i = S.items.indexOf(dm); it.x = dm.x; it.z = dm.z; it.rot = dm.rot || 0; S.items.splice(i, 1, it); if (!settle(it, i)) { S.items.splice(i, 1, dm); S.items.push(it); if (!placeFree(it, S.items.length - 1)) S.items.pop(); } }
-    else { it.x = last ? r2(last.x + last.w + 0.5) : r2((S.site.pw - it.w) / 2); it.z = last ? last.z : r2(S.site.pd * 0.35 - it.d / 2); S.items.push(it); if (!placeFree(it, S.items.length - 1)) { S.items.pop(); S.msg = 'Not all the pieces fit — make room and add more'; return; } }
+    else { it.x = last ? r2(last.x + last.w + 0.5) : r2((S.site.pw - it.w) / 2); it.z = last ? last.z : r2(S.site.pd * 0.35 - it.d / 2); S.items.push(it); if (!placeFree(it, S.items.length - 1)) { S.items.pop(); S.msg = 'Not all the pieces fit — make room and add more'; return; } if (['feature', 'vgarden', 'graffiti'].includes(it.cat)) try { snapWall(it, true); } catch (e) {} }   /* 378: a wall panel goes onto a wall */
     last = it; if (first < 0) first = S.items.indexOf(it); });
   S.sel = first >= 0 ? first : null;
 }

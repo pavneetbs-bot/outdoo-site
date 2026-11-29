@@ -2059,6 +2059,7 @@ export function look(p, t) { if (!R) return; R.cam.position.set(p[0], p[1], p[2]
 export function home() { if (R) R.dirty = true; if (R && R.P) camHome(R.P.site || {}, R.view); }
 export function resize() { size(); }
 export function azimuth() { try { return R && R.controls ? R.controls.getAzimuthalAngle() : 0; } catch (e) { return 0; } }   // 278: for the planner's compass
+export function pvFoot() { return PV && PV.foot ? PV.foot : null; }   // 378: the studio design's real footprint (Complete the look)
 export function snapshot() { if (R) { if (R.fx) R.fx.ao.enabled = true; rend(); } return R ? R.renderer.domElement.toDataURL('image/jpeg', 0.85) : null; }
 
 // ---- picking and dragging: items (step 2) or the blocks already on the roof (step 1)
@@ -2248,7 +2249,7 @@ export function preview(el, items, opts) { try { lightTint(); } catch (e) {}
   }
   if (opts && opts.studio === 'bench') {   // 307: an outrr bench at the customer's seats, on the studio floor
     PV.fl.visible = PV.wall.visible = false; PV.scene.background = new THREE.Color(0xF4F2EE);
-    const B = benchStudio(items[0] || {}); if (PV.group) PV.scene.remove(PV.group); PV.group = B.g; PV.scene.add(B.g);
+    const B = benchStudio(items[0] || {}); if (PV.group) PV.scene.remove(PV.group); PV.group = B.g; PV.scene.add(B.g); PV.foot = { L: B.L, D: B.D };
     const lw = lookOn(B.g, opts.look, -B.L / 2, -B.D / 2), bsp = Math.max(B.span, lw ? lw + 4 : 0);
     const nar = PV.cam.aspect < 1 ? Math.min(1.7, 1 / PV.cam.aspect) : 1, vk = 'bn' + (items[0] || {}).code + Math.round(bsp) + (nar > 1 ? 'n' : ''); if (first || PV.vk !== vk) { PV.vk = vk; const sp = bsp * nar;
       PV.controls.target.set(0, Math.min(B.H * 0.45, 3), 0); PV.cam.position.set(sp * 0.45, sp * 0.42 + 2, sp * 0.95); PV.controls.update(); }
@@ -2256,7 +2257,7 @@ export function preview(el, items, opts) { try { lightTint(); } catch (e) {}
   }
   if (opts && (opts.studio === 'gf' || opts.studio === 'vg' || opts.studio === 'dk')) {   // 309: graffiti on a wall / a vertical garden / a deck
     PV.fl.visible = PV.wall.visible = false; PV.scene.background = new THREE.Color(0xF4F2EE);
-    const it0 = items[0] || {}, k = opts.studio, B = k === 'gf' ? graffitiStudio(graffitiSpec(it0.sku, it0.m || {}, it0.o || {}, it0.img)) : k === 'vg' ? vgStudio(vgSpec(it0.sku, it0.m || {}, it0.o || {})) : deckStudio(deckSpec(it0.sku, it0.m || {}, it0.o || {}));
+    const it0 = items[0] || {}, k = opts.studio, B = k === 'gf' ? graffitiStudio(graffitiSpec(it0.sku, it0.m || {}, it0.o || {}, it0.img)) : k === 'vg' ? vgStudio(vgSpec(it0.sku, it0.m || {}, it0.o || {})) : deckStudio(deckSpec(it0.sku, it0.m || {}, it0.o || {})); PV.foot = { L: B.L, D: B.D };
     if (PV.group) PV.scene.remove(PV.group); PV.group = B.g; PV.scene.add(B.g);
     const lw = lookOn(B.g, opts.look, -B.L / 2, -B.D / 2), bsp = Math.max(B.span, lw ? lw + 4 : 0);
     const nar = PV.cam.aspect < 1 ? Math.min(1.7, 1 / PV.cam.aspect) : 1, vk = k + Math.round(bsp) + (nar > 1 ? 'n' : ''); if (first || PV.vk !== vk) { PV.vk = vk; const sp = bsp * nar;
@@ -2265,14 +2266,15 @@ export function preview(el, items, opts) { try { lightTint(); } catch (e) {}
   }
   if (opts && opts.studio === 'sc') {   // 309b: a sculpture at the picked height + finish, on its plinth
     PV.fl.visible = PV.wall.visible = false; PV.scene.background = new THREE.Color(0xF4F2EE);
-    const it0 = items[0] || {}, B = scStudio(scSpec(it0.sku, it0.m || {}, it0.o || {})); if (PV.group) PV.scene.remove(PV.group); PV.group = B.g; PV.scene.add(B.g);
-    const nar = PV.cam.aspect < 1 ? Math.min(1.7, 1 / PV.cam.aspect) : 1, vk = 'sc' + Math.round(B.span * 2) + (nar > 1 ? 'n' : ''); if (first || PV.vk !== vk) { PV.vk = vk; const sp = B.span * nar;
+    const it0 = items[0] || {}, B = scStudio(scSpec(it0.sku, it0.m || {}, it0.o || {})); if (PV.group) PV.scene.remove(PV.group); PV.group = B.g; PV.scene.add(B.g); PV.foot = { L: B.L, D: B.D };
+    const lw = lookOn(B.g, opts.look, -B.L / 2, -B.D / 2), bsp = Math.max(B.span, lw ? lw + 4 : 0);   /* 378: Complete the look */
+    const nar = PV.cam.aspect < 1 ? Math.min(1.7, 1 / PV.cam.aspect) : 1, vk = 'sc' + Math.round(bsp * 2) + (nar > 1 ? 'n' : ''); if (first || PV.vk !== vk) { PV.vk = vk; const sp = bsp * nar;
       PV.controls.target.set(0, B.H * 0.5, 0); PV.cam.position.set(sp * 0.35, B.H * 0.6 + sp * 0.15, sp * 0.95); PV.controls.update(); }
     return;
   }
   if (opts && opts.studio === 'ac') {   // 309: an AC cover round its AC unit, against a terrace wall
     PV.fl.visible = PV.wall.visible = false; PV.scene.background = new THREE.Color(0xF4F2EE);
-    const it0 = items[0] || {}, B = acStudio(acSpec(it0.sku, it0.m || {}, it0.o || {})); if (PV.group) PV.scene.remove(PV.group); PV.group = B.g; PV.scene.add(B.g);
+    const it0 = items[0] || {}, B = acStudio(acSpec(it0.sku, it0.m || {}, it0.o || {})); if (PV.group) PV.scene.remove(PV.group); PV.group = B.g; PV.scene.add(B.g); PV.foot = { L: B.L, D: B.D };
     const lw = lookOn(B.g, opts.look, -B.L / 2, -B.D / 2), bsp = Math.max(B.span, lw ? lw + 4 : 0);
     const nar = PV.cam.aspect < 1 ? Math.min(1.7, 1 / PV.cam.aspect) : 1, vk = 'ac' + Math.round(bsp) + (nar > 1 ? 'n' : ''); if (first || PV.vk !== vk) { PV.vk = vk; const sp = bsp * nar;
       PV.controls.target.set(0, B.cy, 0); PV.cam.position.set(sp * 0.42, B.cy + sp * 0.3, sp * 0.95); PV.controls.update(); }
@@ -2281,14 +2283,16 @@ export function preview(el, items, opts) { try { lightTint(); } catch (e) {}
   if (opts && opts.studio === 'gate') {   // 309: a gate / door at the customer's width × height and colour, in its usual setting
     PV.fl.visible = PV.wall.visible = false; PV.scene.background = new THREE.Color(0xF4F2EE);
     const it0 = items[0] || {}, B = gateStudio(gateSpec(it0.sku, it0.m || {}, it0.o || {})); if (PV.group) PV.scene.remove(PV.group); PV.group = B.g; PV.scene.add(B.g);
-    const nar = PV.cam.aspect < 1 ? Math.min(1.7, 1 / PV.cam.aspect) : 1, vk = 'gt' + Math.round(B.W) + '_' + Math.round(B.H) + (nar > 1 ? 'n' : ''); if (first || PV.vk !== vk) { PV.vk = vk; const sp = Math.max(B.W * 1.4, B.H * 1.8, 9) * nar;
+    PV.foot = { L: B.W, D: 0.8 }; const lw = lookOn(B.g, opts.look, -B.W / 2, -0.4), gsp = Math.max(B.span, lw ? lw + 4 : 0);   /* 378 */
+    const nar = PV.cam.aspect < 1 ? Math.min(1.7, 1 / PV.cam.aspect) : 1, vk = 'gt' + Math.round(gsp) + '_' + Math.round(B.H) + (nar > 1 ? 'n' : ''); if (first || PV.vk !== vk) { PV.vk = vk; const sp = Math.max(B.W * 1.4, B.H * 1.8, 9) * nar;
       PV.controls.target.set(0, B.H * 0.5, 0); PV.cam.position.set(sp * 0.45, B.H * 0.55 + sp * 0.2, sp * 1.55); PV.controls.update(); }
     return;
   }
   if (opts && opts.studio === 'rail') {   // 309: a railing at the customer's length / height / fixing / corners on a balcony slab
     PV.fl.visible = PV.wall.visible = false; PV.scene.background = new THREE.Color(0xF4F2EE);
     const it0 = items[0] || {}, B = railStudio(railSpec(it0.sku, it0.m || {}, it0.o || {})); if (PV.group) PV.scene.remove(PV.group); PV.group = B.g; PV.scene.add(B.g);
-    const nar = PV.cam.aspect < 1 ? Math.min(1.7, 1 / PV.cam.aspect) : 1, vk = 'rl' + Math.round(B.span) + (nar > 1 ? 'n' : ''); if (first || PV.vk !== vk) { PV.vk = vk; const sp = Math.min(B.span, 24) * nar;
+    PV.foot = { L: B.L, D: B.D }; const lw = lookOn(B.g, opts.look, -B.L / 2, -B.D), rsp = Math.max(B.span, lw ? lw + 4 : 0);   /* 378 */
+    const nar = PV.cam.aspect < 1 ? Math.min(1.7, 1 / PV.cam.aspect) : 1, vk = 'rl' + Math.round(rsp) + (nar > 1 ? 'n' : ''); if (first || PV.vk !== vk) { PV.vk = vk; const sp = Math.min(rsp, 24) * nar;
       PV.controls.target.set(0, B.H * 0.45, -1); PV.cam.position.set(-sp * 0.3, B.H + sp * 0.32, sp * 0.95); PV.controls.update(); }
     return;
   }
