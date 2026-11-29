@@ -5,13 +5,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-<<<<<<< Updated upstream
-import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=175';
-import { pergolaModel } from './pergola3d.js?v=162';
-=======
-import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=174';
-import { pergolaModel } from './pergola3d.js?v=161';
->>>>>>> Stashed changes
+import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=176';
+import { pergolaModel } from './pergola3d.js?v=163';
 import { outline, sofaLayout } from './plan2d.js?v=43';
 import { plantModel } from './plants3d.js?v=4';
 import { layCanvas, layPeriod, layRot, SPECS as LSPEC } from './floorlay.js?v=12';
