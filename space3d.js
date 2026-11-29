@@ -5,8 +5,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=205';
-import { pergolaModel } from './pergola3d.js?v=192';
+import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=206';
+import { pergolaModel } from './pergola3d.js?v=193';
 import { outline, sofaLayout } from './plan2d.js?v=44';
 import { plantModel } from './plants3d.js?v=4';
 import { layCanvas, layPeriod, layRot, SPECS as LSPEC } from './floorlay.js?v=12';
@@ -1982,8 +1982,8 @@ export function show(el, P, opts) {
   opts = opts || {}; ensure(el); R.dirty = true; R.P = P; R.place = !!opts.place; R.on = opts.on || null; THEME = P.theme || 'natural'; night(!!P.night);   // 223: a screen may take the 3D's events for itself (the terrace wizard)
   const t = P.site || {}, key = JSON.stringify([t, P.items, P.sel, P.bad, P.labels, P.measure, P.theme, P.fmix, P.ptags, !!P.creepers]), dims = [t.kind, t.pw, t.pd].join('x');
   if (key !== R.key) {
-    if (R.group) { R.scene.remove(R.group); R.group.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
-    R.group = build(P); R.scene.add(R.group); R.key = key;
+    let G = null; try { G = build(P); } catch (e) { console.error('[space3d] build failed', e && e.stack || e); }   /* 369: a failed build used to leave an empty (blank) view */
+    if (G) { if (R.group) { R.scene.remove(R.group); R.group.traverse(o => { if (o.geometry) o.geometry.dispose(); }); } R.group = G; R.scene.add(R.group); R.key = key; }
     const pw = +t.pw || 30, pd = +t.pd || 60; R.sun.position.set(pw / 2 + 40, 80, pd / 2 + 30); R.sun.target.position.set(pw / 2, 0, pd / 2);
   }
   if (dims !== R.dims || (opts.view || '3d') !== R.view) { R.dims = dims; R.view = opts.view || '3d'; camHome(t, R.view); }

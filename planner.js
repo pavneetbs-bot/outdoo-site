@@ -4,11 +4,11 @@
 // Rules: nothing goes over the parapet / boundary, nothing sits on another thing or on a block (decking is a floor: things
 // stand on it); railings / gates snap to the edge, wall-type things to the parapet or a block when near. Blocks on the roof
 // move only in step 1. Undo / redo. Saved in this browser (localStorage outrr_plan). Phase 2: pick the real design per item + cart.
-import * as S3 from './space3d.js?v=215';
+import * as S3 from './space3d.js?v=216';
 import { layUrl } from './floorlay.js?v=12';
 import * as P2 from './plan2d.js?v=44';
 import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=4';
-import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=205';
+import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=206';
 import * as TM from './terrace-match.js?v=5';
 
 const KEY = 'outrr_plan', PAR = 0.75;
@@ -1336,7 +1336,7 @@ function suPaint() { if (S._noPaint) return; try { rccSync(); fl0Show(); } catch
     h = h.slice(0, b0) + `<div class="pl-u${m ? ' pl-u2' : ''}"><div class="pl-ul">${L}</div><aside class="pl-ur"><button type="button" class="pl-hdl" aria-label="Drag to make the view bigger or smaller"><i></i></button>${stagePanel(q, Q)}</aside></div>`; } }
   S._feQ = q; if (S.site.kind === 'ground') h = lawnWords(h);   // 293: a lawn goes through the same setup — its words say lawn
   S._suPT = Date.now(); SUEL.innerHTML = h + '</div>'; if (S.sel != null) requestAnimationFrame(suPopPlace); suPreview(q); sheetDrag(); if (q === 'flay' && S.fed) feBind();
-  if (q === 'ab3d' || q === 'b3d' || q === 'e3d' || q === 'theme' || q === 'flay') setTimeout(() => { const el = document.getElementById('suab3d'); if (!el) return; try { S3.show(el, (bv => ({ creepers: !bv && crOn(), site: bv ? bv.site : S.site, items: bv ? bv.items : q === 'e3d' ? S.items.filter(o => !isDecor(o)) : S.items, sel: null, cabinCfg, cabinLay, pergolaSku: 'MTO-PG-TW', noDrag: true, labels: !!S.lab, theme: bv ? 'natural' : (S.su && S.su.theme) || 'natural', fmix: !bv && S.su && S.su.fmix }))(befView(q)), { view: '3d', on: () => {} }); S3.panMode(false); /* 255: taps here stay here (the planner's own handler redrew the main 3D and took the canvas away → blank) */ setTimeout(() => { try { S3.resize(); S3.home(); } catch (e) {} }, 80); } catch (e) {} }, 30);
+  if (q === 'ab3d' || q === 'b3d' || q === 'e3d' || q === 'theme' || q === 'flay') setTimeout(() => { const el = document.getElementById('suab3d'); if (!el) return; try { S3.show(el, (bv => ({ creepers: !bv && crOn(), site: bv ? bv.site : S.site, items: bv ? bv.items : q === 'e3d' ? S.items.filter(o => !isDecor(o)) : S.items, sel: null, cabinCfg, cabinLay, pergolaSku: 'MTO-PG-TW', noDrag: true, labels: !!S.lab, theme: bv ? 'natural' : (S.su && S.su.theme) || 'natural', fmix: !bv && S.su && S.su.fmix }))(befView(q)), { view: '3d', on: () => {} }); S3.panMode(false); /* 255: taps here stay here (the planner's own handler redrew the main 3D and took the canvas away → blank) */ setTimeout(() => { try { S3.resize(); S3.home(); } catch (e) {} }, 80); } catch (e) { console.error('[planner] setup 3D', e && e.stack || e); } }, 30);
 }
 // 284 (owner): what is picked on the right shows on the 2D at the left at once — the setup is tried on a copy (nothing saved) and drawn
 let PVT = 0;
@@ -2591,6 +2591,8 @@ function draw(rec) { if (QUIET) return; try { rccSync(); } catch (e) {} podSyncA
   document.getElementById('plZ').innerHTML = (S.su && S.su.done ? '' : `<button type="button" data-pl="undo" aria-label="Undo" title="Undo (Ctrl+Z)"${S.hi > 0 ? '' : ' disabled'}>↶</button><button type="button" data-pl="redo" aria-label="Redo" title="Redo (Ctrl+Y)"${S.hi < S.hist.length - 1 ? '' : ' disabled'}>↷</button>`) +
     `<button type="button" data-pl="view" class="${S.view === 'top' ? 'on' : ''}" aria-label="${S.view === 'top' ? '3D view' : 'Top view'}" title="${S.view === 'top' ? '3D view' : 'Top view'}">${S.view === 'top' ? '🧊' : '▦'}</button><button type="button" data-pl="zin" aria-label="Zoom in">+</button><button type="button" data-pl="zout" aria-label="Zoom out">−</button><button type="button" data-pl="home" aria-label="Whole space" title="Whole space">⌖</button><button type="button" data-pl="pan" class="${S.pan ? 'on' : ''}" aria-label="Move the view" title="Move the view">✋</button><button type="button" data-pl="lab" class="${S.lab ? 'on' : ''}" aria-label="Show names" title="Show names">🏷</button>${S.su && S.su.done ? '<button type="button" data-pl="plan2d" aria-label="Edit the 2D plan" title="Edit the 2D plan">📐</button>' : ''}<button type="button" data-pl="night" class="${S.night ? 'on' : ''}" aria-label="${S.night ? 'Day view' : 'Night view'}" title="${S.night ? 'Day view' : 'Night view'}">${S.night ? '☀️' : '🌙'}</button>` + (S.items.length ? '<button type="button" data-pl="share" aria-label="Share this plan" title="Share this plan">🔗</button><button type="button" data-pl="pdf" aria-label="Save as PDF" title="Save as PDF">⎙</button>' : '');
   try { tabs3(); } catch (e) {}
+  const suEl = S.su && S.su.on && document.getElementById('suab3d');   /* 369: the setup's own 3D is open — a main redraw (the sign-in gate after 1 minute) took its canvas and left it blank; draw it there again */
+  if (suEl) { if (!S._inSuP) { S._inSuP = true; try { suPaint(); } catch (e) {} S._inSuP = false; } return; }
   try { S3.show(document.getElementById('pl3d'), { creepers: crOn(), site: S.site, items: S.items, sel: S.step === 1 ? S.sel : null, cabinCfg, cabinLay, pergolaSku: 'MTO-PG-TW', noDrag: !!(S.su && S.su.done), moveG: S.su && S.su.done && S.mv3 && S.sel != null && mv3Ok(S.sel) ? grpOf(S.sel) : null, theme: (S.su && S.su.theme) || 'natural', fmix: S.su && S.su.fmix, night: !!S.night, labels: !!S.lab }, { place: S.step === 0, view: S.view }); } catch (e) { if (window.console) console.warn(e); } try { mv3Bar(); } catch (e) {}
 }
 
