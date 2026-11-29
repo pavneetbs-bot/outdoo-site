@@ -300,8 +300,21 @@ export function toFeet(R, P) {
   const ox = pr[0], oy = pr[1], r5 = v => Math.round(v * 2) / 2, ft = v => r5(v * fpx);
   const W = ft(pr[2] - pr[0]), D = ft(pr[3] - pr[1]); if (!(W >= 8 && D >= 8 && W <= 400 && D <= 400)) return null;
   const blocks = (R.blocks || []).filter(b => Array.isArray(b.box) && b.box.length === 4).map(b => { const q = rect(b.box); let x = ft(q[0] - ox), y = ft(q[1] - oy), w = ft(q[2] - q[0]), d = ft(q[3] - q[1]);
+      { const z = /room|toilet|stairs|lift|penthouse/.test(b.type) && sizeOf(b.size); if (z) { const ok = (v, r) => v > r * 0.45 && v < r * 2.2; b._ws = 1; let a = z[0], c = z.length > 1 ? z[1] : null;   /* 370 (owner): a room's own written size wins; its place stays Claude's (centre kept) */
+        if (c != null && Math.abs(a - w) + Math.abs(c - d) > Math.abs(c - w) + Math.abs(a - d)) [a, c] = [c, a];
+        if (c == null) { if (Math.abs(a - w) / w <= Math.abs(a - d) / d) { if (ok(a, w)) { x += (w - a) / 2; w = a; } } else if (ok(a, d)) { y += (d - a) / 2; d = a; } }
+        else if (ok(a, w) && ok(c, d)) { x += (w - a) / 2; y += (d - c) / 2; w = a; d = c; } const ri = v => Math.round(v * 12) / 12; x = ri(x); y = ri(y); w = ri(w); d = ri(d); } }
       x = Math.max(0, Math.min(W - 1, x)); y = Math.max(0, Math.min(D - 1, y)); w = Math.max(1, Math.min(W - x, w)); d = Math.max(1, Math.min(D - y, d));
-      return { type: b.type, x, y, w, d, door: b.door || null, h: +b.h_ft || null }; }).filter(b => b.w >= 1 && b.d >= 1 && !(/room|toilet|stairs/.test(b.type) && Math.min(b.w, b.d) < 2.5));   /* 370: no sliver rooms */
+      return { type: b.type, x, y, w, d, ws: b._ws || undefined, door: b.door || null, h: +b.h_ft || null }; }).filter(b => b.w >= 1 && b.d >= 1 && !(/room|toilet|stairs/.test(b.type) && Math.min(b.w, b.d) < 2.5));   /* 370: no sliver rooms */
+  { const R0 = blocks.filter(b => /room|toilet/.test(b.type)), ovA = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.d, b.y + b.d) - Math.max(a.y, b.y));   /* 370: a room box drawn round 2+ other rooms is a group, not a room */
+    for (const g of R0) if (!g.ws && R0.filter(o => o !== g && o.ws && ovA(g, o) > 0.6 * o.w * o.d).length >= 2) blocks.splice(blocks.indexOf(g), 1); }
+  if (blocks.some(b => b.ws)) { const RB2 = blocks.filter(b => /room|toilet|stairs/.test(b.type)), G3 = 3;   /* 370: rooms read from a house plan sit wall to wall — close gaps up to 3 ft (towards a neighbour or the roof's edge) */
+    for (let it = 0; it < 3; it++) RB2.forEach(b => { let mx = null, my = null; const ovZ = o => Math.min(b.y + b.d, o.y + o.d) - Math.max(b.y, o.y) > 1, ovX = o => Math.min(b.x + b.w, o.x + o.w) - Math.max(b.x, o.x) > 1;
+      const cand = (v, cur, set) => { if (Math.abs(v) > 0.05 && Math.abs(v) <= G3 && (cur == null || Math.abs(v) < Math.abs(cur))) return v; return cur; };
+      mx = cand(-b.x, mx); mx = cand(W - (b.x + b.w), mx); my = cand(-b.y, my); my = cand(D - (b.y + b.d), my);
+      RB2.forEach(o => { if (o === b) return; if (ovZ(o)) { mx = cand(o.x + o.w - b.x, mx); mx = cand(o.x - (b.x + b.w), mx); } if (ovX(o)) { my = cand(o.y + o.d - b.y, my); my = cand(o.y - (b.y + b.d), my); } });
+      const hit = (nx, ny) => RB2.some(o => o !== b && Math.min(nx + b.w, o.x + o.w) - Math.max(nx, o.x) > 0.3 && Math.min(ny + b.d, o.y + o.d) - Math.max(ny, o.y) > 0.3);
+      if (mx != null && !hit(b.x + mx, b.y)) b.x = Math.max(0, Math.min(W - b.w, b.x + mx)); if (my != null && !hit(b.x, b.y + my)) b.y = Math.max(0, Math.min(D - b.d, b.y + my)); }); }
   if (WL && P.mmPx) (P.rooms || []).forEach(rb => { let x = ft(rb[0] - ox), y = ft(rb[1] - oy), w = ft(rb[2] - rb[0]), d = ft(rb[3] - rb[1]);   // 345: rooms found in the drawing's walls that Claude didn't name
     const ov = b => Math.max(0, Math.min(x + w, b.x + b.w) - Math.max(x, b.x)) * Math.max(0, Math.min(y + d, b.y + b.d) - Math.max(y, b.y)); if (blocks.some(b => ov(b) > 0.3 * Math.min(w * d, b.w * b.d))) return;
     x = Math.max(0, x); y = Math.max(0, y); w = Math.min(W - x, w); d = Math.min(D - y, d); if (w >= 3 && d >= 3) blocks.push({ type: 'room', x, y, w, d, door: null, h: null, found: true }); });
