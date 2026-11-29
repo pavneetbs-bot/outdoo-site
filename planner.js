@@ -1177,20 +1177,22 @@ function drawCabin(d) { const it = newItem('cabin'); if (!it || !window.mtoCabin
   const sh = d.outline && d.outline.length >= 5 ? cabShapeOf(d.outline.map(p => [p[0] - d.x, p[1] - d.z]), d.w, d.d) : { main: { x: 0, z: 0, L: d.w, W: d.d } }, m = sh.main, ox = d.x + m.x, oz = d.z + m.z, edge = 0.5;
   const onEdge = q => { const H = Math.abs(q[1] - q[3]) < 0.1, v = H ? q[1] - d.z : q[0] - d.x, S0 = H ? d.d : d.w; return v < edge || v > S0 - edge; };
   const parts = (d.walls || []).filter(q => !onEdge(q)).map(q => Math.abs(q[1] - q[3]) < 0.1 ? { x: Math.min(q[0], q[2]) - ox, y: q[1] - oz, rot: 0, len: Math.abs(q[2] - q[0]) } : { x: q[0] - ox, y: Math.min(q[1], q[3]) - oz, rot: 90, len: Math.abs(q[3] - q[1]) });
+  if (Array.isArray(d.slide) && d.slide.length) { const sk = cabSkuFor('mostly'); if (sk) it.sku = sk; }   /* 370: a slider written on its wall = a mostly-glass cabin */
   const lay = window.mtoCabinDraw(it.sku, Math.round(m.L * 12) / 12, Math.round(m.W * 12) / 12, { wing: sh.wing, cut: sh.cut, parts }); if (!lay) return null;
   it.layout = lay; it.lsku = it.sku; it.layBase = JSON.parse(JSON.stringify(lay)); cabinFoot(it); it.rot = 0; it.x = 0; it.z = 0; const b = cabBodyR(it); it.x = r2i(d.x - b.x); it.z = r2i(d.z - b.z);
+  if (Array.isArray(d.slide) && d.slide.length) { const R = rectI(it), ws = [...new Set(d.slide.map(q => { const e = [['left', Math.abs(q[0] - R.x)], ['right', Math.abs(q[0] - (R.x + R.w))], ['back', Math.abs(q[1] - R.z)], ['front', Math.abs(q[1] - (R.z + R.d))]].sort((a, b) => a[1] - b[1]); return e[0][0]; }))]; it.ldoors = ws.map(w => cabLocal(w, it.rot || 0)).filter(Boolean); it.gs = Math.max(1, it.ldoors.length); }
   if (d.label) it.label = it.label + ' · from your drawing'; return it; }
 const r2i = v => Math.round(v * 12) / 12;
 function drawPlace() {   // every drawn thing at its spot; a long thin one turned along its run, its back to the nearer wall
   const t = S.site, P = P0(), out = [];
-  drawList().forEach(d => { const k = DRAWK[d.kind], c = CAT[k]; let it;
+  drawList().flatMap(d => d.kind === 'fbench' && Array.isArray(d.arms) && d.arms.length === 2 ? (g => d.arms.map(a => Object.assign({}, d, { x: a[0], z: a[1], w: a[2], d: a[3], arms: null, _grp: g })))('L' + Math.random().toString(36).slice(2, 7)) : [d]).forEach(d => { const k = DRAWK[d.kind], c = CAT[k]; let it;   /* 370: an L seat drawn = its two arms, one group (moves / turns together) */
     if (k === 'cabin') it = drawCabin(d);
     else if (k === 'privacy') { const thin = Math.min(d.w, d.d) < 1.6, hz = d.w >= d.d, gap = hz ? Math.min(d.z - P, t.pd - P - (d.z + d.d)) : Math.min(d.x - P, t.pw - P - (d.x + d.w));
       if (thin && gap < 2) { const sd = hz ? (d.z - P < t.pd - P - (d.z + d.d) ? 'back' : 'front') : (d.x - P < t.pw - P - (d.x + d.w) ? 'left' : 'right'), u0 = hz ? d.x : d.z, u1 = hz ? d.x + d.w : d.z + d.d;
         it = { cat: 'privacy', mode: 'par', label: 'Screen on the parapet', sides: [sd], zone: [r2(u0), r2(u1)], h: 3, w: 0, d: 0.3, x: 0, z: 0, rot: 0 }; }
       else { it = newItem('privacy'); } }
     else it = newItem(k);
-    if (!it) return; it.drawn = true;
+    if (!it) return; it.drawn = true; if (d._grp) it.grp = d._grp;
     if (k !== 'cabin' && !(k === 'privacy' && it.mode === 'par')) { const sz = c.size, long = Math.max(d.w, d.d), thin = Math.min(d.w, d.d);
       if (sz === 'wd') { it.w = r2i(d.w); it.d = r2i(d.d); it.rot = 0; }
       else { const along = d.w >= d.d; it.w = r2i(long); it.d = r2i(c.kind === 'wall' ? Math.max(it.d, Math.min(thin, 1.2)) : thin);
