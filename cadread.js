@@ -66,7 +66,7 @@ function morph(M, w, h, r, dil) {   // square dilation (dil) / erosion, separabl
   return O; }
 async function wallOutline(pg, vp, pj, mmPx) {
   const S = Math.min(1, 2200 / Math.max(vp.width, vp.height)), w = Math.round(vp.width * S), h = Math.round(vp.height * S), mpx = mmPx / S, R = v => Math.max(1, Math.round(v / mpx));
-  const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.fillStyle = g.strokeStyle = '#000'; g.lineCap = 'butt';
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); const cv2 = document.createElement('canvas'); cv2.width = w; cv2.height = h; const g2 = cv2.getContext('2d'); g2.fillStyle = '#fff'; g2.fillRect(0, 0, w, h);   /* 371: the fills in their own colours (a dark projection outside the parapet) */ g.fillStyle = g.strokeStyle = '#000'; g.lineCap = 'butt';
   const ol = await pg.getOperatorList(), O = pj.OPS; let ctm = vp.transform.slice(), fill = [0, 0, 0], lw = 0, path = null; const st = [];
   const dev = (x, y) => { const q = ap(ctm, x, y); return [q[0] * S, q[1] * S]; }, white = c => c[0] > 235 && c[1] > 235 && c[2] > 235;
   for (let i = 0; i < ol.fnArray.length; i++) { const fn = ol.fnArray[i], a = ol.argsArray[i];
@@ -83,7 +83,7 @@ async function wallOutline(pg, vp, pj, mmPx) {
         else if (op === O.closePath) path.closePath(); } }
     else if (path && (fn === O.fill || fn === O.eoFill || fn === O.fillStroke || fn === O.eoFillStroke || fn === O.closeFillStroke || fn === O.closeEOFillStroke || fn === O.stroke || fn === O.closeStroke)) {
       const doFill = fn !== O.stroke && fn !== O.closeStroke, doStroke = !(fn === O.fill || fn === O.eoFill);
-      if (doFill && !white(fill)) g.fill(path, fn === O.eoFill || fn === O.eoFillStroke || fn === O.closeEOFillStroke ? 'evenodd' : 'nonzero');
+      if (doFill && !white(fill)) { const fr = fn === O.eoFill || fn === O.eoFillStroke || fn === O.closeEOFillStroke ? 'evenodd' : 'nonzero'; g.fill(path, fr); g2.fillStyle = `rgb(${fill.map(v => Math.round(v)).join(',')})`; g2.fill(path, fr); }
       if (doStroke) { const sc = Math.hypot(ctm[0], ctm[1]) * S; g.lineWidth = Math.max(1, lw * sc); g.stroke(path); }
       path = null; }
     else if (fn === O.endPath) path = null; }
@@ -95,6 +95,16 @@ async function wallOutline(pg, vp, pj, mmPx) {
   for (let x = 0; x < w; x++) { push(x); push((h - 1) * w + x); } for (let y = 0; y < h; y++) { push(y * w); push(y * w + w - 1); }
   while (qh < qt) { const k = q[qh++], x = k % w; if (x > 0) push(k - 1); if (x < w - 1) push(k + 1); if (k >= w) push(k - w); if (k < w * (h - 1)) push(k + w); }
   let In = new Uint8Array(w * h); for (let k = 0; k < w * h; k++) In[k] = ext[k] ? 0 : 1; In = morph(In, w, h, rg, false);   // back to the wall's real outer face
+  { const D2 = g2.getImageData(0, 0, w, h).data; let Dk = new Uint8Array(w * h); for (let k = 0; k < w * h; k++) { const r = D2[k * 4], gg = D2[k * 4 + 1], b = D2[k * 4 + 2], mx = Math.max(r, gg, b); Dk[k] = mx < 140 && mx - Math.min(r, gg, b) < 28 ? 1 : 0; }
+    Dk = morph(morph(Dk, w, h, R(350), false), w, h, R(350), true);   // only dark fills thicker than ~70 cm (a projection / slab, never a 23 cm parapet)
+    const cut = new Uint8Array(w * h), Out = new Uint8Array(w * h); let n0 = 0, nc = 0; qh = qt = 0; for (let k = 0; k < w * h; k++) Out[k] = In[k] ? 0 : 1; const nO = morph(Out, w, h, R(1200), true);   /* lines / text drawn just outside merge into the roof shape — seed within ~1.2 m of its edge */   // dark fill reached from outside the roof = not terrace (owner: Aman's projection beyond the pink parapet)
+    for (let k = 0; k < w * h; k++) { if (In[k]) n0++; if (In[k] && Dk[k] && nO[k]) { cut[k] = 1; q[qt++] = k; } }
+    while (qh < qt) { const k = q[qh++], x = k % w; nc++; for (const nb of [x > 0 ? k - 1 : -1, x < w - 1 ? k + 1 : -1, k - w, k + w]) if (nb >= 0 && nb < w * h && In[nb] && Dk[nb] && !cut[nb]) { cut[nb] = 1; q[qt++] = nb; } }
+    if (nc && nc < n0 * 0.3) { for (let k = 0; k < w * h; k++) if (cut[k]) In[k] = 0;
+      const cc = morph(morph(cut, w, h, R(1000), true), w, h, R(1000), false);   // a box / gap drawn inside the projection (between its dark parts) goes too
+      for (let k = 0; k < w * h; k++) if (cc[k]) In[k] = 0; In = morph(morph(In, w, h, R(120), false), w, h, R(120), true);
+      const nz = morph(cc, w, h, R(700), true); let bx0 = w, by0 = h, bx1 = 0, by1 = 0; for (let k = 0; k < w * h; k++) if (In[k] && !nz[k]) { const x = k % w, y = (k / w) | 0; if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (y < by0) by0 = y; if (y > by1) by1 = y; }
+      const gm = R(700); for (let k = 0; k < w * h; k++) if (In[k] && nz[k]) { const x = k % w, y = (k / w) | 0; if (x < bx0 - gm || x > bx1 + gm || y < by0 - gm || y > by1 + gm) In[k] = 0; } } }   // a frame line sticking out past the roof's edge by the projection goes too
   // the biggest piece
   const lab = new Int32Array(w * h); let best = 0, bestN = 0, id = 0;
   for (let k0 = 0; k0 < w * h; k0++) { if (!In[k0] || lab[k0]) continue; id++; let n = 0; qh = qt = 0; q[qt++] = k0; lab[k0] = id;
