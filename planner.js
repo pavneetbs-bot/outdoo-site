@@ -1144,24 +1144,39 @@ function drawOn() { const L = S && S.site && S.site.layout; return !!(L && L.use
 function drawList() { return ((S.site.layout || {}).items || []).filter(d => DRAWK[d.kind] && d.w > 0.3 && d.d > 0.3); }
 function drawBsel() { const B = {}; drawList().forEach(d => { const k = DRAWK[d.kind]; if (k === 'privacy') { B.privacy = 1; return; } B[k] = (B[k] || 0) + 1; }); S.bsel = Object.assign({}, S.bsel || {}, B); if (((S.site.layout || {}).items || []).some(d => d.kind === 'shaftcover')) (S.su.wantX || (S.su.wantX = {})).shaft = true; }
 function cabShapeOf(poly, L, W) {   // the cabin's drawn outline (own feet, 0..L × 0..W) → { main: {x, z, L, W}, wing: {side, u0, u1, d}, cut: {corner, ax, bz} }
-  const G = 0.5, nx = Math.max(1, Math.round(L / G)), nz = Math.max(1, Math.round(W / G)), inP = (x, z) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
-  const M = []; let tot = 0; for (let k = 0; k < nz; k++) { const row = []; for (let i = 0; i < nx; i++) { const v = inP((i + 0.5) * L / nx, (k + 0.5) * W / nz) ? 1 : 0; row.push(v); tot += v; } M.push(row); }
-  const fill = (i0, i1, k0, k1) => { let n = 0, c = 0; for (let k = k0; k < k1; k++) for (let i = i0; i < i1; i++) { n++; c += M[k][i]; } return n ? c / n : 1; };
+  const G = 0.25, nx = Math.max(1, Math.round(L / G)), nz = Math.max(1, Math.round(W / G)), gx = L / nx, gz = W / nz, inP = (x, z) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+  const M = []; let tot = 0; for (let k = 0; k < nz; k++) { const row = []; for (let i = 0; i < nx; i++) { const v = inP((i + 0.5) * gx, (k + 0.5) * gz) ? 1 : 0; row.push(v); tot += v; } M.push(row); }
+  const PS = [new Array(nx + 1).fill(0)]; for (let k = 0; k < nz; k++) { const r = [0]; for (let i = 0; i < nx; i++) r.push(r[i] + PS[k][i + 1] - PS[k][i] + M[k][i]); PS.push(r); }
+  const cnt = (i0, i1, k0, k1) => PS[k1][i1] - PS[k0][i1] - PS[k1][i0] + PS[k0][i0], fill = (i0, i1, k0, k1) => { const n = (i1 - i0) * (k1 - k0); return n > 0 ? cnt(i0, i1, k0, k1) / n : 1; };
   const diag = poly.map((a, i) => [a, poly[(i + 1) % poly.length]]).filter(([a, b]) => Math.abs(b[0] - a[0]) > 0.8 && Math.abs(b[1] - a[1]) > 0.8);
   if (tot / (nx * nz) > 0.97 && !diag.length) return { main: { x: 0, z: 0, L, W } };
   if (diag.length === 1) { const [a, b] = diag[0], mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2; if (fill(0, nx, 0, nz) > 0.8) return { main: { x: 0, z: 0, L, W }, cut: { corner: (mz > W / 2 ? 'f' : 'b') + (mx > L / 2 ? 'r' : 'l'), ax: Math.abs(b[0] - a[0]), bz: Math.abs(b[1] - a[1]) } }; }
-  let best = null;   // the biggest full rectangle on one side + what sticks out on the other = the wing
-  for (const sd of ['front', 'back', 'left', 'right']) { const hz = sd === 'front' || sd === 'back', N = hz ? nz : nx;
-    for (let t = 2; t < N - 2; t++) { const main = sd === 'front' ? [0, nx, 0, N - t] : sd === 'back' ? [0, nx, t, nz] : sd === 'left' ? [t, nx, 0, nz] : [0, N - t, 0, nz]; if (fill(...main) < 0.98) continue;
-      const strip = sd === 'front' ? [0, nx, N - t, nz] : sd === 'back' ? [0, nx, 0, t] : sd === 'left' ? [0, t, 0, nz] : [N - t, nx, 0, nz], ln = hz ? nx : nz, on = [];
-      for (let u = 0; u < ln; u++) on.push(hz ? fill(u, u + 1, strip[2], strip[3]) > 0.5 : fill(strip[0], strip[1], u, u + 1) > 0.5);
-      const u0 = on.indexOf(true), u1 = on.lastIndexOf(true) + 1; if (u0 < 0 || u1 - u0 >= ln - 1) continue; const area = (main[1] - main[0]) * (main[3] - main[2]) + (u1 - u0) * t;
-      if (!best || area > best.area) { const g = hz ? L / nx : W / nz, dd = t * (hz ? W / nz : L / nx), mL = (main[1] - main[0]) * L / nx, mW = (main[3] - main[2]) * W / nz;
-        best = { area, main: { x: main[0] * L / nx, z: main[2] * W / nz, L: mL, W: mW }, wing: { side: sd, d: dd, u0: hz ? u0 * g : mW - u1 * g, u1: hz ? u1 * g : mW - u0 * g } }; } } }
-  return best && best.area > tot * 0.85 ? best : { main: { x: 0, z: 0, L, W } }; }
+  if (diag.length > 1) return { main: { x: 0, z: 0, L, W } };   /* 377: a jagged outline (several slanted edges) is a poor read — keep the plain box */
+  // 377 (Aman: an L cabin wrapped round an existing washroom came out 4 ft too shallow): the main room + one wing are fitted as rectangles on the drawn edges —
+  // score = cells inside − 3 × cells outside, so a small bump / notch (a wall jog, a counter niche) never decides the shape
+  const ax = (vs, n) => { const s = [0, n]; vs.forEach(v => { const c = Math.round(v); if (c > 0 && c < n) s.push(c); }); return [...new Set(s)].sort((a, b) => a - b); };
+  const XS = ax(poly.map(p => p[0] / gx), nx), ZS = ax(poly.map(p => p[1] / gz), nz), sc = (i0, i1, k0, k1) => { const n = (i1 - i0) * (k1 - k0), c = cnt(i0, i1, k0, k1); return c - 3 * (n - c); };
+  let mb = null; for (let a = 0; a < XS.length; a++) for (let b = a + 1; b < XS.length; b++) for (let c = 0; c < ZS.length; c++) for (let d = c + 1; d < ZS.length; d++) { const v = sc(XS[a], XS[b], ZS[c], ZS[d]); if (!mb || v > mb.v) mb = { v, r: [XS[a], XS[b], ZS[c], ZS[d]] }; }
+  if (!mb || mb.v < tot * 0.3) return { main: { x: 0, z: 0, L, W } };
+  const [i0, i1, k0, k1] = mb.r, main = { x: i0 * gx, z: k0 * gz, L: (i1 - i0) * gx, W: (k1 - k0) * gz };
+  { const n = (i1 - i0) * (k1 - k0), c = cnt(i0, i1, k0, k1); if (c >= tot * 0.92 && n - c <= n * 0.03) return { main }; }
+  let wb = null; const snap = 10;   /* a wing end within ~2.5 ft of the main room's end lines up with it */
+  for (const sd of ['back', 'front', 'left', 'right']) { const hz = sd === 'back' || sd === 'front', U = hz ? XS.filter(v => v >= i0 && v <= i1) : ZS.filter(v => v >= k0 && v <= k1), D = hz ? (sd === 'back' ? ZS.filter(v => v < k0) : ZS.filter(v => v > k1)) : (sd === 'left' ? XS.filter(v => v < i0) : XS.filter(v => v > i1));
+    for (let a = 0; a < U.length; a++) for (let b = a + 1; b < U.length; b++) for (const dv of D) { let u0 = U[a], u1 = U[b]; const lo = hz ? i0 : k0, hi = hz ? i1 : k1; if (u0 - lo <= snap) u0 = lo; if (hi - u1 <= snap) u1 = hi; if (u1 - u0 >= hi - lo) continue;
+      const r = sd === 'back' ? [u0, u1, dv, k0] : sd === 'front' ? [u0, u1, k1, dv] : sd === 'left' ? [dv, i0, u0, u1] : [i1, dv, u0, u1], dep = hz ? Math.abs(k0 === r[3] ? r[3] - r[2] : r[3] - r[2]) : r[1] - r[0];
+      if (dep < 8) continue; const v = sc(...r); if (v > 192 && (!wb || v > wb.v)) wb = { v, sd, r, u0, u1 }; } }
+  if (!wb) return { main };
+  const [w0, w1, w2, w3] = wb.r, hz = wb.sd === 'back' || wb.sd === 'front', dd = hz ? (w3 - w2) * gz : (w1 - w0) * gx;
+  return { main, wing: { side: wb.sd, d: dd, u0: hz ? (wb.u0 - i0) * gx : (k1 - wb.u1) * gz, u1: hz ? (wb.u1 - i0) * gx : (k1 - wb.u0) * gz } }; }
 function drawTrim(d) {   /* 369: a drawn cabin never covers what already stands (stairs room, lift, shaft, tank) — trimmed on the side that loses least */
-  const t = S.site; (t.blocks || []).filter(b => /mumty|lift|shaft|tank/.test(b.type) || (b.type === 'room' && b.name === 'Water tank')).forEach(b => {
+  const t = S.site, pic = /floor/.test(d.src || '') && Array.isArray(d.outline) && d.outline.length >= 4;
+  const inO = (x, z) => { const P = d.outline; let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], q = P[j]; if ((a[1] > z) !== (q[1] > z) && x < (q[0] - a[0]) * (z - a[1]) / (q[1] - a[1]) + a[0]) c = !c; } return c; };
+  (t.blocks || []).filter(b => /mumty|lift|shaft|tank/.test(b.type) || (b.type === 'room' && b.name === 'Water tank')).forEach(b => {
     const ix = Math.min(d.x + d.w, b.x + b.w) - Math.max(d.x, b.x), iz = Math.min(d.z + d.d, b.z + b.d) - Math.max(d.z, b.z); if (ix <= 0.3 || iz <= 0.3) return;
+    if (pic) {   /* 377 (Aman): the cabin's outline came from the picture (its floor / walls) — trust it; a block the reader drew too big (the stairs box over an existing washroom) is cut back off the cabin instead */
+      let n = 0, x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (let x = b.x + 0.125; x < b.x + b.w; x += 0.25) for (let z = b.z + 0.125; z < b.z + b.d; z += 0.25) if (inO(x, z)) { n++; x0 = Math.min(x0, x - 0.125); x1 = Math.max(x1, x + 0.125); z0 = Math.min(z0, z - 0.125); z1 = Math.max(z1, z + 0.125); }
+      if (!n) return; if (n * 0.0625 < 0.3 * b.w * b.d) { const o = [{ x: x1, w: b.x + b.w - x1 }, { w: x0 - b.x }, { z: z1, d: b.z + b.d - z1 }, { d: z0 - b.z }].map(q => Object.assign({ x: b.x, z: b.z, w: b.w, d: b.d }, q)).filter(q => q.w >= 2 && q.d >= 2).sort((p, q) => q.w * q.d - p.w * p.d)[0];
+        if (o) { Object.assign(b, { x: o.x, z: o.z, w: o.w, d: o.d }); return; } } }
     const opts = [{ x: b.x + b.w, w: d.x + d.w - (b.x + b.w) }, { w: b.x - d.x }, { z: b.z + b.d, d: d.z + d.d - (b.z + b.d) }, { d: b.z - d.z }].map(o => Object.assign({}, d, o)).filter(o => o.w >= 6 && o.d >= 6);
     if (!opts.length) return; const best = opts.sort((a, c) => c.w * c.d - a.w * a.d)[0]; Object.assign(d, { x: best.x, z: best.z, w: best.w, d: best.d });
     if (d.outline) d.outline = d.outline.map(q => [Math.max(d.x, Math.min(d.x + d.w, q[0])), Math.max(d.z, Math.min(d.z + d.d, q[1]))]); });
