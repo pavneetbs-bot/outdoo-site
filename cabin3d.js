@@ -36,6 +36,7 @@ function floorTex(kind) {   // 188: planks / vinyl look, drawn once
   const key = 'fl_' + kind; if (M[key]) return M[key];
   const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256; const x = cv.getContext('2d');
   if (kind === 'wood') { const cs = ['#A87A4E', '#9C6E43', '#B3865A', '#94673F']; for (let r = 0; r < 8; r++) { let px = -((r * 53) % 256); while (px < 256) { const w = 120 + ((r * 31 + px) % 60); x.fillStyle = cs[(r + Math.abs(px)) % 4]; x.fillRect(px, r * 32, w, 32); x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(px + w - 2, r * 32, 2, 32); px += w; } x.fillStyle = 'rgba(0,0,0,.3)'; x.fillRect(0, r * 32 + 31, 256, 1.5); } }
+  else if (kind === 'vinyl') { const cs = ['#C9A57E', '#BE9970', '#D2AF88', '#C49E75']; for (let r = 0; r < 8; r++) { let px = -((r * 71) % 256); while (px < 256) { const w = 150 + ((r * 37 + px) % 70); x.fillStyle = cs[(r * 3 + Math.abs(px)) % 4]; x.fillRect(px, r * 32, w, 32); x.fillStyle = 'rgba(80,50,20,.10)'; for (let k = 0; k < 4; k++) x.fillRect(px + 8, r * 32 + 6 + k * 6, w - 16, 1); x.fillStyle = 'rgba(0,0,0,.18)'; x.fillRect(px, r * 32, 1.5, 32); px += w; } x.fillStyle = 'rgba(0,0,0,.16)'; x.fillRect(0, r * 32 + 31, 256, 1.5); } }   /* 365 (owner): vinyl = wood-look planks */
   else { x.fillStyle = '#D6CDBF'; x.fillRect(0, 0, 256, 256); x.strokeStyle = 'rgba(0,0,0,.12)'; x.lineWidth = 2; for (let i = 0; i <= 256; i += 64) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, 256); x.stroke(); x.beginPath(); x.moveTo(0, i); x.lineTo(256, i); x.stroke(); } }
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4, 4);
   return (M[key] = new THREE.MeshStandardMaterial({ map: t, roughness: 0.7 }));
@@ -79,6 +80,7 @@ function finMat(k) { if (k === 'paint') return mat(0xF1ECE3);
   if (k === 'wallpaper') return cvMat('in_wp', 256, 256, (x, w, h) => { x.fillStyle = '#EFE9DE'; x.fillRect(0, 0, w, h); x.strokeStyle = '#9DB08F'; x.lineWidth = 3; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const cx = i * 64 + (j % 2) * 32, cy = j * 64; x.beginPath(); x.moveTo(cx, cy + 50); x.quadraticCurveTo(cx + 22, cy + 25, cx, cy + 4); x.quadraticCurveTo(cx - 22, cy + 25, cx, cy + 50); x.stroke(); } }, 2, 3);
   if (k === 'fluted') return cvMat('in_fl', 128, 64, (x, w, h) => { for (let i = 0; i < 8; i++) { const gr = x.createLinearGradient(i * 16, 0, i * 16 + 16, 0); gr.addColorStop(0, '#CFC6B8'); gr.addColorStop(0.5, '#F1ECE3'); gr.addColorStop(1, '#BFB5A6'); x.fillStyle = gr; x.fillRect(i * 16, 0, 16, h); } }, 3, 1);
   if (k === 'slats') return cvMat('in_sl', 128, 64, (x, w, h) => { x.fillStyle = '#2E2620'; x.fillRect(0, 0, w, h); for (let i = 0; i < 8; i++) { x.fillStyle = ['#9A6E48', '#8C6240', '#A3774F'][i % 3]; x.fillRect(i * 16 + 2, 0, 12, h); } }, 3, 1);
+  if (k === 'mirror') return M.in_mir || (M.in_mir = new THREE.MeshStandardMaterial({ color: 0xDDE5E8, roughness: 0.05, metalness: 0.95 }));   /* 365: gym mirror wall */
   if (k === 'stone') return cvMat('in_st', 256, 256, (x, w, h) => { x.fillStyle = '#6E6A63'; x.fillRect(0, 0, w, h); for (let j = 0; j < 8; j++) { let u = (j % 2) * -20; while (u < w) { const L = 40 + ((u * 7 + j * 13) % 50); x.fillStyle = 'hsl(35,' + (6 + j % 3 * 3) + '%,' + (55 + ((u + j * 11) % 20)) + '%)'; x.fillRect(u + 2, j * 32 + 2, L - 4, 28); u += L; } } }, 2, 2);
   return cvMat('in_fw', 256, 256, (x, w, h) => { x.fillStyle = '#2F3B36'; x.fillRect(0, 0, w, h); x.fillStyle = '#C9A65B'; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { x.beginPath(); x.arc(i * 64 + 32 + (j % 2) * 16, j * 64 + 32, 9, 0, 7); x.fill(); } }, 2, 3); }
 function wcWall() { const g = new THREE.Group(), C = cer(); box(g, 1.4, 3.6, 0.35, 0, 1.8, -0.95, mat(0xE9E6E0));   // 364: wall-hung WC — cistern hidden in a boxed-in frame, bowl off the floor
@@ -122,9 +124,21 @@ function pantryIn(g, pa, p, w, d, H, rx) {   /* 364: wall-hung cabinets (2 ft mo
   if (pa.chim) { P(chU, top + 2.5, top + 3.4, 1.7, mat('steel')); P(chU, top + 3.4, H - 0.2, 0.9, mat('steel'));
     if (p.rot === 90) box(g, 1.4, 0.06, 1.6, p.x + 1, top + 0.06, p.y + chU, mat(0x161616)); else box(g, 1.6, 0.06, 1.4, p.x + chU, top + 0.06, p.y + 1, mat(0x161616)); }
   void rx; }
+function curtains(wg, sf, runs, lay, H, T) {   /* 365 (owner): curtains / blinds on the glass, inside — drawn open, gathered at both ends of each glass run */
+  const cu = lay.inside && lay.inside.curt; if (!cu || !cu.on || !runs.length) return;
+  const col = { white: 0xF4F1EA, beige: 0xD9C7A8, grey: 0x9A9A96 }[cu.col] || 0xF4F1EA, kind = cu.kind || 'sheer', top = H - 0.35;
+  const SH = M['sh_' + col] || (M['sh_' + col] = new THREE.MeshStandardMaterial({ color: col, roughness: 0.9, transparent: true, opacity: 0.55, side: THREE.DoubleSide }));
+  const BO = M['bo_' + col] || (M['bo_' + col] = new THREE.MeshStandardMaterial({ color: col === 0xF4F1EA ? 0xE6DCCB : col, roughness: 0.95, side: THREE.DoubleSide }));
+  const ROD = mat(0x2B2B2B), o0 = -(T + 0.32);
+  const gather = (a, e, m, off) => { const n = Math.max(3, Math.round((e - a) / 0.22)); for (let j = 0; j < n; j++) { const u0 = a + (e - a) * j / n, u1 = a + (e - a) * (j + 1) / n; piece(wg, sf, u0, u1, 0.12, top - 0.06, m, 0.05, off + (j % 2 ? 0.09 : 0)); } };
+  for (const [a, e] of runs) { const L = e - a; if (L < 1) continue;
+    if (kind === 'roller') { piece(wg, sf, a + 0.05, e - 0.05, top - 0.25, top, ROD, 0.25, o0 + 0.15); piece(wg, sf, a + 0.08, e - 0.08, top * 0.45, top - 0.25, BO, 0.03, o0 + 0.15); continue; }
+    piece(wg, sf, a - 0.25, e + 0.25, top, top + 0.06, ROD, 0.06, o0);
+    const pw = Math.min(1.4, L / 3); gather(a - 0.2, a - 0.2 + pw, kind === 'blackout' ? BO : SH, o0 + 0.05); gather(e + 0.2 - pw, e + 0.2, kind === 'blackout' ? BO : SH, o0 + 0.05);
+    if (kind === 'both') { const pb = Math.min(0.9, L / 4); gather(a - 0.25, a - 0.25 + pb, BO, o0 - 0.12); gather(e + 0.25 - pb, e + 0.25, BO, o0 - 0.12); piece(wg, sf, a - 0.25, e + 0.25, top, top + 0.06, ROD, 0.06, o0 - 0.17); } } }
 function inWalls(g, lay, sides) {   /* 364: inside face of every solid wall panel — paint / wallpaper, and one feature wall */
   const s0 = lay.inside && lay.inside.walls; if (!s0 || !s0.on) return; const ft = s0.feat && s0.feat !== 'none' ? s0.feat : null;
-  const fs = !ft ? null : s0.on2 === 'bed' ? (sides.bed || 'back') : s0.on2 === 'tv' ? (sides.tv || 'left') : s0.on2;
+  const fs = !ft ? null : s0.on2 === 'bed' ? (sides.bed || 'back') : s0.on2 === 'tv' ? (sides.tv || 'left') : s0.on2 === 'gym' ? (sides.gym || 'back') : s0.on2;
   for (const sd of SIDES) { const wg = g.getObjectByName('wall-' + sd); if (!wg) continue; const m = sd === fs ? finMat(ft === 'wallpaper' ? 'fwp' : ft) : finMat(s0.fin);
     wg.children.forEach(o => { if (!o.isMesh || o.userData.inF == null) return; const f = o.userData.inF; if (Array.isArray(o.material)) { o.material = o.material.slice(); o.material[f] = m; } else { const out = o.material; o.material = [0, 1, 2, 3, 4, 5].map(i => i === f ? m : out); } }); } }
 function pdoor3(g, p, w, d, DH, dep) {   // 358 (owner): aluminium glass swing door in a partition — chaukhat 50 mm, leaf 32 mm, frosted or clear glass, handle both sides
@@ -234,7 +248,7 @@ function build(c, lay, opts) {
     const ks = (lay.walls || {})[side] || [], len = side === 'cut' ? CG.len : side === 'front' || side === 'back' ? L : W, sf0 = sideFrame(side, L, W, CG), sf = { at: (u, o) => sf0.at(u, o - T / 2), along: sf0.along };   // 327: the wall stands inside the cabin's outer line
     const sh = shadeHex(c, lay, side), WM = sh === 'wpc' ? mat('wpc') : sh ? mat(sh) : mat('puf');   // 188: wall finish / shade
     const S0 = Math.max(0, +((lay.sill || {})[side]) || 0);   // 302 (owner): a side on the parapet rests on it — frame, glass and wall start at the parapet top
-    let prevSolid = false, prevGl = false; const runs = [], wide = Array.isArray(lay.wide) && lay.wide.includes(side), gRuns = [];   // 269 (owner): a wide side = one long glass run with MS posts every ~10 ft
+    let prevSolid = false, prevGl = false; const runs = [], wide = Array.isArray(lay.wide) && lay.wide.includes(side), gRuns = [], cRuns = [];   // 269 (owner): a wide side = one long glass run with MS posts every ~10 ft
     const OPN = ((lay.open || {})[side] || []).map(q => [Math.max(0, +q[0]), Math.min(len, +q[1])]).filter(q => q[1] - q[0] > 0.5);   /* 352: where a joined gap opens the wall */
     for (let i = 0; i < ks.length;) {
       const k = ks[i], b = bayOf(c, k), sp = spanOf(c, k), [a, e] = cutU(CG, side, i * bay, Math.min((i + sp) * bay, len)), solid = !b || (!b.glass && !b.door);
@@ -242,7 +256,8 @@ function build(c, lay, opts) {
       const post = (u) => piece(wg, sf, u - 0.06, u + 0.06, S0, H, FM, T + 0.04);
       { const ov = OPN.find(q => q[0] < e - 0.2 && q[1] > a + 0.2); if (ov) { const p0 = Math.max(a, ov[0]), p1 = Math.min(e, ov[1]); if (p0 > a + 0.05) piece(wg, sf, a, p0, 0, H, WM, T); if (p1 < e - 0.05) piece(wg, sf, p1, e, 0, H, WM, T); post(p0); post(p1); piece(wg, sf, p0, p1, H - 0.35, H, FM, T + 0.04); prevSolid = false; prevGl = false; i += sp; continue; } }   // 332 (owner: "pattiyan kyu"): on a parapet side the post starts at the sill — below it the knee wall hides it   // 329 (owner): MS posts run from the floor on every side, parapet sides too — the glass starts after the frame
       const hb = piece(hits, sf, a + 0.05, e - 0.05, 0, H, mat('hit'), 0.8); hb.userData = { bay: { side, i } }; hb.castShadow = false;
-      const gl = !!(b && b.glass && !b.door); if (wide && gl) { const r0 = gRuns[gRuns.length - 1]; if (r0 && prevGl && r0[1] === a) r0[1] = e; else gRuns.push([a, e]); }
+      const gl = !!(b && b.glass && !b.door); if (gl || k === 'window') { const c9 = cRuns[cRuns.length - 1]; if (c9 && Math.abs(c9[1] - a) < 0.05) c9[1] = e; else cRuns.push([a, e]); }   /* 365: glass to curtain */
+      if (wide && gl) { const r0 = gRuns[gRuns.length - 1]; if (r0 && prevGl && r0[1] === a) r0[1] = e; else gRuns.push([a, e]); }
       if ((i === 0 ? !solid : !(prevSolid && solid)) && !(wide && gl && prevGl && i > 0)) post(a);   // 333 (owner): no black post on a solid wall, not even at the corner — only beside doors / glass   // 188: no steel posts inside a run of solid wall — only at corners and beside doors / glass
       prevSolid = solid; prevGl = gl;
       { const lt = BAY_LABEL[k] || BAY_LABEL[String(k).replace(/\d+$/, '')] || (b && b.name) || 'Wall', run = runs[runs.length - 1];   // one label per run of the same kind (not one per panel)
@@ -280,6 +295,7 @@ function build(c, lay, opts) {
     for (const [ga, ge] of gRuns) { const n = Math.ceil((ge - ga) / 10 - 0.01); for (let j = 1; j < n; j++) { const u = ga + (ge - ga) * j / n; piece(wg, sf, u - 0.08, u + 0.08, 0, H, FM, T + 0.06); } }
     for (const r of runs) { const lb = label(r.t, Math.min(3.8, Math.max(2.8, r.e - r.a - 0.4))), [lx, lz] = sf.at((r.a + r.e) / 2, T / 2 + 0.16); lb.position.set(lx, 4.4, lz);
       lb.rotation.y = side === 'cut' ? Math.atan2(CG.nx, CG.nz) : side === 'front' ? 0 : side === 'back' ? Math.PI : side === 'right' ? Math.PI / 2 : -Math.PI / 2; labels.add(lb); }
+    curtains(wg, sf, cRuns, lay, H, T);   /* 365 */
     { const [ox, oz] = sf0.at(0, 0), [ix, iz] = sf0.at(0, -1), fi = Math.abs(ix - ox) > Math.abs(iz - oz) ? (ix > ox ? 0 : 1) : (iz > oz ? 4 : 5), PM = mat('puf');   // 331 (owner): the wall finish / shade is outside only — the face looking into the cabin stays plain PUF
       wg.children.forEach(o => { if (!o.isMesh || o.material !== WM) return; o.userData.inF = fi; if (S0) o.userData.par = 1; if (WM !== PM) o.material = [0, 1, 2, 3, 4, 5].map(i => i === fi ? PM : WM); }); }
   }
@@ -613,7 +629,7 @@ function drawPlot(tg, t) {
 // 193j: things around the cabin (sofa, planters, a pergola…) drawn by space3d's own models, loaded the first time they're needed
 let AROUND = null, AROUND_LOADING = false;
 function aroundOn(tg, t, y) {
-  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=212').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
+  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=213').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
   try { const r = AROUND(t.around, { sel: t.asel != null ? t.asel : null, labels: !t.nolab }); r.g.position.y = y; tg.add(r.g); } catch (e) { if (window.console) console.warn(e); }
 }
 function itemAt(hits) { const h = hits[0]; if (!h) return null; let o = h.object, hd = null; while (o) { if (hd == null && o.userData && o.userData.it != null) hd = o; if (o.name === 'planitems') return hd; o = o.parent; } return null; }
@@ -689,6 +705,7 @@ function furnish(fg, c, lay, L, W, H, style) {
       }
       return best;
   };
+  if (lay.inside && lay.inside.staff) staffRoom(fg, lay, W, mark);
   const SIDE = {}; SIDE[0] = 'back'; SIDE[Math.PI] = 'front'; SIDE[Math.PI / 2] = 'left'; SIDE[-Math.PI / 2] = 'right'; const got = {};
   for (const [mk0, w0, d0, where0, n, alts, tag] of (style === 'custom' ? custSet(lay) : (SETS[style] || SETS.lounge)(A))) {
     for (let k = 0; k < n; k++) {
@@ -711,7 +728,21 @@ function custSet(lay) { const f = (lay.inside && lay.inside.furn) || {}, out = [
   if (f.ward) out.push([() => { const g = F(); at(g, wardrobe(), 0, -2.5); return g; }, 4, 5, 'wall', 1]);
   if (f.tv) out.push([() => tvK(4), 6.4, 4, 'wall', 1, null, 'tv']);
   if (f.study) out.push([deskSet, 5, 4.4, 'wall', 1]);
+  const gy = f.gym || {};   /* 365: gym corner — treadmill / cycle facing a wall, weights + bench, yoga mat */
+  if (gy.tread) out.push([() => treadK(5.5), 3, 5.5 + 2, 'wall', 1, null, 'gym']);
+  if (gy.cycle) out.push([() => cycleK(4.5), 2.2, 4.5 + 1, 'wall', 1, null, 'gym']);
+  if (gy.weights) out.push([() => weightsK(5), 5, 5, 'wall', 1, null, 'gym']);
+  if (gy.mat) out.push([() => { const g = F(); box(g, 2.2, 0.04, 6, 0, 0.03, 0, mat(0x5E7A6E), false); return g; }, 4, 8, 'centre', 1]);
   return out; }
+function treadK(D) { const g = F(), z0 = -D / 2; box(g, 2.6, 0.5, 5.6, 0, 0.3, z0 + 3, mat(0x2B2B2B)); box(g, 1.8, 0.04, 4.6, 0, 0.57, z0 + 3.1, mat(0x161616)); [-1, 1].forEach(s => box(g, 0.12, 3.6, 0.12, s * 1.15, 2.1, z0 + 0.6, mat(0x3A3A3A))); box(g, 2.5, 0.7, 0.5, 0, 4, z0 + 0.6, mat(0x2B2B2B)); box(g, 1.2, 0.5, 0.05, 0, 4.1, z0 + 0.86, mat('screen')); return g; }
+function cycleK(D) { const g = F(), z0 = -D / 2; box(g, 1.2, 0.2, 3.6, 0, 0.1, z0 + 2, mat(0x2B2B2B)); box(g, 0.3, 2.6, 0.3, 0, 1.5, z0 + 3, mat(0x3A3A3A)); box(g, 0.9, 0.2, 1.2, 0, 2.9, z0 + 3.1, mat(0x161616)); box(g, 0.25, 3.4, 0.25, 0, 1.8, z0 + 1, mat(0x3A3A3A)); box(g, 1.6, 0.12, 0.15, 0, 3.5, z0 + 0.9, mat(0x2B2B2B)); const fw = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 0.25, 24), mat(0x555555)); fw.rotation.z = Math.PI / 2; fw.position.set(0, 1, z0 + 1.6); g.add(fw); return g; }
+function weightsK(D) { const g = F(), z0 = -D / 2; box(g, 4, 0.15, 1.2, 0, 1.5, z0 + 0.7, mat(0x2B2B2B)); box(g, 4, 0.15, 1.2, 0, 2.6, z0 + 0.7, mat(0x2B2B2B)); [-1.9, 1.9].forEach(x => box(g, 0.15, 3, 0.15, x, 1.5, z0 + 0.7, mat(0x3A3A3A)));
+  for (let i = 0; i < 6; i++) { const db = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.7, 12), mat(0x1E1E1E)); db.rotation.z = Math.PI / 2; db.position.set(-1.5 + i * 0.6, 1.75, z0 + 0.7); g.add(db); }
+  box(g, 1.2, 0.4, 4, 0, 1.4, z0 + 3.2, mat(0x2B2B2B)); box(g, 0.2, 1.2, 0.2, 0, 0.6, z0 + 2, mat(0x3A3A3A)); box(g, 0.2, 1.2, 0.2, 0, 0.6, z0 + 4.4, mat(0x3A3A3A)); return g; }
+function staffRoom(fg, lay, W, mark) {   /* 365: the staff room = the strip behind its partition — a single bed + a small wardrobe, kept out of the main layout */
+  const p = (lay.places || []).find(q => q._staff && q.rot === 90); if (!p) return; const x0 = p.x + 0.2, x1 = (+lay.L) - 0.3, w = x1 - x0; if (w < 4) return; mark(p.x - 0.5, 0, +lay.L, W);
+  const b = bedK(3, false, 7), bw = 3.4; b.rotation.y = w >= 7.5 ? 0 : 0; b.position.set(Math.min(x1 - bw / 2 - 0.2, x0 + bw / 2 + 0.3), 0, 0.3 + 3.5); fg.add(b);
+  if (w >= 6.5) { const wd = F(); box(wd, 3, 7, 2, 0, 3.5, 0, mat('oak')); box(wd, 0.05, 6.6, 0.05, 0, 3.5, 1.02, mat('blk')); wd.position.set(x1 - 1.6, 0, Math.max(5, W - 6)); wd.rotation.y = -Math.PI / 2; fg.add(wd); } }
 
 // ---- sky, day / evening
 function sky(top, bottom) { const cv = document.createElement('canvas'); cv.width = 4; cv.height = 256; const x = cv.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, top); gr.addColorStop(0.62, bottom); gr.addColorStop(1, bottom); x.fillStyle = gr; x.fillRect(0, 0, 4, 256); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; }
