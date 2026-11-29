@@ -41,6 +41,45 @@ function floorTex(kind) {   // 188: planks / vinyl look, drawn once
   return (M[key] = new THREE.MeshStandardMaterial({ map: t, roughness: 0.7 }));
 }
 function frameMat(lay) { const f = (lay.frame || '').toLowerCase(); return mat(/grey/.test(f) ? 0x8A8A8A : /white/.test(f) ? 0xE8E8E8 : /wood/.test(f) ? 0x8B5A2B : 0x2B2B2B); }
+const FIX = { wc: [1.3, 2.2], sink: [1.8, 1.5] };   // 358: same as mto.js CB_FIX / cbFixes / cbFixAt
+function fixAt(k, x, y, w, d, t, f) { const F = FIX[k]; if (!f) { const ds = { b: y, f: d - y, l: x, r: w - x }; f = 'b'; for (const s2 in ds) if (ds[s2] < ds[f]) f = s2; }
+  const hz = f === 'b' || f === 'f', fw = hz ? F[0] : F[1], fd = hz ? F[1] : F[0];
+  if (f === 'b') y = t + fd / 2; else if (f === 'f') y = d - t - fd / 2; else if (f === 'l') x = t + fw / 2; else x = w - t - fw / 2;
+  return { k, x: Math.max(t + fw / 2, Math.min(w - t - fw / 2, x)), y: Math.max(t + fd / 2, Math.min(d - t - fd / 2, y)), f }; }
+function fixesOf(p, w, d, t) { const fx = p.fx || {}; return ['wc', 'sink'].map((k, j) => { const q = fx[k] || { f: 'b', x: j ? w - 0.25 - FIX[k][0] / 2 : 0.25 + FIX[k][0] / 2, y: 0 }; return fixAt(k, +q.x, +q.y || 0, w, d, t, q.f); }); }
+function cer() { return M.cer || (M.cer = new THREE.MeshPhysicalMaterial({ color: 0xFBFBF9, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.08 })); }
+function wc3() {   // back on -z, faces +z; 1.3 wide × 2.2 deep
+  const g = new THREE.Group(), C = cer();
+  box(g, 1.25, 1.35, 0.5, 0, 2.05, -0.85, C);   // cistern
+  box(g, 1.3, 0.06, 0.55, 0, 2.75, -0.85, C); box(g, 0.34, 0.03, 0.18, 0, 2.79, -0.85, mat('steel'));   // lid + flush button
+  const bw = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.36, 1.25, 28), C); bw.scale.set(1, 1, 1.35); bw.position.set(0, 0.62, 0.1); bw.castShadow = true; g.add(bw);
+  const st = new THREE.Mesh(new THREE.TorusGeometry(0.44, 0.07, 10, 30), mat('white')); st.rotation.x = Math.PI / 2; st.scale.set(1, 1.35, 1); st.position.set(0, 1.3, 0.1); g.add(st);
+  const ld = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.05, 28), mat('white')); ld.scale.set(1, 1, 1.35); ld.position.set(0, 1.36, 0.1); g.add(ld);
+  box(g, 0.75, 0.55, 0.5, 0, 1.0, -0.45, C);   // neck into the cistern
+  return g; }
+function basin3() {   // vanity + basin + tap + mirror, back on -z; 1.8 × 1.5
+  const g = new THREE.Group(), C = cer(), V = M.van || (M.van = new THREE.MeshStandardMaterial({ color: 0x8A6A4C, roughness: 0.6 }));
+  box(g, 1.8, 2.3, 1.45, 0, 1.35, 0, V); box(g, 1.7, 0.12, 1.3, 0, 0.13, 0.02, mat(0x3A3631));   // cabinet on a kick
+  box(g, 0.02, 1.7, 0.02, 0, 1.35, 0.73, mat(0x3A3631)); box(g, 0.5, 0.05, 0.05, -0.3, 2.2, 0.74, mat('steel')); box(g, 0.5, 0.05, 0.05, 0.3, 2.2, 0.74, mat('steel'));   // two doors + handles
+  box(g, 1.84, 0.12, 1.5, 0, 2.56, 0, mat(0x2F2F2F));   // top
+  const bs = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.5, 0.42, 30, 1, true), C); bs.scale.set(1, 1, 0.82); bs.position.set(0, 2.83, 0.08); g.add(bs);
+  const bb = new THREE.Mesh(new THREE.CircleGeometry(0.5, 28), C); bb.rotation.x = -Math.PI / 2; bb.scale.set(1, 0.82, 1); bb.position.set(0, 2.64, 0.08); g.add(bb);
+  const tp = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.75, 12), mat('steel')); tp.position.set(0, 2.98, -0.6); g.add(tp); box(g, 0.08, 0.08, 0.42, 0, 3.32, -0.42, mat('steel'));   // tap
+  box(g, 1.5, 2.1, 0.05, 0, 4.7, -0.72, M.mir || (M.mir = new THREE.MeshStandardMaterial({ color: 0xCFD8DC, roughness: 0.04, metalness: 0.95 })));   // mirror
+  return g; }
+function pdoor3(g, p, w, d, DH, dep) {   // 358 (owner): aluminium glass swing door in a partition — chaukhat 50 mm, leaf 32 mm, frosted or clear glass, handle both sides
+  const v = p.rot === 90, len = v ? d : w, cx = p.x + w / 2, cz = p.y + d / 2, A = M.alu || (M.alu = new THREE.MeshStandardMaterial({ color: 0xA7ACB1, roughness: 0.35, metalness: 0.7 }));
+  const fr = 0.164, lt = 0.105, sw = +p.sw || 0, hg = (sw & 1 ? -1 : 1) * (v ? 1 : -1) /* hinge on the same end as the 2D */, frost = p.frost != null ? !!p.frost : p.key === 'pdoor';
+  const dg = new THREE.Group(); dg.position.set(cx, 0, cz); dg.rotation.y = v ? Math.PI / 2 : 0; g.add(dg);   // local x along the door, z across
+  box(dg, fr, DH, dep, -len / 2 + fr / 2, DH / 2, 0, A); box(dg, fr, DH, dep, len / 2 - fr / 2, DH / 2, 0, A); box(dg, len, fr, dep, 0, DH - fr / 2, 0, A);   // chaukhat
+  const lw = len - 2 * fr - 0.02, lh = DH - fr - 0.04, st = 0.16, br = 0.36, lx = 0;
+  box(dg, st, lh, lt, lx - lw / 2 + st / 2, lh / 2 + 0.02, 0, A); box(dg, st, lh, lt, lx + lw / 2 - st / 2, lh / 2 + 0.02, 0, A);   // leaf stiles
+  box(dg, lw, st, lt, lx, lh - st / 2 + 0.02, 0, A); box(dg, lw, br, lt, lx, br / 2 + 0.02, 0, A); box(dg, lw, 0.1, lt, lx, 3.1, 0, A);   // top, bottom + mid rails
+  box(dg, lw - 2 * st, lh - st - br, 0.03, lx, br + (lh - st - br) / 2 + 0.02, 0, frost ? (M.dfr || (M.dfr = new THREE.MeshPhysicalMaterial({ color: 0xEDF2F3, roughness: 0.75, transparent: true, opacity: 0.9, side: THREE.DoubleSide }))) : mat('glass'), false);
+  const hx = -hg * (lw / 2 - st - 0.12), S2 = mat('steel');   // handle on the latch side, both faces
+  for (const sd of [1, -1]) { box(dg, 0.06, 0.06, 0.12, hx, 3.45, sd * (lt / 2 + 0.06), S2); box(dg, 0.5, 0.06, 0.06, hx + hg * 0.22, 3.45, sd * (lt / 2 + 0.14), S2); box(dg, 0.12, 0.45, 0.02, hx, 3.3, sd * (lt / 2 + 0.01), S2); }
+  for (const hy of [0.9, 3.4, lh - 0.9]) box(dg, 0.06, 0.3, lt + 0.04, hg * (lw / 2 - 0.02), hy, 0, S2);   // hinges
+}
 function box(g, w, h, d, x, y, z, m, cast = true) { const b = new THREE.Mesh(new THREE.BoxGeometry(Math.max(w, 0.01), Math.max(h, 0.01), Math.max(d, 0.01)), m); b.position.set(x, y, z); b.castShadow = cast; b.receiveShadow = true; g.add(b); return b; }
 // a wall piece on one side: u runs along the wall (0..len), returns world position for (u, y, depth offset)
 function sideFrame(side, L, W) {
@@ -216,14 +255,16 @@ function build(c, lay, opts) {
     const pgp = new THREE.Group(); pgp.userData = { pl: n }; placesG.add(pgp); const g0 = g; { const g = pgp;   // eslint-disable-line no-shadow
     if (it.unit === 'rft') {
       const m = p.key === 'gpart' ? mat('glass') : p.key === 'fpart' ? mat('frost') : mat('pufIn'), len = +p.len || 1;
-      if (p.rot === 90) box(g, TI, H, len, p.x + TI / 2, H / 2, p.y + len / 2, m); else box(g, len, H, TI, p.x + len / 2, H / 2, p.y + TI / 2, m);
+      const DOH = Math.min(7, H - 0.3), cuts = (lay.places || []).filter(o => (o.key === 'pdoor' || o.key === 'gdoorp') && (o.rot === 90) === (p.rot === 90)).map(o => { const dw = +o.w || 3; return p.rot === 90 ? (Math.abs(o.x + 0.3 - (p.x + TI / 2)) < 0.2 ? [o.y - p.y, o.y - p.y + dw] : null) : (Math.abs(o.y + 0.3 - (p.y + TI / 2)) < 0.2 ? [o.x - p.x, o.x - p.x + dw] : null); }).filter(Boolean).sort((a, b) => a[0] - b[0]);
+      const seg = (a, b, y0, y1) => { if (b - a < 0.02 || y1 - y0 < 0.02) return; if (p.rot === 90) box(g, TI, y1 - y0, b - a, p.x + TI / 2, (y0 + y1) / 2, p.y + (a + b) / 2, m); else box(g, b - a, y1 - y0, TI, p.x + (a + b) / 2, (y0 + y1) / 2, p.y + TI / 2, m); };
+      let u = 0; for (const cu of cuts) { seg(u, Math.max(u, cu[0]), 0, H); seg(Math.max(u, cu[0]), Math.min(len, cu[1]), DOH, H); u = Math.max(u, cu[1]); } seg(u, len, 0, H);   /* 358 (owner): the door's opening is cut out of its partition, wall above it */
       if (p.rot === 90) box(g, TI + 0.02, 0.1, len, p.x + TI / 2, H - 0.05, p.y + len / 2, FM); else box(g, len, 0.1, TI + 0.02, p.x + len / 2, H - 0.05, p.y + TI / 2, FM);
       return;
     }
     const f0 = FOOT[p.key]; if (!f0) return; const f = [+p.w || f0[0], +p.d || f0[1]];   // 188: rooms can be bigger
     const w = p.rot === 90 ? f[1] : f[0], d = p.rot === 90 ? f[0] : f[1], cx = p.x + w / 2, cz = p.y + d / 2;
     if (p.key === 'pantry') { box(g, w, 3, d, cx, 1.5, cz, mat('counter')); box(g, w, 0.1, d, cx, 3.05, cz, mat('white')); box(g, 1.4, 0.15, 1, cx, 3.1, cz, mat('steel')); }
-    else if (p.key === 'pdoor' || p.key === 'gdoorp') box(g, w, 7, d, cx, 3.5, cz, p.key === 'gdoorp' ? mat('glass') : mat(0xD9D4CB));
+    else if (p.key === 'pdoor' || p.key === 'gdoorp') pdoor3(g, p, w, d, Math.min(7, H - 0.3), Math.max(TI, 0.164));
     else {   // toilet / WC room: frosted walls, WC + basin
       const x0 = p.x, z0 = p.y, x1 = p.x + w, z1 = p.y + d, wh = Math.min(7.5, H - 0.3);   // 327 (owner): PUF walls TI thick inside the room's footprint, only where it doesn't share the cabin wall or a partition
       const fw = (ax, az, bx, bz) => box(g, Math.max(bx - ax, 0.02), wh, Math.max(bz - az, 0.02), (ax + bx) / 2, wh / 2, (az + bz) / 2, mat('pufIn'));
@@ -232,8 +273,8 @@ function build(c, lay, opts) {
         if (Math.min(z1, oz1) - Math.max(z0, oz0) > Math.min(d, 2) * 0.8) { if (Math.abs(ox1 - x0) < tol) sd.l = false; if (Math.abs(ox0 - x1) < tol) sd.r = false; }
         if (Math.min(x1, ox1) - Math.max(x0, ox0) > Math.min(w, 2) * 0.8) { if (Math.abs(oz1 - z0) < tol) sd.b = false; if (Math.abs(oz0 - z1) < tol) sd.f = false; } }
       const dg = Math.min(2.4, w * 0.6);
-      if (sd.l) fw(x0, z0, x0 + TI, z1); if (sd.r) fw(x1 - TI, z0, x1, z1); if (sd.b) fw(x0, z0, x1, z0 + TI); if (sd.f) { fw(x0, z1 - TI, x1 - dg, z1); box(g, dg, 0.6, TI, x1 - dg / 2, wh - 0.3, z1 - TI / 2, mat('pufIn')); box(g, dg - 0.2, 6.6, 0.12, x1 - dg / 2, 3.35, z1 - TI / 2, mat(0xD9D4CB)); }
-      box(g, 1.2, 1.4, 1.8, x0 + 0.9, 0.7, z0 + 1.2, mat('white')); box(g, 1.6, 0.4, 1.2, x1 - 1.0, 2.8, z0 + 0.8, mat('white'));
+      if (sd.l) fw(x0, z0, x0 + TI, z1); if (sd.r) fw(x1 - TI, z0, x1, z1); if (sd.b) fw(x0, z0, x1, z0 + TI); if (sd.f) { fw(x0, z1 - TI, x1 - dg, z1); box(g, dg, 0.6, TI, x1 - dg / 2, wh - 0.3, z1 - TI / 2, mat('pufIn')); pdoor3(g, { x: x1 - dg, y: z1 - TI / 2 - 0.3, rot: 0, sw: 1, frost: true }, dg - (sd.r ? TI + 0.01 : 0), 0.6, wh - 0.6, Math.max(TI, 0.164)); }   /* 358: the toilet's own door = the same aluminium door, frosted */
+      for (const q of fixesOf(p, w, d, TI)) { const fg = q.k === 'wc' ? wc3() : basin3(); fg.position.set(x0 + q.x, 0, z0 + q.y); fg.rotation.y = { b: 0, f: Math.PI, l: Math.PI / 2, r: -Math.PI / 2 }[q.f]; g.add(fg); }   /* 358: a real WC + basin, where the customer put them on the 2D */
     }
     void g0; }
   });
@@ -473,7 +514,7 @@ function drawPlot(tg, t) {
 // 193j: things around the cabin (sofa, planters, a pergola…) drawn by space3d's own models, loaded the first time they're needed
 let AROUND = null, AROUND_LOADING = false;
 function aroundOn(tg, t, y) {
-  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=183').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
+  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=185').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
   try { const r = AROUND(t.around, { sel: t.asel != null ? t.asel : null, labels: !t.nolab }); r.g.position.y = y; tg.add(r.g); } catch (e) { if (window.console) console.warn(e); }
 }
 function itemAt(hits) { const h = hits[0]; if (!h) return null; let o = h.object, hd = null; while (o) { if (hd == null && o.userData && o.userData.it != null) hd = o; if (o.name === 'planitems') return hd; o = o.parent; } return null; }
