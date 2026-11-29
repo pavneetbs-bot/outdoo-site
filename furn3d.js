@@ -83,8 +83,10 @@ function setDepth(o) { o.traverse(c => { if (c.isMesh && c.material && c.materia
 // ---------- the woven shell: a plan path (front-left → round the back → front-right) pulled up to a height profile ----------
 function planPath(sp, W, D) {
   const P = [], e = 0.06, zf = D / 2 - (sp.armIn != null ? sp.armIn : 0.15), zb = -D / 2 + e;
-  if (sp.sh === 'tub') { const a = W / 2 - e, b = Math.max(0.6, (D - 2 * e) * (sp.deep || 0.62)), zc = zb + b, t0 = Math.max(-0.35, -Math.asin(Math.max(-1, Math.min(1, (zf - zc) / b)))), n = 40;
-    for (let i = 0; i <= n; i++) { const t = t0 + (Math.PI - 2 * t0) * i / n; P.push([-a * Math.cos(t), zc - b * Math.sin(t), Math.max(0, Math.sin(t))]); } return P; }
+  if (sp.sh === 'tub') { const a = W / 2 - e, b = Math.max(0.6, Math.min(zf - zb, (D - 2 * e) * (sp.deep || 0.62))), zc = zb + b, n = 40;   /* 378: the rounded back, then the arms run straight on to the front (they used to stop at the curve's end, so the seat stuck out) */
+    const st = Math.max(0, Math.ceil((zf - zc) / 0.25)); for (let i = 0; i < st; i++) P.push([-a, zf - (zf - zc) * i / st, 0]);
+    for (let i = 0; i <= n; i++) { const t = Math.PI * i / n; P.push([-a * Math.cos(t), zc - b * Math.sin(t), Math.sin(t)]); }
+    for (let i = st - 1; i >= 0; i--) P.push([a, zf - (zf - zc) * i / st, 0]); return P; }
   if (sp.sh === 'back') { const a = W / 2 - e, bow = sp.bow || 0.15, n = 16; for (let i = 0; i <= n; i++) { const u = i / n * 2 - 1; P.push([a * u, zb + bow * u * u + 0.02, 1]); } return P; }
   const r = Math.min(sp.sh === 'u' ? (sp.r || 0.45) : 0.06, W / 2 - e - 0.01, (zf - zb) * 0.9), xl = -W / 2 + e, xr = W / 2 - e;
   const add = (x, z, k) => P.push([x, z, k]);
@@ -99,14 +101,14 @@ function shell(g, sp, W, D, y0, m, rimM) {
   const P = planPath(sp, W, D), n = P.length, ha = sp.ha, hb = sp.hb, T = sp.T || 0, tile = m.userData.tile || 0.55;
   const top = P.map(p => sp.sh === 'back' ? hb : ha + (hb - ha) * Math.pow(p[2], sp.pw || 1.6));
   // inward normals of the path (toward the seat)
-  const N = P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1; return [dz / L, -dx / L]; });
+  const N = P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1; return [-dz / L, dx / L]; });   /* 378: this was the outward normal — thick shells grew outside the design's size and left a gap round the seat */
   const layer = (off, dir) => { const pos = [], uv = [], idx = []; let s = 0;
     for (let i = 0; i < n; i++) { if (i) s += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); const x = P[i][0] + N[i][0] * off, z = P[i][1] + N[i][1] * off;
       pos.push(x, y0, z, x, top[i] - (off ? 0.02 : 0), z); uv.push(s / tile, y0 / tile, s / tile, top[i] / tile); }
     for (let i = 0; i < n - 1; i++) { const a = i * 2, b = a + 1, c = a + 2, d = a + 3; if (dir) idx.push(a, c, b, b, c, d); else idx.push(a, b, c, b, d, c); }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
     const o = new THREE.Mesh(geo, m); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
-  layer(0, 0); if (T) { layer(T, 1); const cap = []; for (let i = 0; i < n; i++) cap.push([P[i][0] + N[i][0] * T / 2, top[i] - 0.005, P[i][1] + N[i][1] * T / 2]); tube(g, cap, T / 2 + 0.01, sp.rimSame === false && rimM ? rimM : m); }
+  layer(0, 0); if (T) { layer(T, 1); [0, n - 1].forEach(i => { const o = new THREE.Mesh(new THREE.BoxGeometry(T, top[i] - y0, 0.04), m), dx = N[i][0], dz = N[i][1]; o.position.set(P[i][0] + dx * T / 2, (top[i] + y0) / 2, P[i][1] + dz * T / 2); o.rotation.y = Math.atan2(dx, dz) - Math.PI / 2; o.castShadow = true; g.add(o); });   /* 378: the arm ends are closed (the two woven faces left a see-through slot) */ const cap = []; for (let i = 0; i < n; i++) cap.push([P[i][0] + N[i][0] * T / 2, top[i] - 0.005, P[i][1] + N[i][1] * T / 2]); tube(g, cap, T / 2 + 0.01, sp.rimSame === false && rimM ? rimM : m); }
   if (rimM && (!T || sp.rimSame === false)) tube(g, P.map((p, i) => [p[0], top[i], p[1]]), sp.rimR || 0.035, rimM);
   return { P, top, N };
 }
@@ -133,11 +135,11 @@ function seat(sp, pick) {
   const hb = sp.hb != null ? sp.hb : H, ha = sp.ha != null ? sp.ha : (sofa ? H * 0.82 : H * 0.84);
   const sh = shell(g, Object.assign({}, sp, { hb, ha }), W, D, skirt ? 0.12 : yS - 0.02, wm, sp.rim === 'n' ? null : sp.rim === 'w' ? wm : sp.rim === 'r' ? weave('vdense', sp.wc, 0.4) : fm);
   // seat deck
-  const tub = sp.sh === 'tub', inX = sp.sh === 'back' ? W - 0.1 : tub ? W * 0.8 - 2 * (sp.T || 0.05) : W - 2 * (sp.T || 0.1) - 0.12, inZ = D - (sp.sh === 'back' ? 0.2 : tub ? D * 0.22 + (sp.T || 0) : (sp.T || 0.1) + 0.1), sz = sp.sh === 'back' ? 0.06 : tub ? D * 0.1 + (sp.T || 0) / 2 : ((sp.T || 0.1) + 0.06) / 2;
+  const tub = sp.sh === 'tub', inX = sp.sh === 'back' ? W - 0.1 : tub ? W - 0.16 - 2 * (sp.T || 0.05) : W - 2 * (sp.T || 0.1) - 0.12, inZ = D - (sp.sh === 'back' ? 0.2 : tub ? D * 0.22 + (sp.T || 0) : (sp.T || 0.1) + 0.1), sz = sp.sh === 'back' ? 0.06 : tub ? D * 0.1 + (sp.T || 0) / 2 : ((sp.T || 0.1) + 0.06) / 2;
   const deckM = sp.deck === 'w' ? wm : sp.deck === 't' ? mt('teakfix', { color: FRAME.teak, roughness: 0.6 }) : fm, deck = (w, d, y, h) => { if (!tub) return bx(g, w, h, d, 0, y, 0, deckM); const o = new THREE.Mesh(topGeo('tub', w, d, h), deckM); o.position.y = y - h / 2; o.castShadow = true; g.add(o); return o; };
   if (skirt) { /* the woven body closes down to the floor; deck on top */ bx(g, inX, 0.08, inZ, 0, yS - 0.04, sz, fm); }
   else { deck(W - (tub ? 0.14 : 0.1), D - (tub ? 0.14 : 0.12), yS - 0.06, 0.12); legs(g, sp.leg || 'm', tub ? W * 0.8 : W - 0.1, tub ? D * 0.8 : D - 0.12, yS - 0.1, fm, wood, sp); }
-  if (sp.front || (skirt && !tub)) { const fw = tub ? inX + 0.1 : W - 0.1; bx(g, fw, yS - 0.12, 0.06, 0, (yS - 0.12) / 2 + 0.12, tub ? sz + inZ / 2 : D / 2 - 0.08, sp.T ? wm : weave('vdense', sp.wc, 0.4)); }   // woven front apron
+  if (sp.front || skirt) { const fw = tub ? W - 0.12 - 2 * (sp.T || 0.05) : W - 0.1; bx(g, fw, yS - 0.12, 0.06, 0, (yS - 0.12) / 2 + 0.12, D / 2 - 0.2, sp.T ? wm : weave('vdense', sp.wc, 0.4)); }   // woven front apron
   // posts at the arm ends (frame) for open shells
   if (sp.sh !== 'back' && !sp.T && sp.rim !== 'n' && !skirt) { const a = sh.P[0], b = sh.P[sh.P.length - 1]; [[a, sh.top[0]], [b, sh.top[sh.top.length - 1]]].forEach(([p, t]) => rod(g, [p[0], yS - 0.1, p[1]], [p[0], t, p[1]], 0.035, fm)); }
   if (sp.sh === 'back' && !sp.T) { const a = sh.P[0], b = sh.P[sh.P.length - 1]; [a, b].forEach(p => rod(g, [p[0], yS - 0.1, p[1]], [p[0], hb, p[1]], 0.035, fm)); }
@@ -163,7 +165,7 @@ function topGeo(k, W, D, t) {
 function slatTop(g, W, D, y, t, m, along) { const n = Math.max(3, Math.round((along ? D : W) / 0.32)), gap = 0.03, s = ((along ? D : W) - gap * (n - 1)) / n;
   for (let i = 0; i < n; i++) { const c = -(along ? D : W) / 2 + s / 2 + i * (s + gap); if (along) bx(g, W, t, s, 0, y + t / 2, c, m); else bx(g, s, t, D, c, y + t / 2, 0, m); } }
 function table(sp, pick) {
-  const g = new THREE.Group(), W = sp.W, D = sp.D, H = sp.H, fm = pick.frame, t = sp.tt || (sp.ct ? 0.12 : 0.1), yT = H - t, tk = mt('teakfix', { color: FRAME.teak, roughness: 0.6 });
+  const g = new THREE.Group(), W = sp.W, D = sp.D, H = sp.H, fm = sp.bcol ? mt('bc' + sp.bcol, { color: sp.bcol, roughness: 0.6 }) : pick.frame, t = sp.tt || (sp.ct ? 0.12 : 0.1), yT = H - t, tk = mt('teakfix', { color: FRAME.teak, roughness: 0.6 });
   const tm = sp.tm === 'teak' ? tk : sp.tm === 'frame' ? fm : sp.tm === 'weave' ? weave(sp.wv || 'wicker', sp.wc || WC.natural, 0.5) : mt('st' + sp.tm, { color: STONE[sp.tm] || STONE.light, roughness: sp.tm === 'marble' || sp.tm === 'white' ? 0.35 : 0.55 });
   if (sp.tm === 'slat' || sp.tm === 'slatf') slatTop(g, W, D, yT, t, sp.tm === 'slatf' ? fm : tk, sp.along);
   else if (sp.tm === 'strap') { bx(g, W, t * 0.6, D, 0, yT + t * 0.3, 0, weave('strap', 0x6B3D24, 0.7)); }
@@ -172,19 +174,20 @@ function table(sp, pick) {
   const lm = wood ? (pick.wood ? fm : tk) : fm, C = sp.top === 'round' || sp.top === 'oval' ? [[-ix * 0.72, -iz * 0.72], [ix * 0.72, -iz * 0.72], [-ix * 0.72, iz * 0.72], [ix * 0.72, iz * 0.72]] : [[-ix, -iz], [ix, -iz], [-ix, iz], [ix, iz]];
   if (b === '4m' || b === '4w' || b === 'block' || b === '4ms' || b === '4ws') { const sp2 = b === '4ms' || b === '4ws' ? 0.25 : 0; C.forEach(([x, z]) => rod(g, [x * (1 + sp2), 0, z * (1 + sp2)], [x, yT, z], lr * (sp.thick || 1), lm, b !== '4ms'));
     if (!sp.ct && b !== 'block' && sp.apron !== 0) { bx(g, W - 0.3, 0.12, 0.05, 0, yT - 0.06, -iz, lm); bx(g, W - 0.3, 0.12, 0.05, 0, yT - 0.06, iz, lm); }
-    if (sp.shelf) slatTop(g, W - 0.3, D - 0.3, 0.35, 0.06, tk, false); }
+    if (sp.shelf) slatTop(g, W - 0.3, D - 0.3, 0.35, 0.06, tk, false);
+    if (sp.band) { const o = new THREE.Mesh(new THREE.CylinderGeometry(Math.min(W, D) / 2 - 0.04, Math.min(W, D) / 2 - 0.06, sp.band, 48, 1, true), weave(sp.wv || 'cane', sp.wc || WC.charcoal, 0.4)); o.position.y = yT - sp.band / 2; g.add(o); } }   /* 378: a woven band under a round tray top (2511) */
   else if (b === '3l') { for (let i = 0; i < 3; i++) { const a = i * Math.PI * 2 / 3 + Math.PI / 2, r = Math.min(W, D) * 0.3; rod(g, [Math.cos(a) * r * 1.35, 0, Math.sin(a) * r * 1.35], [Math.cos(a) * r * 0.8, yT, Math.sin(a) * r * 0.8], 0.045, fm); } }
   else if (b === 'spider') { const r = Math.min(W, D) * 0.42; for (let i = 0; i < 3; i++) { const a = i * Math.PI * 2 / 3 + Math.PI / 2, x = Math.cos(a) * r * W / Math.min(W, D), z = Math.sin(a) * r * D / Math.min(W, D); rod(g, [x, 0, z], [x * 0.95, yT, z * 0.95], 0.035, fm); rod(g, [x * 0.9, yT * 0.45, z * 0.9], [0, yT * 0.25, 0], 0.025, fm); } }
   else if (b === 'ped') { cy(g, 0.12, 0.12, yT, 0, yT / 2, 0, fm); cy(g, Math.min(W, D) * 0.33, Math.min(W, D) * 0.35, 0.06, 0, 0.03, 0, fm, 40); }
   else if (b === 'oped') { const o = new THREE.Mesh(topGeo('pill', W * 0.72, D * 0.55, yT), fm); o.position.y = yT / 2; o.castShadow = true; g.add(o); }
   else if (b === 'xstar') { cy(g, 0.1, 0.1, yT * 0.9, 0, yT * 0.55, 0, fm); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4, r = Math.min(W, D) * 0.45; rod(g, [Math.cos(a) * r, 0.05, Math.sin(a) * r], [0, yT * 0.18, 0], 0.05, fm); } }
-  else if (b === 'xslab') { [0, Math.PI / 2].forEach(a => { const s = new THREE.Shape(), L = Math.min(W, D) * 0.8, h = yT, hw = 0.12; s.moveTo(-L / 2, 0); s.lineTo(-L / 2, h); s.lineTo(L / 2, h); s.lineTo(L / 2, 0); s.lineTo(L / 2 - 0.35, 0); s.absarc(0, 0, L / 2 - 0.35, 0, Math.PI, false); s.lineTo(-L / 2, 0);
+  else if (b === 'xslab') { [0, Math.PI / 2].forEach(a => { const s = new THREE.Shape(), L = Math.min(W, D) * (sp.bowl ? 0.85 : 0.8), h = yT, hw = 0.12; if (sp.bowl) { const R0 = Math.min(L * 0.3, h * 0.75); s.moveTo(-L / 2, 0); s.lineTo(L / 2, 0); s.lineTo(L / 2, h); s.lineTo(R0, h); s.absarc(0, h, R0, 0, -Math.PI, true); s.lineTo(-L / 2, h); s.lineTo(-L / 2, 0); } else { s.moveTo(-L / 2, 0); s.lineTo(-L / 2, h); s.lineTo(L / 2, h); s.lineTo(L / 2, 0); s.lineTo(L / 2 - 0.35, 0); s.absarc(0, 0, L / 2 - 0.35, 0, Math.PI, false); s.lineTo(-L / 2, 0); }   /* 378: bowl = the half-circle is cut from the top of each board (2504's photo) */
       const geo = new THREE.ExtrudeGeometry(s, { depth: hw, bevelEnabled: false, curveSegments: 20 }); geo.translate(0, 0, -hw / 2); const o = new THREE.Mesh(geo, fm); o.rotation.y = a; o.castShadow = true; g.add(o); }); }
   else if (b === 'xw') { const r = Math.min(W, D) * 0.48; [0, Math.PI / 2].forEach(a => { rod(g, [Math.cos(a) * r, 0, Math.sin(a) * r], [-Math.cos(a) * r * 0.25, yT, -Math.sin(a) * r * 0.25], 0.08, lm, true); rod(g, [-Math.cos(a) * r, 0, -Math.sin(a) * r], [Math.cos(a) * r * 0.25, yT, Math.sin(a) * r * 0.25], 0.08, lm, true); }); }
   else if (b === 'cone') { const o = new THREE.Mesh(new THREE.CylinderGeometry(Math.min(W, D) * 0.2, Math.min(W, D) * 0.36, yT, 32, 1, true), weave('wicker', sp.wc || WC.grey, 0.4)); o.position.y = yT / 2; o.castShadow = true; g.add(o); }
   else if (b === 'drum' || b === 'pod') { const r = Math.min(W, D) / 2 - 0.05, o = new THREE.Mesh(b === 'pod' ? new THREE.SphereGeometry(r, 40, 20) : new THREE.CylinderGeometry(r, r * 0.97, yT - 0.15, 48), weave(sp.wv || 'scale', sp.wc || WC.charcoal, b === 'pod' ? 0.45 : 0.9));
     if (b === 'pod') { o.scale.set(1, (yT - 0.1) / (2 * r), 1); o.position.y = yT / 2 + 0.02; } else o.position.y = (yT - 0.15) / 2 + 0.15; o.castShadow = true; g.add(o); if (b === 'drum') C.forEach(([x, z]) => cy(g, 0.04, 0.04, 0.15, x * 0.6, 0.075, z * 0.6, fm)); }
-  else if (b === 'wf') { const m = weave('basket', sp.wc || WC['off-white'], 0.5); bx(g, 0.12, yT, D, -W / 2 + 0.06, yT / 2, 0, m); bx(g, 0.12, yT, D, W / 2 - 0.06, yT / 2, 0, m); }
+  else if (b === 'wf') { const m = sp.wfs ? tm : weave('basket', sp.wc || WC['off-white'], 0.5); bx(g, 0.12, yT, D, -W / 2 + 0.06, yT / 2, 0, m); bx(g, 0.12, yT, D, W / 2 - 0.06, yT / 2, 0, m); }
   else if (b === 'box') { const m = weave(sp.wv || 'wicker', sp.wc || WC.natural, 0.5), h = yT - 0.25; [[W, 0.06, 0, D / 2 - 0.03], [W, 0.06, 0, -D / 2 + 0.03]].forEach(([a, c, x, z]) => bx(g, a, h, c, x, 0.25 + h / 2, z, m)); [[-1], [1]].forEach(([s]) => bx(g, 0.06, h, D, s * (W / 2 - 0.03), 0.25 + h / 2, 0, m));
     bx(g, W - 0.1, 0.05, D - 0.1, 0, 0.27, 0, m); C.forEach(([x, z]) => bx(g, 0.12, 0.25, 0.12, x, 0.125, z, fm)); }
   else if (b === 'hair') { C.forEach(([x, z]) => { rod(g, [x - 0.15, yT, z], [x, 0.02, z], 0.025, fm); rod(g, [x + 0.15, yT, z], [x, 0.02, z], 0.025, fm); }); }
@@ -219,13 +222,13 @@ const R = {
   // dining tables: top shape, top material, base
   'WPC-2502-T': { top: 'sq', tm: 'light', base: '4m' },
   'WPC-2503-T': { top: 'round', tm: 'white', base: 'ped' },
-  'WPC-2504-T': { top: 'soft', tm: 'dark', base: 'xslab' },
+  'WPC-2504-T': { top: 'soft', tm: 'dark', base: 'xslab', bowl: 1 },
   'WPC-2506-T': { top: 'oval', tm: 'marble', base: '4ms', inset: 0.3, apron: 0 },
   'WPC-2507-T': { top: 'sq', tm: 'light', base: 'xstar' },
   'WPC-2508-T': { top: 'round', tm: 'teak', base: 'xw' },
   'WPC-2509-T': { top: 'sq', tm: 'white', base: '4m', thick: 1.6 },
   'WPC-2510-T': { top: 'sq', tm: 'slat', base: '4w' },
-  'WPC-2511-T': { top: 'round', tm: 'weave', wv: 'cane', wc: WC.charcoal, base: '4m', edge: 'r', wc2: 1 },
+  'WPC-2511-T': { top: 'round', tm: 'weave', wv: 'cane', wc: WC.charcoal, base: '4m', edge: 'r', wc2: 1, band: 0.75, apron: 0 },
   'WPC-2515-T': { top: 'round', tm: 'grey', base: 'cone', wc: WC.grey },
   'WPC-2516-T': { top: 'round', tm: 'dark', base: '3l' },
   'WPC-2518-T': { top: 'pill', tm: 'frame', base: 'oped' },
@@ -266,10 +269,10 @@ const R = {
   // coffee tables
   'WPS-2501-T': { top: 'round', tm: 'dark', base: 'spider' },
   'WPS-2504-T': { top: 'oval', tm: 'black', base: '4ws' },
-  'WPS-2505-T': { top: 'pill', tm: 'slat', base: 'oped' },
+  'WPS-2505-T': { top: 'pill', tm: 'teak', base: 'oped', bcol: 0x1F3F7A },
   'WPS-2506-T': { top: 'sq', tm: 'weave', wv: 'wicker', base: 'box' },
   'WPS-2509-T': { top: 'sq', tm: 'slat', base: '4w', shelf: 1 },
-  'WPS-2510-T': { top: 'sq', tm: 'weave', wv: 'basket', wc: WC['off-white'], base: 'wf' },
+  'WPS-2510-T': { top: 'sq', tm: 'white', base: 'wf', wfs: 1 },
   'WPS-2511-T': { top: 'sq', tm: 'white', base: '4m', tt: 0.06 },
   'WPS-2512-T': { top: 'round', tm: 'grey', base: 'drum', wv: 'scale', wc: WC.charcoal },
   'WPS-2513-T': { top: 'round', tm: 'white', base: 'pod', wv: 'vdense', wc: WC.beige },

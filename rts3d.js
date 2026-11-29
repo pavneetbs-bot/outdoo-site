@@ -96,22 +96,31 @@ const FP = {
   'S9-BP1200': (g, n) => { ring(g, 4, 0.5, 1.3, 1.25, 0.1, 'slots'); cy(g, 0.55, 0.55, 0.1, 0, 0.05, 0, STEEL(), 4); fire(g, 0, 0.2, 0, 0.9, n); },
   'S9-BP1300': (g, n) => { cbox(g, 1.4, 1.4, 1.5, 0.45, 'hslots'); legs(g, 4, 0.75, 0.45, 0.45, STEEL()); const r = new THREE.Mesh(new THREE.ConeGeometry(1.15, 0.7, 4, 1, true), STEEL()); r.rotation.y = Math.PI / 4; r.position.y = 2.3; g.add(r); cy(g, 0.12, 0.12, 0.3, 0, 2.75, 0, STEEL(), 8); fire(g, 0, 0.5, 0, 0.8, n); },
   'S9-BP1400': (g, n) => { ring(g, 4, 0.5, 0.7, 2.0, 0.35, 'slots'); bx(g, 1.4, 0.06, 1.4, 0, 0.06, 0, STEEL()); legs(g, 4, 0.55, 0.3, 0.35, STEEL()); logs(g, 0, 0.4, 0, 0.6, 2, 2); fire(g, 0, 0.9, 0, 0.8, n); },
-  'S9-BP1500': (g, n) => { lathe(g, sph(1.05, 0.35), 'deerf', 3); cy(g, 0.35, 0.5, 0.35, 0, 0.17, 0, STEEL(), 16); fire(g, 0, 0.7, 0, 0.9, n); },
+  'S9-BP1500': (g, n) => { lathe(g, sph(1.05, 0.35), 'deerf', 5); cy(g, 0.35, 0.5, 0.35, 0, 0.17, 0, STEEL(), 16); fire(g, 0, 0.7, 0, 1.05, n); },   /* 378: more, bigger cut-outs (photo) */
   'S9-BP1600': (g, n) => { ring(g, 6, 0.95, 1.3, 1.1, 0.25, 'deer'); ring(g, 6, 0.95, 0.95, 0.25, 0, 0); fire(g, 0, 0.3, 0, 1.1, n); },
   'S9-BP1700': (g, n) => { ring(g, 0, 0.55, 0.65, 2.1, 0.3, 'wide'); bx(g, 1.3, 0.06, 1.3, 0, 0.05, 0, STEEL()); legs(g, 4, 0.6, 0.3, 0.33, STEEL()); logs(g, 0, 0.35, 0, 0.6, 2, 3); fire(g, 0, 1.0, 0, 0.8, n); },
   'S9-BP1800': (g, n) => { ring(g, 6, 0.8, 1.5, 0.95, 0.3, 'flame'); legs(g, 3, 0.75, 0.3, 0.3, STEEL(), 0.2); fire(g, 0, 0.35, 0, 1.2, n); },
   'S9-BP1900': (g) => { lathe(g, [[0.02, 0], [0.55, 0.5], [0.65, 1.3], [0.45, 2.1], [0.02, 2.6]], 'wide', 6, 0, 0, Math.PI * 0.8, Math.PI * 1.4); legs(g, 3, 0.35, 0.15, 0.15, STEEL(), 0.15); logs(g, 0, 0.2, 0, 0.9, 2, 4); },
-  'S9-BP200': (g, n) => { for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2, p = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 0.95, 1.25, 8, 1, true, a, Math.PI / 3.4), STEEL()); p.position.y = 0.63; p.rotation.y = 0.1 * k; p.castShadow = true; g.add(p); } fire(g, 0, 0.15, 0, 1, n); },
+  'S9-BP200': (g, n) => { for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2, h = k % 2 ? 1.05 : 1.3, p = new THREE.Mesh(new THREE.CylinderGeometry(1.12, 0.92, h, 10, 1, true, a, Math.PI * 2 / 9 * 0.82), STEEL()); p.position.y = h / 2; p.castShadow = true; g.add(p); }   /* 378: separate curved blades with gaps, alternate heights, flared (photo) */
+    cy(g, 0.92, 0.92, 0.05, 0, 0.03, 0, STEEL(), 28); fire(g, 0, 0.15, 0, 1, n); },
   'S9-BP2000': (g, n) => { lathe(g, [[0.02, 3.4], [0.2, 2.7], [0.55, 1.9], [0.85, 1.2], [0.8, 0.75], [0.4, 0.45], [0.02, 0.42]], 0, 0, 0, 0, Math.PI * 0.35, Math.PI * 1.3); legs(g, 3, 0.25, 0.45, 0.45, STEEL(), 0.45); fire(g, 0, 0.5, 0.1, 0.8, n); },
   'S9-BP2200': (g, n) => { lathe(g, [[0.25, 0.25], [0.75, 0.55], [0.92, 1.2], [0.85, 1.8], [0.5, 2.3], [0.25, 2.4]], 'wide', 12, 0); cy(g, 0.6, 0.65, 0.25, 0, 0.12, 0, STEEL(), 20); cy(g, 0.3, 0.3, 0.3, 0, 2.55, 0, STEEL(), 12);
     rod(g, [0.15, 2.6, 0], [0.55, 2.55, 0.0], 0.05, STEEL()); rod(g, [0.55, 2.55, 0], [0.75, 1.9, 0], 0.05, STEEL()); const t = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.03, 6, 16), STEEL()); t.position.set(-0.4, 2.6, 0); g.add(t); fire(g, 0, 0.3, 0, 0.9, n); },
-  'S9-BP2300': (g, n) => { const s = new THREE.Shape(); s.absarc(0, 0.8, 0.72, 0, Math.PI * 2, false); const b = new THREE.Shape(); b.absarc(0, 1.75, 0.55, 0, Math.PI * 2, false);
-    const ex = o => { const m = new THREE.Mesh(new THREE.ExtrudeGeometry(o, { depth: 0.7, bevelEnabled: false, curveSegments: 24 }), STEEL()); m.position.set(0, 0.15, -0.35); m.castShadow = true; g.add(m); }; ex(s); ex(b);
-    bx(g, 0.22, 1.4, 0.18, 0, 2.95, 0, STEEL()); bx(g, 0.34, 0.4, 0.2, 0, 3.75, 0, STEEL()); bx(g, 0.75, 0.6, 0.72, 0, 0.9, 0.02, mt('r_win', { color: 0x120A04 })); fire(g, 0, 0.62, 0.15, 0.6, n); bx(g, 1.2, 0.12, 0.7, 0, 0.06, 0, STEEL()); },
+  'S9-BP2300': (g, n) => { const s = new THREE.Shape();   /* 378: an electric guitar (double cut-away body, pick guard grill, long neck + headstock) */
+    s.moveTo(0, 0.12); s.bezierCurveTo(0.55, 0.1, 0.78, 0.35, 0.72, 0.75); s.bezierCurveTo(0.68, 1.05, 0.45, 1.1, 0.5, 1.35); s.bezierCurveTo(0.55, 1.62, 0.5, 1.9, 0.36, 1.95); s.bezierCurveTo(0.24, 1.8, 0.2, 1.62, 0.12, 1.58);
+    s.lineTo(-0.12, 1.58); s.bezierCurveTo(-0.22, 1.7, -0.3, 1.78, -0.42, 1.72); s.bezierCurveTo(-0.55, 1.6, -0.5, 1.3, -0.55, 1.15); s.bezierCurveTo(-0.75, 0.95, -0.8, 0.4, -0.55, 0.22); s.bezierCurveTo(-0.38, 0.12, -0.15, 0.12, 0, 0.12);
+    { const hl = new THREE.Path(); hl.absellipse(0, 0.52, 0.42, 0.26, 0, Math.PI * 2, true); s.holes.push(hl); }   /* the fire shows through the lower body */
+    const m = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.55, bevelEnabled: false, curveSegments: 18 }), STEEL()); m.position.set(0, 0.12, -0.28); m.castShadow = true; g.add(m);
+    bx(g, 0.2, 1.55, 0.14, 0, 2.45, 0, STEEL()); const hd = new THREE.Shape(); hd.moveTo(-0.1, 0); hd.lineTo(0.12, 0); hd.lineTo(0.3, 0.55); hd.lineTo(0.05, 0.62); hd.lineTo(-0.1, 0.3); hd.lineTo(-0.1, 0);
+    const h = new THREE.Mesh(new THREE.ExtrudeGeometry(hd, { depth: 0.12, bevelEnabled: false }), STEEL()); h.position.set(0, 3.2, -0.06); g.add(h);
+    for (let k = 0; k < 5; k++) bx(g, 0.62, 0.05, 0.02, 0, 0.75 + k * 0.13, 0.285, mt('r_gold', { color: 0xB08A3C, metalness: 0.6, roughness: 0.4 }));
+    fire(g, 0, 0.3, 0, 0.62, n); bx(g, 1.0, 0.12, 0.6, 0, 0.06, 0, STEEL()); },
   'S9-BP300': (g, n) => { for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2, h = 1.1 + ((k * 7) % 5) * 0.16, sp = new THREE.Mesh(new THREE.ConeGeometry(0.25, h, 3), STEEL()); sp.position.set(Math.cos(a) * 1.0, h / 2, Math.sin(a) * 1.0); sp.rotation.y = -a; sp.castShadow = true; g.add(sp); } cy(g, 1.05, 1.05, 0.05, 0, 0.03, 0, STEEL(), 28); fire(g, 0, 0.08, 0, 1.2, n); },
   'S9-BP400': (g, n) => { lathe(g, sph(1.05, 0.3), 'wide', 18); cy(g, 0.3, 0.45, 0.3, 0, 0.15, 0, STEEL(), 16); fire(g, 0, 0.65, 0, 0.9, n); },
   'S9-BP500': (g, n) => { ring(g, 0, 1.25, 1.25, 0.95, 0, 'trees'); const t = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.04, 6, 40), STEEL()); t.rotation.x = Math.PI / 2; t.position.y = 0.95; g.add(t); fire(g, 0, 0.05, 0, 1.2, n); },
-  'S9-BP700': (g, n) => { lathe(g, [[0.02, 2.7], [0.18, 2.3], [0.55, 1.5], [0.9, 0.8], [0.85, 0.35], [0.5, 0.15]], 'wide', 14); cy(g, 0.5, 0.55, 0.15, 0, 0.08, 0, STEEL(), 20); fire(g, 0, 0.2, 0, 1, n); },
+  'S9-BP700': (g, n) => { const pr = [[0.5, 0.12], [0.9, 0.45], [0.95, 0.8], [0.8, 1.4], [0.55, 2.0], [0.25, 2.5], [0.12, 2.7]];   /* 378: a bulb of curved vertical fins on a solid bowl (photo) */
+    lathe(g, [[0.02, 0.1], [0.5, 0.12], [0.88, 0.42], [0.95, 0.62]], 0); for (let k = 0; k < 18; k++) lathe(g, pr, 0, 0, 0, 0, k / 18 * Math.PI * 2, Math.PI * 2 / 18 * 0.42);
+    cy(g, 0.45, 0.5, 0.12, 0, 0.06, 0, STEEL(), 20); fire(g, 0, 0.55, 0, 1.1, n); },
   'S9-BP800': (g, n) => { const pts = []; for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2 - Math.PI / 2, r = k % 2 ? 0.75 : 1.4; pts.push([Math.cos(a) * r, Math.sin(a) * r]); }
     pts.forEach((p, k) => { const q = pts[(k + 1) % 10], L = Math.hypot(q[0] - p[0], q[1] - p[1]), pl = new THREE.Mesh(new THREE.PlaneGeometry(L, 1.05), cutMat('slots', 1)); pl.position.set((p[0] + q[0]) / 2, 0.6, (p[1] + q[1]) / 2); pl.rotation.y = -Math.atan2(q[1] - p[1], q[0] - p[0]); pl.castShadow = true; g.add(pl); });
     cy(g, 0.75, 0.75, 0.06, 0, 0.08, 0, STEEL(), 10); fire(g, 0, 0.1, 0, 1.1, n); },
@@ -171,9 +180,9 @@ function petals(g, kind, d) { const R = d / 2, mC = caneMat('fine', 2), mF = mt(
   const n = kind === 'leaf' ? 12 : kind === 'cut' ? 6 : 8, tiers = kind === 'leaf' ? 2 : 1;
   for (let t = 0; t < tiers; t++) for (let k = 0; k < n; k++) { const a = (k + t * 0.5) / n * Math.PI * 2, s = new THREE.Shape(), L = R * (t ? 0.75 : 1), Wp = L * (kind === 'leaf' ? 0.28 : 0.45);
     s.moveTo(0, 0); s.quadraticCurveTo(Wp, L * 0.45, 0, L); s.quadraticCurveTo(-Wp, L * 0.45, 0, 0);
-    const p = new THREE.Mesh(new THREE.ShapeGeometry(s, 10), kind === 'cut' ? cutMat('dots', 1) : mC); const h = new THREE.Group(); h.rotation.y = -a; g.add(h); h.add(p);
+    const p = new THREE.Mesh(new THREE.ShapeGeometry(s, 10), mC); const h = new THREE.Group(); h.rotation.y = -a; g.add(h); h.add(p);
     p.rotation.x = -(kind === 'lotus' ? 2.0 : kind === 'leaf' ? 2.1 - t * 0.3 : 1.85); p.position.y = -0.25 - t * 0.15; p.castShadow = true;
-    if (kind === 'cut') { const e = new THREE.Mesh(new THREE.ShapeGeometry(s, 10), mC); e.scale.set(0.8, 0.8, 1); e.position.z = 0.01; p.add(e); } }
+    if (kind === 'cut') { const q = s.getPoints(12).map(v => new THREE.Vector3(v.x, v.y, 0)); const e = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(q, true), 48, 0.022, 6, true), mF); p.add(e); } }   /* 378: cane petals with a black metal rim (photo), not black petals */
   const cone = new THREE.Mesh(new THREE.LatheGeometry([[0.12, 0], [0.28, -0.25], [0.32, -0.45]].map(q => new THREE.Vector2(q[0], q[1])), 20), caneMat('tight', 2)); g.add(cone); if (kind === 'cut') void mF; }
 function ginkgo(g, d) { const R = d / 2, pts = []; for (let k = 0; k <= 8; k++) { const t = k / 8; pts.push(new THREE.Vector2(0.1 + t * (R - 0.1), -0.1 - t * 0.35)); }
   const geo = new THREE.LatheGeometry(pts, 48), pos = geo.attributes.position; for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), z = pos.getZ(i), r = Math.hypot(x, z), a = Math.atan2(z, x); pos.setY(i, pos.getY(i) + Math.sin(a * 6) * 0.12 * (r / R)); } geo.computeVertexNormals();
