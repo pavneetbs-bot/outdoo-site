@@ -5,8 +5,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=181';
-import { pergolaModel } from './pergola3d.js?v=168';
+import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=182';
+import { pergolaModel } from './pergola3d.js?v=169';
 import { outline, sofaLayout } from './plan2d.js?v=43';
 import { plantModel } from './plants3d.js?v=4';
 import { layCanvas, layPeriod, layRot, SPECS as LSPEC } from './floorlay.js?v=12';
@@ -1604,6 +1604,14 @@ function model(it, P) {   // the inner model, footprint w × d from (0, 0) to (w
       else { chappar(h, -0.45, -0.45, w + 0.45, d + 0.45, y0 + H + 1.1, y0 + H + 0.5, 'f');   /* 353c: village chappar, sloping to the front, short ragged eave; bamboo ceiling under */
         bamboos(h, 0.1, 0.1, w - 0.1, d - 0.1, y0 + H + 0.36, 0.11, w >= d ? 'z' : 'x'); }
       const np = Math.max(1, Math.round(w / 9)); for (let k = 0; k < np; k++) bPendant(h, w * (k + 0.5) / np, y0 + H - 2.4, d / 2, 1); }
+    else if (TK === 'fusion') {   /* 360 Fusion pergola — A (`__fpv` 'trop', default) = Modern + Tropical: the slim charcoal frame with angled teak louvres, a warm LED line round the inner edge, a leafy creeper along the front beam and cane baskets of trailing ferns hung at the corners; B ('boho') = Modern + Boho: the charcoal frame under a reed-mat roof with big woven rattan pendants */
+      const FV = globalThis.__fpv || 'trop', L = mLed();
+      [[w - 0.6, 0.06, w / 2, 0.32], [w - 0.6, 0.06, w / 2, d - 0.32], [0.06, d - 0.6, 0.32, d / 2], [0.06, d - 0.6, w - 0.32, d / 2]].forEach(([a, b, x, z]) => box(h, a, 0.04, b, x, y0 + H - 0.37, z, L, false));
+      if (FV === 'boho') { const rf = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.1, d - 0.1), reedMat()); rf.rotation.x = -Math.PI / 2; rf.position.set(w / 2, y0 + H + 0.2, d / 2); rf.castShadow = rf.receiveShadow = true; h.add(rf); const np = Math.max(1, Math.round(w / 8)); for (let k = 0; k < np; k++) bPendant(h, w * (k + 0.5) / np, y0 + H - 2.4, d / 2, 1); }
+      else { const tk = mTeak(); for (let x = 0.6; x < w - 0.4; x += 0.45) { const lv = box(h, 0.07, 0.4, d - 0.5, x, y0 + H + 0.1, d / 2, tk, false); lv.rotation.z = 0.5; }
+        [[0.2, d - 0.2], [w - 0.2, 0.2]].forEach(([x, z], k) => bgvSpray(h, 171 + k * 13, (put, rnd) => { for (let j = 0; j < 380; j++) { const t = Math.sqrt(rnd()), a2 = rnd() * 6.283, r = 0.24 + rnd() * 0.12 + (t > 0.85 ? (t - 0.85) * 3 : 0); put(x + Math.cos(a2) * r, y0 + 0.6 + t * (H - 0.4), z + Math.sin(a2) * r, true); } }));
+        [[0.9, 0.9], [w - 0.9, 0.9], [0.9, d - 0.9], [w - 0.9, d - 0.9]].forEach(([x, z], i) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 1.2, 4), mat('c_cord', 0x222222)); c.position.set(x, y0 + H - 0.95, z); h.add(c); const bk = new THREE.Mesh(new THREE.SphereGeometry(0.42, 14, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), caneMat()); bk.position.set(x, y0 + H - 1.55, z); h.add(bk);
+          bgvSpray(h, 70 + i, (put, rnd) => { for (let j = 0; j < 170; j++) { const a2 = rnd() * 6.283, r = 0.25 + rnd() * 0.3, dn = Math.pow(rnd(), 1.6) * 1.5; put(x + Math.cos(a2) * (r + dn * 0.18), y0 + H - 1.5 - dn + 0.1, z + Math.sin(a2) * (r + dn * 0.18), true); } }); }); } }
     else if (TK === 'modern') {   // 298 → 318 (owner: 'black louvres, profile lights, straight bars, some sticking out'): charcoal frame, black aluminium louvres, straight top bars carried past the frame (uneven), a warm LED profile under each bar + round the inner edge, hanging linear light bars
       const bl = mat('c_m_louv', 0x1F1F1F, { metalness: 0.5, roughness: 0.42 }), L = mLed(), ch = mChar(); for (let x = 0.6; x < w - 0.4; x += 0.42) { const lv = box(h, 0.05, 0.42, d - 0.5, x, y0 + H + 0.1, d / 2, bl, false); lv.rotation.z = 0.55; }
       [[w - 0.6, 0.06, w / 2, 0.32], [w - 0.6, 0.06, w / 2, d - 0.32], [0.06, d - 0.6, 0.32, d / 2], [0.06, d - 0.6, w - 0.32, d / 2]].forEach(([a, b, x, z]) => box(h, a, 0.04, b, x, y0 + H - 0.37, z, L, false));
@@ -1848,7 +1856,7 @@ function floorFin(g, t, items) {
     (f.pebble === 'near' ? pebNear(t, items) : [[E, E, pw - 2 * E, b], [E, pd - E - b, pw - 2 * E, b], [E, E + b, b, pd - 2 * E - 2 * b], [pw - E - b, E + b, b, pd - 2 * E - 2 * b]]).forEach(([x, z, w, d]) => { const tx = pm.map.clone(); tx.needsUpdate = true; tx.repeat.set(w / 2, d / 2);
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ map: tx, roughness: 1 })); m.rotation.x = -Math.PI / 2; m.position.set(x + w / 2, 0.04, z + d / 2); m.receiveShadow = true; g.add(m); }); }
 }
-export const FUSION = { pergola: 'modern', cabin: 'fusion', bar: 'turkish', privacy: 'modern', water: 'modern', feature: 'fusion', fbench: 'fusion', plant: 'tropical', swing: 'boho', firepit: 'modern', umbrella: 'modern', sofa: 'turkish' };   // 300 (owner): pergola Modern, feature wall Modern + Boho, seating Modern + Turkish, floor Tropical + Modern
+export const FUSION = { pergola: 'fusion', cabin: 'fusion', bar: 'turkish', privacy: 'modern', water: 'modern', feature: 'fusion', fbench: 'fusion', plant: 'tropical', swing: 'boho', firepit: 'modern', umbrella: 'modern', sofa: 'turkish' };   // 300 (owner): pergola Modern, feature wall Modern + Boho, seating Modern + Turkish, floor Tropical + Modern
 export const FU_GRP = { counter: 'bar', rack: 'bar', stool: 'bar', planter: 'plant', frp: 'plant', vgarden: 'plant', dining: 'sofa', chair: 'sofa', table: 'sofa' };
 function fuOf(it, P) { const g = FU_GRP[it.cat] || it.cat, m = (P && P.fmix) || {}; return m[g] || FUSION[g] || 'fusion'; }
 function cabFillers(items, P) {   /* 351 (owner): the site filler between a cabin and a slanted / stepped wall — closing panel + top flashing, cabin height */
