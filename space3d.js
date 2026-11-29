@@ -5,8 +5,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=196';
-import { pergolaModel } from './pergola3d.js?v=183';
+import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=197';
+import { pergolaModel } from './pergola3d.js?v=184';
 import { outline, sofaLayout } from './plan2d.js?v=43';
 import { plantModel } from './plants3d.js?v=4';
 import { layCanvas, layPeriod, layRot, SPECS as LSPEC } from './floorlay.js?v=12';
@@ -92,7 +92,7 @@ function waterLib(g, w, d, code, K, wo) {
     }
     return; }
   if (kind === 'rain' && fin === 'green') { [-1, 1].forEach(a => { const c0 = box(g, 2, FH, ft, a * (w / 2 - 1), FH / 2, fz, finMat('green')); }); box(g, w, 0.3, 0.7, 0, FH - 0.15, fz + 0.3, ss); }
-  else { const face = box(g, w, FH, ft, 0, FH / 2, fz, FM); if (fin === 'glass') { box(g, w, 0.25, ft + 0.2, 0, 0.12, fz, ss); box(g, w, 0.2, ft + 0.3, 0, FH, fz, ss); } }
+  else if (themeKey() !== 'fusion') { const face = box(g, w, FH, ft, 0, FH / 2, fz, FM); if (fin === 'glass') { box(g, w, 0.25, ft + 0.2, 0, 0.12, fz, ss); box(g, w, 0.2, ft + 0.3, 0, FH, fz, ss); } }
   trough(bz); if (code === 'WW-DUO' || wo.duo) trough(fz - ft / 2 - bd / 2);
   if (themeKey() === 'turkish' && kind !== 'geyser') {   // 315 → 316 (owner: no stars / pointed arches here): an Ottoman çeşme — marble face, marble pilasters with lantern finials, a round arch with a stepped muqarnas hood, a brass tap pouring into the basin, a rounded crest, Iznik tiles on the basin front
     const cv = mat('c_tk_carve', 0xD9C39C, { roughness: 0.85 }), lw = mat('c_tk_lime', 0xF4EFE6, { roughness: 0.95 }), br = mat('c_brass', 0xB08D57, { metalness: 0.8, roughness: 0.35 }), zF = fz + ft / 2;
@@ -108,7 +108,7 @@ function waterLib(g, w, d, code, K, wo) {
     const bf = bz + bd / 2 + 0.01; iznikPlane(g, w - 0.2, 0.75, 0, 0.55, bf); box(g, w + 0.2, 0.12, 0.3, 0, 1.36, bf - 0.1, cv); }
   if (themeKey() === 'fusion' && kind !== 'geyser') {   /* 362 Fusion wall fountain (owner picked B: default 'teak') — A (`__fwv` 'sub') = black granite wall, a tall niche lined in the bar's vertical green subway tiles, a steel spillway pouring one sheet into a charcoal pool, warm LED under the lip, ferns in black pots either side; B ('teak') = charcoal wall with a teak slat panel, three black spouts into a pebble pool */
     const FV = globalThis.__fwv || 'teak', ch = mChar(), zF = fz + ft / 2, wsm = mat('c_tk_water', 0xBFE3EE, { transparent: true, opacity: 0.6, roughness: 0.05 }), bk = mat('c_fu_blk', 0x232323, { roughness: 0.5, metalness: 0.3 });
-    box(g, w, FH, ft, 0, FH / 2, fz, FV === 'sub' ? blkGranite() : ch); box(g, w + 0.15, 0.12, ft + 0.15, 0, FH + 0.06, fz, bk);
+    box(g, w, FH, ft, 0, FH / 2, fz, FV === 'sub' ? blkGranite() : ch);   /* the generic face is skipped for fusion (it z-fought into a checker) */ box(g, w + 0.15, 0.12, ft + 0.15, 0, FH + 0.06, fz, bk);
     trough(bz); box(g, w + 0.12, 0.14, 0.3, 0, 1.58, bz + bd / 2 - 0.1, ch);
     if (FV === 'sub') { const nw = Math.min(w * 0.5, 3.5), nh = FH - 2.2; const ng = new THREE.PlaneGeometry(nw, nh), uv = ng.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * nw, uv.getY(i) * nh); const nm = new THREE.Mesh(ng, M.c_fu_sub || (M.c_fu_sub = new THREE.MeshStandardMaterial({ map: subTex(), roughness: 0.12, metalness: 0.15 }))); nm.position.set(0, 1.6 + nh / 2, zF + 0.01); g.add(nm);
       [-1, 1].forEach(e => box(g, 0.08, nh + 0.1, 0.08, e * (nw / 2 + 0.04), 1.6 + nh / 2, zF + 0.04, bk)); box(g, nw + 0.16, 0.08, 0.08, 0, 1.6 + nh + 0.04, zF + 0.04, bk);
