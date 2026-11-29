@@ -124,6 +124,12 @@ function pantryIn(g, pa, p, w, d, H, rx) {   /* 364: wall-hung cabinets (2 ft mo
   if (pa.chim) { P(chU, top + 2.5, top + 3.4, 1.7, mat('steel')); P(chU, top + 3.4, H - 0.2, 0.9, mat('steel'));
     if (p.rot === 90) box(g, 1.4, 0.06, 1.6, p.x + 1, top + 0.06, p.y + chU, mat(0x161616)); else box(g, 1.6, 0.06, 1.4, p.x + chU, top + 0.06, p.y + 1, mat(0x161616)); }
   void rx; }
+function racks3(g, x0, z0, x1, z1, sd, TI, wh, dg) {   /* 366: slotted-angle racks, 1′ 6″ deep, along the back and the side away from the door */
+  const fx = x0 + (sd.l ? TI : 0), bx = x1 - (sd.r ? TI : 0), bz = z0 + (sd.b ? TI : 0), fz = z1 - (sd.f ? TI : 0), D = 1.5, top = Math.min(7, wh - 0.4), ST = mat(0x6E7378), SH = mat(0x9AA0A6), BX = [mat(0xC9A87A), mat(0xB89468), mat(0x8FA3B0)];
+  const rack = (ax, az, bxx, bzz) => { const w = bxx - ax, d = bzz - az; [[ax, az], [bxx, az], [ax, bzz], [bxx, bzz]].forEach(([px, pz]) => box(g, 0.1, top, 0.1, px + (px === ax ? 0.05 : -0.05), top / 2, pz + (pz === az ? 0.05 : -0.05), ST));
+    for (let k = 0; k < 5; k++) { const y = 0.5 + k * (top - 0.6) / 4; box(g, w, 0.05, d, ax + w / 2, y, az + d / 2, SH); if (k < 4) for (let j = 0; j < Math.floor(w / 1.3); j++) if ((j + k) % 3) box(g, 0.9, 0.7, Math.min(1.1, d - 0.2), ax + 0.7 + j * 1.3, y + 0.38, az + d / 2, BX[(j + k) % 3]); } };
+  rack(fx + 0.05, bz + 0.05, bx - 0.05, bz + D);
+  if (fz - bz - D > 2.2) rack(fx + 0.05, bz + D + 0.1, fx + D, fz - 0.1 - (dg > 0 ? 0 : 0)); }
 function curtains(wg, sf, runs, lay, H, T) {   /* 365 (owner): curtains / blinds on the glass, inside — drawn open, gathered at both ends of each glass run */
   const cu = lay.inside && lay.inside.curt; if (!cu || !cu.on || !runs.length) return;
   const col = { white: 0xF4F1EA, beige: 0xD9C7A8, grey: 0x9A9A96 }[cu.col] || 0xF4F1EA, kind = cu.kind || 'sheer', top = H - 0.35;
@@ -354,7 +360,7 @@ function build(c, lay, opts) {
   const spots = []; for (let x = 2; x < L; x += 4) for (let z = 2; z < W; z += 4) spots.push([x, z]);
   spots.filter((_, j) => spots.length <= 6 || j % Math.ceil(spots.length / 6) === 0).slice(0, 6).forEach(([x, z]) => { const p = new THREE.PointLight(0xFFD9A0, LP && ceil ? 10 : 26, 16, 1.6); p.position.set(x, ly - (LP && ceil ? 1.2 : 0.6), z);   /* 354b: a PVC ceiling is close — softer evening light */ nl.add(p); });
   // things inside
-  const FOOT = { toilet: [4, 6], wc: [4, 4], pantry: [6, 2], pdoor: [3, 0.6], gdoorp: [3, 0.6] };
+  const FOOT = { toilet: [4, 6], wc: [4, 4], pantry: [6, 2], store: [5, 5], pdoor: [3, 0.6], gdoorp: [3, 0.6] };
   const placesG = new THREE.Group(); placesG.name = 'places'; g.add(placesG);
   (lay.places || []).forEach((p, n) => {
     const it = (c.items || []).find(x => x.key === p.key); if (!it) return;
@@ -381,8 +387,9 @@ function build(c, lay, opts) {
       const dg = Math.min(2.4, w * 0.6);
       if (sd.l) fw(x0, z0, x0 + TI, z1); if (sd.r) fw(x1 - TI, z0, x1, z1); if (sd.b) fw(x0, z0, x1, z0 + TI); if (sd.f) { fw(x0, z1 - TI, x1 - dg, z1); box(g, dg, 0.6, TI, x1 - dg / 2, wh - 0.3, z1 - TI / 2, mat('pufIn')); pdoor3(g, { x: x1 - dg, y: z1 - TI / 2 - 0.3, rot: 0, sw: 1, frost: true }, dg - (sd.r ? TI + 0.01 : 0), 0.6, wh - 0.6, Math.max(TI, 0.164)); }   /* 358: the toilet's own door = the same aluminium door, frosted */
       const WA = lay.inside && lay.inside.wash;   /* 364: the fittings the customer picked */
-      for (const q of fixesOf(p, w, d, TI)) { const fg = q.k === 'wc' ? (WA && WA.wc === 'wall' ? wcWall() : wc3()) : (WA ? basinK(WA) : basin3()); fg.position.set(x0 + q.x, 0, z0 + q.y); fg.rotation.y = { b: 0, f: Math.PI, l: Math.PI / 2, r: -Math.PI / 2 }[q.f]; g.add(fg); }   /* 358: a real WC + basin, where the customer put them on the 2D */
-      if (WA) washIn(g, WA, x0, z0, x1, z1, sd, TI, wh, dg);
+      if (p.key === 'store') { if (!(lay.inside && lay.inside.store && lay.inside.store.racks === false)) racks3(g, x0, z0, x1, z1, sd, TI, wh, dg); }   /* 366: storage room — racks or empty */
+      else for (const q of fixesOf(p, w, d, TI)) { const fg = q.k === 'wc' ? (WA && WA.wc === 'wall' ? wcWall() : wc3()) : (WA ? basinK(WA) : basin3()); fg.position.set(x0 + q.x, 0, z0 + q.y); fg.rotation.y = { b: 0, f: Math.PI, l: Math.PI / 2, r: -Math.PI / 2 }[q.f]; g.add(fg); }   /* 358: a real WC + basin, where the customer put them on the 2D */
+      if (WA && p.key !== 'store') washIn(g, WA, x0, z0, x1, z1, sd, TI, wh, dg);
     }
     void g0; }
   });
@@ -629,7 +636,7 @@ function drawPlot(tg, t) {
 // 193j: things around the cabin (sofa, planters, a pergola…) drawn by space3d's own models, loaded the first time they're needed
 let AROUND = null, AROUND_LOADING = false;
 function aroundOn(tg, t, y) {
-  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=213').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
+  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=214').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
   try { const r = AROUND(t.around, { sel: t.asel != null ? t.asel : null, labels: !t.nolab }); r.g.position.y = y; tg.add(r.g); } catch (e) { if (window.console) console.warn(e); }
 }
 function itemAt(hits) { const h = hits[0]; if (!h) return null; let o = h.object, hd = null; while (o) { if (hd == null && o.userData && o.userData.it != null) hd = o; if (o.name === 'planitems') return hd; o = o.parent; } return null; }
@@ -672,7 +679,7 @@ function furnish(fg, c, lay, L, W, H, style) {
   const S2 = 0.5, nx = Math.round(L / S2), nz = Math.round(W / S2), occ = new Uint8Array(nx * nz), bay = +(c.bay || 4);
   const mark = (x0, z0, x1, z1) => { for (let i = Math.max(0, Math.floor(x0 / S2)); i < Math.min(nx, Math.ceil(x1 / S2)); i++) for (let j = Math.max(0, Math.floor(z0 / S2)); j < Math.min(nz, Math.ceil(z1 / S2)); j++) occ[j * nx + i] = 1; };
   const free = (x0, z0, x1, z1) => { if (x0 < 0.25 || z0 < 0.25 || x1 > L - 0.25 || z1 > W - 0.25) return false; for (let i = Math.floor(x0 / S2); i < Math.ceil(x1 / S2); i++) for (let j = Math.floor(z0 / S2); j < Math.ceil(z1 / S2); j++) if (occ[j * nx + i]) return false; return true; };
-  const FOOT = { toilet: [4, 6], wc: [4, 4], pantry: [6, 2], pdoor: [3, 0.6], gdoorp: [3, 0.6] };
+  const FOOT = { toilet: [4, 6], wc: [4, 4], pantry: [6, 2], store: [5, 5], pdoor: [3, 0.6], gdoorp: [3, 0.6] };
   for (const p of lay.places || []) {   // rooms, partitions (with room to walk past) and doors in them
     const it = (c.items || []).find(x => x.key === p.key); if (!it) continue;
     if (it.unit === 'rft') { const len = +p.len || 1; if (p.rot === 90) mark(p.x - 1, p.y, p.x + 1.2, p.y + len); else mark(p.x, p.y - 1, p.x + len, p.y + 1.2); continue; }
@@ -739,9 +746,13 @@ function cycleK(D) { const g = F(), z0 = -D / 2; box(g, 1.2, 0.2, 3.6, 0, 0.1, z
 function weightsK(D) { const g = F(), z0 = -D / 2; box(g, 4, 0.15, 1.2, 0, 1.5, z0 + 0.7, mat(0x2B2B2B)); box(g, 4, 0.15, 1.2, 0, 2.6, z0 + 0.7, mat(0x2B2B2B)); [-1.9, 1.9].forEach(x => box(g, 0.15, 3, 0.15, x, 1.5, z0 + 0.7, mat(0x3A3A3A)));
   for (let i = 0; i < 6; i++) { const db = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.7, 12), mat(0x1E1E1E)); db.rotation.z = Math.PI / 2; db.position.set(-1.5 + i * 0.6, 1.75, z0 + 0.7); g.add(db); }
   box(g, 1.2, 0.4, 4, 0, 1.4, z0 + 3.2, mat(0x2B2B2B)); box(g, 0.2, 1.2, 0.2, 0, 0.6, z0 + 2, mat(0x3A3A3A)); box(g, 0.2, 1.2, 0.2, 0, 0.6, z0 + 4.4, mat(0x3A3A3A)); return g; }
+function bunkK(D) { const g = F(), z0 = -D / 2, W2 = 3.2, M2 = mat('oak');   /* 366: bunk bed for the staff room */
+  [[-1, 0.15], [1, 0.15], [-1, 6.55], [1, 6.55]].forEach(([sx, zz]) => box(g, 0.25, 6, 0.25, sx * W2 / 2, 3, z0 + zz, M2));
+  [1.1, 4.4].forEach(y => { box(g, W2, 0.3, 6.5, 0, y, z0 + 3.35, M2); box(g, W2 - 0.2, 0.55, 6.2, 0, y + 0.42, z0 + 3.4, mat('linen')); box(g, W2 - 0.6, 0.35, 1, 0, y + 0.85, z0 + 0.8, mat('linen')); });
+  box(g, W2, 0.6, 0.12, 0, 5.4, z0 + 6.6, M2); for (let k = 0; k < 4; k++) box(g, 0.9, 0.1, 0.12, W2 / 2 - 0.55, 1.6 + k * 0.8, z0 + 6.68, M2); return g; }
 function staffRoom(fg, lay, W, mark) {   /* 365: the staff room = the strip behind its partition — a single bed + a small wardrobe, kept out of the main layout */
   const p = (lay.places || []).find(q => q._staff && q.rot === 90); if (!p) return; const x0 = p.x + 0.2, x1 = (+lay.L) - 0.3, w = x1 - x0; if (w < 4) return; mark(p.x - 0.5, 0, +lay.L, W);
-  const b = bedK(3, false, 7), bw = 3.4; b.rotation.y = w >= 7.5 ? 0 : 0; b.position.set(Math.min(x1 - bw / 2 - 0.2, x0 + bw / 2 + 0.3), 0, 0.3 + 3.5); fg.add(b);
+  const bunk = lay.inside.sbed === 'bunk', b = bunk ? bunkK(7) : bedK(3, false, 7), bw = 3.4; b.position.set(Math.min(x1 - bw / 2 - 0.2, x0 + bw / 2 + 0.3), 0, 0.3 + 3.5); fg.add(b);
   if (w >= 6.5) { const wd = F(); box(wd, 3, 7, 2, 0, 3.5, 0, mat('oak')); box(wd, 0.05, 6.6, 0.05, 0, 3.5, 1.02, mat('blk')); wd.position.set(x1 - 1.6, 0, Math.max(5, W - 6)); wd.rotation.y = -Math.PI / 2; fg.add(wd); } }
 
 // ---- sky, day / evening
@@ -909,7 +920,7 @@ function walk(f) {   // move to where the floor was tapped, keep looking the sam
   const x = Math.max(0.8, Math.min(R.L - 0.8, f.x)), z = Math.max(0.8, Math.min(R.W - 0.8, f.z)), C = R.controls, dir = C.target.clone().sub(R.cam.position);
   R.cam.position.set(x, 5, z); C.target.copy(R.cam.position).add(dir); C.update();
 }
-const FOOT = { toilet: [4, 6], wc: [4, 4], pantry: [6, 2], pdoor: [3, 0.6], gdoorp: [3, 0.6] };
+const FOOT = { toilet: [4, 6], wc: [4, 4], pantry: [6, 2], store: [5, 5], pdoor: [3, 0.6], gdoorp: [3, 0.6] };
 function dimsOf(p) { const it = (R.c.items || []).find(x => x.key === p.key); if (it && it.unit === 'rft') return p.rot === 90 ? [0.4, +p.len || 1] : [+p.len || 1, 0.4]; const f0 = FOOT[p.key] || [3, 3], f = [+p.w || f0[0], +p.d || f0[1]]; return p.rot === 90 ? [f[1], f[0]] : [f[0], f[1]]; }
 function snap(i, x, y) {   // to the walls, the corners and the edges of the other things inside (within 0.75 ft), else to ½ ft
   const ps = R.lay.places || [], p = ps[i], [w, d] = dimsOf(p), L = R.L, W = R.W, T = 0.75;
