@@ -110,7 +110,7 @@ async function wallOutline(pg, vp, pj, mmPx) {
     comps.push({ n, b: [x0, y0, x1 + 1, y1 + 1] }); if (n > bigN) bigN = n; }
   const wt = rg + R(230);   // back out to the walls' outer face
   comps.forEach(c => { const sq = c.n * px2; if (c.n === bigN || sq < 20 || sq > 700 || c.n > bigN * 0.35) return; rooms.push([(c.b[0] - wt) / S, (c.b[1] - wt) / S, (c.b[2] + wt) / S, (c.b[3] + wt) / S]); });
-  out.rooms = rooms; return out; }
+  out.rooms = rooms; out.mask = { G, w, h, S, rg }; return out; }
 // the outer edge of a pixel shape (pixel corners), walking with the shape on the right
 function traceOut(at, w, h) { let sx = -1, sy = -1;
   for (let k = 0; k < w * h && sx < 0; k++) if (at(k % w, (k / w) | 0)) { sx = k % w; sy = (k / w) | 0; } if (sx < 0) return [];
@@ -213,6 +213,50 @@ function cabRegion(P, lab, cb, fpx) { const F = P.full; if (!F || !lab.length) r
   const mx = (Math.min(...xs) + Math.max(...xs)) / 2, my = (Math.min(...ys) + Math.max(...ys)) / 2, poly = pts.map(q => [(q[0] + (q[0] < mx ? -ex : ex)) / S, (q[1] + (q[1] < my ? -ex : ex)) / S]);
   return { box: bx, poly: pts.length > 4 ? poly : null }; }
 
+// 369: a porta cabin drawn only as walls (rooms, no coloured floor) — the walls' mask round Claude's box, doors sealed, flooded from the
+// crop's edge; what the flood can't reach and holds Claude's box centre is the cabin (its rooms + walls) — traced to its outer edge
+function cabWalls(P, cb, fpx, avoid) { const W0 = P.wall && P.wall.mask; if (!W0) return null; const { G, w, h, S, rg } = W0, mpx = (1 / fpx) * S;   /* px of the mask per ft */
+  const m = Math.max(cb[2] - cb[0], cb[3] - cb[1]) * 0.25 + 4 / fpx, X0 = Math.max(0, Math.floor((cb[0] - m) * S)), Y0 = Math.max(0, Math.floor((cb[1] - m) * S)), X1 = Math.min(w - 1, Math.ceil((cb[2] + m) * S)), Y1 = Math.min(h - 1, Math.ceil((cb[3] + m) * S)), cw = X1 - X0 + 1, ch = Y1 - Y0 + 1;
+  if (cw < 8 || ch < 8) return null; const ext = new Uint8Array(cw * ch), q = new Int32Array(cw * ch); let qh = 0, qt = 0; const g = (x, y) => G[(Y0 + y) * w + X0 + x];
+  const push = k => { if (!ext[k] && !g(k % cw, (k / cw) | 0)) { ext[k] = 1; q[qt++] = k; } };
+  for (let x = 0; x < cw; x++) { push(x); push((ch - 1) * cw + x); } for (let y = 0; y < ch; y++) { push(y * cw); push(y * cw + cw - 1); }
+  while (qh < qt) { const k = q[qh++], x = k % cw; if (x > 0) push(k - 1); if (x < cw - 1) push(k + 1); if (k >= cw) push(k - cw); if (k < cw * (ch - 1)) push(k + cw); }
+  let In = new Uint8Array(cw * ch); for (let k = 0; k < cw * ch; k++) In[k] = ext[k] ? 0 : 1; In = morph(In, cw, ch, rg, false);   /* back to the walls' real outer face */
+  (avoid || []).forEach(b => { const a0 = Math.max(0, Math.floor(b[0] * S) - X0), b0 = Math.max(0, Math.floor(b[1] * S) - Y0), a1 = Math.min(cw, Math.ceil(b[2] * S) - X0), b1 = Math.min(ch, Math.ceil(b[3] * S) - Y0); for (let y = b0; y < b1; y++) for (let x = a0; x < a1; x++) In[y * cw + x] = 0; });   /* what already stands (stairs room, lift, shafts) is never the cabin */
+  const ro = Math.max(1, Math.round(2.2 * mpx)); In = morph(morph(In, cw, ch, ro, false), cw, ch, ro, true);   /* strips under ~4 ft wide (a balcony between the cabin and the parapet) fall away */
+  const cx = Math.round(((cb[0] + cb[2]) / 2) * S) - X0, cy = Math.round(((cb[1] + cb[3]) / 2) * S) - Y0; let s0 = -1, bd = 1e9;   /* the inside piece nearest Claude's box centre */
+  for (let y = 0; y < ch; y += 2) for (let x = 0; x < cw; x += 2) if (In[y * cw + x]) { const d = (x - cx) ** 2 + (y - cy) ** 2; if (d < bd) { bd = d; s0 = y * cw + x; } }
+  if (s0 < 0) return null; const lab = new Uint8Array(cw * ch); qh = qt = 0; q[qt++] = s0; lab[s0] = 1; let n = 0;
+  while (qh < qt) { const k = q[qh++], x = k % cw; n++; for (const nb of [x > 0 ? k - 1 : -1, x < cw - 1 ? k + 1 : -1, k - cw, k + cw]) if (nb >= 0 && nb < cw * ch && In[nb] && !lab[nb]) { lab[nb] = 1; q[qt++] = nb; } }
+  const sq = n / (mpx * mpx), cbSq = (cb[2] - cb[0]) * (cb[3] - cb[1]) * fpx * fpx; if (sq < 40 || sq > cbSq * 2.5 || sq < cbSq * 0.3) return null;
+  const pts = simplify(traceOut((x, y) => x >= 0 && y >= 0 && x < cw && y < ch && lab[y * cw + x] === 1, cw, ch), mm => Math.max(1, Math.round(mm / MM_FT * mpx))); if (pts.length < 4) return null;
+  const poly = pts.map(p0 => [(p0[0] + X0) / S, (p0[1] + Y0) / S]), xs = poly.map(p0 => p0[0]), ys = poly.map(p0 => p0[1]);
+  return { box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], poly: poly.length > 4 ? poly : null }; }
+
+// 369: walls of a new cabin are drawn in their own colour (teal, green…) — that colour round Claude's box is the cabin's walls: thickened, doors
+// sealed, flooded from the crop's edge; the piece it can't reach nearest Claude's box centre = the cabin (rooms + walls), traced
+function cabWallCol(P, cb, fpx, avoid) { const F = P.full; if (!F) return null; const S = Math.min(1, 1600 / Math.max(F.width, F.height)), ppf = S / fpx;   /* px per ft on this picture */
+  const m = Math.max(cb[2] - cb[0], cb[3] - cb[1]) * 0.25 + 5 / fpx, X0 = Math.max(0, Math.floor((cb[0] - m) * S)), Y0 = Math.max(0, Math.floor((cb[1] - m) * S)), X1 = Math.min(Math.round(F.width * S) - 1, Math.ceil((cb[2] + m) * S)), Y1 = Math.min(Math.round(F.height * S) - 1, Math.ceil((cb[3] + m) * S)), cw = X1 - X0 + 1, ch = Y1 - Y0 + 1;
+  if (cw < 20 || ch < 20) return null; const c = document.createElement('canvas'); c.width = cw; c.height = ch; const g = c.getContext('2d'); g.drawImage(F, X0 / S, Y0 / S, cw / S, ch / S, 0, 0, cw, ch);
+  const D = g.getImageData(0, 0, cw, ch).data, bx = [cb[0] * S - X0, cb[1] * S - Y0, cb[2] * S - X0, cb[3] * S - Y0], inB = (x, y) => x >= bx[0] && x <= bx[2] && y >= bx[1] && y <= bx[3], cnt = {};
+  for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) { const k = (y * cw + x) * 4, R = D[k], G = D[k + 1], B = D[k + 2], mx = Math.max(R, G, B), mn = Math.min(R, G, B); if (mx - mn < 45 || mx > 250 && mn > 200) continue; if (R > 190 && G < 120 && B > 140) continue;   /* magenta text */
+    const key = [R >> 5, G >> 5, B >> 5].join(','), o = cnt[key] || (cnt[key] = [0, 0]); o[inB(x, y) ? 0 : 1]++; }
+  const top = Object.entries(cnt).map(([k, v]) => [k, v[0] * v[0] / (v[0] + v[1] + 1)]).sort((a, b) => b[1] - a[1])[0]; if (!top) return null; const col = top[0].split(',').map(v => (+v << 5) + 16);
+  let M = new Uint8Array(cw * ch); for (let k = 0; k < cw * ch; k++) { const d = Math.max(Math.abs(D[k * 4] - col[0]), Math.abs(D[k * 4 + 1] - col[1]), Math.abs(D[k * 4 + 2] - col[2])); M[k] = d < 40 ? 1 : 0; }
+  const rg = Math.max(2, Math.round(1.9 * ppf)); let Gm = morph(M, cw, ch, rg, true);   /* doors up to ~3′ 9″ sealed */
+  const ext = new Uint8Array(cw * ch), q = new Int32Array(cw * ch); let qh = 0, qt = 0; const push = k => { if (!ext[k] && !Gm[k]) { ext[k] = 1; q[qt++] = k; } };
+  for (let x = 0; x < cw; x++) { push(x); push((ch - 1) * cw + x); } for (let y = 0; y < ch; y++) { push(y * cw); push(y * cw + cw - 1); }
+  while (qh < qt) { const k = q[qh++], x = k % cw; if (x > 0) push(k - 1); if (x < cw - 1) push(k + 1); if (k >= cw) push(k - cw); if (k < cw * (ch - 1)) push(k + cw); }
+  let In = new Uint8Array(cw * ch); for (let k = 0; k < cw * ch; k++) In[k] = ext[k] ? 0 : 1; In = morph(In, cw, ch, rg, false);
+  (avoid || []).forEach(b => { const a0 = Math.max(0, Math.floor(b[0] * S) - X0), b0 = Math.max(0, Math.floor(b[1] * S) - Y0), a1 = Math.min(cw, Math.ceil(b[2] * S) - X0), b1 = Math.min(ch, Math.ceil(b[3] * S) - Y0); for (let y = b0; y < b1; y++) for (let x = a0; x < a1; x++) In[y * cw + x] = 0; });
+  const cx = (bx[0] + bx[2]) / 2, cy = (bx[1] + bx[3]) / 2; let s0 = -1, bd = 1e12; for (let y = 0; y < ch; y += 2) for (let x = 0; x < cw; x += 2) if (In[y * cw + x]) { const d = (x - cx) ** 2 + (y - cy) ** 2; if (d < bd) { bd = d; s0 = y * cw + x; } }
+  if (s0 < 0) return null; const lab = new Uint8Array(cw * ch); qh = qt = 0; q[qt++] = s0; lab[s0] = 1; let n = 0;
+  while (qh < qt) { const k = q[qh++], x = k % cw; n++; for (const nb of [x > 0 ? k - 1 : -1, x < cw - 1 ? k + 1 : -1, k - cw, k + cw]) if (nb >= 0 && nb < cw * ch && In[nb] && !lab[nb]) { lab[nb] = 1; q[qt++] = nb; } }
+  const sq = n / (ppf * ppf), cbSq = (cb[2] - cb[0]) * (cb[3] - cb[1]) * fpx * fpx; if (sq < 40 || sq > cbSq * 2 || sq < cbSq * 0.35) return null;
+  const pts = simplify(traceOut((x, y) => x >= 0 && y >= 0 && x < cw && y < ch && lab[y * cw + x] === 1, cw, ch), mm => Math.max(1, Math.round(mm * 3 / MM_FT * ppf))); if (pts.length < 4) return null;   /* jogs under ~1 ft dropped */
+  const poly = pts.map(p0 => [(p0[0] + X0) / S, (p0[1] + Y0) / S]), xs = poly.map(p0 => p0[0]), ys = poly.map(p0 => p0[1]);
+  return { box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], poly: poly.length > 4 ? poly : null, col }; }
+
 // 368: the zoom pass — a close, gridded crop round each proposed thing Claude found (planters come from the picture itself, so only labelled ones)
 export function crops(R, P) { if (!R || !Array.isArray(R.items) || !P.full) return { crops: [], meta: [] };
   const bw = P.box[2] - P.box[0], bh = P.box[3] - P.box[1], X = v => P.box[0] + v / 100 * bw, Y = v => P.box[1] + v / 100 * bh, ft = (P.mmPx || 10) / MM_FT, out = [], meta = [];
@@ -292,6 +336,8 @@ export function toFeet(R, P) {
     let src = 'snap', cr = null;
     if (pick) { [x0, y0, x1, y1] = pick; src = lab.length ? 'label box' : ((P.lines && P.lines.dark) || []).includes(pick) ? 'planter box' : 'box'; }
     else if (it.kind === 'cabin' && (cr = cabRegion(P, lab, cb, fpx))) { [x0, y0, x1, y1] = cr.box; src = 'floor'; }
+    else if (it.kind === 'cabin' && (cr = cabWallCol(P, cb, fpx, blocks.filter(b => /stairs|lift|shaft|tank/.test(b.type)).map(b => [ox + b.x / fpx, oy + b.y / fpx, ox + (b.x + b.w) / fpx, oy + (b.y + b.d) / fpx])))) { [x0, y0, x1, y1] = cr.box; src = 'wall colour'; }
+    else if (it.kind === 'cabin' && (cr = cabWalls(P, cb, fpx, blocks.filter(b => /stairs|lift|shaft|tank/.test(b.type)).map(b => [ox + b.x / fpx, oy + b.y / fpx, ox + (b.x + b.w) / fpx, oy + (b.y + b.d) / fpx])))) { [x0, y0, x1, y1] = cr.box; src = 'walls traced'; }
     else if (it.kind === 'cabin') { const T3 = 3.5 / fpx, wl = (v, k, a0, a1) => { let best = null; for (const s of P.lines) { if (s[4] !== k) continue; const pos = k === 'v' ? s[0] : s[1], d = Math.abs(pos - v); if (d > T3) continue; const s0 = k === 'v' ? s[1] : s[0], s1 = k === 'v' ? s[3] : s[2], ov = Math.min(s1, a1) - Math.max(s0, a0); if (ov < (a1 - a0) * 0.35) continue; const sc = ov - d * 0.6; if (!best || sc > best[0]) best = [sc, pos]; } return best ? best[1] : v; };   /* a cabin's walls are its longest lines */
       const a = wl(x0, 'v', y0, y1), b = wl(x1, 'v', y0, y1), c = wl(y0, 'h', x0, x1), e = wl(y1, 'h', x0, x1); x0 = a; x1 = b; y0 = c; y1 = e; src = 'walls'; }
     else if (it.kind === 'privacy') { /* a screen's ends are where Claude saw them (the lines along a parapet run far past it) */ }
