@@ -5,7 +5,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { studioFloor, wall as sWall, person } from './studio3d.js?v=9';   // 283: the design studio setting
+import { studioFloor, wall as sWall, person } from './studio3d.js?v=9';
+import { rboxGeo, skyEnv, fxInit, fxRender, fxSize, fxNight, nightTone, nightLights, dressTick } from './real3d.js?v=1';   // 375: the planner's realism in the cabin studio too   // 283: the design studio setting
 
 const SIDES = ['front', 'right', 'back', 'left'];
 let R = null;   // { renderer, scene, cam, ortho, controls, key, view, group, L, W, H, raf, el }
@@ -547,7 +548,7 @@ function drawPlot(tg, t) {
   const OL = plotOutline(t), shaped = OL.length > 4;
   if (!shaped) {
     box(tg, pw, 0.5, pd, pw / 2, Y - 0.25, pd / 2, tile).userData.under = 1;
-    [[pw / 2, PT / 2, pw, PT], [pw / 2, pd - PT / 2, pw, PT], [PT / 2, pd / 2, PT, pd], [pw - PT / 2, pd / 2, PT, pd]].forEach(([x, z, w, d]) => { box(tg, w, par, d, x, Y + par / 2, z, wallm); box(tg, w + cw, ct, d + cw, x, Y + par + ct / 2, z, cop); });
+    [[pw / 2, PT / 2, pw, PT], [pw / 2, pd - PT / 2, pw, PT], [PT / 2, pd / 2, PT, pd], [pw - PT / 2, pd / 2, PT, pd]].forEach(([x, z, w, d]) => { box(tg, w, par, d, x, Y + par / 2, z, wallm); const cb = box(tg, w + cw, ct, d + cw, x, Y + par + ct / 2, z, cop); cb.geometry = rboxGeo(w + cw, ct, d + cw, Math.min(0.04, ct * 0.3)); });   /* 375: eased coping edge */
     box(tg, pw, BH, pd, pw / 2, Y - 0.5 - BH / 2, pd / 2, plaster, false).userData.under = 1;
   } else {   // 193: corners cut — slab + building follow the outline, a parapet along every edge
     const sh = new THREE.Shape(); OL.forEach(([x, z], i) => i ? sh.lineTo(x, z) : sh.moveTo(x, z)); sh.closePath();
@@ -645,7 +646,7 @@ function drawPlot(tg, t) {
 // 193j: things around the cabin (sofa, planters, a pergola…) drawn by space3d's own models, loaded the first time they're needed
 let AROUND = null, AROUND_LOADING = false;
 function aroundOn(tg, t, y) {
-  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=244').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
+  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=245').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
   try { const r = AROUND(t.around, { sel: t.asel != null ? t.asel : null, labels: !t.nolab }); r.g.position.y = y; tg.add(r.g); } catch (e) { if (window.console) console.warn(e); }
 }
 function itemAt(hits) { const h = hits[0]; if (!h) return null; let o = h.object, hd = null; while (o) { if (hd == null && o.userData && o.userData.it != null) hd = o; if (o.name === 'planitems') return hd; o = o.parent; } return null; }
@@ -823,8 +824,8 @@ function sky(top, bottom) { const cv = document.createElement('canvas'); cv.widt
 function setNight(on) {
   R.night = on; const S0 = R.scene;
   S0.background = on ? R.skyN : R.skyD; S0.fog.color.set(on ? 0x1D2638 : 0xEFEDE6);
-  R.hemi.intensity = on ? 0.1 : 1.1; R.sun.intensity = on ? 0.25 : 2.2; R.sun.color.set(on ? 0x9DB4FF : 0xFFF4E0); S0.environmentIntensity = on ? 0.04 : 0.45;
-  mat('light').emissiveIntensity = on ? 5 : 1.6; mat('lamp').emissiveIntensity = on ? 4 : 0.6; R.renderer.toneMappingExposure = on ? 1.3 : 1.05;
+  nightLights(R.hemi, R.sun, on, { hemi: 1.1, sun: 2.2, sunC: 0xFFF4E0, gnd: 0xB8AE9C }); S0.environmentIntensity = on ? 0.06 : (R.envDay ? 0.7 : 0.45);   /* 375: the planner's night (moon, dim blue sky, Neutral tone mapping) */
+  mat('light').emissiveIntensity = on ? 5 : 1.6; mat('lamp').emissiveIntensity = on ? 4 : 0.6; nightTone(R.renderer, on, 1.05); fxNight(R, on); R.dirty = true;
   const n = R.group && R.group.getObjectByName('night'); if (n) n.visible = on && R.view !== 'top';
 }
 
@@ -835,6 +836,7 @@ function ensure(el) {
     renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
     const scene = new THREE.Scene(); scene.fog = new THREE.Fog(0xEFEDE6, 140, 300);
     try { const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.45; } catch (e) { /* no environment: plain lights only */ }
+    skyEnv(renderer, tx => { if (!R) return; R.envDay = tx; scene.environment = tx; if (!R.night) scene.environmentIntensity = 0.7; R.dirty = true; });   /* 375: a real sky in glass / metal */
     const hemi = new THREE.HemisphereLight(0xFFFFFF, 0xB8AE9C, 1.1); scene.add(hemi);
     const sun = new THREE.DirectionalLight(0xFFF4E0, 2.2); sun.position.set(40, 60, 50); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004;
     Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 1, far: 200 }); scene.add(sun); scene.add(sun.target);
@@ -843,10 +845,11 @@ function ensure(el) {
     renderer.domElement.style.cssText = 'width:100%;height:100%;display:block;touch-action:none;border-radius:16px';
     R = { renderer, scene, cam, ortho, controls, sun, hemi, key: '', view: '', group: null, skyD: sky('#BFD8EA', '#F1EEE7'), skyN: sky('#0B1222', '#2B3550'), night: false };
     scene.background = R.skyD;
-    const loop = () => { R.raf = requestAnimationFrame(loop); if (!R.el || !R.el.isConnected || R.el.offsetParent === null) return; R.controls.update(); keepNear(); under(); R.renderer.render(R.scene, R.active || R.cam); };
+    const loop = () => { R.raf = requestAnimationFrame(loop); if (!R.el || !R.el.isConnected || R.el.offsetParent === null) return; const mv = R.controls.update() || R.pd; keepNear(); under(); dressTick(R, R.group); fxRender(R, R.scene, R.active || R.cam, mv); };   /* 375: surface detail, AO when still, bloom at night (desktop) */
     loop();
     window.addEventListener('resize', () => R.el && size());
-    const cv = renderer.domElement;
+    const cv = renderer.domElement; fxInit(R);
+    cv.addEventListener('pointerdown', () => { R.pd = true; }); window.addEventListener('pointerup', () => { R.pd = false; R.dirty = true; });
     cv.addEventListener('pointerdown', pDown, true); cv.addEventListener('pointermove', pMove); cv.addEventListener('pointerup', pUp); cv.addEventListener('pointercancel', () => { if (R.sdrag) { R.sdrag.obj.position.set(0, 0, 0); R.sdrag = null; R.controls.enabled = R.ctlOn; } if (R.cdrag) { R.cdrag = null; R.controls.enabled = R.ctlOn; R.key = ''; } if (R.drag) { R.drag.obj.position.set(0, 0, 0); R.drag = null; R.controls.enabled = R.ctlOn; } });
   }
   if (R.el !== el) { R.el = el; el.innerHTML = ''; el.appendChild(R.renderer.domElement); }
@@ -868,7 +871,7 @@ function under() {   // orbiting below the floor: the ground, deck and floor fad
   const st = R.group.getObjectByName('site'); if (st) st.visible = !b && !(['top', 'front', 'right', 'back', 'left'].includes(R.view) && !(R.ts && R.view === 'top'))
   R.group.traverse(o => { if (o.userData && o.userData.under) o.visible = !b })
 }
-function size() { const w = R.el.clientWidth || 360, h = R.el.clientHeight || 220; R.renderer.setSize(w, h, false); R.cam.aspect = w / h; R.cam.updateProjectionMatrix(); fitOrtho(); }
+function size() { const w = R.el.clientWidth || 360, h = R.el.clientHeight || 220; R.renderer.setSize(w, h, false); fxSize(R, w, h); R.dirty = true; R.cam.aspect = w / h; R.cam.updateProjectionMatrix(); fitOrtho(); }
 function fitOrtho() {
   if (!R.group) return; const a = (R.el.clientWidth || 360) / (R.el.clientHeight || 220), v = R.view, L = R.L, W = R.W, H = R.H, pad = 1.18;
   const wide = R.ts && (R.ts.place || R.ts.whole); let w, h; if (v === 'top' && wide) { w = R.ts.pw + 4; h = R.ts.pd + 4; } else if (v === 'top') { w = L + 6; h = W + 6; } else if (v === 'front' || v === 'back') { w = L + 6; h = H + 4; } else { w = W + 6; h = H + 4; }
@@ -1039,7 +1042,7 @@ export function zoom(f) { if (!R || R.active !== R.cam) return; const C = R.cont
 export function panMode(on) { if (!R) return; R.pan = !!on; buttons(); }
 export function home() { if (R && R.group) setView(R.vreq || R.view, false); }
 export function resize() { if (R && R.el) size(); }
-export function snapshot() { return R ? R.renderer.domElement.toDataURL('image/png') : null; }
+export function snapshot() { if (R && R.fx) { R.dirty = true; fxRender(R, R.scene, R.active || R.cam, false); } return R ? R.renderer.domElement.toDataURL('image/png') : null; }
 window.Cabin3D = { show, snapshot, onEvent, zoom, resize, panMode, home, furnOut: () => FURN.slice(), furnMiss: () => MISS.slice(), acOut: () => ACS.slice(), _r: () => R };
 // 192: for the space planner — the cabin alone (x 0..L, z 0..W, floor at y 0) and a terrace in plot coords (slab at y -0.6)
 export function cabinModel(c, lay) { return build(c, lay, { bare: true }); }

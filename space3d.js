@@ -5,8 +5,9 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=234';
-import { pergolaModel } from './pergola3d.js?v=221';
+import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=235';
+import { pergolaModel } from './pergola3d.js?v=222';
+import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick } from './real3d.js?v=1';
 import { outline, sofaLayout } from './plan2d.js?v=44';
 import { plantModel } from './plants3d.js?v=4';
 import { layCanvas, layPeriod, layRot, SPECS as LSPEC } from './floorlay.js?v=12';
@@ -752,13 +753,7 @@ function fxInit() { if (LITE || R.fxp || !window.Promise) return; R.fxp = Promis
     const ao = new G.GTAOPass(R.scene, R.cam, w, h); ao.blendIntensity = 0.8; ao.updateGtaoMaterial({ radius: 1.6, distanceExponent: 1.5, thickness: 1.5, scale: 1, samples: 12, distanceFallOff: 1 }); ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, rings: 2, samples: 12 }); comp.addPass(ao);
     const bl = new U.UnrealBloomPass(new THREE.Vector2(w, h), 0.32, 0.5, 0.9); bl.enabled = !!R.night; comp.addPass(bl); comp.addPass(new O.OutputPass());
     R.fx = { comp, ao, bl, on: true }; size(); R.dirty = true; }).catch(e => { if (window.console) console.warn('fx', e); }); }
-const PBRT = {}; function pbrTex(k) { if (PBRT[k]) return PBRT[k]; const L = new THREE.TextureLoader(), ld = (f) => { const t = L.load('/img/pbr/pbr_' + k + '_' + f + '.jpg', () => { if (R) R.dirty = true; if (PV) PV.dirty = true; }); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }; return (PBRT[k] = { n: ld('n'), r: ld('r') }); }
-function pbrFam(m) { if (!m || !m.isMeshStandardMaterial || m.map || m.transparent || m.metalness > 0.5 || (m.userData && m.userData.pbrNo)) return null; if (m.emissive && m.emissiveIntensity > 0.3 && (m.emissive.r + m.emissive.g + m.emissive.b) > 0.2) return null; const c = {}; m.color.getHSL(c);
-  if (c.s > 0.22 && c.h > 0.02 && c.h < 0.13 && c.l < 0.6) return ['wood', 3, 0.7]; if (c.l > 0.68 && c.s < 0.25) return ['plastered', 5, 0.45]; return ['concrete', 6, 0.55]; }
-function boxUV(geo, T) { if (!geo || geo.userData.wuv === T || !geo.attributes.normal || !geo.attributes.uv) return; const p = geo.attributes.position, n = geo.attributes.normal, uv = geo.attributes.uv; for (let i = 0; i < p.count; i++) { const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i)); let u, v; if (ax >= ay && ax >= az) { u = p.getZ(i); v = p.getY(i); } else if (ay >= az) { u = p.getX(i); v = p.getZ(i); } else { u = p.getX(i); v = p.getY(i); } uv.setXY(i, u / T, v / T); } uv.needsUpdate = true; geo.userData.wuv = T; }
-function pbrDress(g) { try { g.traverse(o => { if (!o.isMesh || o.isInstancedMesh || Array.isArray(o.material)) return; const m = o.material, f = pbrFam(m); if (!f) return;
-    if (!m.userData.pbr) { const t = pbrTex(f[0]); m.normalMap = t.n; m.normalScale = new THREE.Vector2(f[2], f[2]); m.roughnessMap = t.r; m.roughness = Math.min(1, (m.roughness || 0.8) * 1.12); m.userData.pbr = f[0]; m.needsUpdate = true; }
-    if (o.geometry && o.geometry.type === 'BoxGeometry') boxUV(o.geometry, f[1]); }); } catch (e) {} }
+onTex(() => { if (R) R.dirty = true; if (PV) PV.dirty = true; });   /* 375: surface detail now lives in real3d.js (shared with the studios) */
 function size() { if (!R || !R.el) return; R.dirty = true; const w = R.el.clientWidth || 600, h = R.el.clientHeight || 400; R.renderer.setSize(w, h, false); if (R.fx) R.fx.comp.setSize(w, h); R.renderer.domElement.style.width = '100%'; R.renderer.domElement.style.height = '100%'; R.cam.aspect = w / h; R.cam.updateProjectionMatrix(); }
 
 // ---- the plot: a terrace (slab, parapet, building, blocks — from the cabin studio) or a lawn with a low boundary
@@ -1032,7 +1027,9 @@ let COVT = null; function coveStrip(g, bw, bd, x, z, y) { if (!R) return;   // 2
   if (!COVT.c) { const c = document.createElement('canvas'); c.width = c.height = 128; const q = c.getContext('2d'), gr = q.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,.85)'); gr.addColorStop(0.35, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = gr; q.fillRect(0, 0, 128, 128); COVT.c = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), color: curK(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }); }
   [[1, 1, -Math.PI / 2], [1, -1, 0], [-1, -1, Math.PI / 2], [-1, 1, Math.PI]].forEach(([sx, sz, t0]) => { const m = new THREE.Mesh(new THREE.CircleGeometry(W0, 12, t0, Math.PI / 2), COVT.c); m.rotation.x = -Math.PI / 2; m.position.set(x + sx * bw / 2, (y || 0.03) - 0.001, z + sz * bd / 2); m.visible = !!R.night; m.userData.nightOnly = 1; g.add(m); R.nl.push(m); }); }   // 302 (owner): the glow turns round each corner instead of stopping square
 export { lampShade };
-export function generic(cat, w, d, h, it) {   // centred on (0, 0), on the floor; w along x, d along z (the back is -z)
+const ROUNDC = new Set(['counter', 'bar', 'fbench', 'dining', 'table', 'bench']);   /* 375: eased edges on tops / seats */
+export function generic(cat, w, d, h, it) { const g = generic0(cat, w, d, h, it); if (ROUNDC.has(cat)) roundSlabs(g); return g; }
+function generic0(cat, w, d, h, it) {   // centred on (0, 0), on the floor; w along x, d along z (the back is -z)
   const g = new THREE.Group(), K = C();
   if (it && it.sku && rtsHas(it.sku)) { const m = rtsModel(it.sku, w, d, h); if (m) { g.add(m); (m.userData.nl || []).forEach(o => { const p = o.parent; if (p) { p.remove(o); nightOnly(o, p); } }); return g; } }   // 311: the real ready-made piece
   if (cat === 'sofa') {   // 261 (owner): a sleek rope sofa set — slim charcoal frame, woven rope back and arms, off-white cushions; pieces as ticked (sofaLayout)
@@ -2143,7 +2140,7 @@ function lookOn(g, look, ox, oz) {   // 299: Complete the look pieces round a st
   try { const gi = itemsGroup(look.items, { labels: false, site: { kind: 'lawn', light: '' } }).g; gi.position.set(ox, 0, oz); g.add(gi); const b = new THREE.Box3().setFromObject(gi); return isFinite(b.max.x) ? Math.max(b.max.x - b.min.x, (b.max.z - b.min.z) * 1.4) : 0; } catch (e) { if (window.console) console.warn(e); return 0; }
 }
 // 300: the customiser's night view — no sky light, only what glows (LED strips, backlit jaali, lamps)
-function pvNight(on) { if (!PV || PV.isNight === on) return; PV.isNight = on; PV.scene.environment = on ? null : PV.env; PV.hemi.intensity = on ? 0.16 : 0.8; PV.sun.intensity = on ? 0.12 : 1.7; PV.renderer.toneMappingExposure = on ? 1.25 : 1; }
+function pvNight(on) { if (!PV || PV.isNight === on) return; PV.isNight = on; PV.scene.environment = on ? null : PV.env; nightLights(PV.hemi, PV.sun, on, { hemi: 0.8, sun: 1.7 }); nightTone(PV.renderer, on, 1); if (PV.fx) PV.fx.bl.enabled = on; PV.night = on; PV.dirty = true; }   /* 375: the planner's night (moon, dim blue sky, Neutral tone mapping, bloom on desktop) */
 function pvGlow(g) { g.traverse(o => { if (o.userData && o.userData.nightOnly) o.visible = true; }); }
 // 301: a water feature in its usual setting. Its footprint is centred on 0, the face at the back (-z), the basin in front.
 function wtrStudio(it, o) {
@@ -2230,9 +2227,11 @@ export function preview(el, items, opts) { try { lightTint(); } catch (e) {}
     const fl = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), mat('pv_floor', 0xD9CFC0, { roughness: 0.95 })); fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; scene.add(fl);
     const wall = new THREE.Mesh(new THREE.BoxGeometry(120, 12, 0.5), mat('pv_wall', 0xE8E1D6)); wall.position.set(0, 6, -6); wall.receiveShadow = true; scene.add(wall);
     PV = { el, renderer, scene, cam, controls, group: null, key: '', fl, wall, hemi, sun, env: scene.environment };
-    const size = () => { const w = el.clientWidth || 600, h = el.clientHeight || 400; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
+    skyEnv2(renderer, tx => { if (!PV || PV.renderer !== renderer) return; PV.env = tx; if (!PV.isNight) { scene.environment = tx; if ('environmentIntensity' in scene) scene.environmentIntensity = 0.85; } PV.dirty = true; });   /* 375: real sky reflections */
+    renderer.domElement.addEventListener('pointerdown', () => { PV.pd = true; }); window.addEventListener('pointerup', () => { if (PV) { PV.pd = false; PV.dirty = true; } }); fxInit2(PV);
+    const size = () => { const w = el.clientWidth || 600, h = el.clientHeight || 400; renderer.setSize(w, h, false); if (PV && PV.fx) PV.fx.comp.setSize(w, h); if (PV) PV.dirty = true; cam.aspect = w / h; cam.updateProjectionMatrix(); };
     PV.size = size; size(); try { PV.ro = new ResizeObserver(size); PV.ro.observe(el); } catch (e) {}
-    const loop = () => { if (!PV || PV.renderer !== renderer) return; if (el.isConnected && el.offsetParent !== null) { controls.update(); if (PV.anim && PV.anim.length) { const tm = performance.now() / 1000; PV.anim.forEach(f => { try { f(tm); } catch (e) {} }); } renderer.render(scene, cam); } requestAnimationFrame(loop); }; loop();
+    const loop = () => { if (!PV || PV.renderer !== renderer) return; if (el.isConnected && el.offsetParent !== null) { let mv = controls.update() || PV.pd; if (PV.anim && PV.anim.length) { mv = true; const tm = performance.now() / 1000; PV.anim.forEach(f => { try { f(tm); } catch (e) {} }); } dressTick(PV, PV.group); fxRender(PV, scene, cam, mv); } requestAnimationFrame(loop); }; loop();
   }
   const key = JSON.stringify(items) + JSON.stringify((opts && opts.look) || '') + (opts && opts.night ? 'N' : '') + (opts && opts.place || ''); if (key === PV.key) return; const first = !PV.key; PV.key = key;
   pvNight(!!(opts && opts.night)); PV.anim = [];

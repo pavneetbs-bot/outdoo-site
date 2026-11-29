@@ -4,8 +4,9 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { plotModel } from './cabin3d.js?v=234';
-import { studioFloor, person } from './studio3d.js?v=9';   // 283: the design studio setting (shared with every designer)
+import { plotModel } from './cabin3d.js?v=235';
+import { studioFloor, person } from './studio3d.js?v=9';
+import { LT, skyEnv, fxInit, fxRender, fxSize, fxNight, nightTone, nightLights, dressTick } from './real3d.js?v=1';   // 375: the planner's realism in the pergola studio too   // 283: the design studio setting (shared with every designer)
 
 const MM = v => v / 304.8;   // mm → ft
 // design recipes: post = SHS size (mm); roof: flat | tiers | gable | xgable | hip | barrel | wave | louvre | grid | float;
@@ -217,7 +218,7 @@ function ensure(el) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; el.appendChild(renderer.domElement);
-  const scene = new THREE.Scene(), pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+  const scene = new THREE.Scene(), pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; skyEnv(renderer, tx => { if (!R) return; R.envDay = tx; scene.environment = tx; if (!R.night) scene.environmentIntensity = 0.85; R.dirty = true; });
   const cam = new THREE.PerspectiveCamera(38, 1, 0.1, 400), controls = new OrbitControls(cam, renderer.domElement);
   controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.6; controls.minDistance = 4; controls.addEventListener('change', () => { if (cam.position.y < 1.2) cam.position.y = 1.2; });   // 266: look up at the roof from below
   controls.maxDistance = 80; controls.autoRotate = true; controls.autoRotateSpeed = 0.6;
@@ -226,14 +227,15 @@ function ensure(el) {
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, far: 120 });
   scene.add(hemi, sun, sun.target);
   R = { renderer, scene, cam, controls, hemi, sun, el, group: null, key: '', night: false };
-  setNight(false); size(); const loop = () => { R.raf = requestAnimationFrame(loop); if (!R.el || !R.el.isConnected || R.el.offsetParent === null) return; controls.update(); renderer.render(scene, cam); }; loop();   /* 305: nothing drawn while the designer is closed (the page froze on a second open) */
+  renderer.domElement.addEventListener('pointerdown', () => { R.pd = true; }); window.addEventListener('pointerup', () => { R.pd = false; R.dirty = true; }); fxInit(R);
+  setNight(false); size(); const loop = () => { R.raf = requestAnimationFrame(loop); if (!R.el || !R.el.isConnected || R.el.offsetParent === null) return; const mv = controls.update() || R.pd || controls.autoRotate; dressTick(R, R.group); fxRender(R, scene, cam, mv); }; loop();   /* 305: nothing drawn while the designer is closed (the page froze on a second open) */
   window.addEventListener('resize', size);
 }
-function size() { if (!R || !R.el) return; const w = R.el.clientWidth || 600, h = R.el.clientHeight || 400; R.renderer.setSize(w, h, false); R.renderer.domElement.style.width = '100%'; R.renderer.domElement.style.height = '100%'; R.cam.aspect = w / h; R.cam.updateProjectionMatrix(); }
+function size() { if (!R || !R.el) return; const w = R.el.clientWidth || 600, h = R.el.clientHeight || 400; R.renderer.setSize(w, h, false); fxSize(R, w, h); R.dirty = true; R.renderer.domElement.style.width = '100%'; R.renderer.domElement.style.height = '100%'; R.cam.aspect = w / h; R.cam.updateProjectionMatrix(); }
 function setNight(on) {
   R.night = on; R.scene.traverse(o => { if (o.userData && o.userData.nightOnly) o.visible = on; });   /* 311: glows of the look pieces (fire pits, lamps) */
-  R.scene.background = new THREE.Color(on ? 0x16203a : 0xeef0ea); R.renderer.toneMappingExposure = on ? 0.75 : 1;
-  R.hemi.intensity = on ? 0.12 : 0.7; R.sun.intensity = on ? 0.08 : 1.9; mat('led', {}).emissiveIntensity = on ? 2.4 : 0; mat('led', {}).color.set(on ? 0xfff3d0 : 0x3a3a3a); if (M.spot) M.spot.emissiveIntensity = on ? 3 : 0.4; if (M.cove) M.cove.emissiveIntensity = on ? 2.5 : 0.25;
+  R.scene.background = new THREE.Color(on ? 0x16203a : 0xeef0ea); nightTone(R.renderer, on, 1); fxNight(R, on); R.dirty = true; if ('environmentIntensity' in R.scene) R.scene.environmentIntensity = on ? 0.08 : (R.envDay ? 0.85 : 1);
+  nightLights(R.hemi, R.sun, on, { hemi: 0.7, sun: 1.9 }); mat('led', {}).emissive.set(LT.k27); mat('led', {}).emissiveIntensity = on ? 2.4 : 0; mat('led', {}).color.set(on ? 0xFFE2BE : 0x3a3a3a);   /* 375: the planner's night + one warm white */ if (M.spot) M.spot.emissiveIntensity = on ? 3 : 0.4; if (M.cove) M.cove.emissiveIntensity = on ? 2.5 : 0.25;
 }
 // 193f: on a terrace (opts.site: the studio's terrace — cx / cz = the pergola's corner, rot = where its front faces), with an optional deck and furniture to see it
 let FURN = null, FURN_LOADING = false, ITEMS = null, LAMP = null, LAST = null;
@@ -243,7 +245,7 @@ function extras(g, L, W, opts, wall) {   // deck under it (fits the pergola unle
     const ix0 = x0 + op.left * nose, ix1 = x0 + dl - op.right * nose, iz0 = z0 + op.back * nose, iz1 = z0 + dw - op.front * nose;
     box(g, ix1 - ix0, y0 - th, iz1 - iz0, (ix0 + ix1) / 2, (y0 - th) / 2, (iz0 + iz1) / 2, mat('dkb', { color: 0x3E3127, roughness: 0.95 }));   // the frame, set back under the nosing
     const n = Math.max(1, Math.round(dw / 0.47)); for (let k = 0; k < n; k++) box(g, dl, th, dw / n - 0.025, x0 + dl / 2, y0 - th / 2, z0 + dw * (k + 0.5) / n, mat(k % 2 ? 'dk1' : 'dk2', { color: k % 2 ? 0x8B6A4A : 0x7A5C40, roughness: 0.85 }));
-    const cv = mat('cove', { color: 0xfff2d0, emissive: 0xffd89a, emissiveIntensity: R && R.night ? 2.5 : 0.25 }), yc = y0 - th - 0.05;   // cove light under the nosing
+    const cv = mat('cove', { color: 0xFFE2BE, emissive: LT.k27, emissiveIntensity: R && R.night ? 2.5 : 0.25 }), yc = y0 - th - 0.05;   // cove light under the nosing
     if (op.front) box(g, ix1 - ix0, 0.05, 0.05, (ix0 + ix1) / 2, yc, iz1 + 0.04, cv); if (op.back) box(g, ix1 - ix0, 0.05, 0.05, (ix0 + ix1) / 2, yc, iz0 - 0.04, cv);
     if (op.left) box(g, 0.05, 0.05, iz1 - iz0, ix0 - 0.04, yc, (iz0 + iz1) / 2, cv); if (op.right) box(g, 0.05, 0.05, iz1 - iz0, ix1 + 0.04, yc, (iz0 + iz1) / 2, cv); }
   const f = opts.furn; if (f && FURN) { const set = f === 'dining' ? [['dining', 7, 6, 3]] : f === 'swing' ? [['swing', 6, 4.5, 7]] : [['sofa', Math.min(10, L - 1), Math.min(8, W - 1), 3]];
@@ -275,7 +277,7 @@ export function show(el, sku, o, opts) {
   const t = opts.site && opts.site.kind === 'terrace' ? opts.site : null;
   const wantAr = t && Array.isArray(t.around) && t.around.some(Boolean);   // 193j: the plan's other things around it
   const LK = !t && opts.studio && opts.look && (opts.look.items.length || opts.look.pend) ? opts.look : null;   // 296: Complete the look
-  if ((opts.furn || wantAr || (LK && (LK.items.length || LK.ps))) && !FURN && !FURN_LOADING) { FURN_LOADING = true; import('./space3d.js?v=244').then(m => { FURN = m.generic; ITEMS = m.itemsGroup; LAMP = m.lampShade; R.key = ''; show.apply(null, LAST); }).catch(() => {}); }
+  if ((opts.furn || wantAr || (LK && (LK.items.length || LK.ps))) && !FURN && !FURN_LOADING) { FURN_LOADING = true; import('./space3d.js?v=245').then(m => { FURN = m.generic; ITEMS = m.itemsGroup; LAMP = m.lampShade; R.key = ''; show.apply(null, LAST); }).catch(() => {}); }
   const key = sku + '|' + JSON.stringify(o) + '|' + JSON.stringify(t) + '|' + (opts.deck ? 'd' + JSON.stringify(opts.deck) : '') + (opts.furn || '') + (FURN ? 'F' : '') + (LK ? JSON.stringify(LK) : '');
   if (key !== R.key) {
     const L0 = Math.max(6, +o.l || 12), W0 = Math.max(6, +o.w || 10), mode = t ? (t.place ? 'place' : 'site') : 'lawn';
