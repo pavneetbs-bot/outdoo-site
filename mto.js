@@ -2314,6 +2314,17 @@
     l.L = Math.round(Math.max(4, num(L) || 6) * 12) / 12; l.W = Math.round(Math.max(4, num(W) || 6) * 12) / 12; cbResize(c, l); var s0 = cbIns(l), w = wzRead(c, l);
     if (o.shower) s0.wash.shower = o.shower; if (o.racks != null) s0.racks = !!o.racks; if (o.bed) s0.sbed = o.bed; if (o.wc != null) s0.swc = !!o.wc; delete l.use;
     cbUseApply(c, l, w, u, false); arr(l.places).forEach(function (p) { cbClamp(c, l, p); }); cbSync(c, l); return l; };
+  /* 368 (owner): a porta cabin drawn on the customer's planned CAD layout — its main box L × W, a wing (L / T shape) or a cut corner from its outline,
+     and the walls between its rooms as PUF partitions (shape.parts = [{x, y, rot, len}] in the main box's own feet, x along L, y along W from the back) */
+  window.mtoCabBBox = function (id, lay) { var x = PRODS[id], c = x && x.cz && x.cz.cabin; return c && lay ? cbBBox(c, lay) : null; };   /* 368: an L / T cabin's whole floor box (main box + wing) */
+  window.mtoCabinDraw = function (id, L, W, shape) {
+    var r = window.mtoCabinSize(id, null, L, W, true); if (!r || !r.lay) return null; var x = PRODS[id], c = x.cz.cabin, lay = r.lay, bay = num(c.bay) || 4; shape = shape || {};
+    if (shape.wing) { var g = shape.wing, n0 = cbN(c, lay, g.side), at = Math.max(0, Math.round(g.u0 / bay)), n = Math.max(2, Math.round((g.u1 - g.u0) / bay)); if (n0 >= 3) { n = Math.min(n, n0 - 1); at = Math.min(at, n0 - n); lay.wing = { side: g.side, shape: at > 0 && at + n < n0 ? 'T' : 'L', at: at, n: n, d: Math.round(g.d) }; } }
+    if (shape.cut && ['fl', 'fr', 'bl', 'br'].indexOf(shape.cut.corner) >= 0 && cbCutOk(lay, shape.cut.corner)) lay.cut = { corner: shape.cut.corner, ax: Math.round(shape.cut.ax * 12) / 12, bz: Math.round(shape.cut.bz * 12) / 12 };
+    cbShapeFix(c, lay); cbWing(c, lay); cbCut(c, lay); cbShapeFix(c, lay);
+    var pk = cbItem(c, 'ppart') ? 'ppart' : cbItem(c, 'fpart') ? 'fpart' : cbItem(c, 'gpart') ? 'gpart' : null, TI = cbIT(lay);
+    if (pk) arr(shape.parts).forEach(function (q) { if (!(num(q.len) >= 1.5)) return; var pl = { key: pk, x: q.rot === 90 ? q.x - TI / 2 : q.x, y: q.rot === 90 ? q.y : q.y - TI / 2, rot: q.rot === 90 ? 90 : 0, len: num(q.len) }; lay.places = arr(lay.places).concat([pl]); cbClamp(c, lay, pl); });
+    cbSync(c, lay); return lay; };
   window.mtoCabinSize = function (id, lay, L, W, big) {
     var x = PRODS[id], c = x && x.cz && x.cz.cabin; if (!c) return null;
     var dv = function (v, d) { v = num(v); return v == null ? d : v; }, lim = { Lmin: Math.max(8, dv(c.L && c.L.min, 8)), Lmax: Math.max(dv(c.L && c.L.max, 40), big ? 80 : 0), Wmin: Math.max(8, dv(c.W && c.W.min, 8)), Wmax: Math.max(dv(c.W && c.W.max, 20), big ? 40 : 0) };   // 268: the planner may go past the catalogue's sizes (priced by our team)
@@ -2435,7 +2446,7 @@
   };
   // 193j: things around the cabin / pergola in the designers — the planner's own things and rules (planner.js api) on a plan { site, items }; the design itself is the item marked _me
   var AR = { m: null, st: 0 };
-  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=288').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
+  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=289').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
   function arRe() { try { if (S && isPg(S.id)) p3Draw(); else mount3d(); } catch (e) {} }
   function arOn() { return !!(S && S.site && S.site.kind === 'terrace' && S.o && (isPg(S.id) || (S.studio && PRODS[S.id] && PRODS[S.id].cz.unit === 'cabin'))); }
   function arPlan() {
@@ -4551,6 +4562,9 @@
       else { if (!st.site) st.site = twSite();
         h += '<h2>Your terrace in 3D</h2><p class="sp-sub">Turn it round and check it — then confirm.</p><!--L--><div id="tw3d" class="tw3d"></div><!--/L-->';
       }
+      if (q === 'view' && st.dsgAsk) { var DI = dsgItems(), fq = function (v) { return fi(v).replace("'-", '′ ').replace('"', '″').replace(/ 0″$/, ''); }, KN = { cabin: 'Porta cabin', pergola: 'Pergola', deck: 'Deck', bar: 'Bar counter', counter: 'Food counter', fbench: 'Fixed seating', sofa: 'Sofa', dining: 'Dining', water: 'Water feature', feature: 'Feature wall', vgarden: 'Vertical garden', planter: 'Planter', privacy: 'Privacy screen', turf: 'Artificial grass', jacuzzi: 'Jacuzzi', swing: 'Swing', firepit: 'Fire pit', umbrella: 'Umbrella', shaftcover: 'Shaft cover' }, cnt = {};   /* 368 (owner): a planned layout — build the design from the drawing, or only the roof */
+        DI.forEach(function (it) { cnt[it.kind] = (cnt[it.kind] || 0) + 1; });
+        h += '<div class="tw-cfm"><b>Your drawing already has a design</b><p>We found these on it:</p><ul style="margin:6px 0 10px 18px;padding:0;font-size:13px;line-height:1.6">' + Object.keys(cnt).map(function (k) { var one = DI.filter(function (it) { return it.kind === k; }); return '<li>' + esc(KN[k] || k) + (one.length > 1 ? ' × ' + one.length : '') + (one.length === 1 && k !== 'privacy' ? ' · ' + fq(Math.max(one[0].w, one[0].d)) + ' × ' + fq(Math.min(one[0].w, one[0].d)) : '') + (k === 'cabin' && one.some(function (c) { return (c.walls || []).length; }) ? ' · with its rooms\' walls' : '') + '</li>'; }).join('') + '</ul><p>Build your design from it? Everything goes where it is drawn, at its size — you can still move and change things.</p><div><button type="button" data-sp="w:dsg0">Only my roof as it is</button><button type="button" class="tw-next" data-sp="w:dsg1">✓ Build my design from it</button></div></div>'; return twWide() ? twWrap(h) : h; }
       if (q === 'view' && st.cfm) { h += '<div class="tw-cfm"><b>Confirm your roof?</b><p>Once you confirm, the roof\'s <b>size, shape and cuts, the stairs room (mumty), rooms, lift and shafts can\'t be changed later</b>. Check them now.</p><p>You can still change later: door sides, AC units, a temp room, tanks, parapet — and what is already there (coping, screens, ladder / stairs, pipes, floor…).</p><div><button type="button" data-sp="w:cfmno">← Check again</button><button type="button" class="tw-next" data-sp="w:cfmok">✓ Yes, confirm the roof</button></div></div>'; return twWide() ? twWrap(h) : h; }
       h += '<div class="tw-ft' + (q === 'view' ? ' tw-fs' : '') + '">' + (RL() && q === 'plan' ? '' : '<button type="button" class="tw-bk" data-sp="w:prev">← Back</button>') + '<button type="button" class="tw-next" data-sp="w:next">' + (q === 'view' ? '✓ Looks right →' : q === 'plan' ? 'See it in 3D →' : 'Next →') + '</button></div>';
       return twWide() ? twWrap(h) : h;
@@ -4657,6 +4671,7 @@
       var a = st.a, p = k.split(':'), t = st.site, bi = st.sel;
       if (p[0] === 'cfmno') { st.cfm = false; paint(); return tw3d(); }
       if (p[0] === 'cfmok') { st.cfm = true; return twGo('next'); }
+      if (p[0] === 'dsg0' || p[0] === 'dsg1') { st.dsg = p[0] === 'dsg1'; st.dsgAsk = false; try { if (window.otrack) window.otrack('plan_draw', { ref: st.dsg ? 'design' : 'roof' }); } catch (e) {} return twGo('next'); }
       if (p[0] === 'tz') { var z0 = st.tz || 1; st.tz = p[1] === '1' ? 1 : Math.max(1, Math.min(4, Math.round((z0 + (p[1] === '+' ? 0.5 : -0.5)) * 2) / 2)); return paint(); }   /* 345 (owner): zoom the roof plan / the drawing behind it */
       if (RL()) {   // 283: confirmed roof — structure changes refused
         var rb = bi != null && t && t.blocks[bi];
@@ -4698,7 +4713,7 @@
       if (TWQ[st.q] === 'place' && p[0] === 'next' && (st.pi || 0) < twList().length - 1) { st.pi = (st.pi || 0) + 1; paint(); d.querySelector('.sp-bd').scrollTop = 0; return; }
       if (TWQ[st.q] === 'place' && p[0] === 'prev' && (st.pi || 0) > 0) { st.pi--; paint(); return; }
       if (p[0] === 'prev') { if (st.q > 0) st.q--; else st.step = 'kind'; }
-      else if (p[0] === 'next') { if (TWQ[st.q] === 'view') { if (!RL() && !st.cfm) { st.cfm = true; paint(); return tw3d(); } st.cfm = false; var fs = JSON.parse(JSON.stringify(st.site || twSite())); fs.roofLock = true; fs.blocks.forEach(function (b) { b.lock = true; b.door = twDoor(fs, b); }); return twDone(fs); } st.q = st.back ? TWQ.length - 1 : Math.min(TWQ.length - 1, st.q + 1); if (TWQ[st.q] === 'view') st.back = false; }
+      else if (p[0] === 'next') { if (TWQ[st.q] === 'view') { if (!RL() && !st.cfm) { st.cfm = true; paint(); return tw3d(); } if (st.dsg == null && dsgItems().length) { st.dsgAsk = true; paint(); return tw3d(); } st.cfm = false; var fs = JSON.parse(JSON.stringify(st.site || twSite())); fs.roofLock = true; if (fs.layout) fs.layout.useDesign = !!st.dsg; fs.blocks.forEach(function (b) { b.lock = true; b.door = twDoor(fs, b); }); return twDone(fs); } st.q = st.back ? TWQ.length - 1 : Math.min(TWQ.length - 1, st.q + 1); if (TWQ[st.q] === 'view') st.back = false; }
       else if (p[0] === 'go') { st.q = +p[1]; st.back = true; }
       else if (p[0] === 'plot') { var pp = TWP.filter(function (x) { return x[0] === p[1]; })[0]; if (pp) { a.plot = pp[0]; a.pw = pp[2]; a.pd = pp[3]; a.la = Math.round(pp[2] * 0.4); a.lb = Math.round(pp[3] * 0.3); } }
       else if (p[0] === 'shape') a.shape = p[1];
@@ -4800,7 +4815,7 @@
       try { var buf = await f.arrayBuffer(), u8 = new Uint8Array(buf), bin = ''; for (var i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
         var A = window.OUTRR_SUPA || {}, tk = (window.acToken && await window.acToken()) || A.anon, CR = null, PP = null;
         try { var PB = window.PDFJS_BASE || 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/', imp = new Function('u', 'return import(u)'), pj = await imp(PB + 'pdf.min.mjs'); pj.GlobalWorkerOptions.workerSrc = PB + 'pdf.worker.min.mjs';   // 287: read the drawing's own lines + dimensions here (exact scale), send a gridded picture
-          CR = await imp(location.origin + '/cadread.js?v=4'); PP = await CR.prep(u8, pj, 1); if (!PP || !PP.mmPx) PP = null; } catch (e0) { PP = null; }
+          CR = await imp(location.origin + '/cadread.js?v=5'); PP = await CR.prep(u8, pj, 1); if (!PP || !PP.mmPx) PP = null; } catch (e0) { PP = null; }
         var r = await fetch(A.url + '/functions/v1/layouts', { method: 'POST', headers: { apikey: A.anon, Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'read', name: f.name, pdf: btoa(bin), img: PP ? PP.img : undefined, labels: PP ? PP.labels : undefined, token: window.ASSIST && window.ASSIST.token || null }) });
         var j = await r.json().catch(function () { return {}; });
         if (r.ok && j.reading && j.id) {   // 248: the drawing is read in the background — ask every 3 s (up to 4 min)
@@ -4814,6 +4829,7 @@
         try { if (window.otrack) window.otrack('plan_start', { ref: 'pdf' }); } catch (e) {}
         var site = layoutSite(j.layout, j.id); st.fromPdf = { left: j.left, team: !!j.team, proposed: j.layout.proposed || [] }; st.bg = null; lBg(u8, j.layout); openRoof(site);
       } catch (e) { st.lbusy = false; st.lmsg = 'Upload failed — check the connection and try again.'; paint(); } };
+    var dsgItems = function () { var L = st.site && st.site.layout; return ((L && L.items) || []).filter(function (it) { return it.kind !== 'projection' && it.w > 0.3 && it.d > 0.3; }); };
     var layoutSite = function (L, id) {   // the drawing (x → right, y ↓, feet from the plot's top-left, road on some side) → our terrace (road in front, x left → right seen from the road, z back → front)
       var P = 0.75, R = L.plot.road || 'bottom', W = +L.plot.w_ft, D = +L.plot.d_ft, r90 = R === 'left' || R === 'right', pw = r90 ? D : W, pd = r90 ? W : D;
       var tr = function (x, y, w, d) { return R === 'top' ? [W - x - w, D - y - d, w, d] : R === 'left' ? [y, W - x - w, d, w] : R === 'right' ? [D - y - d, x, d, w] : [x, y, w, d]; };
@@ -4826,7 +4842,8 @@
       var OL = null; if (Array.isArray(L.outline) && L.outline.length >= 4) { OL = olNorm(L.outline.map(function (q) { var o = tr(+q[0], +q[1], 0, 0); return [Math.max(0, Math.min(pw, o[0])), Math.max(0, Math.min(pd, o[1]))]; }));   // 244: the drawing's whole outline, turned like the blocks
         var plain = OL.length === 4 && OL.every(function (q) { return (q[0] < 0.6 || q[0] > pw - 0.6) && (q[1] < 0.6 || q[1] > pd - 0.6); }); if (plain || olArea(OL) < 40) OL = null; else { OL = olGet({ outline: OL }); cuts = {}; } }
       var r2nd = dir(L.plot.road2), N = dir({ up: 'top', down: 'bottom', left: 'left', right: 'right' }[L.plot.north]);
-      return { kind: 'terrace', plot: '', pw: r2(pw), pd: r2(pd), par: +L.plot.parapet_ft >= 4 ? 4 : 3, rail: false, corner: r2nd === 'left' ? 'left' : r2nd === 'right' ? 'right' : '', road_front: true, road_back: r2nd === 'back', high: {}, tanks: !!L.tanks, blocks: B, cuts: cuts, outline: OL || undefined, start: 'pdf', layout: { id: id, proposed: L.proposed || [], north: N || '', levels: (L.levels || []).map(function (v) { var q = tr(+v.x, +v.y, +v.w, +v.d); return { x: Math.max(P, r2(q[0])), z: Math.max(P, r2(q[1])), w: Math.max(2, Math.min(pw - 2 * P, r2(q[2]))), d: Math.max(2, Math.min(pd - 2 * P, r2(q[3]))), in: Math.round(+v.mm / 25.4) }; }).filter(function (v) { return v.in; }) } }; };   /* 347: raised / sunken floors from the drawing → 'Already built' elevated floors */
+      return { kind: 'terrace', plot: '', pw: r2(pw), pd: r2(pd), par: +L.plot.parapet_ft >= 4 ? 4 : 3, rail: false, corner: r2nd === 'left' ? 'left' : r2nd === 'right' ? 'right' : '', road_front: true, road_back: r2nd === 'back', high: {}, tanks: !!L.tanks, blocks: B, cuts: cuts, outline: OL || undefined, start: 'pdf', layout: { id: id, proposed: L.proposed || [], items: (L.items || []).map(function (it) { var q = tr(+it.x, +it.y, +it.w, +it.d), pt = function (a) { var o = tr(+a[0], +a[1], 0, 0); return [o[0], o[1]]; }, o = { kind: it.kind, x: q[0], z: q[1], w: q[2], d: q[3], label: it.label || '', written: !!it.written };   /* 368: what the architect drew (turned like the blocks) */
+        if (it.outline) o.outline = it.outline.map(pt); if (it.walls) o.walls = it.walls.map(function (w) { var a = pt([w[0], w[1]]), b = pt([w[2], w[3]]); return [a[0], a[1], b[0], b[1]]; }); if (it.rooms) o.rooms = it.rooms.map(function (r) { var k = tr(+r.x, +r.y, +r.w, +r.d); return { name: r.name, x: k[0], z: k[1], w: k[2], d: k[3] }; }); return o; }), north: N || '', levels: (L.levels || []).map(function (v) { var q = tr(+v.x, +v.y, +v.w, +v.d); return { x: Math.max(P, r2(q[0])), z: Math.max(P, r2(q[1])), w: Math.max(2, Math.min(pw - 2 * P, r2(q[2]))), d: Math.max(2, Math.min(pd - 2 * P, r2(q[3]))), in: Math.round(+v.mm / 25.4) }; }).filter(function (v) { return v.in; }) } }; };   /* 347: raised / sunken floors from the drawing → 'Already built' elevated floors */
     var lBg = function (u8, L) {   // the drawing behind the plan (pdf.js in the browser): the roof cut out and turned like the plan
       if (!L.plot.box) return; var PB = window.PDFJS_BASE || 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/'; new Function('u', 'return import(u)')(PB + 'pdf.min.mjs').then(async function (pj) {
         pj.GlobalWorkerOptions.workerSrc = PB + 'pdf.worker.min.mjs';

@@ -12,30 +12,43 @@ const ap = (m, x, y) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]
 
 // every straight piece of every path, in viewport pixels (y down)
 async function lines(pg, vp, pj) {
-  const ol = await pg.getOperatorList(), O = pj.OPS, out = []; let ctm = vp.transform.slice(); const stack = [];
+  const ol = await pg.getOperatorList(), O = pj.OPS, out = [], rects = [], tri = {}; let ctm = vp.transform.slice(); const stack = [];
   for (let i = 0; i < ol.fnArray.length; i++) { const fn = ol.fnArray[i], a = ol.argsArray[i];
     if (fn === O.save) stack.push(ctm.slice()); else if (fn === O.restore) ctm = stack.pop() || ctm; else if (fn === O.transform) ctm = mul(ctm, a);
     else if (fn === O.constructPath) { const ops = a[0], c = a[1]; let j = 0, cx = 0, cy = 0, sx = 0, sy = 0; const seg = (x0, y0, x1, y1) => { const p = ap(ctm, x0, y0), q = ap(ctm, x1, y1); out.push([p[0], p[1], q[0], q[1]]); };
+      let pts = [], curv = false; const flush = () => { if (!curv && pts.length >= 3 && pts.length <= 24) { const xs = pts.map(q => q[0]), ys = pts.map(q => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+          if (x1 - x0 > 3 && y1 - y0 > 3 && pts.every(q => (Math.abs(q[0] - x0) < 0.8 || Math.abs(q[0] - x1) < 0.8) && (Math.abs(q[1] - y0) < 0.8 || Math.abs(q[1] - y1) < 0.8))) {
+            const cn = new Set(pts.map(q => (Math.abs(q[0] - x0) < 0.8 ? 'l' : 'r') + (Math.abs(q[1] - y0) < 0.8 ? 't' : 'b'))); if (cn.size === 4) rects.push([x0, y0, x1, y1]);
+            else if (cn.size === 3) { const k = [x0, y0, x1, y1].map(v => Math.round(v)).join(','); if (tri[k]) rects.push([x0, y0, x1, y1]); else tri[k] = 1; } } } pts = []; curv = false; };   /* a box filled as two triangles (CAD exports do that) counts too */   /* 368: closed boxes (a bar, a planter, a pergola frame…) */
       for (const op of ops) {
-        if (op === O.rectangle) { const x = c[j++], y = c[j++], w = c[j++], h = c[j++]; seg(x, y, x + w, y); seg(x + w, y, x + w, y + h); seg(x + w, y + h, x, y + h); seg(x, y + h, x, y); cx = x; cy = y; }
-        else if (op === O.moveTo) { cx = sx = c[j++]; cy = sy = c[j++]; }
-        else if (op === O.lineTo) { const x = c[j++], y = c[j++]; seg(cx, cy, x, y); cx = x; cy = y; }
-        else if (op === O.curveTo) { j += 4; cx = c[j++]; cy = c[j++]; }
-        else if (op === O.curveTo2 || op === O.curveTo3) { j += 2; cx = c[j++]; cy = c[j++]; }
-        else if (op === O.closePath) { seg(cx, cy, sx, sy); cx = sx; cy = sy; } } } }
+        if (op === O.rectangle) { const x = c[j++], y = c[j++], w = c[j++], h = c[j++]; seg(x, y, x + w, y); seg(x + w, y, x + w, y + h); seg(x + w, y + h, x, y + h); seg(x, y + h, x, y); cx = x; cy = y; flush(); const p0 = ap(ctm, x, y), p1 = ap(ctm, x + w, y + h); if (Math.abs(p1[0] - p0[0]) > 3 && Math.abs(p1[1] - p0[1]) > 3) rects.push([Math.min(p0[0], p1[0]), Math.min(p0[1], p1[1]), Math.max(p0[0], p1[0]), Math.max(p0[1], p1[1])]); }
+        else if (op === O.moveTo) { cx = sx = c[j++]; cy = sy = c[j++]; pts.push(ap(ctm, cx, cy)); }
+        else if (op === O.lineTo) { const x = c[j++], y = c[j++]; seg(cx, cy, x, y); cx = x; cy = y; pts.push(ap(ctm, x, y)); }
+        else if (op === O.curveTo) { j += 4; cx = c[j++]; cy = c[j++]; curv = true; }
+        else if (op === O.curveTo2 || op === O.curveTo3) { j += 2; cx = c[j++]; cy = c[j++]; curv = true; }
+        else if (op === O.closePath) { seg(cx, cy, sx, sy); cx = sx; cy = sy; } }
+      flush(); } }
   // keep the straight horizontal / vertical pieces (walls, dimension lines) longer than a few pixels
-  return out.map(s => { const h = Math.abs(s[1] - s[3]) < 0.6, v = Math.abs(s[0] - s[2]) < 0.6; if (h) return s[0] <= s[2] ? [s[0], s[1], s[2], s[1], 'h'] : [s[2], s[1], s[0], s[1], 'h']; if (v) return s[1] <= s[3] ? [s[0], s[1], s[0], s[3], 'v'] : [s[0], s[3], s[0], s[1], 'v']; return null; })
+  const L = out.map(s => { const ax = Math.abs(s[0] - s[2]), ay = Math.abs(s[1] - s[3]), h = ay < 0.6 || ay < ax * 0.004, v = ax < 0.6 || ax < ay * 0.004;   /* 368: a dimension line a hair off level still counts */
+    if (h) return s[0] <= s[2] ? [s[0], s[1], s[2], s[1], 'h'] : [s[2], s[1], s[0], s[1], 'h']; if (v) return s[1] <= s[3] ? [s[0], s[1], s[0], s[3], 'v'] : [s[0], s[3], s[0], s[1], 'v']; return null; })
     .filter(s => s && Math.hypot(s[2] - s[0], s[3] - s[1]) >= 4);
+  L.rects = rects; return L;
 }
 
 // the drawing's scale (mm per viewport pixel) from its dimension strings: a number beside a parallel line of about its length
 function scaleOf(words, L) {
   const R = [];
-  words.forEach(w => { if (!/^\d{3,5}$/.test(w.s)) return; const n = +w.s, vert = w.h > w.w * 1.3, cx = w.x + w.w / 2, cy = w.y + w.h / 2; let best = null;
+  words.forEach(w => { const m0 = /^(\d{3,5})(?:\s*(?:mm)?\s*(?:\[[^\]]*\]|\([^)]*\))?\s*(?:\/?\s*AS PER SITE)?)$/i.exec(w.s); if (!m0) return; const n = +m0[1], vert = w.h > w.w * 1.3, cx = w.x + w.w / 2, cy = w.y + w.h / 2; let best = null;
     for (const s of L) { if ((s[4] === 'v') !== vert) continue; const Ln = s[4] === 'h' ? s[2] - s[0] : s[3] - s[1]; if (Ln < 8) continue;
       const mx = (s[0] + s[2]) / 2, my = (s[1] + s[3]) / 2, dist = s[4] === 'h' ? Math.abs(cy - my) : Math.abs(cx - mx), along = s[4] === 'h' ? Math.abs(cx - mx) : Math.abs(cy - my), tol = Math.max(w.w, w.h) * 0.9 + 4;
-      if (dist < tol && along < Ln / 2) { const sc = dist + along * 0.2; if (!best || sc < best[0]) best = [sc, Ln]; } }
-    if (best) R.push({ r: n / best[1], w }); });
+      if (dist < tol && along < Ln / 2) { const sc = dist + along * 0.2; if (!best || sc < best[0]) best = [sc, Ln, s]; } }
+    // 368: a dimension line broken for its text — the piece ending just before the number + the piece starting just after it, on one line
+    const a0 = vert ? w.y : w.x, a1 = vert ? w.y + w.h : w.x + w.w, gp = Math.max(w.w, w.h) * 0.6 + 12; let lft = null, rgt = null;
+    for (const s of L) { if ((s[4] === 'v') !== vert) continue; const pos = vert ? (s[0] + s[2]) / 2 : (s[1] + s[3]) / 2, dist = Math.abs(pos - (vert ? cx : cy)); if (dist > Math.max(w.w, w.h) * 0.5 + 4) continue;
+      const s0 = vert ? s[1] : s[0], s1 = vert ? s[3] : s[2]; if (s1 - s0 < 8) continue;
+      const am = a0 + (a1 - a0) * 0.45; if (s1 <= am && s1 >= a0 - gp && (!lft || s1 - s0 > lft[1] - lft[0])) lft = [s0, s1, pos]; if (s0 >= am && s0 <= a1 + gp && (!rgt || s1 - s0 > rgt[1] - rgt[0])) rgt = [s0, s1, pos]; }
+    if (lft && rgt && Math.abs(lft[2] - rgt[2]) < 3) { const Ln = rgt[1] - lft[0]; if (!best || Math.abs(Ln - best[1]) > 2) R.push({ r: n / Ln, w: Object.assign({}, w, vert ? { y: lft[0], h: Ln } : { x: lft[0], w: Ln }) }); }
+    if (best) { const s = best[2]; R.push({ r: n / best[1], w: Object.assign({}, w, vert ? { y: s[1], h: s[3] - s[1] } : { x: s[0], w: s[2] - s[0] }) }); } });   /* 368: the dimension's whole line (the drawing area is ringed by them) */
   if (R.length < 3) return null;
   // the most common ratio (within 3 %) wins
   let top = null; R.forEach(a => { const k = R.filter(b => Math.abs(b.r / a.r - 1) < 0.03); if (!top || k.length > top.length) top = k; });
@@ -145,17 +158,77 @@ export async function prep(u8, pj, pageNo) {
   let box = [0, 0, vp.width, vp.height];
   if (sc && sc.dims.length >= 3) { const xs = sc.dims.flatMap(w => [w.x, w.x + w.w]), ys = sc.dims.flatMap(w => [w.y, w.y + w.h]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), mx = (x1 - x0) * 0.12 + 24, my = (y1 - y0) * 0.12 + 24;
     box = [Math.max(0, x0 - mx), Math.max(0, y0 - my), Math.min(vp.width, x1 + mx), Math.min(vp.height, y1 + my)]; }
+  // 368: the roof's traced walls are part of the area too (a planned cabin can stand beyond the last dimension)
+  let wall = null, rooms = []; try { if (sc) { wall = await wallOutline(pg, vp, pj, sc.mmPx); rooms = (wall && wall.rooms) || []; } } catch (e) { wall = null; }
+  if (wall && wall.length >= 4) { const xs = wall.map(q => q[0]), ys = wall.map(q => q[1]), wx0 = Math.min(...xs), wx1 = Math.max(...xs), wy0 = Math.min(...ys), wy1 = Math.max(...ys), ar = (wx1 - wx0) * (wy1 - wy0);
+    if (ar < 0.85 * vp.width * vp.height && ar > 0.02 * vp.width * vp.height) { const mx = (wx1 - wx0) * 0.06 + 16, my = (wy1 - wy0) * 0.06 + 16; box = [Math.max(0, Math.min(box[0], wx0 - mx)), Math.max(0, Math.min(box[1], wy0 - my)), Math.min(vp.width, Math.max(box[2], wx1 + mx)), Math.min(vp.height, Math.max(box[3], wy1 + my))]; } }
   // the picture Claude sees: that area, long side ≤ 1568 px, a light grid every 5 % with numbers every 10 %
   const full = document.createElement('canvas'); full.width = Math.round(vp.width); full.height = Math.round(vp.height); const fx = full.getContext('2d'); fx.fillStyle = '#fff'; fx.fillRect(0, 0, full.width, full.height); await pg.render({ canvasContext: fx, viewport: vp }).promise;
   const bw = box[2] - box[0], bh = box[3] - box[1], f = Math.min(1, 1568 / Math.max(bw, bh)), c = document.createElement('canvas'); c.width = Math.round(bw * f); c.height = Math.round(bh * f);
   const cx = c.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, c.width, c.height); cx.drawImage(full, box[0], box[1], bw, bh, 0, 0, c.width, c.height);
   cx.lineWidth = 1; cx.font = '600 13px sans-serif'; for (let p = 5; p < 100; p += 5) { const gx = c.width * p / 100, gy = c.height * p / 100; cx.strokeStyle = p % 10 ? 'rgba(0,140,255,.12)' : 'rgba(0,140,255,.3)';
     cx.beginPath(); cx.moveTo(gx, 0); cx.lineTo(gx, c.height); cx.moveTo(0, gy); cx.lineTo(c.width, gy); cx.stroke(); if (!(p % 10)) { cx.fillStyle = 'rgba(0,110,220,.85)'; cx.fillText(String(p), gx + 2, 13); cx.fillText(String(p), 2, gy - 2); } }
+  // 368: planter boxes = dark outlined boxes with plants (green) inside — found on the picture itself (they are drawn as many short strokes)
+  const dark = []; try { const f2 = Math.min(1, 3000 / Math.max(full.width, full.height)), w2 = Math.round(full.width * f2), h2 = Math.round(full.height * f2), c2 = document.createElement('canvas'); c2.width = w2; c2.height = h2; const g2 = c2.getContext('2d'); g2.drawImage(full, 0, 0, w2, h2);
+    const D = g2.getImageData(0, 0, w2, h2).data, N = w2 * h2, dk = new Uint8Array(N), gr = new Uint8Array(N); for (let k = 0; k < N; k++) { const r = D[k * 4], g = D[k * 4 + 1], b = D[k * 4 + 2]; dk[k] = Math.max(r, g, b) < 80 ? 1 : 0; gr[k] = g > 140 && r < 150 && b < 150 && g > r + 30 ? 1 : 0; }
+    const lab = new Int32Array(N), q = new Int32Array(N); let id = 0;
+    for (let k0 = 0; k0 < N; k0++) { if (!dk[k0] || lab[k0]) continue; id++; let qh = 0, qt = 0, n = 0, x0 = w2, y0 = h2, x1 = 0, y1 = 0; q[qt++] = k0; lab[k0] = id;
+      while (qh < qt) { const k = q[qh++], x = k % w2, y = (k / w2) | 0; n++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= w2 || yy >= h2) continue; const nb = yy * w2 + xx; if (dk[nb] && !lab[nb]) { lab[nb] = id; q[qt++] = nb; } } }
+      const bw2 = x1 - x0 + 1, bh2 = y1 - y0 + 1; if (bw2 < 18 || bh2 < 18 || bw2 > w2 * 0.4 || bh2 > h2 * 0.4 || n > bw2 * bh2 * 0.35) continue;
+      let gn = 0; for (let y = y0; y <= y1; y += 2) for (let x = x0; x <= x1; x += 2) gn += gr[y * w2 + x]; if (gn * 4 < bw2 * bh2 * 0.02) continue;
+      dark.push([x0 / f2, y0 / f2, (x1 + 1) / f2, (y1 + 1) / f2]); } } catch (e) {}
+  L.dark = dark;
   const img = c.toDataURL('image/jpeg', 0.85).split(',')[1], pct = (x, y) => [+((x - box[0]) / bw * 100).toFixed(1), +((y - box[1]) / bh * 100).toFixed(1)];
   const labels = words.filter(w => /[A-Za-z]{3,}/.test(w.s) && w.x >= box[0] && w.x <= box[2] && w.y >= box[1] && w.y <= box[3]).slice(0, 160).map(w => { const p = pct(w.x + w.w / 2, w.y + w.h / 2); return { t: w.s.slice(0, 40), x: p[0], y: p[1] }; });
-  let wall = null, rooms = []; try { if (sc) { wall = await wallOutline(pg, vp, pj, sc.mmPx); rooms = (wall && wall.rooms) || []; } } catch (e) { wall = null; }
-  return { page, img, labels, box, wall, rooms, mmPx: sc ? sc.mmPx : null, dimsUsed: sc ? sc.n : 0, lines: L, W: vp.width, H: vp.height, bgFrac: null };
+  return { page, img, labels, box, wall, rooms, full, mmPx: sc ? sc.mmPx : null, dimsUsed: sc ? sc.n : 0, lines: L, W: vp.width, H: vp.height, bgFrac: null };
 }
+
+// 368: the sizes each kind can be (ft: longest side min / max, shortest side min / max) — a drawn box outside them is not that thing
+const RANGE = { bar: [3, 25, 1.2, 4.5], counter: [3, 25, 1.2, 4.5], fbench: [3, 40, 1.2, 4.5], water: [2, 20, 0.8, 8], feature: [3, 40, 0.2, 3], vgarden: [2, 40, 0.2, 3], privacy: [2, 80, 0.1, 2.5], pergola: [6, 45, 5, 45], deck: [4, 60, 3, 60], turf: [4, 80, 4, 80],
+  planter: [1.2, 60, 0.8, 30], shaftcover: [2, 40, 1.5, 30], cabin: [8, 80, 6, 50], sofa: [3, 20, 2, 14], dining: [3, 16, 2.5, 10], jacuzzi: [4, 14, 4, 14], swing: [2.5, 8, 2, 6], firepit: [2, 6, 2, 6], umbrella: [5, 14, 5, 14] };
+const BIGK = new Set(['pergola', 'cabin', 'turf', 'deck']);
+// 368: a size as written on a drawing → feet: 22'-5"X14'-3", 11'1" x 10'3", 3050 X 3050, 2140, 3030 [9'-11"] (one or two numbers)
+export function sizeOf(t) { if (!t) return null; t = String(t).replace(/[″“”]/g, '"').replace(/[′’‘]/g, "'").replace(/\[[^\]]*\]/g, ' ');
+  const one = u => { u = u.trim(); let m = /^(\d{1,3})\s*'\s*-?\s*(\d{1,2}(?:\.\d+)?)?\s*"?$/.exec(u); if (m) return +m[1] + (+m[2] || 0) / 12; m = /^(\d{3,5})\s*(mm)?$/i.exec(u); if (m) return +m[1] / MM_FT; m = /^(\d+(?:\.\d+)?)\s*m$/i.exec(u); if (m) return +m[1] * 1000 / MM_FT; return null; };
+  const parts = t.split(/\s*[xX×*\/]\s*/).map(one).filter(v => v != null && v > 0.3 && v < 200); return parts.length ? parts.slice(0, 2) : null; }
+
+// 368: a porta cabin drawn with a coloured floor (tiles / hatch) — the floor's own colour round its label, flooded up to its walls, is its exact outline
+function cabRegion(P, lab, cb, fpx) { const F = P.full; if (!F || !lab.length) return null;
+  const S = Math.min(1, 1600 / Math.max(F.width, F.height)), w = Math.round(F.width * S), h = Math.round(F.height * S), c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.drawImage(F, 0, 0, w, h);
+  const D = g.getImageData(0, 0, w, h).data, at = (x, y) => (y * w + x) * 4, q0 = lab[0], lx = Math.round(q0[0] * S), ly = Math.round(q0[1] * S), cnt = {};
+  for (let r = 10; r <= 40; r += 6) for (let a = 0; a < 24; a++) { const x = Math.round(lx + Math.cos(a / 24 * 6.283) * r * 1.6), y = Math.round(ly + Math.sin(a / 24 * 6.283) * r); if (x < 0 || y < 0 || x >= w || y >= h) continue; const k = at(x, y), R = D[k], G = D[k + 1], B = D[k + 2];
+    if (Math.min(R, G, B) > 238 || Math.max(R, G, B) < 70 || (R > 200 && G < 100 && B > 150)) continue; const key = [R, G, B].map(v => v >> 4).join(','); cnt[key] = (cnt[key] || 0) + 1; }
+  const top = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0]; if (!top || top[1] < 6) return null; const col = top[0].split(',').map(v => (+v << 4) + 8);
+  let M = new Uint8Array(w * h); for (let k = 0; k < w * h; k++) { const d = Math.max(Math.abs(D[k * 4] - col[0]), Math.abs(D[k * 4 + 1] - col[1]), Math.abs(D[k * 4 + 2] - col[2])); M[k] = d < 26 ? 1 : 0; }
+  const r = Math.max(1, Math.round(0.25 / (fpx / S)));   /* tile joints / furniture lines (≤ ~6 in) closed */
+  M = morph(morph(M, w, h, r, true), w, h, r, false); for (let y = Math.max(0, ly - 6); y < Math.min(h, ly + 6); y++) for (let x = Math.max(0, lx - 30); x < Math.min(w, lx + 30); x++) M[y * w + x] = 1;   /* the label's white box */
+  const lab2 = new Int32Array(w * h), Q = new Int32Array(w * h); let qh = 0, qt = 0; const s0 = ly * w + lx; if (!M[s0]) return null; Q[qt++] = s0; lab2[s0] = 1; let n = 0;
+  while (qh < qt) { const k = Q[qh++], x = k % w; n++; for (const nb of [x > 0 ? k - 1 : -1, x < w - 1 ? k + 1 : -1, k - w, k + w]) if (nb >= 0 && nb < w * h && M[nb] && !lab2[nb]) { lab2[nb] = 1; Q[qt++] = nb; } }
+  const ft2 = (fpx / S) ** 2, sq = n * ft2; if (sq < 40 || sq > 4000) return null;
+  const pts = simplify(traceOut((x, y) => x >= 0 && y >= 0 && x < w && y < h && lab2[y * w + x] === 1, w, h), mm => Math.max(1, Math.round(mm / MM_FT / (fpx / S))));
+  if (pts.length < 4) return null; const ex = 0.55 / (fpx / S);   /* the floor stops at the walls' inner face — out to their outer face (~6 in) */
+  const xs = pts.map(q => q[0]), ys = pts.map(q => q[1]), bx = [Math.min(...xs) - ex, Math.min(...ys) - ex, Math.max(...xs) + ex, Math.max(...ys) + ex].map(v => v / S);
+  const ar = r2 => Math.max(0, r2[2] - r2[0]) * Math.max(0, r2[3] - r2[1]), cbA = ar(cb), bA = ar(bx); if (cbA > 0 && (bA < cbA * 0.25 || bA > cbA * 3)) return null;
+  const mx = (Math.min(...xs) + Math.max(...xs)) / 2, my = (Math.min(...ys) + Math.max(...ys)) / 2, poly = pts.map(q => [(q[0] + (q[0] < mx ? -ex : ex)) / S, (q[1] + (q[1] < my ? -ex : ex)) / S]);
+  return { box: bx, poly: pts.length > 4 ? poly : null }; }
+
+// 368: the zoom pass — a close, gridded crop round each proposed thing Claude found (planters come from the picture itself, so only labelled ones)
+export function crops(R, P) { if (!R || !Array.isArray(R.items) || !P.full) return { crops: [], meta: [] };
+  const bw = P.box[2] - P.box[0], bh = P.box[3] - P.box[1], X = v => P.box[0] + v / 100 * bw, Y = v => P.box[1] + v / 100 * bh, ft = (P.mmPx || 10) / MM_FT, out = [], meta = [];
+  R.items.forEach((it, idx) => { if (!it || !Array.isArray(it.box) || it.kind === 'projection' || (it.kind === 'planter' && !it.label) || out.length >= 24) return;
+    let x0 = X(+it.box[0]), y0 = Y(+it.box[1]), x1 = X(+it.box[2]), y1 = Y(+it.box[3]); if (x1 < x0) [x0, x1] = [x1, x0]; if (y1 < y0) [y0, y1] = [y1, y0];
+    const m = Math.max((x1 - x0) * 0.3, (y1 - y0) * 0.3, 3 / ft), cx0 = Math.max(0, x0 - m), cy0 = Math.max(0, y0 - m), cx1 = Math.min(P.full.width, x1 + m), cy1 = Math.min(P.full.height, y1 + m), w = cx1 - cx0, h = cy1 - cy0; if (w < 8 || h < 8) return;
+    const f = Math.min(2, 768 / Math.max(w, h)), c = document.createElement('canvas'); c.width = Math.round(w * f); c.height = Math.round(h * f); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(P.full, cx0, cy0, w, h, 0, 0, c.width, c.height);
+    g.lineWidth = 1; g.font = '600 12px sans-serif'; for (let p = 5; p < 100; p += 5) { const gx = c.width * p / 100, gy = c.height * p / 100; g.strokeStyle = p % 10 ? 'rgba(0,140,255,.14)' : 'rgba(0,140,255,.32)'; g.beginPath(); g.moveTo(gx, 0); g.lineTo(gx, c.height); g.moveTo(0, gy); g.lineTo(c.width, gy); g.stroke(); if (!(p % 10)) { g.fillStyle = 'rgba(0,110,220,.85)'; g.fillText(String(p), gx + 2, 12); g.fillText(String(p), 2, gy - 2); } }
+    out.push({ kind: it.kind, label: it.label || null, img: c.toDataURL('image/jpeg', 0.85).split(',')[1] }); meta.push({ idx, r: [cx0, cy0, w, h] }); });
+  return { crops: out, meta }; }
+// the zoom answers (% of each crop) → back into Claude's first answer (% of the picture), so toFeet reads them as usual
+export function applyRefine(R, P, meta, A) { if (!R || !Array.isArray(A)) return R; const bw = P.box[2] - P.box[0], bh = P.box[3] - P.box[1];
+  A.forEach(a => { const mt = meta[a.i]; if (!mt || !Array.isArray(a.box)) return; const it = R.items[mt.idx]; if (!it) return; const [cx, cy, w, h] = mt.r, px = v => (cx + v / 100 * w - P.box[0]) / bw * 100, py = v => (cy + v / 100 * h - P.box[1]) / bh * 100;
+    it.box = [px(+a.box[0]), py(+a.box[1]), px(+a.box[2]), py(+a.box[3])]; it.zoom = true;
+    if (it.kind === 'cabin') { if (Array.isArray(a.outline) && a.outline.length >= 5) it.outline = a.outline.map(q => [px(+q[0]), py(+q[1])]); else if (a.outline === null || (Array.isArray(a.outline) && !a.outline.length)) delete it.outline; if (Array.isArray(a.walls)) it.walls = a.walls.map(q => [px(+q[0]), py(+q[1]), px(+q[2]), py(+q[3])]); } });
+  return R; }
 
 // Claude's boxes (% of the picture) → feet from the roof's top-left, each edge pulled onto the nearest drawn line
 export function toFeet(R, P) {
@@ -200,6 +273,49 @@ export function toFeet(R, P) {
       const d = g.getImageData(0, 0, w, h).data, at = (x, y) => x >= 0 && y >= 0 && x < w && y < h && d[(y * w + x) * 4 + 3] > 128, Rg = mm => mm / MM_FT * G, U = simplify(traceOut(at, w, h), Rg);
       if (U.length >= 4) outline = U.map(q => [Math.round(q[0] / G * 12) / 12, Math.round(q[1] / G * 12) / 12]); } }
   else if (Array.isArray(R.outline) && R.outline.length >= 4) { outline = R.outline.map(p => [ft(snap(X(+p[0]), 'v', Y(+p[1]) - tol, Y(+p[1]) + tol) - ox), ft(snap(Y(+p[1]), 'h', X(+p[0]) - tol, X(+p[0]) + tol) - oy)]).map(p => [Math.max(0, Math.min(W, p[0])), Math.max(0, Math.min(D, p[1]))]); }
-  return { ok: true, page: P.page, plot: { w_ft: W, d_ft: D, box: [pr[0] / P.W, pr[1] / P.H, pr[2] / P.W, pr[3] / P.H].map(v => +v.toFixed(4)), road: R.plot.road || 'bottom', road2: R.plot.road2 || null, north: R.plot.north || null, parapet_ft: +R.plot.parapet_ft || null },
+  // 368: the proposed things (a planned / concept layout) — boxes snapped onto the drawn lines (within a quarter of their size), a size written for the thing wins
+  const items = (Array.isArray(R.items) ? R.items : []).filter(it => it && Array.isArray(it.box) && it.box.length === 4).map(it => {
+    let x0 = X(+it.box[0]), y0 = Y(+it.box[1]), x1 = X(+it.box[2]), y1 = Y(+it.box[3]); if (x1 < x0) [x0, x1] = [x1, x0]; if (y1 < y0) [y0, y1] = [y1, y0];
+    const sn = (v, k, a0, a1, lim) => { const t0 = Math.min(tol, lim); let best = null; for (const s of P.lines) { if (s[4] !== k) continue; const pos = k === 'v' ? s[0] : s[1], d = Math.abs(pos - v); if (d > t0) continue; const s0 = k === 'v' ? s[1] : s[0], s1 = k === 'v' ? s[3] : s[2], ov = Math.min(s1, a1) - Math.max(s0, a0); if (ov < (a1 - a0) * 0.5) continue; const sc = d - ov / Math.max(1, a1 - a0) * t0 * 0.3; if (!best || sc < best[0]) best = [sc, pos]; } return best ? best[1] : v; };
+    // a closed box drawn for it: the one round its label (the smallest that fits the kind; for a pergola / cabin / turf / deck the one most like Claude's box), else the box most like Claude's
+    const cb = [x0, y0, x1, y1], ar = r => Math.max(0, r[2] - r[0]) * Math.max(0, r[3] - r[1]), iou = (a, b) => { const i = ar([Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.min(a[2], b[2]), Math.min(a[3], b[3])]); return i / (ar(a) + ar(b) - i || 1); };
+    const RG = RANGE[it.kind] || [0.8, 120, 0.3, 120], fits = r => { const a = (r[2] - r[0]) * fpx, b = (r[3] - r[1]) * fpx, L0 = Math.max(a, b), S0 = Math.min(a, b); return L0 >= RG[0] && L0 <= RG[1] && S0 >= RG[2] && S0 <= RG[3]; };
+    const RC = ((P.lines && P.lines.rects) || []).filter(fits), ex = Math.max(x1 - x0, y1 - y0) * 0.4 + 6;
+    const lab = it.label ? (P.labels || []).filter(l => String(l.t).length >= 3 && String(it.label).toUpperCase().includes(String(l.t).toUpperCase())).map(l => [X(+l.x), Y(+l.y)]).filter(q => q[0] > x0 - ex && q[0] < x1 + ex && q[1] > y0 - ex && q[1] < y1 + ex) : [];
+    let pick = null;
+    if (lab.length) { const q = lab.sort((a, b) => Math.hypot(a[0] - (x0 + x1) / 2, a[1] - (y0 + y1) / 2) - Math.hypot(b[0] - (x0 + x1) / 2, b[1] - (y0 + y1) / 2))[0], cont = RC.filter(r => r[0] <= q[0] && q[0] <= r[2] && r[1] <= q[1] && q[1] <= r[3] && (!BIGK.has(it.kind) || iou(r, cb) > 0.5));
+      if (cont.length) pick = BIGK.has(it.kind) ? cont.sort((a, b) => iou(b, cb) - iou(a, cb))[0] : cont.sort((a, b) => ar(a) - ar(b))[0]; }
+    const S0 = sizeOf(it.size); if (!pick && S0 && lab.length) { const q = lab[0], ok = r => { const a = (r[2] - r[0]) * fpx, b = (r[3] - r[1]) * fpx, m = (u, v) => Math.abs(u / v - 1) < 0.12; return S0.length === 2 ? (m(a, S0[0]) && m(b, S0[1])) || (m(a, S0[1]) && m(b, S0[0])) : m(a, S0[0]) || m(b, S0[0]); };
+      const c4 = RC.filter(r => ok(r) && (S0.length === 2 || iou(r, cb) > 0.3) && r[0] - ex <= q[0] && q[0] <= r[2] + ex && r[1] - ex <= q[1] && q[1] <= r[3] + ex).sort((a, b) => iou(b, cb) - iou(a, cb)); if (c4.length) pick = c4[0]; }   /* a box of the written size round its label */
+    if (!pick && it.kind === 'planter') { const c3 = ((P.lines && P.lines.dark) || []).filter(fits).map(r => [iou(r, cb), r]).filter(z => z[0] > 0.25).sort((a, b) => b[0] - a[0]); if (c3.length) pick = c3[0][1]; }
+    if (!pick && it.kind !== 'cabin') { const c2 = RC.map(r => [iou(r, cb), r]).filter(z => z[0] > 0.45).sort((a, b) => b[0] - a[0]); if (c2.length) pick = c2[0][1]; }
+    let src = 'snap', cr = null;
+    if (pick) { [x0, y0, x1, y1] = pick; src = lab.length ? 'label box' : ((P.lines && P.lines.dark) || []).includes(pick) ? 'planter box' : 'box'; }
+    else if (it.kind === 'cabin' && (cr = cabRegion(P, lab, cb, fpx))) { [x0, y0, x1, y1] = cr.box; src = 'floor'; }
+    else if (it.kind === 'cabin') { const T3 = 3.5 / fpx, wl = (v, k, a0, a1) => { let best = null; for (const s of P.lines) { if (s[4] !== k) continue; const pos = k === 'v' ? s[0] : s[1], d = Math.abs(pos - v); if (d > T3) continue; const s0 = k === 'v' ? s[1] : s[0], s1 = k === 'v' ? s[3] : s[2], ov = Math.min(s1, a1) - Math.max(s0, a0); if (ov < (a1 - a0) * 0.35) continue; const sc = ov - d * 0.6; if (!best || sc > best[0]) best = [sc, pos]; } return best ? best[1] : v; };   /* a cabin's walls are its longest lines */
+      const a = wl(x0, 'v', y0, y1), b = wl(x1, 'v', y0, y1), c = wl(y0, 'h', x0, x1), e = wl(y1, 'h', x0, x1); x0 = a; x1 = b; y0 = c; y1 = e; src = 'walls'; }
+    else if (it.kind === 'privacy') { /* a screen's ends are where Claude saw them (the lines along a parapet run far past it) */ }
+    else { const lw = (x1 - x0) * 0.25, ld = (y1 - y0) * 0.25; x0 = sn(x0, 'v', y0, y1, lw); x1 = sn(x1, 'v', y0, y1, lw); y0 = sn(y0, 'h', x0, x1, ld); y1 = sn(y1, 'h', x0, x1, ld); }
+    const i12 = v => Math.round(v * 12) / 12; let x = i12((x0 - ox) * fpx), y = i12((y0 - oy) * fpx), w = i12((x1 - x0) * fpx), d = i12((y1 - y0) * fpx), wr = false;
+    const S = sizeOf(it.size); if (S) { const near = (a, b) => b > 0 && Math.abs(a / b - 1) < 0.3;
+      if (S.length === 2) { const [a, b] = near(S[0], w) && near(S[1], d) ? S : near(S[1], w) && near(S[0], d) ? [S[1], S[0]] : BIGK.has(it.kind) && it.kind !== 'cabin' && (near(S[0], w) || near(S[1], d)) ? S : BIGK.has(it.kind) && it.kind !== 'cabin' && (near(S[1], w) || near(S[0], d)) ? [S[1], S[0]] : [null, null];   /* a pergola / cabin with its size written: one side matching is enough */ if (a) { x = i12(x + (w - a) / 2); y = i12(y + (d - b) / 2); w = i12(a); d = i12(b); wr = true; } }
+      else { const a = S[0]; if (near(a, w) && (!near(a, d) || Math.abs(a - w) <= Math.abs(a - d))) { x = i12(x + (w - a) / 2); w = i12(a); wr = true; } else if (near(a, d)) { y = i12(y + (d - a) / 2); d = i12(a); wr = true; } } }
+    const o = { kind: it.kind, x, y, w, d, label: it.label || null, written: wr, src, nrc: RC.length, nlab: lab.length };
+    const pt = q => [i12((sn(X(+q[0]), 'v', Y(+q[1]) - tol, Y(+q[1]) + tol, tol) - ox) * fpx), i12((sn(Y(+q[1]), 'h', X(+q[0]) - tol, X(+q[0]) + tol, tol) - oy) * fpx)];
+    if (it.kind === 'cabin') {
+      if (cr && cr.poly && cr.poly.length >= 5) o.outline = cr.poly.map(q => [i12((q[0] - ox) * fpx), i12((q[1] - oy) * fpx)]);
+      else if (cr) { /* a plain rectangle */ }
+      else if (Array.isArray(it.outline) && it.outline.length >= 5) { const ol = it.outline.map(pt); const bx = [Math.min(...ol.map(q => q[0])), Math.min(...ol.map(q => q[1])), Math.max(...ol.map(q => q[0])), Math.max(...ol.map(q => q[1]))];
+        if (bx[2] - bx[0] > 4 && bx[3] - bx[1] > 4) { o.outline = ol; if (!wr) { o.x = bx[0]; o.y = bx[1]; o.w = i12(bx[2] - bx[0]); o.d = i12(bx[3] - bx[1]); } } }
+      o.walls = (it.walls || []).filter(q => Array.isArray(q) && q.length === 4).map(q => { const a = pt([q[0], q[1]]), b = pt([q[2], q[3]]), hz = Math.abs(b[1] - a[1]) < Math.abs(b[0] - a[0]); if (hz) { const m = i12((a[1] + b[1]) / 2); return [Math.min(a[0], b[0]), m, Math.max(a[0], b[0]), m]; } const m = i12((a[0] + b[0]) / 2); return [m, Math.min(a[1], b[1]), m, Math.max(a[1], b[1])]; }).filter(q => Math.hypot(q[2] - q[0], q[3] - q[1]) >= 1.5);
+      o.rooms = (it.rooms || []).filter(r => r && Array.isArray(r.box)).map(r => { const a = pt([r.box[0], r.box[1]]), b = pt([r.box[2], r.box[3]]); return { name: r.name || '', x: Math.min(a[0], b[0]), y: Math.min(a[1], b[1]), w: Math.abs(b[0] - a[0]), d: Math.abs(b[1] - a[1]) }; }); }
+    return o; }).filter(o => o.w >= 0.3 && o.d >= 0.3 && o.w < 200 && o.d < 200);
+  // 368: planter boxes found on the picture are exact — they replace Claude's unlabelled planters (labelled ones, e.g. long fabricated planters, stay)
+  const DK = ((P.lines && P.lines.dark) || []).map(r => { const i12 = v => Math.round(v * 12) / 12; return { kind: 'planter', x: i12((r[0] - ox) * fpx), y: i12((r[1] - oy) * fpx), w: i12((r[2] - r[0]) * fpx), d: i12((r[3] - r[1]) * fpx), label: null, written: false, src: 'planter box' }; })
+    .filter(o => Math.min(o.w, o.d) >= 1.6 && Math.max(o.w, o.d) <= 14 && !(o.w > 6 && o.d > 6) && o.x > -1 && o.y > -1 && o.x + o.w < W + 1 && o.y + o.d < D + 1);
+  if (DK.length) { const ovl = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.d, b.y + b.d) - Math.max(a.y, b.y));
+    for (let i = items.length - 1; i >= 0; i--) if (items[i].kind === 'planter' && !items[i].label) items.splice(i, 1);
+    DK.forEach(o => { if (!items.some(it => it.kind === 'planter' && ovl(it, o) > 0.4 * o.w * o.d)) items.push(o); }); }
+  return { ok: true, items, page: P.page, plot: { w_ft: W, d_ft: D, box: [pr[0] / P.W, pr[1] / P.H, pr[2] / P.W, pr[3] / P.H].map(v => +v.toFixed(4)), road: R.plot.road || 'bottom', road2: R.plot.road2 || null, north: R.plot.north || null, parapet_ft: +R.plot.parapet_ft || null },
     outline, traced: !!(WL && P.mmPx), cuts: [], blocks, levels, tanks: !!R.tanks_on_stairs, proposed: R.proposed || [], scale: P.mmPx ? 'dimensions' : 'read' };
 }

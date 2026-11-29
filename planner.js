@@ -487,6 +487,7 @@ function cabinFoot(it) {   // the cabin's plot footprint = body + its plinth (0.
   const L = cabinLay(it), c = cabinCfg(it) || {}, dep = num(c.proj && c.proj.depth) || 1.5, pj = L.proj && Array.isArray(L.proj.sides) ? L.proj.sides : [];
   const e = { l: 0.3, r: 0.3, b: 0.3, f: 0.3 }; pj.forEach(sd => { const k = { left: 'l', right: 'r', back: 'b', front: 'f' }[sd]; if (k) e[k] = Math.max(e[k], dep); });
   it.ex = e; it.w = (num(L.L) || 12) + e.l + e.r; it.d = (num(L.W) || 10) + e.b + e.f;
+  if (L.wing && window.mtoCabBBox) { const b = window.mtoCabBBox(it.sku, L); if (b) { it.w += (b.x1 - b.x0) - (num(L.L) || 12); it.d += (b.y1 - b.y0) - (num(L.W) || 10); } }   /* 368: an L / T cabin's footprint takes its wing too */
 }
 function cabinLay(it) { const c = cabinCfg(it); return (it.layout && (!it.lsku || it.lsku === it.sku) ? it.layout : null) || (c && c.layout) || {}; }
 const PODK = ['wroom', 'staffr', 'sroom'], PODQ = { wroom: { shower: 'normal' }, staffr: { bed: 'single', wc: false }, sroom: { racks: true } };   // 367: the pods' answers (su.pod[k][n])
@@ -940,7 +941,8 @@ function suOpen(q) { if (S.site.kind === 'ground' && (S.site.blocks || []).lengt
   try { splitPar(); } catch (e) {} SUEL.style.display = 'block'; suPaint(); }
 function suClose() { if (SUEL) SUEL.style.display = 'none'; if (S.su) { S.su.on = false; S.su.rev = false; } draw(false); setTimeout(() => { try { S3.resize(); S3.home(); } catch (e) {} }, 60); }
 function suSkip(q) { const B = S.bsel || {}; if (q === 'remove') return !suRemList().length;
-  if (q === 'mood') { if (!Object.keys(S.bsel || {}).length) S.bsel = { feature: 1 }; return true; }   // 302 (owner): no 'What is it for' — the customer picks the elements straight away
+  if (drawOn() && ['want', 'cabin', 'pods', 'bar', 'fbs', 'wtr', 'ftr', 'gfw', 'seats'].includes(q)) { if (q === 'want') drawBsel(); return true; }   /* 368: the design comes from the customer's drawing */
+  if (q === 'mood') { if (drawOn()) { drawBsel(); return true; } if (!Object.keys(S.bsel || {}).length) S.bsel = { feature: 1 }; return true; }   // 302 (owner): no 'What is it for' — the customer picks the elements straight away
   if ((q === 'base' || q === 'b3d') && !(S.su && S.su.rev && q === 'base') && !rmAny()) return true;   // 284: nothing taken down → the base is the roof as it stands
   if (q === 'seats' || q === 'floor' || q === 'roofx') return true;   // 278 (owner): sizes on the 2D plan; the floor is the theme + floor layout; stairs room / shafts asked in 'What is already there'
   if (S.su && S.su.rev && !['asbuilt', 'base', 'eplan', 'plan', 'theme', 'flay', 'prop'].includes(q)) return true;   // 278 (owner): back from 'Change the layout' — only the 2D plans, the answers stay
@@ -1115,8 +1117,8 @@ function suRefresh(q2) {   // reaching a 2D plan: keep the layout, update only w
   if (msg) setTimeout(() => suToast(msg), 50); return false; }
 function suCompose(ph) { exSync();   // a fresh setup from the answers — 245: ph 'el' = round 2 (the big pieces), 'decor' = round 3 on the kept layout, 'all' / none = both
   ph = ph || 'all'; if (ph === 'all') { suCompose('el'); return suCompose('decor'); }
-  const su = S.su; S.sel = null; S.bsel = Object.assign({}, S.bsel || {}); delete S.bsel.pathway; S.bsel.feature = S.bsel.feature || 1; delete S.bsel.planter;
-  if (ph === 'decor') { const keep = S.items.filter(o => !DECOR.has(o.cat) || o.old); S.items = keep; const BD = {}; Object.keys(S.bsel).forEach(k => { if (DECOR.has(k) && k !== 'planter') BD[k] = S.bsel[k]; });
+  const su = S.su; S.sel = null; S.bsel = Object.assign({}, S.bsel || {}); delete S.bsel.pathway; if (!drawOn()) S.bsel.feature = S.bsel.feature || 1; delete S.bsel.planter;
+  if (ph === 'decor') { const keep = S.items.filter(o => !DECOR.has(o.cat) || o.old || o.drawn); S.items = keep; const BD = {}; Object.keys(S.bsel).forEach(k => { if (DECOR.has(k) && k !== 'planter') BD[k] = Math.max(0, S.bsel[k] - S.items.filter(o => o.drawn && o.cat === k).length); if (!BD[k]) delete BD[k]; });   /* 368: what the drawing already has isn't added again */
     if (!su.flr) su.flr = 'keep';
     let lay = null; try { lay = (TM.layout ? TM.layout(S.site, 14) : [])[0] || null; } catch (e) {} S.site.light = su.light === 'none' ? '' : su.light;
     compose({ lay, B: BD, phase: 'decor' }); floorRugs(); su.ddirty = false; su.decorDone = true; su.dSig = suSig(); su.pfGreen = su.green; su.elPos = suElPos(); S.bskip = true; ev('plan_build', { ref: 'decor', n: S.items.length }); draw(true); return; }
@@ -1128,13 +1130,63 @@ function suCompose(ph) { exSync();   // a fresh setup from the answers — 245: 
   let lay = null; try { lay = (TM.layout ? TM.layout(S.site, 14) : []).map((L, r) => ({ L, n: L.els.filter(e => e.length > 3 && want(e[0])).length, r })).filter(z => z.n).sort((a, b) => b.n - a.n || a.r - b.r).map(z => z.L)[0] || null; } catch (e) { lay = null; }
   const BE = {}; Object.keys(S.bsel).forEach(k => { if (!DECOR.has(k)) BE[k] = S.bsel[k]; });
   suOld(); S.items = S.items.filter(o => o.old);   // 246 / 249: what is already built (and kept) stands first — where the customer put it on 'as it stands'
-  suPipes(); compose(Object.assign({ B: BE, phase: 'el' }, lay ? { lay } : {}));
+  suPipes(); if (drawOn()) drawPlace(); else compose(Object.assign({ B: BE, phase: 'el' }, lay ? { lay } : {}));
   if (su.tankScr && mumtyTanks() && !S.items.some(o => o.mode === 'tank')) { const it2 = { cat: 'privacy', mode: 'tank', label: 'Screen on the stairs room', h: 4.5, w: 0, d: 0.3, x: 0, z: 0, rot: 0 }; S.items.push(it2); attach(it2, S.items.length - 1); if (!it2.w) S.items.pop(); }
   suShaftCov();
   try { suMst(); suWorks(); } catch (e) {}
   try { parResplit(); } catch (e) {}
   deckLevels(); su.opts = null; su.dirty = false; su.elSig = suSig(); su.dSig = null; su.pf = pfAll(); floorRugs();
  S.bskip = true; ev('plan_build', { ref: S.bth || 'own', n: S.items.length }); draw(true); }
+/* 368 (owner): a planned CAD layout — the architect's design as drawn: every proposed thing at its drawn spot and size; a porta cabin in its
+   drawn shape (main box + a wing / a cut corner) with the walls between its rooms as partitions (the inside is done in the cabin customiser) */
+const DRAWK = { cabin: 'cabin', pergola: 'pergola', deck: 'deck', bar: 'bar', counter: 'counter', fbench: 'fbench', sofa: 'sofa', dining: 'dining', water: 'water', feature: 'feature', vgarden: 'vgarden', planter: 'planter', privacy: 'privacy', turf: 'turf', jacuzzi: 'jacuzzi', swing: 'swing', firepit: 'firepit', umbrella: 'umbrella' };
+function drawOn() { const L = S && S.site && S.site.layout; return !!(L && L.useDesign && (L.items || []).length); }
+function drawList() { return ((S.site.layout || {}).items || []).filter(d => DRAWK[d.kind] && d.w > 0.3 && d.d > 0.3); }
+function drawBsel() { const B = {}; drawList().forEach(d => { const k = DRAWK[d.kind]; if (k === 'privacy') { B.privacy = 1; return; } B[k] = (B[k] || 0) + 1; }); S.bsel = Object.assign({}, S.bsel || {}, B); if (((S.site.layout || {}).items || []).some(d => d.kind === 'shaftcover')) (S.su.wantX || (S.su.wantX = {})).shaft = true; }
+function cabShapeOf(poly, L, W) {   // the cabin's drawn outline (own feet, 0..L × 0..W) → { main: {x, z, L, W}, wing: {side, u0, u1, d}, cut: {corner, ax, bz} }
+  const G = 0.5, nx = Math.max(1, Math.round(L / G)), nz = Math.max(1, Math.round(W / G)), inP = (x, z) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+  const M = []; let tot = 0; for (let k = 0; k < nz; k++) { const row = []; for (let i = 0; i < nx; i++) { const v = inP((i + 0.5) * L / nx, (k + 0.5) * W / nz) ? 1 : 0; row.push(v); tot += v; } M.push(row); }
+  const fill = (i0, i1, k0, k1) => { let n = 0, c = 0; for (let k = k0; k < k1; k++) for (let i = i0; i < i1; i++) { n++; c += M[k][i]; } return n ? c / n : 1; };
+  const diag = poly.map((a, i) => [a, poly[(i + 1) % poly.length]]).filter(([a, b]) => Math.abs(b[0] - a[0]) > 0.8 && Math.abs(b[1] - a[1]) > 0.8);
+  if (tot / (nx * nz) > 0.97 && !diag.length) return { main: { x: 0, z: 0, L, W } };
+  if (diag.length === 1) { const [a, b] = diag[0], mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2; if (fill(0, nx, 0, nz) > 0.8) return { main: { x: 0, z: 0, L, W }, cut: { corner: (mz > W / 2 ? 'f' : 'b') + (mx > L / 2 ? 'r' : 'l'), ax: Math.abs(b[0] - a[0]), bz: Math.abs(b[1] - a[1]) } }; }
+  let best = null;   // the biggest full rectangle on one side + what sticks out on the other = the wing
+  for (const sd of ['front', 'back', 'left', 'right']) { const hz = sd === 'front' || sd === 'back', N = hz ? nz : nx;
+    for (let t = 2; t < N - 2; t++) { const main = sd === 'front' ? [0, nx, 0, N - t] : sd === 'back' ? [0, nx, t, nz] : sd === 'left' ? [t, nx, 0, nz] : [0, N - t, 0, nz]; if (fill(...main) < 0.98) continue;
+      const strip = sd === 'front' ? [0, nx, N - t, nz] : sd === 'back' ? [0, nx, 0, t] : sd === 'left' ? [0, t, 0, nz] : [N - t, nx, 0, nz], ln = hz ? nx : nz, on = [];
+      for (let u = 0; u < ln; u++) on.push(hz ? fill(u, u + 1, strip[2], strip[3]) > 0.5 : fill(strip[0], strip[1], u, u + 1) > 0.5);
+      const u0 = on.indexOf(true), u1 = on.lastIndexOf(true) + 1; if (u0 < 0 || u1 - u0 >= ln - 1) continue; const area = (main[1] - main[0]) * (main[3] - main[2]) + (u1 - u0) * t;
+      if (!best || area > best.area) { const g = hz ? L / nx : W / nz, dd = t * (hz ? W / nz : L / nx), mL = (main[1] - main[0]) * L / nx, mW = (main[3] - main[2]) * W / nz;
+        best = { area, main: { x: main[0] * L / nx, z: main[2] * W / nz, L: mL, W: mW }, wing: { side: sd, d: dd, u0: hz ? u0 * g : mW - u1 * g, u1: hz ? u1 * g : mW - u0 * g } }; } } }
+  return best && best.area > tot * 0.85 ? best : { main: { x: 0, z: 0, L, W } }; }
+function drawCabin(d) { const it = newItem('cabin'); if (!it || !window.mtoCabinDraw) return null; { const t = S.site, P = P0(), x0 = Math.max(P, d.x), z0 = Math.max(P, d.z), x1 = Math.min(t.pw - P, d.x + d.w), z1 = Math.min(t.pd - P, d.z + d.d); if (x1 - x0 >= 6 && z1 - z0 >= 6 && (x0 !== d.x || z0 !== d.z || x1 !== d.x + d.w || z1 !== d.z + d.d)) { d = Object.assign({}, d, { x: x0, z: z0, w: x1 - x0, d: z1 - z0 }); if (d.outline) d.outline = d.outline.map(q => [Math.max(x0, Math.min(x1, q[0])), Math.max(z0, Math.min(z1, q[1]))]); } }
+  const sh = d.outline && d.outline.length >= 5 ? cabShapeOf(d.outline.map(p => [p[0] - d.x, p[1] - d.z]), d.w, d.d) : { main: { x: 0, z: 0, L: d.w, W: d.d } }, m = sh.main, ox = d.x + m.x, oz = d.z + m.z, edge = 0.5;
+  const onEdge = q => { const H = Math.abs(q[1] - q[3]) < 0.1, v = H ? q[1] - d.z : q[0] - d.x, S0 = H ? d.d : d.w; return v < edge || v > S0 - edge; };
+  const parts = (d.walls || []).filter(q => !onEdge(q)).map(q => Math.abs(q[1] - q[3]) < 0.1 ? { x: Math.min(q[0], q[2]) - ox, y: q[1] - oz, rot: 0, len: Math.abs(q[2] - q[0]) } : { x: q[0] - ox, y: Math.min(q[1], q[3]) - oz, rot: 90, len: Math.abs(q[3] - q[1]) });
+  const lay = window.mtoCabinDraw(it.sku, Math.round(m.L * 12) / 12, Math.round(m.W * 12) / 12, { wing: sh.wing, cut: sh.cut, parts }); if (!lay) return null;
+  it.layout = lay; it.lsku = it.sku; it.layBase = JSON.parse(JSON.stringify(lay)); cabinFoot(it); it.rot = 0; it.x = 0; it.z = 0; const b = cabBodyR(it); it.x = r2i(d.x - b.x); it.z = r2i(d.z - b.z);
+  if (d.label) it.label = it.label + ' · from your drawing'; return it; }
+const r2i = v => Math.round(v * 12) / 12;
+function drawPlace() {   // every drawn thing at its spot; a long thin one turned along its run, its back to the nearer wall
+  const t = S.site, P = P0(), out = [];
+  drawList().forEach(d => { const k = DRAWK[d.kind], c = CAT[k]; let it;
+    if (k === 'cabin') it = drawCabin(d);
+    else if (k === 'privacy') { const thin = Math.min(d.w, d.d) < 1.6, hz = d.w >= d.d, gap = hz ? Math.min(d.z - P, t.pd - P - (d.z + d.d)) : Math.min(d.x - P, t.pw - P - (d.x + d.w));
+      if (thin && gap < 2) { const sd = hz ? (d.z - P < t.pd - P - (d.z + d.d) ? 'back' : 'front') : (d.x - P < t.pw - P - (d.x + d.w) ? 'left' : 'right'), u0 = hz ? d.x : d.z, u1 = hz ? d.x + d.w : d.z + d.d;
+        it = { cat: 'privacy', mode: 'par', label: 'Screen on the parapet', sides: [sd], zone: [r2(u0), r2(u1)], h: 3, w: 0, d: 0.3, x: 0, z: 0, rot: 0 }; }
+      else { it = newItem('privacy'); } }
+    else it = newItem(k);
+    if (!it) return; it.drawn = true;
+    if (k !== 'cabin' && !(k === 'privacy' && it.mode === 'par')) { const sz = c.size, long = Math.max(d.w, d.d), thin = Math.min(d.w, d.d);
+      if (sz === 'wd') { it.w = r2i(d.w); it.d = r2i(d.d); it.rot = 0; }
+      else { const along = d.w >= d.d; it.w = r2i(long); it.d = r2i(c.kind === 'wall' ? Math.max(it.d, Math.min(thin, 1.2)) : thin);
+        if (along) { const bk = d.z - P <= t.pd - P - (d.z + d.d); it.rot = bk ? 0 : 180; } else { const lf = d.x - P <= t.pw - P - (d.x + d.w); it.rot = lf ? 270 : 90; } }
+      const f = foot(it); it.x = r2i(d.x + (d.w - f[0]) / 2); it.z = r2i(d.z + (d.d - f[1]) / 2); it.hand = true; }
+    if (!(it.mode === 'par')) { const f = foot(it); it.x = r2i(Math.max(P, Math.min(t.pw - P - f[0], it.x))); it.z = r2i(Math.max(P, Math.min(t.pd - P - f[1], it.z))); }   /* inside the parapet (the drawing's edge is the parapet's outer face) */
+    out.push(it); });
+  out.sort((a, b) => (a.cat === 'cabin' ? -1 : 0) - (b.cat === 'cabin' ? -1 : 0)).forEach(it => { S.items.push(it); if (it.mode === 'par') attach(it, S.items.length - 1); });
+  S.items = S.items.filter(o => !(o.mode === 'par' && !(+o.w >= 1) && !(o.segs || []).length));
+  try { cabFixAll(); } catch (e) {} S.msg = 'Built from your drawing — check each thing on the plan, move or resize anything.'; }
 function crOn() { const su = S.su; if (!su) return S.items.some(o => o.cat === 'planter' || o.cat === 'plant');   // 278 (owner): creepers on a pergola only once plants are added
   return !!(su.green && su.green !== 'none' && (su.decorDone || su.done || su.q >= SUQ.indexOf('green'))); }
 let CMPT = null;
