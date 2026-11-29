@@ -6,14 +6,14 @@ import { layUrl, layPeriod, layRot, SPECS as LSPEC } from './floorlay.js?v=12';
 const E = 0.75;   // parapet
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const f1 = v => (Math.round(v * 2) / 2).toString();
-export const ICON = { plant: '🌴', mumty: '🪜', lift: '🛗', room: '🚪', shaft: '⬛', ac: '❄️', cabin: '🏠', pergola: '⛱️', sofa: '🛋️', swing: '🪢', dining: '🍽️', chair: '🪑', bench: '🪵', table: '🟫', bar: '🍸', planter: '🪴',
+export const ICON = { plant: '🌴', mumty: '🪜', lift: '🛗', room: '🚪', shaft: '⬛', ac: '❄️', cabin: '🏠', wroom: '🚿', sroom: '📦', staffr: '🛏️', pergola: '⛱️', sofa: '🛋️', swing: '🪢', dining: '🍽️', chair: '🪑', bench: '🪵', table: '🟫', bar: '🍸', planter: '🪴',
   water: '⛲', sculpture: '🗿', deck: '🟧', railing: '🚧', privacy: '🎋', feature: '🧱', vgarden: '🌿', graffiti: '🎨', accover: '❄️', gate: '🚪', pathway: '🪨', turf: '🟩', firepit: '🔥', jacuzzi: '🛁', lights: '💡', umbrella: '☂️', fbench: '💺', counter: '🍳', shaftcover: '⬜' };
 // 245: line icons (24 × 24, stroke) everywhere instead of emojis — owner: "sare icons line icons banao"
 export const NORTHV = { back: [0, -1], front: [0, 1], left: [-1, 0], right: [1, 0], 'back-left': [-0.7071, -0.7071], 'back-right': [0.7071, -0.7071], 'front-left': [-0.7071, 0.7071], 'front-right': [0.7071, 0.7071] };   // 278: 4 sides + 4 corners
 export const ICO = {
   stairs: 'M3 20h4v-4h4v-4h4V8h4V4h2 M3 20h18',
   plant: 'M12 21v-9 M12 12c-1-4-5-6-9-5 3 1 6 3 9 5 M12 12c1-4 5-6 9-5-3 1-6 3-9 5 M12 10c-2-3-2-6 0-8 2 2 2 5 0 8 M9 21h6',
-  cabin: 'M3 10h18v10H3z M3 10l2-4h14l2 4 M8 20v-6h8v6 M12 14v6', pergola: 'M2 7h20 M3 10h18 M5 7v13 M19 7v13 M8 5v5 M12 5v5 M16 5v5',
+  cabin: 'M3 10h18v10H3z M3 10l2-4h14l2 4 M8 20v-6h8v6 M12 14v6', wroom: 'M4 3h16v18H4z M7 7h4v6H7z M11 9h4a3 3 0 0 1 0 6h-4 M17 6v1', sroom: 'M4 3h16v18H4z M4 9h16 M4 15h16 M7 5h3v4H7z M12 11h4v4h-4z', staffr: 'M3 4h18v16H3z M5 8h7v10H5z M5 8h7v3H5z M15 8h4v7h-4z', pergola: 'M2 7h20 M3 10h18 M5 7v13 M19 7v13 M8 5v5 M12 5v5 M16 5v5',
   sofa: 'M5 11V8a2 2 0 012-2h10a2 2 0 012 2v3 M3 11a2 2 0 012 2v2h14v-2a2 2 0 014 0v5H1v-5a2 2 0 012-2z M5 18v2 M19 18v2', swing: 'M4 3h16 M7 3v11 M17 3v11 M5 14h14v3H5z',
   dining: 'M5 10h14 M8 10v9 M16 10v9 M2 7v12 M22 7v12 M2 14h3 M19 14h3', chair: 'M8 3v18 M8 12h9v9 M8 3h3',
   bench: 'M3 7h18 M5 7v4 M19 7v4 M3 11h18v3H3z M5 14v5 M19 14v5', fbench: 'M3 7h18 M5 7v4 M19 7v4 M3 11h18v3H3z M5 14v5 M19 14v5', table: 'M3 9h18 M6 9v11 M18 9v11 M3 9l2-3h14l2 3',
@@ -47,7 +47,7 @@ export function floorThumb(k) { const pat = { garden: '<rect width="120" height=
 export const ico = (k, cls) => ICO[k] ? `<svg class="ico${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICO[k]}"/></svg>` : '';
 const icoG = (k, x, y, sz, col) => ICO[k] ? `<g transform="translate(${(x - sz / 2).toFixed(2)} ${(y - sz / 2).toFixed(2)}) scale(${(sz / 24).toFixed(4)})" fill="none" stroke="${col || '#5B544B'}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"><path d="${ICO[k]}"/></g>` : '';
 const NAME = { mumty: 'Stairs', lift: 'Lift', room: 'Room', shaft: 'Shaft', ac: 'AC', troom: 'Temp room' };
-const FILL = { plant: '#CFE3C0', rack: '#6B4A33', stool: '#E3D6C2', deck: 'url(#p2wood)', turf: 'url(#p2turf)', pathway: 'url(#p2path)', cabin: '#E8E1D4', jacuzzi: '#CFE6EF', water: '#D6EAF2', planter: '#DCE8D0', vgarden: '#DCE8D0', feature: '#D8D2C8', bar: '#E9D9CC', lights: '#FFF1C9', firepit: '#F2D5C4', fbench: '#E3D6C2', counter: '#E9D9CC', shaftcover: 'rgba(244,244,242,.85)' };
+const FILL = { plant: '#CFE3C0', rack: '#6B4A33', stool: '#E3D6C2', deck: 'url(#p2wood)', turf: 'url(#p2turf)', pathway: 'url(#p2path)', cabin: '#E8E1D4', wroom: '#E3EEF2', sroom: '#E8E1D4', staffr: '#E8E1D4', jacuzzi: '#CFE6EF', water: '#D6EAF2', planter: '#DCE8D0', vgarden: '#DCE8D0', feature: '#D8D2C8', bar: '#E9D9CC', lights: '#FFF1C9', firepit: '#F2D5C4', fbench: '#E3D6C2', counter: '#E9D9CC', shaftcover: 'rgba(244,244,242,.85)' };
 const foot = it => (+it.rot || 0) % 180 ? [it.d, it.w] : [it.w, it.d];
 export const cellFt = (t) => Math.max(t.pw, t.pd);
 

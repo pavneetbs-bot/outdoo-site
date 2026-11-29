@@ -4,11 +4,11 @@
 // Rules: nothing goes over the parapet / boundary, nothing sits on another thing or on a block (decking is a floor: things
 // stand on it); railings / gates snap to the edge, wall-type things to the parapet or a block when near. Blocks on the roof
 // move only in step 1. Undo / redo. Saved in this browser (localStorage outrr_plan). Phase 2: pick the real design per item + cart.
-import * as S3 from './space3d.js?v=214';
+import * as S3 from './space3d.js?v=215';
 import { layUrl } from './floorlay.js?v=12';
-import * as P2 from './plan2d.js?v=43';
+import * as P2 from './plan2d.js?v=44';
 import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=4';
-import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=204';
+import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=205';
 import * as TM from './terrace-match.js?v=5';
 
 const KEY = 'outrr_plan', PAR = 0.75;
@@ -21,6 +21,9 @@ const CUTS = [['bl', 'Back-left'], ['br', 'Back-right'], ['fl', 'Front-left'], [
 // fit: how the size maps to the price engine — l / w / h are taken from the item's length, depth and height
 const CATS = [
   { k: 'cabin', t: 'Cabin', e: '🏠', col: 'cabins', kind: 'free' },
+  { k: 'wroom', t: 'Washroom', e: '🚿', kind: 'free', w: 6.6, d: 8.6, h: 9.5, min: [4.6, 4.6], max: [14, 16], size: 'wd', always: true, pod: 'wash' },   // 367 (owner): pods on their own — a porta cabin that is only a washroom (waterproofing always) / staff room / storage room
+  { k: 'staffr', t: 'Staff room', e: '🛏️', kind: 'free', w: 10.6, d: 10.6, h: 9.5, min: [6.6, 6.6], max: [20, 16], size: 'wd', always: true, pod: 'staff' },
+  { k: 'sroom', t: 'Storage room', e: '📦', kind: 'free', w: 6.6, d: 6.6, h: 9.5, min: [4.6, 4.6], max: [16, 16], size: 'wd', always: true, pod: 'store' },
   { k: 'pergola', t: 'Pergola', e: '⛱️', col: 'shade', sb: /pergola/i, kind: 'free', w: 12, d: 10, h: 8, min: [6, 6], max: [80, 60], hr: [7, 12], size: 'wd' },
   { k: 'sofa', t: 'Sofa set', e: '🛋️', col: 'furniture', sb: /sofa/i, kind: 'free', w: 10, d: 8, h: 3, size: 'fixed' },
   { k: 'swing', t: 'Swing', e: '🪢', col: 'furniture', sb: /swing|jhool|jhul/i, kind: 'free', w: 6, d: 4.5, h: 7, size: 'fixed', always: true },
@@ -80,7 +83,7 @@ let S = null, EL = null, QUIET = false;
 function fresh() { const t = { kind: 'terrace', plot: '200', pw: 30, pd: 60, par: 3, corner: '', high: {}, tanks: true, blocks: [] }; defBlocks(t); return { v: 1, step: 0, site: t, items: [], sel: null, view: '3d' }; }
 function defBlocks(t) { t.blocks = []; const sm = t.pw <= 25; addBlock(t, 'mumty', sm ? 8 : 10, sm ? 16 : 18, 'left'); const m = t.blocks[0]; if (m) addBlock(t, 'lift', 6, 6, 'left', [PAR, Math.max(PAR, m.z - 6)]); addBlock(t, 'shaft', 3, 4, 'right'); }
 function load() { try { const v = JSON.parse(localStorage.getItem(KEY) || 'null'); if (v && v.v === 1 && v.site) return Object.assign({ sel: null, view: '3d', step: 0 }, v); } catch (e) {} return fresh(); }
-function save() { if (QUIET) return; try { localStorage.setItem(KEY, JSON.stringify({ v: 1, step: S.step, site: S.site, items: S.items, su: S.su || null, bsel: S.bsel || null, pid: S.pid || null, pname: S.pname || '', source: S.source || '', ctabs: S.ctabs || [], sh: S.sh || null, link: S.link || null })); } catch (e) {} if (S.dirty !== false) cloudSoon(); }
+function save() { if (QUIET) return; if (S.su && S.su.q != null) { S.su.qn = SUQ[S.su.q]; S.su._q7 = 1; } try { localStorage.setItem(KEY, JSON.stringify({ v: 1, step: S.step, site: S.site, items: S.items, su: S.su || null, bsel: S.bsel || null, pid: S.pid || null, pname: S.pname || '', source: S.source || '', ctabs: S.ctabs || [], sh: S.sh || null, link: S.link || null })); } catch (e) {} if (S.dirty !== false) cloudSoon(); }
 // ---------------------------------------------------------------- 195: plans saved to the customer's account; sign-in asked 1 minute in
 const ev = (k, d) => { if (QUIET) return; try { if (window.otrack) window.otrack(k, d || {}); } catch (e) {} };
 async function rpc(fn, args) {
@@ -486,10 +489,17 @@ function cabinFoot(it) {   // the cabin's plot footprint = body + its plinth (0.
   it.ex = e; it.w = (num(L.L) || 12) + e.l + e.r; it.d = (num(L.W) || 10) + e.b + e.f;
 }
 function cabinLay(it) { const c = cabinCfg(it); return (it.layout && (!it.lsku || it.lsku === it.sku) ? it.layout : null) || (c && c.layout) || {}; }
+const PODK = ['wroom', 'staffr', 'sroom'], PODQ = { wroom: { shower: 'normal' }, staffr: { bed: 'single', wc: false }, sroom: { racks: true } };   // 367: the pods' answers (su.pod[k][n])
+function podOpts(it) { const su = S.su || {}, k = it.cat, n = S.items.filter(o => o.cat === k && !o.old).indexOf(it); return Object.assign({}, PODQ[k] || {}, ((su.pod || {})[k] || [])[Math.max(0, n)] || {}); }
+function podSync(it) { if (!it || !CAT[it.cat] || !CAT[it.cat].pod || it.old || !window.mtoPodLay) return; const o = podOpts(it), L = r2(Math.max(4, it.w - 0.6)), W = r2(Math.max(4, it.d - 0.6)), key = JSON.stringify([it.sku, L, W, o]);
+  if (it._pk === key && it.layout) return; const lay = window.mtoPodLay(it.sku, CAT[it.cat].pod, L, W, o); if (!lay) return; it.layout = lay; it.lsku = it.sku; it.ex = { l: 0.3, r: 0.3, b: 0.3, f: 0.3 }; it._pk = key;
+  it.label = CAT[it.cat].t + (it.cat === 'staffr' ? ' · ' + (o.bed === 'bunk' ? 'bunk bed' : 'single bed') + (o.wc ? ' + washroom' : '') : it.cat === 'sroom' ? (o.racks ? ' · racks' : ' · empty') : o.shower === 'none' ? ' · WC + basin' : ' · with shower'); }
+function podSyncAll() { (S.items || []).forEach(o => { try { podSync(o); } catch (e) {} }); }
 function newItem(k) {
   const c = CAT[k], t = S.site, it = { cat: k, rot: 0, w: c.w || 4, d: c.d || 4, h: c.h || 3, label: c.t };
   if (k === 'plant') { const G = plantList(), key = G.ARECA ? 'ARECA' : Object.keys(G)[0]; if (!key) return null; plantSet(it, key); }
   if (k === 'cabin') { const sk = cabinSkus().find(s => /PORTA/.test(s)) || cabinSkus()[0]; if (!sk) return null; it.sku = sk; cabinFoot(it); it.h = 10; it.label = PR()[sk].n.replace(/ —.*$/, ''); }
+  if (c.pod) { const sk = cabinSkus().find(s => /PORTA/.test(s) && !/-TRI?$/.test(s)) || cabinSkus().find(s => /PORTA/.test(s)); if (!sk) return null; it.sku = sk; it.pod = c.pod; it.ex = { l: 0.3, r: 0.3, b: 0.3, f: 0.3 }; podSync(it); }   // 367
   it.x = r2((t.pw - it.w) / 2); it.z = r2(t.pd * 0.55 - it.d / 2); return it;
 }
 function roomy(it, i) {   // a free spot away from what's already there (so a setup spreads out instead of piling up)
@@ -910,7 +920,7 @@ function builder() {   // 231: one screen — a mood ticks things, tap tiles to 
 }
 // 234: terrace setup on a blank screen — mood → what → how many people → north → floor (grass / tiles) → the 2D plan (drag, size, 📏) → See it in 3D.
 // Structures stay locked; things move only on the 2D plan (the 3D only shows). Changing an answer sets it all up again.
-const SUQ = ['have', 'existing', 'asbuilt', 'ab3d', 'remove', 'base', 'b3d', 'mood', 'want', 'cabin', 'bar', 'fbs', 'wtr', 'ftr', 'gfw', 'roofx', 'seats', 'floor', 'north', 'eplan', 'e3d', 'decor', 'sofa', 'green', 'lights', 'plan', 'theme', 'flay', 'prop'];   // 277: … floor layout → the proposal   // 276c: … theme → floor layout   // 245 (owner): round 1 roof → round 2 the big pieces (eplan) → round 3 furniture, plants, lamps (plan)
+const SUQ = ['have', 'existing', 'asbuilt', 'ab3d', 'remove', 'base', 'b3d', 'mood', 'want', 'cabin', 'pods', 'bar', 'fbs', 'wtr', 'ftr', 'gfw', 'roofx', 'seats', 'floor', 'north', 'eplan', 'e3d', 'decor', 'sofa', 'green', 'lights', 'plan', 'theme', 'flay', 'prop'];   // 277: … floor layout → the proposal   // 276c: … theme → floor layout   // 245 (owner): round 1 roof → round 2 the big pieces (eplan) → round 3 furniture, plants, lamps (plan)
 // 246 (owner): round 1 also asks what is ALREADY built on the roof (kept as 'Existing' things on the plan, never priced) and what is to be taken down
 const HAVE = [['pergola', 'Pergola'], ['bar', 'Bar counter'], ['cabin', 'Cabin / room'], ['planter', 'Built-in planters'], ['fbench', 'Fixed seating'], ['jacuzzi', 'Pool / jacuzzi'], ['water', 'Water feature'], ['deck', 'Deck'], ['privacy', 'Privacy screen'], ['efloor', 'Elevated floor'], ['troom', 'Temp room (net / PVC)']], HAVE_T = HAVE.filter(z => z[0] !== 'troom');   // 284 (owner): a temp room is set on the roof plan, not asked here   // 278: a temp room = a roof block
 const FLOOR0 = [['cement', 'Cement / PCC', 'raw, plastered'], ['tiles', 'Tiles', 'ceramic / vitrified'], ['kota', 'Kota stone', 'grey-green stone slabs'], ['marble', 'Marble', 'white, polished'], ['granite', 'Granite', 'dark, polished']];
@@ -925,7 +935,7 @@ let SUEL = null;
 function suNeed() { return S.step === 1 && (S.site.kind === 'terrace' || S.site.kind === 'ground') && !(S.su && S.su.done) && (!!(S.su && S.su.left) || !S.items.some(o => o && !o.old && !o.att && o.mode !== 'tank' && o.mode !== 'par')); }   // 292 (owner: the phone still showed the old Add / Pick): an old "Skip" (bskip) no longer keeps a terrace with nothing on it in the old flow   // 267: left mid-way → opens again where it was left
 function lawnWords(h) { return h.replace(/stairs room, parapet and the rest/g, 'boundary wall and the rest').replace(/([Oo]n|[Tt]he|[Yy]our) roof\b/g, (m, w) => w + ' lawn').replace(/ terrace\b(?![-_])/g, ' lawn').replace(/Terrace\b(?![-_ ]\/)/g, 'Lawn').replace(/parapets?\b/g, 'boundary wall'); }
 function suOpen(q) { if (S.site.kind === 'ground' && (S.site.blocks || []).length && !(S.su && S.su.q)) S.site.blocks = [];   // 293: a lawn has no stairs room / lift / shafts — the setup asks only what applies
-  S.su = Object.assign({ q: 0, pg: '5-8', cs: '3-4', north: '', turf: null, green: 'balanced', light: 'soft', stairs: 'keep', roomRef: null, cab: [], theme: 'natural', walls: 'paint', tankHas: null, tankScr: true, shaft: 'keep', have: {}, rm: {}, floor0: 'cement', pipes: null, pipeScr: true }, S.su || {}); if (q != null) S.su.q = q; S.su.on = true; fl0Show();
+  S.su = Object.assign({ q: 0, _q7: 1, pg: '5-8', cs: '3-4', north: '', turf: null, green: 'balanced', light: 'soft', stairs: 'keep', roomRef: null, cab: [], theme: 'natural', walls: 'paint', tankHas: null, tankScr: true, shaft: 'keep', have: {}, rm: {}, floor0: 'cement', pipes: null, pipeScr: true }, S.su || {}); if (q != null) S.su.q = q; S.su.on = true; fl0Show();
   if (!SUEL) { SUEL = document.createElement('div'); SUEL.className = 'pl-su'; EL.appendChild(SUEL); SUEL.addEventListener('click', suClick); SUEL.addEventListener('toggle', e => { const d = e.target; if (d && d.dataset && d.dataset.sd && S.su && Date.now() - (S._suPT || 0) > 400) (S.su.selOpen = S.su.selOpen || {})[d.dataset.sd] = d.open; }, true); SUEL.addEventListener('pointerdown', suDown); SUEL.addEventListener('wheel', suWheel, { passive: false }); SUEL.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('.pl-su2d')) e.preventDefault(); }); SUEL.addEventListener('pointermove', suMove); SUEL.addEventListener('pointerup', suUp); SUEL.addEventListener('pointercancel', suCancel); SUEL.addEventListener('touchmove', e => { if (SUD && SUD.drag) e.preventDefault(); }, { passive: false }); }
   try { splitPar(); } catch (e) {} SUEL.style.display = 'block'; suPaint(); }
 function suClose() { if (SUEL) SUEL.style.display = 'none'; if (S.su) { S.su.on = false; S.su.rev = false; } draw(false); setTimeout(() => { try { S3.resize(); S3.home(); } catch (e) {} }, 60); }
@@ -940,6 +950,7 @@ function suSkip(q) { const B = S.bsel || {}; if (q === 'remove') return !suRemLi
   if (q === 'ftr') return true;   // 284 (owner): the feature wall's design comes with the theme
   if (q === 'green' || q === 'lights') { const su = S.su || {}; if (!su.green) su.green = 'balanced'; if (!su.light) su.light = 'soft'; return true; }   // 291 (owner): plants and lights are set by the theme (themeApply), not asked
   if ((q === 'fbs' && !B.fbench) || (q === 'wtr' && !B.water) || (q === 'gfw' && !B.graffiti)) return true;
+  if (q === 'pods') return !PODK.some(k => B[k]);   // 367
   return (q === 'cabin' && !B.cabin) || (q === 'bar' && !B.bar) || (q === 'seats' && !B.cabin && !B.pergola); }
 function suStep(d) { const su = S.su; let q = su.q + d; while (q > 0 && q < SUQ.length - 1 && suSkip(SUQ[q])) q += d; su.q = Math.max(0, Math.min(SUQ.length - 1, q)); }
 const CAB_GLZ = [['solid', 'Solid', 'Porta cabin, windows'], ['mostly', 'Mostly glass', 'Glass front, solid sides'], ['glass', 'All glass', 'Glass house']], CAB_SKU = { solid: /PORTA/, mostly: /HYBRID/, glass: /GLASS/ }, CAB_ROT = { front: 0, left: 90, back: 180, right: 270 };
@@ -1164,6 +1175,14 @@ function suPaint() { if (S._noPaint) return; try { rccSync(); fl0Show(); } catch
     h += next(); }
   else if (q === 'decor') { const cats = CATS.filter(c => DECOR.has(c.k) && !['planter', 'plant', 'chair', 'table'].includes(c.k) && (designs(c).length || c.always) && (c.k !== 'stool' || B.bar));
     h += '<h2>Furniture & finishing touches</h2><p class="pl-sub">Round 3 — what goes on your layout.</p><div class="pl-els pl-els2">' + cats.map(c => { const v = B[c.k] || 0; return `<div class="pl-elw"><button type="button" data-su="bel:${c.k}" class="${v ? 'on' : ''}"><i>${c.e}</i><b>${esc(c.k === 'lights' ? 'Garden lamps' : c.t)}</b>${v ? '<em>✓</em>' : ''}</button>${v ? `<div class="pl-cnt"><button type="button" data-su="bcnt:${c.k}:-1" aria-label="One less">−</button><b>${v}</b><button type="button" data-su="bcnt:${c.k}:1" aria-label="One more">+</button></div>` : ''}</div>`; }).join('') + '</div>' + next(); }
+  else if (q === 'pods') { su.pod = su.pod || {}; h += '<h2>Washroom, staff & storage rooms</h2><p class="pl-sub">Each is a porta cabin of its own — solid PUF walls and one door.</p>';   // 367 (owner)
+    PODK.forEach(k => { const n = Math.min(3, B[k] || 0); for (let i = 0; i < n; i++) { const A = (su.pod[k] = su.pod[k] || [])[i] = Object.assign({}, PODQ[k], su.pod[k][i] || {}), nm = CAT[k].t + (n > 1 ? ' ' + (i + 1) : '');
+      h += `<div class="pl-cab"><b>${esc(nm)}</b>`;
+      if (k === 'wroom') h += '<p class="pl-h">Inside</p><div class="pl-subig">' + chip(`pod:${k}:${i}:shower:normal`, A.shower === 'normal', 'WC, basin + shower') + chip(`pod:${k}:${i}:shower:div`, A.shower === 'div', 'Shower with diverter') + chip(`pod:${k}:${i}:shower:none`, A.shower === 'none', 'WC + basin only') + '</div><p class="pl-sub" style="margin:6px 0 0">Waterproofing with a floor drain is always included. Put it near a shaft for the drain.</p>';
+      if (k === 'staffr') h += '<p class="pl-h">Bed</p><div class="pl-subig">' + chip(`pod:${k}:${i}:bed:single`, A.bed !== 'bunk', 'Single bed') + chip(`pod:${k}:${i}:bed:bunk`, A.bed === 'bunk', 'Bunk bed') + '</div><p class="pl-h">Own washroom inside?</p><div class="pl-subig">' + chip(`pod:${k}:${i}:wc:0`, !A.wc, 'No') + chip(`pod:${k}:${i}:wc:1`, !!A.wc, 'Yes — waterproofing included') + '</div>';
+      if (k === 'sroom') h += '<p class="pl-h">Racks inside?</p><div class="pl-subig">' + chip(`pod:${k}:${i}:racks:1`, A.racks !== false, 'With racks') + chip(`pod:${k}:${i}:racks:0`, A.racks === false, 'Empty room') + '</div>';
+      h += '</div>'; } });
+    h += '<p class="pl-sub">Sizes are set on the 2D plan next. Sanitary fittings and furniture are for design only — not sold by outrr; we help with setup and leave the points ready.</p>' + next(); }
   else if (q === 'cabin') { const cb = suCab(); h += '<h2>Your cabin' + (cb.length > 1 ? 's' : '') + '</h2><div class="pl-cnts"' + (su.edK ? ' style="display:none"' : '') + '><span>' + P2.ico('cabin') + 'How many cabins</span><button type="button" data-su="ncab:-1">−</button><b>' + cb.length + '</b><button type="button" data-su="ncab:1">+</button></div>';
     cb.forEach((c, i) => { h += `<div class="pl-cab">${cb.length > 1 ? `<b style="font-size:15px">Cabin ${i + 1}</b>` : ''}` +   // 278 (owner): no 'what for' / 'inside it'
       '<b>Walls</b><div class="pl-sucs">' + CAB_GLZ.map(z => chip(`cglz:${i}:${z[0]}`, (c.glaze || 'mostly') === z[0], `${z[1]}<small style="display:block;font-weight:400;font-size:11px;color:#8A8278">${z[2]}</small>`)).join('') + '</div>' +
@@ -1367,7 +1386,7 @@ function propPlan() { const t = S.site, f = t.floor || {}, k = (S.su || {}).thm,
   return { site: t, items: S.items, su: S.su, name: S.pname, themeName: (THEMES6.find(z => z[0] === k) || [0, ''])[1], layoutName: flMat(k)[1] + ((S.su || {}).path === false ? '' : f.layout === 'curve' ? ', curved path' : ', straight path'), floorDesc: rows, who: (window.ACC && window.ACC.name) || '' }; }
 async function propPaint() { const el = document.getElementById('ppRoot'); if (!el) return;
   if (!S._ppOk && window.acRequire && !window.ASSIST && !window.outrrPropTest && (window.OUTRR_SUPA || {}).url) return window.acRequire(() => { S._ppOk = 1; propPaint(); }, 'Sign in to see your proposal');
-  S._ppOk = 1; PPM = PPM || await import('./proposal.js?v=7'); const R = await propRates(), plan = propPlan(), E = PPM.estimate(plan, R); S.padd = S.padd || {};
+  S._ppOk = 1; PPM = PPM || await import('./proposal.js?v=8'); const R = await propRates(), plan = propPlan(), E = PPM.estimate(plan, R); S.padd = S.padd || {};
   const su = S.su || {}, snapSvg = sn => { try { return sn ? P2.svg(Object.assign({}, S.site, { blocks: sn.blocks, floor: null }), { items: sn.items, road: ['front'] }) : ''; } catch (e) { return ''; } }, bef = snapSvg(su.before), bas = rmAny() ? snapSvg(su.base) : '';   // 284 (owner): before → base → after
   let aft = ''; try { aft = P2.svg(S.site, { items: S.items, north: su.north, road: ['front'] }); } catch (e) {}
   el.innerHTML = `<style>${PPM.CSS}</style>` + PPM.page(plan, R, E, { tab: S.ptab, add: S.padd, before: bef, base: bas, after: bef ? aft : '' });
@@ -1656,7 +1675,8 @@ function suClick0(e) { const b = e.target.closest('[data-su]'); if (!b || b.disa
       su.dirty = true; S.bth = x ? x.k : null; S.bsel = {}; if (x) x.items.forEach(k => { if (CAT[k] && (designs(CAT[k]).length || CAT[k].always)) S.bsel[k] = 1; }); S.bsel.feature = 1; if (S.bsel.pergola) S.bsel.deck = 1; if (S.site.blocks.some(b2 => b2.type === 'ac') && designs(CAT.accover).length) S.bsel.accover = 1; if (S.bsel.turf) su.turf = true; delete S.bsel.dining; delete S.bsel.firepit; if (S.bsel.bar) S.bsel.stool = 1; delete S.bsel.bench;
       su.theme = { party: 'modern', spa: 'tropical', green: 'natural', yoga: 'natural', work: 'modern', chill: 'natural' }[S.bth] || su.theme; adv(); break; }
     case 'bel': S.bsel = S.bsel || {}; if (S.bsel[a[1]]) delete S.bsel[a[1]]; else { S.bsel[a[1]] = 1; if (a[1] === 'pergola') S.bsel.deck = 1; } if (DECOR.has(a[1])) su.ddirty = true; else su.dirty = true; break;   // a pergola comes with a deck (untick it if not wanted)
-    case 'bcnt': { const k = a[1], mx = { cabin: 3, pergola: 3, bar: 3, jacuzzi: 2 }[k] || 6, v = (S.bsel[k] || 0) + (+a[2] || 0); if (v <= 0) delete S.bsel[k]; else S.bsel[k] = Math.min(mx, v); if (k === 'cabin') suCab(); if (DECOR.has(k)) su.ddirty = true; else su.dirty = true; break; }
+    case 'pod': { const k = a[1], i = +a[2], f = a[3], v = a[4]; su.pod = su.pod || {}; const L = su.pod[k] = su.pod[k] || []; L[i] = Object.assign({}, PODQ[k], L[i] || {}); L[i][f] = f === 'wc' || f === 'racks' ? v === '1' : v; if (k === 'staffr' && f === 'wc') { const it = S.items.filter(o => o.cat === k && !o.old)[i]; if (it && Math.abs(it.d - 10.6) < 0.01 && Math.abs(it.w - (v === '1' ? 10.6 : 13.6)) < 0.01) { const i0 = S.items.indexOf(it), keep = it.w; it.w = v === '1' ? 13.6 : 10.6; if (!settle(it, i0)) it.w = keep; } } podSyncAll(); break; }   // 367
+    case 'bcnt': { const k = a[1], mx = { cabin: 3, wroom: 3, staffr: 3, sroom: 3, pergola: 3, bar: 3, jacuzzi: 2 }[k] || 6, v = (S.bsel[k] || 0) + (+a[2] || 0); if (v <= 0) delete S.bsel[k]; else S.bsel[k] = Math.min(mx, v); if (k === 'cabin') suCab(); if (DECOR.has(k)) su.ddirty = true; else su.dirty = true; break; }
     case 'bshape': suBars()[+a[1]] = a[2]; su.dirty = true; break;
     case 'fbp': (su.fbp = su.fbp || [])[+a[1]] = a[2]; su.dirty = true; break;
     case 'wty': { const ws = suArr('wm', (S.bsel || {}).water || 0, 'cascade'), tys = ws.map(wType), k = a[1], n = tys.indexOf(k);
@@ -1924,7 +1944,7 @@ function wantRows() {   // before the layout is made: what was asked for, from t
     R.push([(CAT[k] || {}).t + (n > 1 ? ' × ' + n : ''), v || '1', ({ cabin: 'cabin', bar: 'bar', fbench: 'fbs', water: 'wtr', graffiti: 'gfw' })[k] || 'want']); });
   return R; }
 // 282 (owner): one layout on every step — the view on the left, a Canva-like panel on the right with every stage (done ones collapsed + editable, this one open with its question, later ones locked)
-const STG = [['roof', 'Your roof', []], ['ex', 'Already there · before', ['have', 'existing', 'asbuilt', 'ab3d']], ['base', 'Base for the design', ['remove', 'base', 'b3d']], ['el', 'Main elements', ['mood', 'want', 'cabin', 'bar', 'fbs', 'wtr', 'ftr', 'gfw', 'roofx', 'seats', 'floor', 'north', 'eplan', 'e3d']],
+const STG = [['roof', 'Your roof', []], ['ex', 'Already there · before', ['have', 'existing', 'asbuilt', 'ab3d']], ['base', 'Base for the design', ['remove', 'base', 'b3d']], ['el', 'Main elements', ['mood', 'want', 'cabin', 'pods', 'bar', 'fbs', 'wtr', 'ftr', 'gfw', 'roofx', 'seats', 'floor', 'north', 'eplan', 'e3d']],
   ['dec', 'Furniture & plants', ['decor', 'sofa', 'green', 'lights', 'plan']], ['thm', 'Theme', ['theme']], ['fl', 'Floor', ['flay']], ['prop', 'Proposal', ['prop']]];
 const stageOf = q => (STG.find(z => z[2].includes(q)) || [null])[0];
 function stDone(k) { const su = S.su || {}; if (k === 'roof' || su.done) return true; const z = STG.find(x => x[0] === k); return su.q > Math.max(...z[2].map(q => SUQ.indexOf(q))); }
@@ -2165,6 +2185,14 @@ function compose(opt) {   // 240: opt.lay = one of LifeWall's real layouts (thin
         if (c.wash) pl.push({ key: 'toilet', x: 0, y: 0, rot: 0, len: null }); if (c.pantry) pl.push({ key: 'pantry', x: Math.max(c.wash ? 4.5 : 0, L - 6), y: 0, rot: 0, len: null }); lay.places = pl; o.layout = lay; o.lsku = o.sku; } catch (e) {} });
     S.items.forEach(o => { if (o.cat !== 'cabin' || o.old) return; const c = cabs[all('cabin').indexOf(o)] || {}; o.gs = c.gs || 1; o.ldoors = suDoors(c).map(ws => cabLocal(ws, o.rot || 0)).filter(Boolean); o.layBase = null; delete o.custom; try { cabWalls(o); } catch (e) {} });
     const cb0 = by('cabin'); if (cb0) { const r = rectI(cb0), c = tch(r.x + r.w / 2, r.z + r.d / 2, [r.w, r.d]); notes.push('Cabin ' + (c.n === 2 ? 'in the corner' : 'against the wall') + (backness(r.z + r.d / 2) > 0.6 ? ' at the back' : '')); } }
+  // 367 (owner): pods — a washroom by a shaft (drain + plumbing), else by the stairs room; a staff room beside the stairs room; a storage room in a back corner. Each against a wall, its door looking at the terrace
+  { const BL = t.kind === 'terrace' ? t.blocks || [] : [], near = (cx, cz, ty) => { const bs = BL.filter(b => ty.includes(b.type)); return bs.length ? Math.min(...bs.map(b => Math.hypot(Math.max(0, b.x - cx, cx - b.x - b.w), Math.max(0, b.z - cz, cz - b.z - b.d)))) : null; };
+    const pod = (k, sc) => { for (let n = 0; n < Math.min(3, B[k] || 0); n++) { const A = ((S.su || {}).pod || {})[k] || [], wc = k === 'staffr' && (A[n] || {}).wc; const it = put(k, (cx, cz, f, rot) => sc(cx, cz, f) + 10 * faceTo(cx, cz, rot, ctr[0], ctr[1]) + frontClear(cx, cz, f, rot), { rots: [0, 90, 180, 270], keepRule: true, set: wc ? { w: 13.6 } : {} }); if (it) try { podSync(it); } catch (e) {} } };   // a staff room with its own washroom is 13 × 10
+    const parT = (cx, cz, f) => { const e = { left: cx - f[0] / 2 - P, right: t.pw - P - cx - f[0] / 2, back: cz - f[1] / 2 - P, front: t.pd - P - cz - f[1] / 2 }; let n = 0, rd = 0; Object.keys(e).forEach(sd => { if (e[sd] < 0.6) { n++; if (g.road.includes(sd)) rd++; } }); return 18 * n - 45 * rd; };   // against the parapet, never on the road side
+    pod('wroom', (cx, cz, f) => { const s0 = near(cx, cz, ['shaft']), m = near(cx, cz, ['mumty', 'room']), c = tch(cx, cz, f); return (s0 != null ? -2 * s0 : m != null ? -1.2 * m : 0) + c.n * 12 + 6 * backness(cz) + parT(cx, cz, f); });
+    pod('staffr', (cx, cz, f) => { const m = near(cx, cz, ['mumty', 'room']), c = tch(cx, cz, f); return (m != null ? -0.8 * m : 0) + c.n * 14 + 10 * backness(cz) + parT(cx, cz, f); });
+    pod('sroom', (cx, cz, f) => { const c = tch(cx, cz, f); return (c.n === 2 ? 34 : c.n * 12) + 34 * backness(cz) + parT(cx, cz, f); });
+    if (PODK.some(k => B[k])) notes.push('Washroom, staff and storage rooms against the walls, doors facing the terrace'); }
   const cab = by('cabin'), cr = cab ? rectI(cab) : null;
   // 2) pergolas (+ a deck under each) — 241: as many as asked, each sized for its own people
   const pgq = (S.su || {}).pgs || [], PR = [];
@@ -2492,7 +2520,7 @@ function suMig2() { const su = S.su; if (!su || su.fv === FLV) return; su.fv = F
 function suMig() { const su = S.su; if (!su || su.cv === SUV) return false; su.cv = SUV; if (!(su.q >= SUQ.indexOf('eplan') || su.done) || !S.items.some(o => !o.old)) return false;
   if (!S.bsel || !Object.keys(S.bsel).length) { const B = {}; S.items.forEach(o => { if (!o.old && CAT[o.cat] && !att(o) && o.cat !== 'pathway') B[o.cat] = (B[o.cat] || 0) + 1; }); if (S.items.some(o => o.cat === 'privacy' && o.mode === 'par')) B.privacy = 1; if (S.items.some(o => o.cat === 'accover')) B.accover = 1; S.bsel = B; }
   try { suCompose(su.decorDone ? 'all' : 'el'); } catch (e) { return false; } return true; }
-function draw(rec) { if (QUIET) return; try { rccSync(); } catch (e) {} if (S.su && (S.su.thm === 'minimal' || S.su.thm === 'contemporary')) { try { themeApply(S.su.thm === 'minimal' ? 'modern' : 'fusion', true); } catch (e) {} }   /* 300: Contemporary → Fusion */   /* 297: Minimal dropped */ if (suMig()) return; try { suMig2(); } catch (e) { console.warn(e); }
+function draw(rec) { if (QUIET) return; try { rccSync(); } catch (e) {} podSyncAll(); if (S.su && (S.su.thm === 'minimal' || S.su.thm === 'contemporary')) { try { themeApply(S.su.thm === 'minimal' ? 'modern' : 'fusion', true); } catch (e) {} }   /* 300: Contemporary → Fusion */   /* 297: Minimal dropped */ if (suMig()) return; try { suMig2(); } catch (e) { console.warn(e); }
   if (QUIET) return;
   if (S.items) { S.items.forEach((it, i) => { if (att(it)) attach(it, i); }); S.items = S.items.filter(it => it.mode !== 'ac' || it.box); S.items.forEach((it, i) => { if (it.cat === 'pergola') pergolaAttach(it, i); }); if (S.sel != null && !S.items[S.sel]) S.sel = null; }
   if (rec !== false) hist(); save();
@@ -2783,6 +2811,7 @@ export function open(seed) {
   if (seed && seed.link) return openLink(seed.link);   // 231
   const hid0 = !EL || EL.style.display === 'none';
   for (const k in PC) delete PC[k]; shell(); TM.load().then(() => { try { if (EL && EL.style.display !== 'none' && S && S.step === 0) draw(); } catch (e) {} }); if (!S || (seed && seed.reload)) { const v = S && S.view; S = load(); S.hist = []; S.hi = -1; if (v) S.view = v; }
+  if (S && S.su && !S.su._q7) { const s0 = S.su; if (s0.qn && SUQ.indexOf(s0.qn) >= 0) s0.q = SUQ.indexOf(s0.qn); else if (+s0.q > SUQ.indexOf('cabin')) s0.q = +s0.q + 1; s0._q7 = 1; }   // 367: 'pods' was put into SUQ after 'cabin' — a plan saved before keeps its step (by name from now on, su.qn)
   if (S && S.su && S.su.on && hid0) { S.su.on = false; if (!S.su.done) S.su.left = true; if (SUEL) SUEL.style.display = 'none'; }   // 293 (owner: phone still on Add / Pick): a page closed mid-setup saved su.on = true — nothing opened the setup again
   if (S && !S.su && S.site && S.site.kind === 'terrace' && (S.items || []).some(o => o && !o.old)) { const f = setupFor({ id: S.pid, site: S.site, items: S.items }); if (f.su) { S.su = f.su; S.bsel = S.bsel && Object.keys(S.bsel).length ? S.bsel : f.bsel; if (S.step === 2) S.step = 1; } }
   else if (S && S.su && !S.su.done && !S.su.left && !S.su.on && S.site && S.site.kind === 'terrace' && (S.items || []).some(o => o && !o.old)) { const f = setupFor({ id: 'x', site: S.site, items: S.items }); S.su = Object.assign({}, f.su || {}, S.su, { done: true, decorDone: true, oldPlaced: true, cv: SUV }); if (!S.bsel || !Object.keys(S.bsel).length) S.bsel = f.bsel; if (S.step === 2) S.step = 1; }   // 282: a setup that was left half-way in the old flow (su without done / left) — same as set up, never the old tabs   // 281 (owner): any laid-out terrace without a setup (saved before 231, or loaded by the space picker) opens in the new flow — no old tabs / Add more / dragging in 3D
@@ -2817,7 +2846,7 @@ function setupFor(v) {   // 279 (owner): a plan saved before 231 has no setup in
   if (cur && cur.pid === v.id && cur.su) return { su: cur.su, bsel: cur.bsel || null, ctabs: cur.ctabs || [] };
   const its = v.items || []; if (!(v.site && v.site.kind === 'terrace' && its.some(o => o && !o.old))) return { su: null, bsel: null, ctabs: [] };
   const B = {}; its.forEach(o => { if (o && !o.old && CAT[o.cat] && !o.att && o.cat !== 'pathway' && o.mode !== 'tank' && o.mode !== 'par') B[o.cat] = (B[o.cat] || 0) + 1; });
-  return { su: { done: true, decorDone: true, oldPlaced: true, cv: SUV, q: SUQ.indexOf('plan'), have: {}, rm: {}, green: 'balanced', light: v.site.light || 'soft', on: false }, bsel: B, ctabs: [] }; }
+  return { su: { done: true, decorDone: true, oldPlaced: true, cv: SUV, q: SUQ.indexOf('plan'), qn: 'plan', _q7: 1, have: {}, rm: {}, green: 'balanced', light: v.site.light || 'soft', on: false }, bsel: B, ctabs: [] }; }
 async function openSaved(id, sales) {   // My account → Saved plans → Open; CRM → lead → Plans (Sales mode)
   try { const v = sales ? await anonRpc('sales_plan_get', { p_token: assistTok(), p_id: id }) : await rpc('plan_get', { p_id: id }); if (!v) throw new Error('Plan not found');
     localStorage.setItem(KEY, JSON.stringify({ v: 1, step: v.step || 1, site: v.site, items: v.items || [], ...(x => ({ su: x.su || null, bsel: x.bsel || null, ctabs: x.ctabs || [] }))(setupFor(v)), pid: v.id, pname: v.name, source: v.source }));

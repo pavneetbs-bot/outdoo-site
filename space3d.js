@@ -5,9 +5,9 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=204';
-import { pergolaModel } from './pergola3d.js?v=191';
-import { outline, sofaLayout } from './plan2d.js?v=43';
+import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=205';
+import { pergolaModel } from './pergola3d.js?v=192';
+import { outline, sofaLayout } from './plan2d.js?v=44';
 import { plantModel } from './plants3d.js?v=4';
 import { layCanvas, layPeriod, layRot, SPECS as LSPEC } from './floorlay.js?v=12';
 import { studioFloor, wall as sWall, person as sPerson } from './studio3d.js?v=9';   // 294: the design studio setting (planters)
@@ -1582,7 +1582,7 @@ function pgO(it) {   // 193g: the pergola as set up in its designer (finish, col
   return { l: it.w, w: it.d, height: String(+it.h || 8), colour: c.colour || 'Black', material: c.material, cover: gv(/roof|cover/i), layout: gv(/layout/i) };
 }
 function model(it, P) {   // the inner model, footprint w × d from (0, 0) to (w, d)
-  if (it.cat === 'cabin' && P.cabinCfg && P.cabinCfg(it)) { let c0 = P.cabinCfg(it), l0 = P.cabinLay(it); if (themeKey() === 'tropical') { c0 = Object.assign({}, c0, { shades: [{ name: 'TropGrey', hex: '#6E6C68' }].concat(c0.shades || []) }); { const sl = l0.sill || {}, wf = {}; [['front', { shade: 'TropGrey' }], ['back', { shade: 'TropGrey' }], ['right', { shade: 'TropGrey' }], ['left', { fin: 'wpc' }]].forEach(([k, v]) => { if (!(+sl[k] > 0)) wf[k] = v; else wf[k] = Object.assign({}, (P.cabinLay(it).wall_fin || {})[k] || {}, { shade: (((P.cabinLay(it).wall_fin || {})[k] || {}).shade) || ((P.cabinCfg(it).shades || [])[0] || {}).name || 'none' }); }); l0 = Object.assign({}, l0, { wall_fin: wf }); } }   /* 334: walls on the parapet keep their plain shade */   // 292: tropical cabin = grey textured walls + a dark-wood clad side
+  if ((it.cat === 'cabin' || it.pod) && P.cabinCfg && P.cabinCfg(it)) { let c0 = P.cabinCfg(it), l0 = P.cabinLay(it); if (themeKey() === 'tropical') { c0 = Object.assign({}, c0, { shades: [{ name: 'TropGrey', hex: '#6E6C68' }].concat(c0.shades || []) }); { const sl = l0.sill || {}, wf = {}; [['front', { shade: 'TropGrey' }], ['back', { shade: 'TropGrey' }], ['right', { shade: 'TropGrey' }], ['left', { fin: 'wpc' }]].forEach(([k, v]) => { if (!(+sl[k] > 0)) wf[k] = v; else wf[k] = Object.assign({}, (P.cabinLay(it).wall_fin || {})[k] || {}, { shade: (((P.cabinLay(it).wall_fin || {})[k] || {}).shade) || ((P.cabinCfg(it).shades || [])[0] || {}).name || 'none' }); }); l0 = Object.assign({}, l0, { wall_fin: wf }); } }   /* 334: walls on the parapet keep their plain shade */   // 292: tropical cabin = grey textured walls + a dark-wood clad side
     if (+it.hcap > 6) l0 = Object.assign({}, l0, { hcap: +it.hcap });   /* 351 */
     const b = cabinModel(c0, l0); { const lb = b.g.getObjectByName('labels'); if (lb) lb.visible = false; } b.g.userData.lay = l0; { const tk = themeKey(), fn = { tropical: tropCabin, turkish: turCabin, santorini: santCabin, modern: modCabin, boho: bohoCabin, fusion: fusCabin }[tk]; if (fn) themeOut(b.g, fn); } const h = new THREE.Group(); b.g.position.y = 0.6; { const wg = l0.wing; if (wg && wg.walls && ['front', 'back', 'left', 'right'].includes(wg.side)) { const bw = +(c0.bay || 4), d = +wg.d || 8; if (wg.side === 'left') b.g.position.x = d; if (wg.side === 'back') b.g.position.z = d; } } h.add(b.g); return h; }   /* 361: an L / T cabin — the main box moves over so the wing fits the footprint */   // 253: no "Wall / Swing door" tags in the plan
   if (it.cat === 'pergola' && !it.cfgId && !it.pick && !P.fullPergola) {   // 245 (owner): in the plan a light, simple pergola — 4 slim posts, a frame, thin rafters; the chosen design shows in full
@@ -1949,7 +1949,7 @@ function drawItems(items, H, P) {   // 193j: the plan's things as 3D holders (al
     }
     const [fw, fd] = foot(it), hd = new THREE.Group(), cxI = +it.x + fw / 2, czI = +it.z + fd / 2, lvI = ['deck', 'pergola', 'cabin', 'turf', 'pathway', 'privacy'].includes(it.cat) ? 0 : (d0 => d0 ? deckTop(d0) : 0)((P.items || []).find(o => o.cat === 'deck' && (q => cxI > +o.x && cxI < +o.x + q[0] && czI > +o.z && czI < +o.z + q[1])(foot(o)))); hd.userData.it = i; hd.position.set(cxI, +lvI || 0, czI);   /* 259: things on a raised deck stand on it */ hd.rotation.y = -(+it.rot || 0) * Math.PI / 180; items.add(hd);
     try { itemLights(hd, it, P); } catch (e) {}
-    const m = model(it, P), ex = it.cat === 'cabin' && it.ex ? it.ex : null; m.position.set(-it.w / 2 + (ex ? ex.l : 0), 0, -it.d / 2 + (ex ? ex.b : 0)); hd.add(m);   // a cabin's body sits inside its plinth / projections
+    const m = model(it, P), ex = (it.cat === 'cabin' || it.pod) && it.ex ? it.ex : null; m.position.set(-it.w / 2 + (ex ? ex.l : 0), 0, -it.d / 2 + (ex ? ex.b : 0)); hd.add(m);   // a cabin's body sits inside its plinth / projections
     const hit = new THREE.Mesh(new THREE.BoxGeometry(Math.max(it.w, 0.8), Math.max(+it.h || 3, 2), Math.max(it.d, 0.8)), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = Math.max(+it.h || 3, 2) / 2; hit.userData.hit = i; hd.add(hit);
     if (P.labels !== false && it.cat !== 'cabin' && !NOLABEL.has(it.cat)) { const tg = tag(it.label || it.cat); tg.position.y = (it.cat === 'pergola' ? 10 : Math.max(+it.h || 3, 3)) + 1.4; hd.add(tg); }
     if (P.sel === i) { const sz = [it.w + 0.6, Math.max(+it.h || 3, 1) + 0.4, it.d + 0.6], ln = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(...sz)), new THREE.LineBasicMaterial({ color: 0xC26445 })); ln.position.y = sz[1] / 2; hd.add(ln);

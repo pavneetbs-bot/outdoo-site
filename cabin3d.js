@@ -100,7 +100,7 @@ function basinK(wa) { const g = new THREE.Group(), C = cer(), V = M.van || (M.va
 function washIn(g, wa, x0, z0, x1, z1, sd, TI, wh, dg) {   /* 364: shower + glass, washing machine, storage, tiles, graffiti inside the washroom */
   const fx = x0 + (sd.l ? TI : 0) + 0.015, bx = x1 - (sd.r ? TI : 0) - 0.015, bz = z0 + (sd.b ? TI : 0) + 0.015, fz = z1 - (sd.f ? TI : 0) - 0.015, w = bx - fx, d = fz - bz;
   const th = wa.tiles === 'full' ? wh : wa.tiles === '5' ? Math.min(5, wh) : 0;
-  const fl = tilePlane(g, w, d, (fx + bx) / 2, 0.03, (bz + fz) / 2); fl.rotation.x = -Math.PI / 2;
+  const fl = tilePlane(g, w, d, (fx + bx) / 2, 0.06, (bz + fz) / 2);   /* 367: above the cabin floor (0.045) — the tiles were hidden under it */ fl.rotation.x = -Math.PI / 2;
   if (th > 0) { tilePlane(g, w, th, (fx + bx) / 2, th / 2, bz, 0); tilePlane(g, d, th, fx, th / 2, (bz + fz) / 2, Math.PI / 2); tilePlane(g, d, th, bx, th / 2, (bz + fz) / 2, -Math.PI / 2); if (w - dg > 0.2) tilePlane(g, w - dg, th, fx + (w - dg) / 2, th / 2, fz, Math.PI); }
   if (wa.graf) { const gw = wa.gwall || 'b', y0 = 1, y1 = wh - 0.6, GM = grafMat(), pl = (L2, cx, cz, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(L2, y1 - y0), GM); m.position.set(cx, (y0 + y1) / 2, cz); m.rotation.y = ry; g.add(m); };
     if (gw === 'b') pl(w - 0.2, (fx + bx) / 2, bz + 0.02, 0); else if (gw === 'l') pl(d - 0.2, fx + 0.02, (bz + fz) / 2, Math.PI / 2); else if (gw === 'r') pl(d - 0.2, bx - 0.02, (bz + fz) / 2, -Math.PI / 2); else if (w - dg > 0.6) pl(w - dg - 0.2, fx + (w - dg) / 2, fz - 0.02, Math.PI); }
@@ -315,6 +315,10 @@ function build(c, lay, opts) {
   }
   [[-0.25, W / 2, 0.3, W + 0.5], [L + 0.25, W / 2, 0.3, W + 0.5]].forEach(([x, z, w, d]) => box(roof, w, 0.5, d, x, H + 0.25, z, FM));
   [[L / 2, -0.25, L + 0.8, 0.3], [L / 2, W + 0.25, L + 0.8, 0.3]].forEach(([x, z, w, d]) => box(roof, w, 0.5, d, x, H + 0.25, z, FM));
+  if (+(lay.items || {}).solar > 0 && !/glass/i.test(lay.roof || '')) {   /* 367 (owner): solar panels on the roof — tilted panels on an MS stand, rows facing the front */
+    const PV = mat(0x1C2A44), PF = mat(0xB9BEC4), pw = 3.4, pd = 5.6, tilt = 0.32, rowD = pd * Math.cos(tilt) + 1.2, nx = Math.max(1, Math.floor((L - 1) / (pw + 0.2))), nz = Math.max(1, Math.floor((W - 1) / rowD)), x0 = (L - nx * (pw + 0.2) + 0.2) / 2, z0 = (W - nz * rowD + 1.2) / 2;
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const sp = new THREE.Group(), cx = x0 + i * (pw + 0.2) + pw / 2, cz = z0 + j * rowD + pd * Math.cos(tilt) / 2; box(sp, pw, 0.12, pd, 0, 0, 0, PV, false); box(sp, pw + 0.06, 0.06, 0.08, 0, 0.04, pd / 2, PF, false); box(sp, pw + 0.06, 0.06, 0.08, 0, 0.04, -pd / 2, PF, false); sp.rotation.x = tilt; sp.position.set(cx, H + 0.9 + Math.sin(tilt) * pd / 2, cz); roof.add(sp);
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => { const hh = 0.5 + (sz < 0 ? Math.sin(tilt) * pd : 0.05); box(roof, 0.1, hh, 0.1, cx + sx * (pw / 2 - 0.2), H + 0.45 + hh / 2, cz + sz * (pd * Math.cos(tilt) / 2 - 0.2), PF, false); }); } }
   const items = lay.items || {}, ceil = +items.ceiling > 0, pufU = !ceil && !/glass|metal/i.test(lay.roof || ''), ly = ceil ? H - 0.62 : pufU ? H - 0.34 : H - 0.03;   /* 353: lights hang under the MS frame */
   let LP = null;   /* 354: lights placed by the roof / ceiling (mini surface lights on the MS frame, downlights in the PVC band) */
   if (pufU) {   /* 353 (owner): a PUF roof seen from inside = plain white ribbed liner (1 m panels) on an MS frame that shows below it */
@@ -373,6 +377,7 @@ function build(c, lay, opts) {
       if (p.rot === 90) box(g, TI + 0.02, 0.1, len, p.x + TI / 2, H - 0.05, p.y + len / 2, FM); else box(g, len, 0.1, TI + 0.02, p.x + len / 2, H - 0.05, p.y + TI / 2, FM);
       return;
     }
+    if (lay.use === 'wash' && (p.key === 'toilet' || p.key === 'wc')) p = Object.assign({}, p, { x: T, y: T, rot: 0, w: L - 2 * T, d: W - 2 * T });   /* 367: a washroom pod = wall to wall */
     const f0 = FOOT[p.key]; if (!f0) return; const f = [+p.w || f0[0], +p.d || f0[1]];   // 188: rooms can be bigger
     const w = p.rot === 90 ? f[1] : f[0], d = p.rot === 90 ? f[0] : f[1], cx = p.x + w / 2, cz = p.y + d / 2;
     if (p.key === 'pantry') { box(g, w, 3, d, cx, 1.5, cz, mat('counter')); box(g, w, 0.1, d, cx, 3.05, cz, mat('white')); box(g, 1.4, 0.15, 1, cx, 3.1, cz, mat('steel')); if (lay.inside && lay.inside.pan) pantryIn(g, lay.inside.pan, p, w, d, H); }
@@ -393,6 +398,7 @@ function build(c, lay, opts) {
     }
     void g0; }
   });
+  if (lay.use === 'store' && !(lay.inside && lay.inside.racks === false)) racks3(placesG, 0, 0, L, W, { l: true, r: true, b: true, f: true }, T, Math.min(7.5, H - 0.3), 0);   /* 367: a storage pod — racks on the walls */
   // exhaust fans: one in each wet area, on the wall behind it
   let ex = +items.exhaust || 0;
   for (const p of lay.places || []) { if (ex <= 0 || !['toilet', 'wc', 'pantry'].includes(p.key)) continue; const ef = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.12, 24), mat(0x6E6E6E)); ef.rotation.x = Math.PI / 2; ef.position.set(p.x + 1.5, 7.2, Math.max(0.2, p.y + 0.15)); g.add(ef); ex--; }
@@ -636,7 +642,7 @@ function drawPlot(tg, t) {
 // 193j: things around the cabin (sofa, planters, a pergola…) drawn by space3d's own models, loaded the first time they're needed
 let AROUND = null, AROUND_LOADING = false;
 function aroundOn(tg, t, y) {
-  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=214').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
+  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=215').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
   try { const r = AROUND(t.around, { sel: t.asel != null ? t.asel : null, labels: !t.nolab }); r.g.position.y = y; tg.add(r.g); } catch (e) { if (window.console) console.warn(e); }
 }
 function itemAt(hits) { const h = hits[0]; if (!h) return null; let o = h.object, hd = null; while (o) { if (hd == null && o.userData && o.userData.it != null) hd = o; if (o.name === 'planitems') return hd; o = o.parent; } return null; }
@@ -731,7 +737,8 @@ function bedK(bw, stools, D) { const g = F(), z0 = -D / 2; box(g, bw + 0.2, 1.0,
   return g; }
 function tvK(D) { const g = F(), z0 = -D / 2; box(g, 6, 1.5, 1.4, 0, 0.95, z0 + 0.7, mat('oak')); box(g, 5.8, 0.06, 1.3, 0, 1.72, z0 + 0.7, mat('desk')); box(g, 4.4, 2.5, 0.12, 0, 4.0, z0 + 0.08, mat('screen')); return g; }
 function custSet(lay) { const f = (lay.inside && lay.inside.furn) || {}, out = [], BW = { single: 3, double: 4.5, queen: 5, king: 6 };
-  if (BW[f.bed]) { const bw = BW[f.bed], st = f.stools !== false, D = 6.6 + 0.35 + 2.5, Wd = bw + (st ? 2 * 2 : 2 * 2); out.push([() => bedK(bw, st, D), Wd, D, 'wall', 1, [[() => bedK(bw, false, 8.95), bw + 3, 8.95], [() => bedK(bw, false, 8.95), bw + 3, 8.95, 'centre']], 'bed']); }   /* tight room: 1′ 6″ sides, 2 ft foot, no stools */
+  if (f.bed === 'bunk') out.push([() => bunkK(7), 3.4 + 1, 7 + 2.5, 'wall', 1, [[() => bunkK(7), 3.4, 7, 'corner']], 'bed']);   /* 367: staff room pod */
+  else if (BW[f.bed]) { const bw = BW[f.bed], st = f.stools !== false, D = 6.6 + 0.35 + 2.5, Wd = bw + (st ? 2 * 2 : 2 * 2); out.push([() => bedK(bw, st, D), Wd, D, 'wall', 1, [[() => bedK(bw, false, 8.95), bw + 3, 8.95], [() => bedK(bw, false, 8.95), bw + 3, 8.95, 'centre']], 'bed']); }   /* tight room: 1′ 6″ sides, 2 ft foot, no stools */
   if (f.ward) out.push([() => { const g = F(); at(g, wardrobe(), 0, -2.5); return g; }, 4, 5, 'wall', 1]);
   if (f.tv) out.push([() => tvK(4), 6.4, 4, 'wall', 1, null, 'tv']);
   if (f.study) out.push([deskSet, 5, 4.4, 'wall', 1]);

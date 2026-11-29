@@ -34,6 +34,10 @@ export const RATES = { v: 1, design_pct: 5, lw_min: 1000000, valid_days: 7, earl
   waterproof: { n: 'Waterproofing', g: 'c', u: 'area', p: 65, l: 110, lw: 1, ps: 'Cementitious, 2 coats', ls: 'PU / membrane system, warranty' },
   elec: { n: 'Electrical & plumbing points', g: 'c', u: 'area', p: 40, l: 70, lw: 1, ps: 'Points for lights, water, power', ls: 'Concealed, DB, outdoor sockets' },
   paint: { n: 'Painting (parapet & walls)', g: 'c', u: 'sqft', p: 45, l: 80, lw: 1, ps: 'Exterior emulsion', ls: 'Textured / premium exterior' },
+  wroom: { n: 'Washroom (porta cabin)', g: 's', u: 'sqft', p: 3200, l: 4600, ps: 'PUF porta cabin, WC + basin + shower points, exhaust fan, frosted window', ls: 'Same, 75 mm PUF, full-height tiles, concealed cistern points' },
+  staffr: { n: 'Staff room (porta cabin)', g: 's', u: 'sqft', p: 2400, l: 3400, ps: 'PUF porta cabin, door, window, lights + fan points', ls: 'Same, 75 mm PUF, false ceiling, AC point' },
+  sroom: { n: 'Storage room (porta cabin)', g: 's', u: 'sqft', p: 2000, l: 2800, ps: 'PUF porta cabin, door, light point', ls: 'Same, 75 mm PUF, slotted-angle racks' },
+  pod_wp: { n: 'Waterproofing + floor drain (washrooms)', g: 'c', u: 'sqft', p: 180, l: 260, ps: 'Membrane under the washroom floor, floor drain, sealed joints', ls: 'PU membrane, floor drain, warranty' },
   cab_fill: { n: 'Cabin site filler', g: 's', u: 'sqft', p: 650, l: 950, ps: 'MS frame + PUF panel closing the gap between the cabin and a slanted / stepped wall, flashing on top', ls: 'Same in the cabin\'s outer finish, sealed, powder-coated flashing' },
   cab_ext: { n: 'Cabin extended into the gap (site-built)', g: 's', u: 'sqft', p: 2400, l: 3200, ps: 'MS frame, PUF wall along the parapet, plinth floor + roof joined to the cabin, flashing', ls: 'Same in the cabin\'s finish and glazing, sealed joints' },
   chajja_cut: { n: 'Chajja cutting (for the cabin)', g: 'c', u: 'rft', p: 1200, l: 1200, ps: 'RCC chajja cut back, edge plastered + waterproofed', ls: 'Same' },
@@ -83,7 +87,7 @@ function key(it) { const c = it.cat;
   return RATES.items[c] ? c : null; }
 function qty(it, k) { const [w, d] = foot(it), L = Math.max(w, d), h = +it.h || 0;
   switch (k) {
-    case 'cabin': case 'pergola': case 'deck': case 'shaftcover': case 'turf': return w * d;
+    case 'cabin': case 'pergola': case 'deck': case 'shaftcover': case 'turf': case 'wroom': case 'staffr': case 'sroom': return w * d;
     case 'bar': return it.shape === 'L' ? w + d : it.shape === 'curve' ? L * 1.3 : L;
     case 'fbench': return it.shape === 'curve' ? L * 1.57 : L;
     case 'counter': case 'water': case 'bench': return L;
@@ -118,6 +122,7 @@ export function calc(plan, R, tier, brandLW) { const t = plan.site || {}, f = t.
   add('waterproof', sp.has && sp.fix !== 'grout' ? Math.max(0, A - sA) : A); add('elec', A);
   const wallA = per * (+t.par || 3) + blocks.filter(b => b.type !== 'shaft').reduce((a, b) => a + 2 * (b.w + b.d) * (+b.h || 9), 0); add('paint', wallA);
   { const fq = (plan.items || []).reduce((q, o) => q + (o && o.cat === 'cabin' && !o.old && o.fillOff ? +o.fillSq || 0 : 0), 0); if (fq) add('cab_fill', fq); const fx = (plan.items || []).reduce((q, o) => q + (o && o.cat === 'cabin' && !o.old && !o.fillOff ? Math.ceil(+o.fillArea || 0) : 0), 0); if (fx) add('cab_ext', fx); const cc = (t.cjCut || []).reduce((q, c) => q + (+c.len || 0), 0); if (cc) add('chajja_cut', cc); }   /* 351 */
+  { const wq = (plan.items || []).reduce((q, o) => q + (o && !o.old && o.cat === 'wroom' ? foot(o)[0] * foot(o)[1] : o && !o.old && o.cat === 'staffr' && o.layout && (o.layout.inside || {}).swc ? 24 : 0), 0); if (wq) add('pod_wp', wq); }   // 367 (owner): every washroom is waterproofed
   if (t.coping && t.coping.state && t.coping.state !== 'old') add('coping', per);
   const fa = (plan.su || {}).flAct; if (fa === 'change' || ((plan.su || {}).rm || {}).floor0) add('dismantle', A); else if (fa === 'refurb') add('refurb', A);
   const sum = g => lines.filter(x => x.g === g).reduce((a, x) => a + x.amt, 0), main = ['s', 'f', 'li', 'c'].reduce((a, g) => a + sum(g), 0), design = main * (+R.design_pct || 0) / 100;
