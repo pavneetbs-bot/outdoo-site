@@ -301,7 +301,7 @@ export function toFeet(R, P) {
   const W = ft(pr[2] - pr[0]), D = ft(pr[3] - pr[1]); if (!(W >= 8 && D >= 8 && W <= 400 && D <= 400)) return null;
   const blocks = (R.blocks || []).filter(b => Array.isArray(b.box) && b.box.length === 4).map(b => { const q = rect(b.box); let x = ft(q[0] - ox), y = ft(q[1] - oy), w = ft(q[2] - q[0]), d = ft(q[3] - q[1]);
       x = Math.max(0, Math.min(W - 1, x)); y = Math.max(0, Math.min(D - 1, y)); w = Math.max(1, Math.min(W - x, w)); d = Math.max(1, Math.min(D - y, d));
-      return { type: b.type, x, y, w, d, door: b.door || null, h: +b.h_ft || null }; }).filter(b => b.w >= 1 && b.d >= 1);
+      return { type: b.type, x, y, w, d, door: b.door || null, h: +b.h_ft || null }; }).filter(b => b.w >= 1 && b.d >= 1 && !(/room|toilet|stairs/.test(b.type) && Math.min(b.w, b.d) < 2.5));   /* 370: no sliver rooms */
   if (WL && P.mmPx) (P.rooms || []).forEach(rb => { let x = ft(rb[0] - ox), y = ft(rb[1] - oy), w = ft(rb[2] - rb[0]), d = ft(rb[3] - rb[1]);   // 345: rooms found in the drawing's walls that Claude didn't name
     const ov = b => Math.max(0, Math.min(x + w, b.x + b.w) - Math.max(x, b.x)) * Math.max(0, Math.min(y + d, b.y + b.d) - Math.max(y, b.y)); if (blocks.some(b => ov(b) > 0.3 * Math.min(w * d, b.w * b.d))) return;
     x = Math.max(0, x); y = Math.max(0, y); w = Math.min(W - x, w); d = Math.min(D - y, d); if (w >= 3 && d >= 3) blocks.push({ type: 'room', x, y, w, d, door: null, h: null, found: true }); });
@@ -323,7 +323,9 @@ export function toFeet(R, P) {
       if (U.length >= 4) outline = U.map(q => [Math.round(q[0] / G * 12) / 12, Math.round(q[1] / G * 12) / 12]); } }
   else if (Array.isArray(R.outline) && R.outline.length >= 4) { outline = R.outline.map(p => [ft(snap(X(+p[0]), 'v', Y(+p[1]) - tol, Y(+p[1]) + tol) - ox), ft(snap(Y(+p[1]), 'h', X(+p[0]) - tol, X(+p[0]) + tol) - oy)]).map(p => [Math.max(0, Math.min(W, p[0])), Math.max(0, Math.min(D, p[1]))]); }
   // 368: the proposed things (a planned / concept layout) — boxes snapped onto the drawn lines (within a quarter of their size), a size written for the thing wins
-  const items = (Array.isArray(R.items) ? R.items : []).filter(it => it && Array.isArray(it.box) && it.box.length === 4).map(it => {
+  const RB = (R.blocks || []).filter(b => /room|toilet|stairs/.test(b.type) && Array.isArray(b.box)).map(b => b.box.map(Number)), inRB = (x, y) => RB.some(q => x >= Math.min(q[0], q[2]) && x <= Math.max(q[0], q[2]) && y >= Math.min(q[1], q[3]) && y <= Math.max(q[1], q[3]));
+  const ownRooms = it => { if (it.kind !== 'cabin' || /CABIN|GLASS|NEW/i.test(it.label || '') || !RB.length) return false; const b = it.box.map(Number); let n = 0, k = 0; for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++) { n++; if (inRB(b[0] + (b[2] - b[0]) * (i + 0.5) / 16, b[1] + (b[3] - b[1]) * (j + 0.5) / 16)) k++; } return k > 0.6 * n; };   /* 370 (Rohit): a "cabin" over the house's own existing rooms is those rooms, not a new cabin */
+  const items = (Array.isArray(R.items) ? R.items : []).filter(it => it && Array.isArray(it.box) && it.box.length === 4 && !ownRooms(it)).map(it => {
     let x0 = X(+it.box[0]), y0 = Y(+it.box[1]), x1 = X(+it.box[2]), y1 = Y(+it.box[3]); if (x1 < x0) [x0, x1] = [x1, x0]; if (y1 < y0) [y0, y1] = [y1, y0];
     const sn = (v, k, a0, a1, lim) => { const t0 = Math.min(tol, lim); let best = null; for (const s of P.lines) { if (s[4] !== k) continue; const pos = k === 'v' ? s[0] : s[1], d = Math.abs(pos - v); if (d > t0) continue; const s0 = k === 'v' ? s[1] : s[0], s1 = k === 'v' ? s[3] : s[2], ov = Math.min(s1, a1) - Math.max(s0, a0); if (ov < (a1 - a0) * 0.5) continue; const sc = d - ov / Math.max(1, a1 - a0) * t0 * 0.3; if (!best || sc < best[0]) best = [sc, pos]; } return best ? best[1] : v; };
     // a closed box drawn for it: the one round its label (the smallest that fits the kind; for a pergola / cabin / turf / deck the one most like Claude's box), else the box most like Claude's
