@@ -23,7 +23,7 @@ function mat(name) {
     roofGlass: new THREE.MeshPhysicalMaterial({ color: 0xBFDCE6, roughness: 0.05, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false }),
     poly: new THREE.MeshPhysicalMaterial({ color: 0xF4F6F2, roughness: 0.4, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false }),
     hpl: S({ color: 0x9C7650, roughness: 0.6 }), wood: S({ color: 0x8B5A2B, roughness: 0.6 }), gutter: S({ color: 0xC4C8CC, roughness: 0.35, metalness: 0.35 }),
-    light: S({ color: 0xFFF6D8, emissive: 0xFFE7A8, emissiveIntensity: 1.6 }), cement: S({ color: 0xB3AFA8, roughness: 0.95 }), wpc: S({ color: 0x7A5537, roughness: 0.7 }), ceiling: S({ color: 0xFBFAF7, roughness: 0.9 }),
+    light: S({ color: 0xFFF0DC, emissive: 0xFFCB8C, emissiveIntensity: 1.6 }), cement: S({ color: 0xB3AFA8, roughness: 0.95 }), wpc: S({ color: 0x7A5537, roughness: 0.7 }), ceiling: S({ color: 0xFBFAF7, roughness: 0.9 }),
     white: S({ color: 0xFFFFFF, roughness: 0.3 }), grass: S({ color: 0x8FA86A, roughness: 1 }), pave: S({ color: 0xCFC6B6, roughness: 0.95 }), leaf: S({ color: 0x4F7A3A, roughness: 0.9 }), leaf2: S({ color: 0x6B8F4A, roughness: 0.9 }), bark: S({ color: 0x6B4A2F, roughness: 1 }),
     hit: new THREE.MeshBasicMaterial({ visible: false }), sel: new THREE.MeshBasicMaterial({ color: 0xC26445, transparent: true, opacity: 0.28, depthWrite: false }),
     fab: S({ color: 0xBFAF96, roughness: 0.95 }), fab2: S({ color: 0x55634A, roughness: 0.95 }), terra: S({ color: 0xC26445, roughness: 0.9 }), oak: S({ color: 0x9A6B43, roughness: 0.6 }), blk: S({ color: 0x2B2B2B, roughness: 0.5 }),
@@ -361,10 +361,10 @@ function build(c, lay, opts) {
     else if (k === 'd') { const rg = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.01, 24), mat(0x2B2B2B)); rg.position.set(x, y, z); lg.add(rg); const ln = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.012, 20), mat('light')); ln.position.set(x, y - 0.004, z); lg.add(ln); }
     else box(lg, w, k === 'c' ? 0.03 : 0.02, d, x, y, z, k === 'c' ? (M.cove || (M.cove = new THREE.MeshStandardMaterial({ color: 0xFFE2B0, emissive: 0xFFB86B, emissiveIntensity: 1.6 }))) : mat('light'), false); });
   else for (let x = 2; x < L; x += 4) for (let z = 2; z < W; z += 4) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.05, 20), mat('light')); l.position.set(x, ly - 0.03, z); lg.add(l); }
-  const pl = new THREE.PointLight(0xFFE9C0, LP && ceil ? 28 : 60, Math.max(L, W) * 1.6, 1.4); pl.position.set(L / 2, ly - 0.5, W / 2); lg.add(pl);
+  const pl = new THREE.PointLight(0xFFC994, LP && ceil ? 28 : 60, Math.max(L, W) * 1.6, 1.4); pl.position.set(L / 2, ly - 0.5, W / 2); lg.add(pl);
   const nl = new THREE.Group(); nl.name = 'night'; g.add(nl); nl.visible = false;   // evening: warm light from every ceiling light (max 6) and under the projection
   const spots = []; for (let x = 2; x < L; x += 4) for (let z = 2; z < W; z += 4) spots.push([x, z]);
-  spots.filter((_, j) => spots.length <= 6 || j % Math.ceil(spots.length / 6) === 0).slice(0, 6).forEach(([x, z]) => { const p = new THREE.PointLight(0xFFD9A0, LP && ceil ? 10 : 26, 16, 1.6); p.position.set(x, ly - (LP && ceil ? 1.2 : 0.6), z);   /* 354b: a PVC ceiling is close — softer evening light */ nl.add(p); });
+  spots.filter((_, j) => spots.length <= 6 || j % Math.ceil(spots.length / 6) === 0).slice(0, 6).forEach(([x, z]) => { const p = new THREE.PointLight(0xFFC994, LP && ceil ? 10 : 26, 16, 1.6); p.position.set(x, ly - (LP && ceil ? 1.2 : 0.6), z);   /* 354b: a PVC ceiling is close — softer evening light */ nl.add(p); });
   // things inside
   const FOOT = { toilet: [4, 6], wc: [4, 4], pantry: [6, 2], store: [5, 5], pdoor: [3, 0.6], gdoorp: [3, 0.6] };
   const placesG = new THREE.Group(); placesG.name = 'places'; g.add(placesG);
@@ -645,7 +645,7 @@ function drawPlot(tg, t) {
 // 193j: things around the cabin (sofa, planters, a pergola…) drawn by space3d's own models, loaded the first time they're needed
 let AROUND = null, AROUND_LOADING = false;
 function aroundOn(tg, t, y) {
-  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=229').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
+  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=232').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
   try { const r = AROUND(t.around, { sel: t.asel != null ? t.asel : null, labels: !t.nolab }); r.g.position.y = y; tg.add(r.g); } catch (e) { if (window.console) console.warn(e); }
 }
 function itemAt(hits) { const h = hits[0]; if (!h) return null; let o = h.object, hd = null; while (o) { if (hd == null && o.userData && o.userData.it != null) hd = o; if (o.name === 'planitems') return hd; o = o.parent; } return null; }
