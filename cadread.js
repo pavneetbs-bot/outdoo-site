@@ -299,6 +299,7 @@ export function toFeet(R, P) {
     if (fit(P.over.h, cb[0], cb[2])) { pr[0] = P.over.h[0]; pr[2] = P.over.h[1]; } if (fit(P.over.v, cb[1], cb[3])) { pr[1] = P.over.v[0]; pr[3] = P.over.v[1]; } }
   const ox = pr[0], oy = pr[1], r5 = v => Math.round(v * 2) / 2, ft = v => r5(v * fpx);
   const W = ft(pr[2] - pr[0]), D = ft(pr[3] - pr[1]); if (!(W >= 8 && D >= 8 && W <= 400 && D <= 400)) return null;
+  { const ML = (P.labels || []).filter(l => /MUMT|MUMPT|STAIR ?ROOM|^STAIRCASE$/i.test(l.t || '')); (R.blocks || []).forEach(b => { if (b && b.type === 'room' && Array.isArray(b.box) && ML.some(l => l.x >= Math.min(b.box[0], b.box[2]) && l.x <= Math.max(b.box[0], b.box[2]) && l.y >= Math.min(b.box[1], b.box[3]) && l.y <= Math.max(b.box[1], b.box[3]))) b.type = 'stairs'; }); }   /* 370 (Aman): a room with MUMTY written inside it is the stairs room */
   const blocks = (R.blocks || []).filter(b => Array.isArray(b.box) && b.box.length === 4).map(b => { const q = rect(b.box); let x = ft(q[0] - ox), y = ft(q[1] - oy), w = ft(q[2] - q[0]), d = ft(q[3] - q[1]);
       { const z = /room|toilet|stairs|lift|penthouse/.test(b.type) && sizeOf(b.size); if (z) { const ok = (v, r) => v > r * 0.45 && v < r * 2.2; b._ws = 1; let a = z[0], c = z.length > 1 ? z[1] : null;   /* 370 (owner): a room's own written size wins; its place stays Claude's (centre kept) */
         if (c != null && Math.abs(a - w) + Math.abs(c - d) > Math.abs(c - w) + Math.abs(a - d)) [a, c] = [c, a];
@@ -348,7 +349,7 @@ export function toFeet(R, P) {
     const lab = it.label ? (P.labels || []).filter(l => String(l.t).length >= 3 && String(it.label).toUpperCase().includes(String(l.t).toUpperCase())).map(l => [X(+l.x), Y(+l.y)]).filter(q => q[0] > x0 - ex && q[0] < x1 + ex && q[1] > y0 - ex && q[1] < y1 + ex) : [];
     let pick = null;
     if (lab.length) { const q = lab.sort((a, b) => Math.hypot(a[0] - (x0 + x1) / 2, a[1] - (y0 + y1) / 2) - Math.hypot(b[0] - (x0 + x1) / 2, b[1] - (y0 + y1) / 2))[0], cont = RC.filter(r => r[0] <= q[0] && q[0] <= r[2] && r[1] <= q[1] && q[1] <= r[3] && (!BIGK.has(it.kind) || iou(r, cb) > 0.5));
-      if (cont.length) pick = BIGK.has(it.kind) ? cont.sort((a, b) => iou(b, cb) - iou(a, cb))[0] : cont.sort((a, b) => ar(a) - ar(b))[0]; }
+      if (cont.length && it.kind !== 'privacy') pick = BIGK.has(it.kind) ? cont.sort((a, b) => iou(b, cb) - iou(a, cb))[0] : cont.sort((a, b) => ar(a) - ar(b))[0]; }
     const S0 = sizeOf(it.size); if (!pick && S0 && lab.length) { const q = lab[0], ok = r => { const a = (r[2] - r[0]) * fpx, b = (r[3] - r[1]) * fpx, m = (u, v) => Math.abs(u / v - 1) < 0.12; return S0.length === 2 ? (m(a, S0[0]) && m(b, S0[1])) || (m(a, S0[1]) && m(b, S0[0])) : m(a, S0[0]) || m(b, S0[0]); };
       const c4 = RC.filter(r => ok(r) && (S0.length === 2 || iou(r, cb) > 0.3) && r[0] - ex <= q[0] && q[0] <= r[2] + ex && r[1] - ex <= q[1] && q[1] <= r[3] + ex).sort((a, b) => iou(b, cb) - iou(a, cb)); if (c4.length) pick = c4[0]; }   /* a box of the written size round its label */
     if (!pick && it.kind === 'planter') { const c3 = ((P.lines && P.lines.dark) || []).filter(fits).map(r => [iou(r, cb), r]).filter(z => z[0] > 0.25).sort((a, b) => b[0] - a[0]); if (c3.length) pick = c3[0][1]; }
