@@ -5,8 +5,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=227';
-import { pergolaModel } from './pergola3d.js?v=214';
+import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=228';
+import { pergolaModel } from './pergola3d.js?v=215';
 import { outline, sofaLayout } from './plan2d.js?v=44';
 import { plantModel } from './plants3d.js?v=4';
 import { layCanvas, layPeriod, layRot, SPECS as LSPEC } from './floorlay.js?v=12';
@@ -1917,8 +1917,15 @@ function layMat(name, rough, xr) { const k = name + (rough || '') + ':' + (xr ||
   return (LTX[k] = new THREE.MeshStandardMaterial({ map: mk(layCanvas(name, ppf).cv, true), bumpMap: mk(layCanvas(name, ppf, true).cv), bumpScale: 2.2, roughness: rough || 0.86 })); }
 function layPlane(g, name, x, z, w, d, y, rough) { const geo = new THREE.PlaneGeometry(w, d), uv = geo.attributes.uv, ps = geo.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, x + w / 2 + ps.getX(i), -(z + d / 2 - ps.getY(i)));
   const m = new THREE.Mesh(geo, layMat(name, rough)); m.rotation.x = -Math.PI / 2; m.position.set(x + w / 2, y, z + d / 2); m.receiveShadow = true; g.add(m); return m; }
+function pathLights(g, f) {   /* 373 (owner): burial lights only in the pathway — flush rings in the path stones every ~5 ft, glowing up at night */
+  const P = [], ZS = f.zones || [];
+  ZS.forEach(zn => { if (zn.k === 'prug' && zn.run && !zn.eonly && zn.w > 0 && zn.d > 0) { const lx = zn.w >= zn.d, L = lx ? zn.w : zn.d, S2 = lx ? zn.d : zn.w, n = Math.max(1, Math.round(L / 5)); for (let k = 0; k < n; k++) { const u = (k + 0.5) * L / n, v = (k % 2 ? 1 : -1) * Math.max(0, S2 / 2 - 0.45); P.push(lx ? [zn.x + u, zn.z + zn.d / 2 + v] : [zn.x + zn.w / 2 + v, zn.z + u]); } }
+    else if (zn.k === 'poly' && zn.run && zn.s !== '#edge' && zn.pts && zn.pts.length > 3) { const h = Math.floor(zn.pts.length / 2), A = zn.pts.slice(0, h), B = zn.pts.slice(h).reverse(); let acc = 2.5; for (let k = 1; k < Math.min(A.length, B.length); k++) { const a = [(A[k - 1][0] + B[k - 1][0]) / 2, (A[k - 1][1] + B[k - 1][1]) / 2], b = [(A[k][0] + B[k][0]) / 2, (A[k][1] + B[k][1]) / 2]; acc += Math.hypot(b[0] - a[0], b[1] - a[1]); if (acc >= 5) { acc = 0; const s2 = P.length % 2 ? A[k] : B[k]; P.push([b[0] + (s2[0] - b[0]) * 0.7, b[1] + (s2[1] - b[1]) * 0.7]); } } } });
+  const st = ZS.filter(zn => zn.k === 'stone'); for (let k = 1; k < st.length; k += 2) { const a = st[k - 1], b = st[k]; if (Math.hypot(a.cx - b.cx, a.cz - b.cz) < 4) P.push([(a.cx + b.cx) / 2, (a.cz + b.cz) / 2]); }
+  const ss = mat('lt_ss', 0x9A9A96, { roughness: 0.35, metalness: 0.8 }), ln = glow(LT.lens); P.slice(0, 40).forEach(([x, z], k) => { cyl(g, 0.2, 0.2, 0.03, x, 0.06, z, ss, 18); cyl(g, 0.13, 0.13, 0.035, x, 0.065, z, ln, 14); halo(g, x, 1.2, z, 0.9, 2.4); if (k % 2 === 0) lampLight(g, x, 0.5, z, curK(), 0.45, 5); }); }
 function floorFin(g, t, items) {
   const f = t.floor || {}, pw = +t.pw, pd = +t.pd, E = 0.75;
+  if (f.plights && R) try { pathLights(g, f); } catch (e) { if (window.console) console.warn('pathLights', e); }
   if (f.lay) { const sh = new THREE.Shape(); outline(t).forEach((p, i) => i ? sh.lineTo(p[0], -p[1]) : sh.moveTo(p[0], -p[1])); const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), layMat(f.lay, 0, f.lrot || 0)); m.rotation.x = -Math.PI / 2; m.position.y = 0.02; m.receiveShadow = true; g.add(m); }
   else if (['plain', 'moroccan', 'stone', 'terracotta', 'grey', 'terrazzo', 'checker', 'kota', 'marble', 'granite', 'cement', 'lime', 'trav'].includes(f.tile)) { const sh = new THREE.Shape(); outline(t).forEach((p, i) => i ? sh.lineTo(p[0], -p[1]) : sh.moveTo(p[0], -p[1]));
     const tx = finTex(f.tile).clone(); tx.needsUpdate = true; const ts = Array.isArray(f.ts) ? f.ts : f.ts ? [f.ts, f.ts] : null, per = f.tile === 'moroccan' ? 3 : f.tile === 'checker' ? 4 : 2; if (ts) tx.repeat.set(1 / ts[0], 1 / ts[1]); else tx.repeat.set(1 / per, 1 / per);   // 274: real tile sizes (one tile per texture)
@@ -1983,7 +1990,7 @@ function drawItems(items, H, P) {   // 193j: the plan's things as 3D holders (al
   try { cabFillers(items, P); } catch (e) {}   /* 351 */
   (P.items || []).forEach((it, i) => { if (!it) return; const T0 = THEME; if (T0 === 'fusion') THEME = fuOf(it, P); try { drawOne(it, i); } finally { THEME = T0; } });   // 300: Fusion — each element in its own theme
   function drawOne(it, i) {
-    if (it.mode === 'mst') return;   // 263: the stairs to the stairs-room roof are drawn with the roof
+    if (it.mode === 'mst' || it.cat === 'lights') return;   // 263 · 373: no garden lamps, lights only in the pathway: the stairs to the stairs-room roof are drawn with the roof
     if (it.box) {   // 193d: an AC cover sitting over its unit
       const hd = new THREE.Group(); hd.userData.it = i; items.add(hd); H[i] = hd; const bx = it.box, gm = generic('accover', bx.w, bx.d, bx.h); gm.position.set(bx.x + bx.w / 2, 0, bx.z + bx.d / 2); hd.add(gm);
       const hb = new THREE.Mesh(new THREE.BoxGeometry(bx.w, bx.h, bx.d), new THREE.MeshBasicMaterial({ visible: false })); hb.position.set(bx.x + bx.w / 2, bx.h / 2, bx.z + bx.d / 2); hb.userData.hit = i; hd.add(hb);

@@ -4,11 +4,11 @@
 // Rules: nothing goes over the parapet / boundary, nothing sits on another thing or on a block (decking is a floor: things
 // stand on it); railings / gates snap to the edge, wall-type things to the parapet or a block when near. Blocks on the roof
 // move only in step 1. Undo / redo. Saved in this browser (localStorage outrr_plan). Phase 2: pick the real design per item + cart.
-import * as S3 from './space3d.js?v=237';
+import * as S3 from './space3d.js?v=238';
 import { layUrl } from './floorlay.js?v=12';
 import * as P2 from './plan2d.js?v=44';
 import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=4';
-import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=227';
+import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=228';
 import * as TM from './terrace-match.js?v=5';
 
 const KEY = 'outrr_plan', PAR = 0.75;
@@ -60,12 +60,12 @@ const CATS = [
 ];
 // 193 phase 3: ready-made setups — added to what's already there, each thing at the nearest free spot
 const SETUPS = [
-  { k: 'chill', t: 'Chill corner', e: '☕', d: 'Pergola with a sofa on a deck, water, planters, lights', items: ['pergola', 'deck', 'sofa', 'water', 'pathway', 'privacy', 'lights', 'lights', 'lights', 'lights', 'planter', 'planter', 'planter', 'planter'] },
-  { k: 'party', t: 'Party terrace', e: '🎉', d: 'Bar by the stairs, pergola lounge, dining, fire pit, grass', items: ['bar', 'pergola', 'fbench', 'dining', 'counter', 'turf', 'pathway', 'privacy', 'lights', 'lights', 'lights', 'lights', 'planter', 'planter', 'planter'] },
+  { k: 'chill', t: 'Chill corner', e: '☕', d: 'Pergola with a sofa on a deck, water, planters, lights', items: ['pergola', 'deck', 'sofa', 'water', 'pathway', 'privacy', 'planter', 'planter', 'planter', 'planter'] },
+  { k: 'party', t: 'Party terrace', e: '🎉', d: 'Bar by the stairs, pergola lounge, dining, fire pit, grass', items: ['bar', 'pergola', 'fbench', 'dining', 'counter', 'turf', 'pathway', 'privacy', 'planter', 'planter', 'planter'] },
   { k: 'work', t: 'Work + relax', e: '💻', d: 'Cabin at the back, deck, sofa, green wall', items: ['cabin', 'deck', 'pergola', 'sofa', 'vgarden', 'pathway', 'privacy', 'planter', 'planter', 'planter'] },
   { k: 'green', t: 'Green retreat', e: '🌿', d: 'Grass, green walls, planters, bench, water', items: ['turf', 'vgarden', 'feature', 'water', 'fbench', 'pathway', 'privacy', 'planter', 'planter', 'planter', 'planter', 'planter', 'planter'] },
   { k: 'yoga', t: 'Yoga & wellness', e: '🧘', d: 'Deck under a pergola, water, green wall, screens', items: ['deck', 'pergola', 'water', 'vgarden', 'turf', 'privacy', 'planter', 'planter', 'planter', 'planter'] },
-  { k: 'spa', t: 'Spa & lounge', e: '🛁', d: 'Jacuzzi, pergola lounge, feature wall, lights', items: ['jacuzzi', 'pergola', 'deck', 'sofa', 'feature', 'water', 'pathway', 'privacy', 'lights', 'lights', 'lights', 'lights', 'planter', 'planter', 'planter', 'planter'] },
+  { k: 'spa', t: 'Spa & lounge', e: '🛁', d: 'Jacuzzi, pergola lounge, feature wall, lights', items: ['jacuzzi', 'pergola', 'deck', 'sofa', 'feature', 'water', 'pathway', 'privacy', 'planter', 'planter', 'planter', 'planter'] },
   { k: 'family', t: 'Family lawn', e: '🌳', d: 'Pergola, dining, bench, water, sculpture', items: ['pergola', 'dining', 'bench', 'water', 'sculpture', 'planter'], lawn: true },
 ];
 CATS.forEach(c => { c.e = P2.ico(c.k) || c.e; }); SETUPS.forEach(x => { x.e = P2.ico(x.k) || x.e; });   // 245: line icons
@@ -926,7 +926,7 @@ const SUQ = ['have', 'existing', 'asbuilt', 'ab3d', 'remove', 'base', 'b3d', 'mo
 const HAVE = [['pergola', 'Pergola'], ['bar', 'Bar counter'], ['cabin', 'Cabin / room'], ['planter', 'Built-in planters'], ['fbench', 'Fixed seating'], ['jacuzzi', 'Pool / jacuzzi'], ['water', 'Water feature'], ['deck', 'Deck'], ['privacy', 'Privacy screen'], ['efloor', 'Elevated floor'], ['troom', 'Temp room (net / PVC)']], HAVE_T = HAVE.filter(z => z[0] !== 'troom');   // 284 (owner): a temp room is set on the roof plan, not asked here   // 278: a temp room = a roof block
 const FLOOR0 = [['cement', 'Cement / PCC', 'raw, plastered'], ['tiles', 'Tiles', 'ceramic / vitrified'], ['kota', 'Kota stone', 'grey-green stone slabs'], ['marble', 'Marble', 'white, polished'], ['granite', 'Granite', 'dark, polished']];
 const isDecor = o => !!(o && !o.old && DECOR.has(o.cat));
-const DECOR = new Set(['sofa', 'swing', 'dining', 'chair', 'table', 'stool', 'firepit', 'sculpture', 'jacuzzi', 'umbrella', 'lights', 'planter', 'plant']);
+const DECOR = new Set(['sofa', 'swing', 'dining', 'chair', 'table', 'stool', 'firepit', 'sculpture', 'jacuzzi', 'umbrella', 'planter', 'plant']);
 // 245: four floor looks (owner) — the tiles, grass and patterned 'rugs' they lay
 const FLOORS = [['garden', 'Garden walk', 'Soft grass with stepping stones, a Moroccan-tile patch where you sit, plain tiles around'], ['courtyard', 'Moroccan courtyard', 'Plain tiles with Moroccan pattern under every seating area, like rugs'],
   ['greek', 'Greek terrace', 'Cream terrazzo-look floor with a sage border — calm and airy'], ['geometric', 'Modern geometric', 'Plain tiles laid in a pattern — two-tone checks with a dark border']];
@@ -1334,6 +1334,7 @@ function suPaint() { if (S._noPaint) return; try { rccSync(); fl0Show(); } catch
     h += '<h2>Your floor</h2><p class="pl-sub">What the floor is laid in, the pathway and the grass — in ' + esc(nm) + '.</p><!--L-->' + (S.fed ? fedHtml() : '<div id="suab3d" class="pl-ab3d pl-thv">' + V3T() + '</div>') + '<!--/L-->' +
       '<p class="pl-h" style="margin:4px 0 6px">Flooring</p><div class="pl-fl">' + (TH_MAT[k] || TH_MAT.fusion).map(mcard).join('') + '</div>' +
       '<p class="pl-h" style="margin:14px 0 4px">Pathway from the stairs</p><div class="pl-sucs">' + chip('pth:0', !pOn, 'No pathway') + chip('pth:s', pOn && !cv, 'Straight') + chip('pth:c', pOn && cv, 'Curved' + (cvRec ? ' · suits ' + esc(nm) : '')) + '</div>' +
+      (pOn ? '<p class="pl-h" style="margin:14px 0 4px">Lights in the pathway</p><div class="pl-sucs">' + chip('plt:1', su.plights !== false, 'Yes — in-floor lights') + chip('plt:0', su.plights === false, 'No') + '</div><p class="pl-sub" style="margin:2px 0 0">Small lights set flush in the path stones, glowing up.</p>' : '') +   /* 373 (owner): burial lights only on the pathway, asked here */
       (true ? '<p class="pl-h" style="margin:14px 0 4px">Grass in the open area</p><div class="pl-sucs">' + chip('grass:1', gOn, 'Yes — a lawn') + chip('grass:0', !gOn, 'No grass') + '</div>' + (gOn && pOn ? '<p class="pl-sub" style="margin:2px 0 0">The path crosses the grass on stepping stones.</p>' : '') : '') +
       '<p class="pl-h" style="margin:14px 0 4px">Move or resize</p><div class="pl-subig" style="margin:0 0 6px">' + chip('fe:on', !!S.fed, '✎ Adjust grass & paths') + '</div>' + (su.fhand ? '<p class="pl-sub" style="margin:0 0 10px">Grass and paths set by you — they stay when you change the theme or flooring.</p>' : '') + next('See my proposal →'); }
   else if (q === 'prop') { h += '<!--L--><div class="pp" id="ppRoot"><p class="pl-sub">Working out your proposal…</p></div><!--/L--><h2>Your proposal</h2><p class="pl-sub">Premium and Luxury side by side — tick the add-ons and download the PDF from the proposal.</p><div class="pl-subar"><button type="button" class="pl-go" data-su="done">See my design in 3D →</button></div>'; setTimeout(propPaint, 0); }   // 277 (owner)
@@ -1469,7 +1470,7 @@ function propPdf(plan, R, E) { let img = null; try { img = S3.snapshot(); } catc
   w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${(E.lw ? 'LifeWall' : 'outrr')} proposal — ${String(plan.name || (S.site.kind === 'ground' ? 'Lawn plan' : 'Terrace plan')).replace(/[<>]/g, '')}</title><style>body{margin:0;background:#fff}${PPM.CSS}@page{size:A4;margin:14mm}@media print{.pp{width:auto;min-height:0;margin:0;padding:0;border:0;box-shadow:none}}</style></head><body><div class="pp">${PPM.page(plan, R, E, { print: true, add: S.padd, img })}</div><script>setTimeout(function(){print()},400)<\/script></body></html>`); w.document.close(); ev_('plan_prop_pdf', E.lw ? 'lifewall' : 'outrr'); }
 function themeFloor(k) { const t = S.site; if (!TH_FLOOR[k]) return; const su = S.su || {}; t.scrLite = k === 'santorini' ? 'profile' : su.scrLite || 'oneway'; const L = su.pcurve ? 'curve' : 'runner';   /* 351: the layout is the path's shape (straight / curved) */
   S._flRec = true; try { t.floor = floorFor(k, L); } finally { S._flRec = false; }
-  if (su.path === false && t.floor && t.floor.zones) t.floor.zones = t.floor.zones.filter(z => !(z.k === 'stone' || z.k === 'path' || z.run));   /* 349 (owner): pathway off — the floor under it is the theme's main floor */
+  if (su.path === false && t.floor && t.floor.zones) t.floor.zones = t.floor.zones.filter(z => !(z.k === 'stone' || z.k === 'path' || z.run)); if (t.floor) t.floor.plights = su.path !== false && su.plights !== false;   /* 373 */   /* 349 (owner): pathway off — the floor under it is the theme's main floor */
   if (su.walls !== 'tiles') { t.wallFin = 'paint'; t.paintC = TH_PAINT[k]; } }
 function floorFor(k, L) { const F0 = TH_FLOOR[k], F = Object.assign({}, F0, { inlay: null, rugs: k === 'boho' ? null : F0.rugs, jute: false, border: F0.border && F0.border.c === 'blue' ? null : F0.border }), R = flRoles(k), f = { tile: F.tile, ts: F.ts, lay: R.base, theme: k, layout: L, border: null, pebble: false, zones: [] };   /* 351: the picked material; no inlays / medallions / blue borders */
   if (L === 'frame') { f.lrot = 45; f.border = { w: 1.33, c: 'terracotta', lay: R.band }; }
@@ -1783,6 +1784,7 @@ function suClick0(e) { const b = e.target.closest('[data-su]'); if (!b || b.disa
     case 'grass': su.grass = a[1] === '1'; themeApply(su.thm || 'fusion'); ev('plan_grass', { ref: a[1] }); break;
     case 'scrl': su.scrLite = a[1]; S.site.scrLite = a[1]; save(); break;   // 349
     case 'mpj': { const b = (S.site.blocks || [])[+a[1]]; if (!b) break; let e = { l: 0, r: 0, b: 0, f: 0 }; try { e = mumtyProj(S.site, b); } catch (er) {} b.pj = Object.assign({ l: e.l, r: e.r, b: e.b, f: e.f }, b.pj || {}); b.pj[a[2]] = Math.max(0, Math.min(15, Math.round(((+b.pj[a[2]] || 0) + +a[3] / 12) * 4) / 4)); rccSync(); save(); break; }   // 349e (owner): the chajja in 3 in steps
+    case 'plt': su.plights = a[1] === '1'; if (S.site.floor) S.site.floor.plights = su.plights; ev('plan_plights', { ref: a[1] }); break;   // 373
     case 'path': su.path = a[1] === '1' ? true : false; themeApply(su.thm || 'fusion'); ev('plan_path', { ref: a[1] }); break;   // 349   // 276e
     case 'flact': su.flAct = a[1]; su.rm = su.rm || {}; su.rm.floor0 = a[1] === 'change'; if (a[1] === 'change') { if (su.flr === 'keep') su.flr = null; } else su.flr = 'keep'; su.dirty = true; fl0Show(); try { suWorks(); } catch (e) {} break;   // 273
     case 'cop': { const c = su.cop = su.cop || {}; c[a[1]] = a[2] || ''; if (a[1] === 'has' && a[2] === 'none') c.act = null; su.dirty = true; try { suWorks(); } catch (e) {} break; }
@@ -2586,7 +2588,7 @@ function suMig2() { const su = S.su; if (!su || su.fv === FLV) return; su.fv = F
 function suMig() { const su = S.su; if (!su || su.cv === SUV) return false; su.cv = SUV; if (!(su.q >= SUQ.indexOf('eplan') || su.done) || !S.items.some(o => !o.old)) return false;
   if (!S.bsel || !Object.keys(S.bsel).length) { const B = {}; S.items.forEach(o => { if (!o.old && CAT[o.cat] && !att(o) && o.cat !== 'pathway') B[o.cat] = (B[o.cat] || 0) + 1; }); if (S.items.some(o => o.cat === 'privacy' && o.mode === 'par')) B.privacy = 1; if (S.items.some(o => o.cat === 'accover')) B.accover = 1; S.bsel = B; }
   try { suCompose(su.decorDone ? 'all' : 'el'); } catch (e) { return false; } return true; }
-function draw(rec) { if (QUIET) return; try { rccSync(); } catch (e) {} podSyncAll(); if (S.su && (S.su.thm === 'minimal' || S.su.thm === 'contemporary')) { try { themeApply(S.su.thm === 'minimal' ? 'modern' : 'fusion', true); } catch (e) {} }   /* 300: Contemporary → Fusion */   /* 297: Minimal dropped */ if (suMig()) return; try { suMig2(); } catch (e) { console.warn(e); }
+function draw(rec) { if (QUIET) return; try { rccSync(); } catch (e) {} podSyncAll(); if (S.su && (S.items || []).some(o => o && o.cat === 'lights')) { S.items = S.items.filter(o => !o || o.cat !== 'lights'); if (S.bsel) delete S.bsel.lights; }   /* 373 (owner): no garden lamps / bollards — lights only in the pathway (site.floor.plights) */ if (S.su && (S.su.thm === 'minimal' || S.su.thm === 'contemporary')) { try { themeApply(S.su.thm === 'minimal' ? 'modern' : 'fusion', true); } catch (e) {} }   /* 300: Contemporary → Fusion */   /* 297: Minimal dropped */ if (suMig()) return; try { suMig2(); } catch (e) { console.warn(e); }
   if (QUIET) return;
   if (S.items) { S.items.forEach((it, i) => { if (att(it)) attach(it, i); }); S.items = S.items.filter(it => it.mode !== 'ac' || it.box); S.items.forEach((it, i) => { if (it.cat === 'pergola') pergolaAttach(it, i); }); if (S.sel != null && !S.items[S.sel]) S.sel = null; }
   if (rec !== false) hist(); save();
