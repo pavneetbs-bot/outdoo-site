@@ -120,7 +120,7 @@ function floorSym(kind, len, dep) {   // a flat symbol inside the room: canvas b
   const m = new THREE.Mesh(new THREE.PlaneGeometry(len, dep), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }));
   m.rotation.x = -Math.PI / 2; const g = new THREE.Group(); g.add(m); return g;
 }
-const BAY_LABEL = { puf: 'Wall', window: 'Wall + window', vent: 'Wall + vent', glass: 'Fixed glass', frost: 'Fixed glass (frosted)', door: 'Swing door', gdoor: 'Swing door · glass', pdouble: 'Swing door · double', double: 'Swing door · glass double', slide: 'Sliding door', fold: 'Folding door' };
+const BAY_LABEL = { puf: 'Wall', window: 'Wall + window', vent: 'Wall + vent', glass: 'Fixed glass', frost: 'Fixed glass (frosted)', door: 'Swing door', gdoor: 'Swing door · glass', pdouble: 'Swing door · double', double: 'Swing door · glass double', slide: 'Sliding door', fold: 'Tilt & fold door' };
 function shadeHex(c, lay, side) {   // 188: wall finish + shade of one wall → a colour (WPC looks like wood)
   const wf = (lay.wall_fin || {})[side] || {}, fin = String(wf.fin || ''), sh = (c.shades || []).find(x => x.name === wf.shade) || (c.shades || [])[0];
   if (/wpc|laminate|wood/i.test(fin)) return 'wpc';
@@ -157,9 +157,9 @@ function build(c, lay, opts) {
       const gl = !!(b && b.glass && !b.door); if (wide && gl) { const r0 = gRuns[gRuns.length - 1]; if (r0 && prevGl && r0[1] === a) r0[1] = e; else gRuns.push([a, e]); }
       if ((i === 0 ? !solid : !(prevSolid && solid)) && !(wide && gl && prevGl && i > 0)) post(a);   // 333 (owner): no black post on a solid wall, not even at the corner — only beside doors / glass   // 188: no steel posts inside a run of solid wall — only at corners and beside doors / glass
       prevSolid = solid; prevGl = gl;
-      { const lt = BAY_LABEL[k] || (b && b.name) || 'Wall', run = runs[runs.length - 1];   // one label per run of the same kind (not one per panel)
+      { const lt = BAY_LABEL[k] || BAY_LABEL[String(k).replace(/\d+$/, '')] || (b && b.name) || 'Wall', run = runs[runs.length - 1];   // one label per run of the same kind (not one per panel)
         if (run && run.t === lt && run.e === a && !(b && b.door)) run.e = e; else runs.push({ t: lt, a, e });
-        if (b && b.door) { const kind = k === 'slide' ? 'slide' : k === 'fold' ? 'fold' : sp > 1 || k === 'double' || k === 'pdouble' ? 'swing2' : 'swing', dep = kind === 'slide' || kind === 'fold' ? 1.6 : Math.min(e - a - 0.2, 3.2);
+        if (b && b.door) { const kind = /^slide/.test(k) ? 'slide' : /^fold/.test(k) ? 'fold' : sp > 1 || k === 'double' || k === 'pdouble' ? 'swing2' : 'swing', dep = kind === 'slide' || kind === 'fold' ? 1.6 : Math.min(e - a - 0.2, 3.2);
           const fs = floorSym(kind, e - a - 0.2, dep), [fx, fz] = sf.at((a + e) / 2, -dep / 2 - 0.2); fs.position.set(fx, 0.08, fz); fs.rotation.y = side === 'front' ? 0 : side === 'back' ? Math.PI : side === 'right' ? Math.PI / 2 : -Math.PI / 2; labels.add(fs); } }
       if (!b || (!b.glass && !b.door)) {
         piece(wg, sf, a, e, 0, H, WM, T);   // 330 (owner): a solid panel on a parapet side runs floor to roof — one seamless wall inside, no black strip
@@ -169,16 +169,18 @@ function build(c, lay, opts) {
           piece(wg, sf, x0, x1, w0, w1, mat('glass'), T + 0.06, 0.01); piece(wg, sf, x0, x1, w0 - 0.06, w0, FM, T + 0.1); piece(wg, sf, x0, x1, w1, w1 + 0.06, FM, T + 0.1); piece(wg, sf, x0 - 0.06, x0, w0, w1, FM, T + 0.1); piece(wg, sf, x1, x1 + 0.06, w0, w1, FM, T + 0.1); piece(wg, sf, (x0 + x1) / 2 - 0.03, (x0 + x1) / 2 + 0.03, w0, w1, FM, T + 0.1); }   // 302: on the parapet a big window from just above it
         if (k === 'vent') piece(wg, sf, a + (e - a) * 0.3, e - (e - a) * 0.3, 6.6, 7.5, mat('glass'), T + 0.06);
       } else if (b.door) {
-        const leaves = k === 'fold' ? 6 : k === 'slide' ? tracks : sp > 1 ? 2 : 1, dh = Math.min(DH, H);
+        const fold = /^fold/.test(k), slide = /^slide/.test(k), leaves = fold ? Math.max(3, +((lay.leaves || {})[side]) || Math.max(3, Math.round((e - a) / 3))) : slide ? tracks : sp > 1 ? 2 : 1, dh = Math.min(DH, H);   /* 359: tilt & fold = the glass panels the customer picked */
         if (dh < H) piece(wg, sf, a, e, dh, H, WM, T);   // PUF above a standard 8 ft door
         piece(wg, sf, a, e, dh - 0.08, dh, FM, T + 0.06);
         for (let j = 0; j < leaves; j++) {
-          const la = a + 0.08 + j * (e - a - 0.16) / leaves, le = a + 0.08 + (j + 1) * (e - a - 0.16) / leaves, off = k === 'slide' ? (j % 2 ? 0.06 : -0.06) : 0;
+          const la = a + 0.08 + j * (e - a - 0.16) / leaves, le = a + 0.08 + (j + 1) * (e - a - 0.16) / leaves, off = slide ? (j % 2 ? 0.06 : -0.06) : 0;
           piece(wg, sf, la, le, 0.05, dh - 0.1, b.glass ? mat('glass') : mat('pufIn'), 0.12, off).userData.door = 1;   /* 349: themes find doors by this tag (a glass door the same height as the fixed glass looked like a window) */
           piece(wg, sf, la, la + 0.08, 0.05, dh - 0.1, FM, 0.16, off); piece(wg, sf, le - 0.08, le, 0.05, dh - 0.1, FM, 0.16, off);
           piece(wg, sf, la, le, 0.05, 0.15, FM, 0.16, off); piece(wg, sf, la, le, dh - 0.2, dh - 0.1, FM, 0.16, off);
         }
-        piece(wg, sf, (a + e) / 2 - 0.02, (a + e) / 2 + 0.02, 3.3, 4.2, mat('steel'), 0.3);   // handle
+        if (fold) { const fd = (lay.fdir || {})[side] || 'r', W1 = (e - a - 0.16) / leaves;   /* 359: a handle on every second panel, on the side away from where they stack */
+          for (let j = 0; j < leaves; j++) { const la = a + 0.08 + j * W1, hx = fd === 'l' ? la + W1 - 0.18 : fd === 'r' ? la + 0.18 : (j < leaves / 2 ? la + W1 - 0.18 : la + 0.18); if (fd === 's' ? (j === Math.floor(leaves / 2) - 1 || j === Math.floor(leaves / 2)) : (fd === 'r' ? j === 0 : j === leaves - 1) || j % 2 === 1) piece(wg, sf, hx - 0.02, hx + 0.02, 3.3, 4.2, mat('steel'), 0.3); } }
+        else piece(wg, sf, (a + e) / 2 - 0.02, (a + e) / 2 + 0.02, 3.3, 4.2, mat('steel'), 0.3);   // handle
       } else {
         piece(wg, sf, a, e, S0, H, k === 'frost' ? mat('frost') : mat('glass'), 0.1);
         piece(wg, sf, a, e, S0, S0 + 0.12, FM, T); piece(wg, sf, a, e, H - 0.12, H, FM, T);
@@ -514,7 +516,7 @@ function drawPlot(tg, t) {
 // 193j: things around the cabin (sofa, planters, a pergola…) drawn by space3d's own models, loaded the first time they're needed
 let AROUND = null, AROUND_LOADING = false;
 function aroundOn(tg, t, y) {
-  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=190').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
+  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=191').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
   try { const r = AROUND(t.around, { sel: t.asel != null ? t.asel : null, labels: !t.nolab }); r.g.position.y = y; tg.add(r.g); } catch (e) { if (window.console) console.warn(e); }
 }
 function itemAt(hits) { const h = hits[0]; if (!h) return null; let o = h.object, hd = null; while (o) { if (hd == null && o.userData && o.userData.it != null) hd = o; if (o.name === 'planitems') return hd; o = o.parent; } return null; }
