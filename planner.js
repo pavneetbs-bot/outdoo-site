@@ -4,11 +4,11 @@
 // Rules: nothing goes over the parapet / boundary, nothing sits on another thing or on a block (decking is a floor: things
 // stand on it); railings / gates snap to the edge, wall-type things to the parapet or a block when near. Blocks on the roof
 // move only in step 1. Undo / redo. Saved in this browser (localStorage outrr_plan). Phase 2: pick the real design per item + cart.
-import * as S3 from './space3d.js?v=258';
+import * as S3 from './space3d.js?v=259';
 import { layUrl } from './floorlay.js?v=12';
 import * as P2 from './plan2d.js?v=45';
 import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=4';
-import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=245';
+import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=246';
 import * as TM from './terrace-match.js?v=5';
 
 const KEY = 'outrr_plan', PAR = 0.75;
@@ -134,6 +134,8 @@ function undo(d) { const j = S.hi + d; if (j < 0 || j >= S.hist.length) return; 
 const P0 = () => S.site.kind === 'terrace' ? PAR : 0;
 const foot = it => (+it.rot || 0) % 180 ? [it.d, it.w] : [it.w, it.d];
 const rectI = it => { const f = foot(it); return { x: +it.x, z: +it.z, w: f[0], d: f[1] }; };
+// 383 (owner: "buffet counter / feature wall cabin ki projection pe ruk jaata hai"): under a cabin's projection the floor is free — anything but a cabin / pergola may stand up to its wall
+const cabR = (o, it) => o.cat === 'cabin' && it && it.cat !== 'cabin' && it.cat !== 'pergola' ? cabBodyR(o) : rectI(o);
 const hit = (a, b) => a.x < b.x + b.w - 0.01 && a.x + a.w > b.x + 0.01 && a.z < b.z + b.d - 0.01 && a.z + a.d > b.z + 0.01;
 // 382 (owner: "water tank 2D mein move / resize / turn nahi ho raha"): an existing water tank (roof plan or a CAD 'room' named Water tank) is picked, moved, turned, sized or removed on every 2D setup plan; it has no door
 const noDoorB = b => !!b && b.type === 'room' && /tank|counter|column/i.test(b.name || '');
@@ -169,7 +171,7 @@ function clashes(it, i) {   // what it would sit on
   if (!fl && (S.site.rcc || []).some(R => (R.cols || []).some(c => hit(r, c)))) return 'block';   /* 349e: the chajja's RCC columns */   // 258 (owner): a deck, pergola or cabin can go over a shaft
   const under = (a, b) => (UMB.has(a.cat) && !UMB.has(b.cat) && b.cat !== 'cabin') || (UMB.has(b.cat) && !UMB.has(a.cat) && a.cat !== 'cabin');   // 203: seating, a bar, planters… can stand under a pergola
   const elR = (S.su && S.su.on && SUQ[S.su.q] === 'eplan') || S._igDec;   // 302: S._igDec = a big piece being dropped — furniture / plants make way after   // 266: round 2 — the hidden decor makes way later (decorFit)
-  if (S.items.some((o, j) => j !== i && !att(o) && !(elR && isDecor(o)) && CAT[o.cat] && CAT[o.cat].kind !== 'floor' && (!fl || o.cat === 'cabin') && !under(it, o) && hit(r, rectI(o)))) return 'item';
+  if (S.items.some((o, j) => j !== i && !att(o) && !(elR && isDecor(o)) && CAT[o.cat] && CAT[o.cat].kind !== 'floor' && (!fl || o.cat === 'cabin') && !under(it, o) && hit(r, cabR(o, it)))) return 'item';
   if (S.items.some((o, j) => j !== i && !att(o) && (fl ? FLX.has(it.cat) && FLX.has(o.cat) && it.cat !== o.cat : false) && hit(r, rectI(o)))) return 'item';   // 224: nothing stands on the pathway; pathway / grass / deck don't overlap   // decking goes under things, never under a cabin
   return '';
 }
@@ -204,8 +206,11 @@ function snapWall(it, far, want) {   // a panel near the parapet or a block (wit
   (t.kind === 'terrace' ? t.blocks : []).forEach((b, bi) => { if (b.type === 'ac') return; const tl = Math.min(1.5, f[0] / 2, f[1] / 2) + 0.5;   /* 382: a face counts a little past the block's corner too; distance > 0 = the panel is on the open side of that face */
     if (cx > b.x - tl && cx < b.x + b.w + tl) { faces.push(['front', b.z, b.z - cz, 1, bi, 'zmin']); faces.push(['back', b.z + b.d, cz - (b.z + b.d), 1, bi, 'zmax']); }
     if (cz > b.z - tl && cz < b.z + b.d + tl) { faces.push(['right', b.x, b.x - cx, 1, bi, 'xmin']); faces.push(['left', b.x + b.w, cx - (b.x + b.w), 1, bi, 'xmax']); } });
+  S.items.forEach(o => { if (o === it || o.cat !== 'cabin') return; const b = cabBodyR(o), tl = Math.min(1.5, f[0] / 2, f[1] / 2) + 0.5;   /* 383: a cabin's outer wall is a face too (up against it, under the projection) */
+    if (cx > b.x - tl && cx < b.x + b.w + tl) { faces.push(['front', b.z, b.z - cz, 'c']); faces.push(['back', b.z + b.d, cz - (b.z + b.d), 'c']); }
+    if (cz > b.z - tl && cz < b.z + b.d + tl) { faces.push(['right', b.x, b.x - cx, 'c']); faces.push(['left', b.x + b.w, cx - (b.x + b.w), 'c']); } });
   const near = want ? faces.filter(q => q[0] === want && q[2] > -0.5).sort((a, b) => Math.abs(a[2]) - Math.abs(b[2]))[0] : it.wside ? faces.find(q => q[0] === it.wside && !q[3]) : faces.filter(q => (far ? q[2] > -0.5 : Math.abs(q[2]) <= 3)).sort((a, b) => Math.abs(a[2]) - Math.abs(b[2]))[0]; if (!near) { if (want) return false; it.on = null; return; }   // a chosen wall wins
-  const [sd, at, , blk, bi, face] = near; it.on = blk ? { b: bi, face } : { side: sd };   // a parapet side: the panel's back to it; a block: its face
+  const [sd, at, , blk, bi, face] = near; it.on = blk === 'c' ? { cab: 1 } : blk ? { b: bi, face } : { side: sd };   // a parapet side: the panel's back to it; a block: its face
   if (sd === 'back' || sd === 'front') { it.rot = sd === 'back' ? 0 : 180; it.x = r2(cx - it.w / 2); it.z = blk ? (sd === 'front' ? at - it.d : at) : (sd === 'back' ? at : at - it.d); }
   else { it.rot = sd === 'left' ? 270 : 90; it.z = r2(cz - it.w / 2); it.x = blk ? (sd === 'right' ? at - it.d : at) : (sd === 'left' ? at : at - it.d); }
   if (it.wside) { const f2 = foot(it); it.x = r2(Math.max(p, Math.min(t.pw - p - f2[0], it.x))); it.z = r2(Math.max(p, Math.min(t.pd - p - f2[1], it.z))); }   // kept on the plot along its wall
@@ -571,6 +576,10 @@ function flushWalls(R, it) {   // 304: the faces round a thing — the parapet, 
     const oz = Math.min(R.z + R.d, b.z + b.d) - Math.max(R.z, b.z), ox = Math.min(R.x + R.w, b.x + b.w) - Math.max(R.x, b.x);
     if (oz > 0.5 && ox < Math.min(R.w, b.w) - 0.5) { if (b.x + b.w / 2 < cx) W.left = Math.max(W.left, b.x + b.w); else W.right = Math.min(W.right, b.x); }
     if (ox > 0.5 && oz < Math.min(R.d, b.d) - 0.5) { if (b.z + b.d / 2 < cz) W.back = Math.max(W.back, b.z + b.d); else W.front = Math.min(W.front, b.z); } });
+  if (it && it.cat !== 'cabin' && it.cat !== 'pergola') S.items.forEach(o => { if (o === it || o.cat !== 'cabin') return; const b = cabBodyR(o);   /* 383: a cabin's wall is a wall too (its projection overhead doesn't stop things) */
+    const oz = Math.min(R.z + R.d, b.z + b.d) - Math.max(R.z, b.z), ox = Math.min(R.x + R.w, b.x + b.w) - Math.max(R.x, b.x);
+    if (oz > 0.5 && ox < Math.min(R.w, b.w) - 0.5) { if (b.x + b.w / 2 < cx) W.left = Math.max(W.left, b.x + b.w); else W.right = Math.min(W.right, b.x); }
+    if (ox > 0.5 && oz < Math.min(R.d, b.d) - 0.5) { if (b.z + b.d / 2 < cz) W.back = Math.max(W.back, b.z + b.d); else W.front = Math.min(W.front, b.z); } });
   if (t.kind === 'terrace' && olAny()) {   /* 351 (owner): a roof with cuts / turns / a slanted or curved wall — the wall is found by walking out from the middle along every row, the nearest point of it wins */
     const smp = (a0, a1) => { const n = Math.max(2, Math.ceil((a1 - a0) / 0.5)); return Array.from({ length: n + 1 }, (_, k) => a0 + 0.3 + Math.max(0, a1 - a0 - 0.6) * k / n); };
     smp(R.z, R.z + R.d).forEach(z => { if (!floorPt(cx, z)) return; const dl = wallDist(cx, z, -1, 0, cx + 1), dr = wallDist(cx, z, 1, 0, +t.pw - cx + 1); if (dl != null) W.left = Math.max(W.left, cx - dl); if (dr != null) W.right = Math.min(W.right, cx + dr); });
@@ -637,8 +646,8 @@ function wallStick(G) {   // 352 (owner): fixed seating always sits against a wa
   const its = G.map(j => S.items[j]).filter(Boolean); if (!its.length || its.some(o => o.old)) return; const k = its[0].cat; if (k !== 'counter' && k !== 'fbench') return;
   const uni = () => { const R = its.map(rectI), x0 = Math.min(...R.map(r => r.x)), z0 = Math.min(...R.map(r => r.z)); return { x: x0, z: z0, w: Math.max(...R.map(r => r.x + r.w)) - x0, d: Math.max(...R.map(r => r.z + r.d)) - z0 }; };
   const gaps = () => { const R = uni(), W = flushWalls(R, its[0]); return { left: R.x - W.left, right: W.right - (R.x + R.w), back: R.z - W.back, front: W.front - (R.z + R.d) }; };
-  const flush = sd => { const g = gaps()[sd], dx = sd === 'left' ? -g : sd === 'right' ? g : 0, dz = sd === 'back' ? -g : sd === 'front' ? g : 0; its.forEach(o => { o.x = r2(o.x + dx); o.z = r2(o.z + dz); }); };
-  const turn = sd => { const it = its[0], R = rectI(it), cx = R.x + R.w / 2, cz = R.z + R.d / 2; it.rot = ROT_OF[sd]; const f = foot(it); it.x = r2(cx - f[0] / 2); it.z = r2(cz - f[1] / 2); };
+  const flush = sd => { const g = gaps()[sd], dx = sd === 'left' ? -g : sd === 'right' ? g : 0, dz = sd === 'back' ? -g : sd === 'front' ? g : 0; its.forEach(o => { o.x = rIn(o.x + dx); o.z = rIn(o.z + dz); }); };   /* 383: to the inch — a cabin wall isn't on a half foot */
+  const turn = sd => { const it = its[0], R = rectI(it), cx = R.x + R.w / 2, cz = R.z + R.d / 2; it.rot = ROT_OF[sd]; const f = foot(it); it.x = rIn(cx - f[0] / 2); it.z = rIn(cz - f[1] / 2); };
   const one = its.length === 1 && its[0].shape !== 'curve', SD = ['left', 'right', 'back', 'front'], ok = v => v > -0.6;
   if (k === 'counter') { if (!one) return; const g = gaps(), nb = SD.filter(sd => ok(g[sd]) && g[sd] < 1).sort((a, b) => g[a] - g[b]); if (!nb.length) return;
     turn(nb[0]); flush(nb[0]); const g2 = gaps(), ax = nb[0] === 'left' || nb[0] === 'right' ? ['back', 'front'] : ['left', 'right'], p = ax.filter(sd => ok(g2[sd]) && g2[sd] < 1).sort((a, b) => g2[a] - g2[b])[0]; if (p) flush(p); return; }
@@ -663,7 +672,7 @@ function cabFixAll() { for (let k = 0; k < 2; k++) S.items.forEach(o => { if (o.
 function deckLevels() {   // 259 (owner): a deck joined to a cabin is at the cabin's floor level (0.6 ft up), not on the terrace floor
   const cs = S.items.filter(o => o.cat === 'cabin').map(rectI); S.items.forEach(o => { if (o.cat !== 'deck' || o.ef) return; const r = rectI(o);
     const j = cs.some(c => { const ox = Math.min(r.x + r.w, c.x + c.w) - Math.max(r.x, c.x), oz = Math.min(r.z + r.d, c.z + c.d) - Math.max(r.z, c.z); return (ox > 1 && oz > -0.6 && oz < 0.4) || (oz > 1 && ox > -0.6 && ox < 0.4); });
-    const pd = S.items.some(p => p.cat === 'pergola' && p.deck && sameR(rectI(p), r));   // under a pergola with a raised deck too
+    const pd = S.items.some(p => p.cat === 'pergola' && hit(rectI(p), r));   // 383 (owner): a deck under a pergola stands raised (7″) too
     if (j || pd) o.lvl = 0.6; else delete o.lvl; }); }
 function cabWalls(it) {
   if (!it || it.cat !== 'cabin' || it.old || !window.mtoCabinFix) return; const t = S.site, P = P0(), R = rectI(it), L0 = cabinLay(it);
@@ -2649,7 +2658,7 @@ function suMig2() { const su = S.su; if (!su || su.fv === FLV) return; su.fv = F
 function suMig() { const su = S.su; if (!su || su.cv === SUV) return false; su.cv = SUV; if (!(su.q >= SUQ.indexOf('eplan') || su.done) || !S.items.some(o => !o.old)) return false;
   if (!S.bsel || !Object.keys(S.bsel).length) { const B = {}; S.items.forEach(o => { if (!o.old && CAT[o.cat] && !att(o) && o.cat !== 'pathway') B[o.cat] = (B[o.cat] || 0) + 1; }); if (S.items.some(o => o.cat === 'privacy' && o.mode === 'par')) B.privacy = 1; if (S.items.some(o => o.cat === 'accover')) B.accover = 1; S.bsel = B; }
   try { suCompose(su.decorDone ? 'all' : 'el'); } catch (e) { return false; } return true; }
-function draw(rec) { if (QUIET) return; try { rccSync(); } catch (e) {} podSyncAll(); if (S.su && (S.items || []).some(o => o && o.cat === 'lights')) { S.items = S.items.filter(o => !o || o.cat !== 'lights'); if (S.bsel) delete S.bsel.lights; }   /* 373 (owner): no garden lamps / bollards — lights only in the pathway (site.floor.plights) */ if (S.su && (S.su.thm === 'minimal' || S.su.thm === 'contemporary')) { try { themeApply(S.su.thm === 'minimal' ? 'modern' : 'fusion', true); } catch (e) {} }   /* 300: Contemporary → Fusion */   /* 297: Minimal dropped */ if (suMig()) return; try { suMig2(); } catch (e) { console.warn(e); }
+function draw(rec) { if (QUIET) return; try { rccSync(); } catch (e) {} podSyncAll(); try { deckLevels(); } catch (e) {}   /* 383 */ if (S.su && (S.items || []).some(o => o && o.cat === 'lights')) { S.items = S.items.filter(o => !o || o.cat !== 'lights'); if (S.bsel) delete S.bsel.lights; }   /* 373 (owner): no garden lamps / bollards — lights only in the pathway (site.floor.plights) */ if (S.su && (S.su.thm === 'minimal' || S.su.thm === 'contemporary')) { try { themeApply(S.su.thm === 'minimal' ? 'modern' : 'fusion', true); } catch (e) {} }   /* 300: Contemporary → Fusion */   /* 297: Minimal dropped */ if (suMig()) return; try { suMig2(); } catch (e) { console.warn(e); }
   if (QUIET) return;
   if (S.items) { S.items.forEach((it, i) => { if (att(it)) attach(it, i); }); S.items = S.items.filter(it => it.mode !== 'ac' || it.box); S.items.forEach((it, i) => { if (it.cat === 'pergola') pergolaAttach(it, i); }); if (S.sel != null && !S.items[S.sel]) S.sel = null; }
   if (rec !== false) hist(); save();
