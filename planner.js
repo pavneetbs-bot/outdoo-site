@@ -646,7 +646,7 @@ function wallStick(G) {   // 352 (owner): fixed seating always sits against a wa
   const its = G.map(j => S.items[j]).filter(Boolean); if (!its.length || its.some(o => o.old)) return; const k = its[0].cat; if (k !== 'counter' && k !== 'fbench') return;
   const uni = () => { const R = its.map(rectI), x0 = Math.min(...R.map(r => r.x)), z0 = Math.min(...R.map(r => r.z)); return { x: x0, z: z0, w: Math.max(...R.map(r => r.x + r.w)) - x0, d: Math.max(...R.map(r => r.z + r.d)) - z0 }; };
   const gaps = () => { const R = uni(), W = flushWalls(R, its[0]); return { left: R.x - W.left, right: W.right - (R.x + R.w), back: R.z - W.back, front: W.front - (R.z + R.d) }; };
-  const flush = sd => { const g = gaps()[sd], dx = sd === 'left' ? -g : sd === 'right' ? g : 0, dz = sd === 'back' ? -g : sd === 'front' ? g : 0; its.forEach(o => { o.x = rIn(o.x + dx); o.z = rIn(o.z + dz); }); };   /* 383: to the inch — a cabin wall isn't on a half foot */
+  const flush = sd => { const g = gaps()[sd], dx = sd === 'left' ? -g : sd === 'right' ? g : 0, dz = sd === 'back' ? -g : sd === 'front' ? g : 0; its.forEach(o => { o.x = +(o.x + dx).toFixed(4); o.z = +(o.z + dz).toFixed(4); }); };   /* 383 → 384b: exactly onto the wall face (rounding left a gap) */
   const turn = sd => { const it = its[0], R = rectI(it), cx = R.x + R.w / 2, cz = R.z + R.d / 2; it.rot = ROT_OF[sd]; const f = foot(it); it.x = rIn(cx - f[0] / 2); it.z = rIn(cz - f[1] / 2); };
   const one = its.length === 1 && its[0].shape !== 'curve', SD = ['left', 'right', 'back', 'front'], ok = v => v > -0.6;
   if (k === 'counter') { if (!one) return; const g = gaps(), nb = SD.filter(sd => ok(g[sd]) && g[sd] < 1).sort((a, b) => g[a] - g[b]); if (!nb.length) return;
