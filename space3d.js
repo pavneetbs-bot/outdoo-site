@@ -1179,6 +1179,12 @@ function generic0(cat, w, d, h, it) {   // centred on (0, 0), on the floor; w al
     const ch = mChar(), tk = mTeak(), z0 = -d * 0.05, D = d * 0.9, fz = z0 + D / 2; box(g, w - 0.3, 0.35, D - 0.3, 0, 0.175, z0 - 0.1, ch); box(g, w, 2.55, D, 0, 1.625, z0, mWW());
     const nd = Math.max(2, Math.round(w / 1.8)), dw = (w - 0.3) / nd; for (let k = 0; k < nd; k++) { const cx = -w / 2 + 0.15 + (k + 0.5) * dw; box(g, dw - 0.06, 2.2, 0.05, cx, 1.55, fz + 0.025, tk); box(g, dw - 0.25, 0.05, 0.03, cx, 2.6, fz + 0.06, ch); }
     box(g, w + 0.25, 0.16, d + 0.05, 0, 2.98, 0.02, mat('c_m_stone', 0xD9D4CB, { roughness: 0.35 })); box(g, w - 0.2, 0.03, 0.05, 0, 2.86, fz + 0.06, mLed(), false);
+  } else if (cat === 'counter' && themeKey() === 'fusion') {   /* 379 (owner: Fusion counter came out plain): matches the Fusion bar — black carcass on a recessed plinth, teak flush doors with black pulls, a strip of bottle-green subway tile under a black granite top, warm LED under the lip */
+    const bk = mat('c_fu_blk', 0x232323, { roughness: 0.5, metalness: 0.3 }), tk = mTeak(), z0 = -d * 0.05, D = d * 0.9, fz = z0 + D / 2;
+    box(g, w - 0.3, 0.35, D - 0.3, 0, 0.175, z0 - 0.1, bk); box(g, w, 2.55, D, 0, 1.625, z0, bk);
+    const nd = Math.max(2, Math.round(w / 1.8)), dw = (w - 0.3) / nd; for (let k = 0; k < nd; k++) { const cx = -w / 2 + 0.15 + (k + 0.5) * dw; box(g, dw - 0.06, 1.85, 0.05, cx, 1.38, fz + 0.025, tk); box(g, 0.05, 0.6, 0.04, cx + dw / 2 - 0.22, 1.9, fz + 0.07, bk); }
+    subPlane(g, w - 0.3, 0.42, 0, 2.6, fz + 0.03);
+    box(g, w + 0.25, 0.16, d + 0.05, 0, 2.98, 0.02, blkGranite()); box(g, w - 0.2, 0.03, 0.05, 0, 2.86, fz + 0.1, mLed(), false);
   } else if (cat === 'counter' && themeKey() === 'boho') {   /* 356 Boho (Ibiza) food counter — A (`__bcv2` 'lime', default) = rough lime-wash body on a recessed plinth, reclaimed timber plank doors (mixed tones) with rope-loop pulls, one open bay with terracotta jars, a live-edge timber top, a jar of pampas on top; B ('cane') = the same body with cane doors in raw timber frames (matches the cane bar) */
     const lw = rustLime(), tim = bTim(), cn = caneMat(), rope = mat('c_b_rope', 0xCDB58A, { roughness: 1 }), dk = mat('c_b_cub', 0x5A4A3A, { roughness: 1 }), terra = mat('c_b_terra', 0xB8734A, { roughness: 0.9 }), z0 = -d * 0.05, D = d * 0.9, fz = z0 + D / 2, PT = [0x8A6440, 0x9C7650, 0x7A5636, 0xA5825C, 0x6E4E33];
     box(g, w - 0.3, 0.3, D - 0.25, 0, 0.15, z0 - 0.1, mat('c_b_plin', 0xCFC4B0, { roughness: 1 }));
