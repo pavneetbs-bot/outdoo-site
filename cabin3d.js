@@ -678,7 +678,7 @@ function drawPlot(tg, t) {
 // 193j: things around the cabin (sofa, planters, a pergola…) drawn by space3d's own models, loaded the first time they're needed
 let AROUND = null, AROUND_LOADING = false;
 function aroundOn(tg, t, y) {
-  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=262').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
+  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=263').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
   try { const r = AROUND(t.around, { sel: t.asel != null ? t.asel : null, labels: !t.nolab }); r.g.position.y = y; tg.add(r.g); } catch (e) { if (window.console) console.warn(e); }
 }
 function itemAt(hits) { const h = hits[0]; if (!h) return null; let o = h.object, hd = null; while (o) { if (hd == null && o.userData && o.userData.it != null) hd = o; if (o.name === 'planitems') return hd; o = o.parent; } return null; }
@@ -748,6 +748,15 @@ function roomsOf(c, lay, L, W) {
   const st = lay.inside && lay.inside.staff ? (lay.places || []).find(p => p._staff && p.rot === 90) : null; for (const r of big) r.staff = !!(st && at(st.x + 1, W / 2) === r.i);
   return { rooms: big, id, nx, nz, G, at };
 }
+/* 388 (owner): a piece's own size (width / length ± on the 2D) and, when it doesn't fit with its walking space, the piece alone */
+function boxOf(g) { g.updateMatrixWorld(true); return new THREE.Box3().setFromObject(g); }
+function reanchor(mk, sx, sz, D2, back) { return () => { const inner = mk(); inner.scale.set(sx, 1, sz); const b = boxOf(inner); inner.position.x = -(b.min.x + b.max.x) / 2; inner.position.z = -D2 / 2 + back - b.min.z; const o = F(); o.add(inner); return o; }; }
+function custT(T, A) { if (!T || !T.length) return T; const out = [], fb = [];
+  T.forEach((t, ti) => { const b = boxOf(t[0]()), bw = b.max.x - b.min.x, bd = b.max.z - b.min.z, back = Math.max(0, b.min.z + t[2] / 2); if (bw < 0.1 || bd < 0.1) { out.push(t); return; }
+    const aw = A && +A.w > 0.5 ? +A.w : bw, ad = A && +A.d > 0.5 ? +A.d : bd, sx = aw / bw, sz = ad / bd, W2 = Math.max(aw, t[1] - bw + aw), D2 = Math.max(ad, t[2] - bd + ad);
+    if (!A || ti === 0) out.push(A ? [reanchor(t[0], sx, sz, D2, back), W2, D2, t[3]] : t);
+    if (!A || ti === 0) fb.push([reanchor(t[0], sx, sz, ad + 0.3, 0.05), aw + 0.3, ad + 0.3, t[3] === 'c' ? 'c' : t[3]]); });
+  return out.concat(fb); }   /* the last tries = the piece alone (no walking space) */
 function roomFurn(fg, c, lay, L, W) {   /* 380 → 384 (owner): pieces the customer adds (any number of each) go into the rooms the partitions make — side rooms first, then the main room */
   const IS = lay.inside || {}, PR = IS.proom || [], AD = IS.adds || {}, WK = new Set(ADDS.filter(a => a[2] === 'Washroom').map(a => a[0])), aOn = k => WK.has(k) ? !!(IS.wfit && IS.wfit.on) : !(IS.furn && IS.furn.on === false), hasA = !lay.use && Object.keys(AD).some(k => +AD[k] > 0 && aOn(k));   /* 387: washroom fittings have their own switch */   /* 385: the Furniture switch off = none shown */
   if (!PR.some(q => q && q.use && q.use !== 'none') && !hasA) return; const RM = roomsOf(c, lay, L, W); if (!RM.rooms.length || (!hasA && RM.rooms.length < 2)) return;
@@ -764,7 +773,7 @@ function roomFurn(fg, c, lay, L, W) {   /* 380 → 384 (owner): pieces the custo
         if (!okIn(r, X0, Z0, X1, Z1)) continue; const sc = corner ? Math.min(u - a0, a1 - u) : Math.abs(u - (a0 + a1) / 2); if (!best || sc < best.s) best = { s: sc, x: (X0 + X1) / 2, z: (Z0 + Z1) / 2, ry: ROT[side], r: [X0, Z0, X1, Z1], w: along ? w : D, d: along ? D : w }; } } return best; };
   const fixedIn = (r, fk, w, D) => { const f = FP[fk]; if (!f || !isFinite(+f.x)) return null; const ry = +f.ry || 0, sw = Math.abs(Math.sin(ry)) > 0.5, ww = sw ? D : w, dd = sw ? w : D; if (r && RM.at(+f.x, +f.z) !== r.i) return null; const rr = r || RM.rooms.find(q => q.i === RM.at(+f.x, +f.z)); if (!rr) return null;
     const chk = (px, pz) => { const X0 = px - ww / 2, Z0 = pz - dd / 2; return okIn(rr, X0, Z0, X0 + ww, Z0 + dd) ? { x: px, z: pz, ry, r: [X0, Z0, X0 + ww, Z0 + dd], w: ww, d: dd } : null; }; return chk(+f.x, +f.z) || (f.near ? nearSpot(chk, +f.x, +f.z) : null); };   /* 385: turned → nearest spot that fits */
-  const putB = (mk, b, fk) => { const o = mk(); o.position.set(b.x, 0, b.z); o.rotation.y = b.ry; o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); fg.add(o); mark(b.r[0], b.r[1], b.r[2], b.r[3]); FURN.push({ key: fk, x: b.x, z: b.z, w: b.w, d: b.d, ry: b.ry, r: b.r }); };
+  const putB = (mk, b, fk) => { const o = mk(); o.updateMatrixWorld(true); const bb0 = new THREE.Box3().setFromObject(o), bsz = { bw: +(bb0.max.x - bb0.min.x).toFixed(3), bd: +(bb0.max.z - bb0.min.z).toFixed(3) }; o.position.set(b.x, 0, b.z); o.rotation.y = b.ry; o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); fg.add(o); mark(b.r[0], b.r[1], b.r[2], b.r[3]); FURN.push({ key: fk, x: b.x, z: b.z, w: b.w, d: b.d, ry: b.ry, r: b.r, bw: bsz.bw, bd: bsz.bd }); };
   const placeIn = (r, fk, tries) => { for (const [mk, w, D, corner] of tries) { const b = fixedIn(r, fk, w, D) || spotIn(r, w, D, corner); if (b) { putB(mk, b, fk); return true; } } return false; };
   RM.rooms.forEach((r, ri) => { if (ri === 0 || r.staff) return; const e = PR.find(q => q && RM.at(+q.x, +q.y) === r.i); if (!e || !e.use || e.use === 'none') return;   /* old plans: a room picked as bedroom / storage / pantry */
     const kb = 'R' + Math.round(+e.x) + '_' + Math.round(+e.y) + '_', place = (key, tries) => { if (placeIn(r, kb + key, tries)) return true; MISS.push(kb + key); return false; };
@@ -780,12 +789,13 @@ function roomFurn(fg, c, lay, L, W) {   /* 380 → 384 (owner): pieces the custo
       for (let X0 = r.x0; X0 + ww <= r.x1 + 1e-6; X0 += 0.25) for (let Z0 = r.z0; Z0 + dd <= r.z1 + 1e-6; Z0 += 0.25) { if (!okIn(r, X0, Z0, X0 + ww, Z0 + dd)) continue; const sc = Math.hypot(X0 + ww / 2 - mx, Z0 + dd / 2 - mz) + (sw ? 0.5 : 0); if (!best || sc < best.s) best = { s: sc, x: X0 + ww / 2, z: Z0 + dd / 2, ry: sw ? Math.PI / 2 : 0, r: [X0, Z0, X0 + ww, Z0 + dd], w: ww, d: dd }; } } return best; };
   const placeA = (r, fk, tries) => { for (const [mk, w, D, wh] of tries) { const b = fixedIn(r, fk, w, D) || (wh === 'c' ? spotC(r, w, D) : spotIn(r, w, D, wh === true)); if (b) { putB(mk, b, fk); return true; } } return false; };
   const SDN = { 0: 'back', [Math.PI]: 'front', [Math.PI / 2]: 'left', [-Math.PI / 2]: 'right' };
-  for (const [k] of ADDS) { if (!aOn(k)) continue; const n = Math.max(0, Math.min(9, Math.round(+AD[k] || 0))); for (let j = 0; j < n; j++) { const fk = 'A_' + k + '-' + j, T = addTries(k, +SZ[fk] || addDef(k)); if (!T) continue;
+  const wet = new Set(), ORDW = ORD.slice(0, -1).sort((p, q) => p.area - q.area).concat([ORD[ORD.length - 1]]), ADDW = ADDS.filter(a => WK.has(a[0])).concat(ADDS.filter(a => !WK.has(a[0])));   /* 388: washroom fittings first, into the smallest side room; furniture keeps out of that room */
+  for (const [k] of ADDW) { if (!aOn(k)) continue; const n = Math.max(0, Math.min(9, Math.round(+AD[k] || 0))); for (let j = 0; j < n; j++) { const fk = 'A_' + k + '-' + j, T = custT(addTries(k, +SZ[fk] || addDef(k)), (IS.adim || {})[fk]); if (!T) continue;
     let b0 = T.map(t => fixedIn(null, fk, t[1], t[2])).find(Boolean);
     if (!b0 && k === 'ctab') { const sf = FURN.filter(f => /^A_s[23]-/.test(f.key) && !FURN.some(o => o.tab === f.key)).pop();   /* 385: a coffee table goes in front of a sofa (in its walking space) */
       if (sf) { const v = +SZ[fk] || addDef(k), sw = Math.abs(Math.sin(sf.ry)) > 0.5, fx = Math.sin(sf.ry), fz = Math.cos(sf.ry), cx = sf.x + fx * 1.65, cz = sf.z + fz * 1.65, ww = sw ? 2 : v, dd = sw ? v : 2;
         b0 = { x: cx, z: cz, ry: sf.ry, r: [cx - ww / 2, cz - dd / 2, cx + ww / 2, cz + dd / 2], w: ww, d: dd }; putB(() => table(v, 2, 1.3, 'oak'), b0, fk); FURN[FURN.length - 1].tab = sf.key; continue; } }
-    if (b0) putB(T[0][0], b0, fk); else if (!ORD.some(r => placeA(r, fk, T))) { MISS.push(fk); continue; }
+    if (b0) putB(T[0][0], b0, fk); else if (!(WK.has(k) ? ORDW : ORD.filter(r => !wet.has(r.i)).concat(ORD.filter(r => wet.has(r.i)))).some(r => { if (placeA(r, fk, T)) { if (WK.has(k) && r !== RM.rooms[0]) wet.add(r.i); return true; } return false; })) { MISS.push(fk); continue; }
     const f = FURN[FURN.length - 1], tg = /^bed|^bunk/.test(k) ? 'bed' : k === 'tv' ? 'tv' : /^(tread|cycle|weights)$/.test(k) ? 'gym' : null; if (tg && !got[tg] && f) got[tg] = SDN[f.ry] || 'back'; } }
   return got;
 }
