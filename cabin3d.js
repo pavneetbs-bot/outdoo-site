@@ -261,7 +261,7 @@ function build(c, lay, opts) {
     const ks = (lay.walls || {})[side] || [], len = side === 'cut' ? CG.len : side === 'front' || side === 'back' ? L : W, sf0 = sideFrame(side, L, W, CG), sf = { at: (u, o) => sf0.at(u, o - T / 2), along: sf0.along };   // 327: the wall stands inside the cabin's outer line
     const sh = shadeHex(c, lay, side), WM = sh === 'wpc' ? mat('wpc') : sh ? mat(sh) : mat('puf');   // 188: wall finish / shade
     const S0 = Math.max(0, +((lay.sill || {})[side]) || 0);   // 302 (owner): a side on the parapet rests on it — frame, glass and wall start at the parapet top
-    let prevSolid = false, prevGl = false; const runs = [], wide = Array.isArray(lay.wide) && lay.wide.includes(side), gRuns = [], cRuns = [];   // 269 (owner): a wide side = one long glass run with MS posts every ~10 ft
+    let prevSolid = false, prevGl = false, endU = null, endSolid = true; const runs = [], wide = Array.isArray(lay.wide) && lay.wide.includes(side), gRuns = [], cRuns = [];   // 269 (owner): a wide side = one long glass run with MS posts every ~10 ft
     const OPN = ((lay.open || {})[side] || []).map(q => [Math.max(0, +q[0]), Math.min(len, +q[1])]).filter(q => q[1] - q[0] > 0.5);   /* 352: where a joined gap opens the wall */
     for (let i = 0; i < ks.length;) {
       const k = ks[i], b = bayOf(c, k), sp = spanOf(c, k), [a, e] = cutU(CG, side, i * bay, Math.min((i + sp) * bay, len)), solid = !b || (!b.glass && !b.door);
@@ -272,7 +272,7 @@ function build(c, lay, opts) {
       const gl = !!(b && b.glass && !b.door); if (gl || k === 'window') { const c9 = cRuns[cRuns.length - 1]; if (c9 && Math.abs(c9[1] - a) < 0.05) c9[1] = e; else cRuns.push([a, e]); }   /* 365: glass to curtain */
       if (wide && gl) { const r0 = gRuns[gRuns.length - 1]; if (r0 && prevGl && r0[1] === a) r0[1] = e; else gRuns.push([a, e]); }
       if ((i === 0 ? !solid : !(prevSolid && solid)) && !(wide && gl && prevGl && i > 0)) post(a);   // 333 (owner): no black post on a solid wall, not even at the corner — only beside doors / glass   // 188: no steel posts inside a run of solid wall — only at corners and beside doors / glass
-      prevSolid = solid; prevGl = gl;
+      prevSolid = solid; prevGl = gl; endU = e; endSolid = solid;   /* 380: where the last drawn panel ends */
       { const lt = BAY_LABEL[k] || BAY_LABEL[String(k).replace(/\d+$/, '')] || (b && b.name) || 'Wall', run = runs[runs.length - 1];   // one label per run of the same kind (not one per panel)
         if (run && run.t === lt && run.e === a && !(b && b.door)) run.e = e; else runs.push({ t: lt, a, e });
         if (b && b.door) { const kind = /^slide/.test(k) ? 'slide' : /^fold/.test(k) ? 'fold' : sp > 1 || k === 'double' || k === 'pdouble' ? 'swing2' : 'swing', dep = kind === 'slide' || kind === 'fold' ? 1.6 : Math.min(e - a - 0.2, 3.2);
@@ -303,8 +303,8 @@ function build(c, lay, opts) {
       }
       i += sp;
     }
-    if (!prevSolid) piece(wg, sf, len - 0.06, len + 0.06, S0, H, FM, T + 0.04);   // 333: end post only when the last bay is glass / a door
-    if (S0) { let i2 = 0; while (i2 < ks.length) { const k2 = ks[i2], b2 = bayOf(c, k2), sp2 = spanOf(c, k2), a2 = i2 * bay, e2 = Math.min((i2 + sp2) * bay, len); if (b2 && (b2.glass || b2.door)) { piece(wg, sf, a2, e2, 0, S0, WM, T); piece(wg, sf, a2, e2, S0 - 0.06, S0 + 0.04, FM, T * 0.4, T * 0.3);   /* 332: the glass profile sits on the outer half only — inside the knee wall runs up clean */ } i2 += sp2; } }   // 329 / 330: under a glass bay on a parapet side a PUF knee wall + the MS profile the glass sits on (only there — solid walls stay seamless)
+    if (endU != null && !endSolid) piece(wg, sf, endU - 0.06, endU + 0.06, S0, H, FM, T + 0.04);   /* 380 (owner: "alag se khamba"): the end post goes where the last drawn panel ends — a cut corner / wing at the end left a lone post at the old corner */   // 333: end post only when the last bay is glass / a door
+    if (S0) { let i2 = 0; while (i2 < ks.length) { const k2 = ks[i2], b2 = bayOf(c, k2), sp2 = spanOf(c, k2), [a2, e2] = cutU(CG, side, i2 * bay, Math.min((i2 + sp2) * bay, len)); if (b2 && (b2.glass || b2.door) && k2 !== 'cutx' && k2 !== 'open' && e2 - a2 > 0.05) { piece(wg, sf, a2, e2, 0, S0, WM, T); piece(wg, sf, a2, e2, S0 - 0.06, S0 + 0.04, FM, T * 0.4, T * 0.3);   /* 332: the glass profile sits on the outer half only — inside the knee wall runs up clean */ } i2 += sp2; } }   // 329 / 330: under a glass bay on a parapet side a PUF knee wall + the MS profile the glass sits on (only there — solid walls stay seamless)
     for (const [ga, ge] of gRuns) { const n = Math.ceil((ge - ga) / 10 - 0.01); for (let j = 1; j < n; j++) { const u = ga + (ge - ga) * j / n; piece(wg, sf, u - 0.08, u + 0.08, 0, H, FM, T + 0.06); } }
     for (const r of runs) { const lb = label(r.t, Math.min(3.8, Math.max(2.8, r.e - r.a - 0.4))), [lx, lz] = sf.at((r.a + r.e) / 2, T / 2 + 0.16); lb.position.set(lx, 4.4, lz);
       lb.rotation.y = side === 'cut' ? Math.atan2(CG.nx, CG.nz) : side === 'front' ? 0 : side === 'back' ? Math.PI : side === 'right' ? Math.PI / 2 : -Math.PI / 2; labels.add(lb); }
