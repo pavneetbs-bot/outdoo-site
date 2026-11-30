@@ -5,10 +5,10 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=242';
-import { pergolaModel } from './pergola3d.js?v=229';
+import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=245';
+import { pergolaModel } from './pergola3d.js?v=232';
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick } from './real3d.js?v=1';
-import { outline, sofaLayout } from './plan2d.js?v=44';
+import { outline, sofaLayout } from './plan2d.js?v=45';
 import { plantModel } from './plants3d.js?v=4';
 import { layCanvas, layPeriod, layRot, SPECS as LSPEC } from './floorlay.js?v=12';
 import { studioFloor, wall as sWall, person as sPerson } from './studio3d.js?v=9';   // 294: the design studio setting (planters)
@@ -1476,12 +1476,11 @@ function generic0(cat, w, d, h, it) {   // centred on (0, 0), on the floor; w al
       if (w > 5) { const mxx = -w / 2 + 1.1, top = H - 1.0, dw = 1.4; const dl = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, dw + 0.3, 8), tim); dl.rotation.z = Math.PI / 2; dl.position.set(mxx, top, z0 + 0.1); g.add(dl); const nc = 9; for (let i = 0; i < nc; i++) { const cx = mxx - dw / 2 + i * dw / (nc - 1), L = 1.6 + Math.sin(i / (nc - 1) * Math.PI) * 0.9; const cd = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, L, 5), rope); cd.position.set(cx, top - L / 2, z0 + 0.1); g.add(cd); if (i % 2) { const kn = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 4), rope); kn.position.set(cx, top - 0.5 - (i % 4) * 0.12, z0 + 0.12); g.add(kn); } }
         for (let r2 = 0; r2 < 3; r2++) for (let i = 0; i < nc - 1 - r2 * 2; i++) { const x1 = mxx - dw / 2 + (i + r2 + 0.5) * dw / (nc - 1), dg = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, dw / (nc - 1) * 1.1, 4), rope); dg.rotation.z = (i % 2 ? 1 : -1) * 0.8; dg.position.set(x1, top - 0.3 - r2 * 0.28, z0 + 0.11); g.add(dg); } } }
     const gw = new THREE.Sprite(haloMat());gw.scale.set(w * 0.8, H * 0.7, 1);gw.position.set(0, H * 0.55, z0 + 0.3);nightOnly(gw, g);
-  } else if (cat === 'feature' && themeKey() === 'modern') {   // 298 (owner, Modern guide): dark ledge stone, a stainless sheet waterfall into a slim pool, a warm wash from the top, up-lights
+  } else if (cat === 'feature' && themeKey() === 'modern') {   // 298 → 382 (owner: "feature wall mein fountain apne aap aa gya"): dark ledge stone, a teak slat panel with an LED line, a charcoal planter ledge — no water (water features are their own pick)
     const H = h || 8, D0 = Math.max(0.4, d), z0 = D0 / 2; box(g, w, H, D0, 0, H / 2, 0, ledgeMat()); box(g, w + 0.1, 0.12, D0 + 0.1, 0, H + 0.06, 0, mChar());
-    const sw = Math.min(w * 0.4, 4), wt = mat('c_wsheet2', 0xCFEFF8, { transparent: true, opacity: 0.42, roughness: 0.05, metalness: 0.05, emissive: 0x2E6F86, emissiveIntensity: 0.2, side: THREE.DoubleSide, depthWrite: false }), ssm = mat('c_wss', 0xC9CED2, { metalness: 0.9, roughness: 0.25 }), sy = Math.min(H - 1.2, 6);
-    box(g, sw + 0.2, 0.08, 0.35, 0, sy, z0 + 0.17, ssm); const sh = new THREE.Mesh(new THREE.PlaneGeometry(sw, sy - 1.1), wt); sh.position.set(0, (sy - 1.1) / 2 + 1.1, z0 + 0.32); g.add(sh);
-    box(g, Math.min(w - 0.2, sw + 2), 1.1, 1.4, 0, 0.55, z0 + 0.7, mChar()); box(g, Math.min(w - 0.2, sw + 2) - 0.25, 0.04, 1.15, 0, 1.08, z0 + 0.7, mat('c_wpool', 0x5FA9C4, { roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.85 }));
-    box(g, sw, 0.04, 0.06, 0, sy - 0.08, z0 + 0.36, mLed(), false); box(g, w - 0.3, 0.05, 0.08, 0, H - 0.1, z0 + 0.05, mLed(), false);
+    const sw = Math.min(w * 0.4, 4), sy = Math.min(H - 1.2, 6.5); box(g, sw + 0.16, sy - 1.3 + 0.16, 0.1, 0, (sy + 1.3) / 2, z0 + 0.05, mChar()); box(g, sw, sy - 1.3, 0.08, 0, (sy + 1.3) / 2, z0 + 0.12, teakSlatMat());
+    box(g, sw, 0.04, 0.06, 0, sy + 0.02, z0 + 0.14, mLed(), false); box(g, w - 0.3, 0.05, 0.08, 0, H - 0.1, z0 + 0.05, mLed(), false);
+    box(g, Math.min(w - 0.2, sw + 2), 1.1, 1.2, 0, 0.55, z0 + 0.6, mChar()); box(g, Math.min(w - 0.2, sw + 2) - 0.2, 0.06, 1.0, 0, 1.08, z0 + 0.6, mat('c_soil', 0x3B2E24, { roughness: 1 }));
     const wsh = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.4, H * 0.6), washMat()); wsh.position.set(0, H - H * 0.3, z0 + 0.03); wsh.rotation.z = Math.PI; nightOnly(wsh, g);
     [-1, 1].forEach(sg => { const x = sg * (sw / 2 + 1.6); if (Math.abs(x) < w / 2 - 0.3) upLight(g, x, z0 + 0.3, z0 + 0.05, H); });
   } else if (cat === 'feature' && themeKey() === 'tropical') {
