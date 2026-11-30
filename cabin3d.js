@@ -677,7 +677,7 @@ function drawPlot(tg, t) {
 // 193j: things around the cabin (sofa, planters, a pergola…) drawn by space3d's own models, loaded the first time they're needed
 let AROUND = null, AROUND_LOADING = false;
 function aroundOn(tg, t, y) {
-  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=259').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
+  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=260').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
   try { const r = AROUND(t.around, { sel: t.asel != null ? t.asel : null, labels: !t.nolab }); r.g.position.y = y; tg.add(r.g); } catch (e) { if (window.console) console.warn(e); }
 }
 function itemAt(hits) { const h = hits[0]; if (!h) return null; let o = h.object, hd = null; while (o) { if (hd == null && o.userData && o.userData.it != null) hd = o; if (o.name === 'planitems') return hd; o = o.parent; } return null; }
@@ -747,30 +747,54 @@ function roomsOf(c, lay, L, W) {
   const st = lay.inside && lay.inside.staff ? (lay.places || []).find(p => p._staff && p.rot === 90) : null; for (const r of big) r.staff = !!(st && at(st.x + 1, W / 2) === r.i);
   return { rooms: big, id, nx, nz, G, at };
 }
-function roomFurn(fg, c, lay, L, W) {
-  const PR = (lay.inside && lay.inside.proom) || []; if (!PR.some(q => q && q.use && q.use !== 'none')) return; const RM = roomsOf(c, lay, L, W); if (RM.rooms.length < 2) return;
-  const { G, nx, nz, id } = RM, occ = new Uint8Array(nx * nz), bay = +(c.bay || 4), FP = (lay.inside && lay.inside.fpos) || {};
+function roomFurn(fg, c, lay, L, W) {   /* 380 → 384 (owner): pieces the customer adds (any number of each) go into the rooms the partitions make — side rooms first, then the main room */
+  const IS = lay.inside || {}, PR = IS.proom || [], AD = IS.adds || {}, hasA = Object.keys(AD).some(k => +AD[k] > 0);
+  if (!PR.some(q => q && q.use && q.use !== 'none') && !hasA) return; const RM = roomsOf(c, lay, L, W); if (!RM.rooms.length || (!hasA && RM.rooms.length < 2)) return;
+  const { G, nx, nz, id } = RM, occ = new Uint8Array(nx * nz), bay = +(c.bay || 4), FP = IS.fpos || {};
   const mark = (x0, z0, x1, z1) => { for (let i = Math.max(0, Math.floor(x0 / G)); i < Math.min(nx, Math.ceil(x1 / G)); i++) for (let j = Math.max(0, Math.floor(z0 / G)); j < Math.min(nz, Math.ceil(z1 / G)); j++) occ[j * nx + i] = 1; };
   for (const p of lay.places || []) { if (p.key === 'pdoor' || p.key === 'gdoorp') { const dw = +p.w || 3, cl = Math.min(3, dw + 0.2); if (p.rot === 90) mark(p.x + 0.3 - cl, p.y - 0.2, p.x + 0.3 + cl, p.y + dw + 0.2); else mark(p.x - 0.2, p.y + 0.3 - cl, p.x + dw + 0.2, p.y + 0.3 + cl); } else if (p.key === 'pantry') mark(p.x - 0.3, p.y - 0.3, p.x + 6.3, p.y + 2.3); }
   for (const side of SIDES) { const ks = (lay.walls || {})[side] || []; for (let i = 0; i < ks.length; i++) { const b = bayOf(c, ks[i]); if (!b || !b.door) continue; const a = i * bay - 0.5, e = (i + spanOf(c, ks[i])) * bay + 0.5;
     if (side === 'front') mark(a, W - 3.5, e, W); else if (side === 'back') mark(a, 0, e, 3.5); else if (side === 'right') mark(L - 3.5, W - e, L, W - a); else mark(0, W - e, 3.5, W - a); } }
+  for (const f of FURN) if (f.r) mark(f.r[0], f.r[1], f.r[2], f.r[3]);   /* 384: what the main room's furniture already took */
   const ROT = { back: 0, front: Math.PI, left: Math.PI / 2, right: -Math.PI / 2 };
-  RM.rooms.forEach((r, ri) => { if (ri === 0 || r.staff) return; const e = PR.find(q => q && RM.at(+q.x, +q.y) === r.i); if (!e || !e.use || e.use === 'none') return;
-    const ok = (X0, Z0, X1, Z1) => { if (X0 < r.x0 - 0.01 || Z0 < r.z0 - 0.01 || X1 > r.x1 + 0.01 || Z1 > r.z1 + 0.01) return false; for (let i = Math.floor(X0 / G + 1e-6); i < Math.ceil(X1 / G - 1e-6); i++) for (let j = Math.floor(Z0 / G + 1e-6); j < Math.ceil(Z1 / G - 1e-6); j++) { const k = j * nx + i; if (i < 0 || j < 0 || i >= nx || j >= nz || id[k] !== r.i || occ[k]) return false; } return true; };
-    const spot = (w, D, corner) => { let best = null; for (const side of ['back', 'left', 'right', 'front']) { const along = side === 'back' || side === 'front', a0 = along ? r.x0 : r.z0, a1 = along ? r.x1 : r.z1;
-        for (let u = a0 + w / 2; u <= a1 - w / 2 + 1e-6; u += 0.25) { let X0, Z0, X1, Z1; if (along) { X0 = u - w / 2; X1 = u + w / 2; Z0 = side === 'back' ? r.z0 : r.z1 - D; Z1 = Z0 + D; } else { Z0 = u - w / 2; Z1 = u + w / 2; X0 = side === 'left' ? r.x0 : r.x1 - D; X1 = X0 + D; }
-          if (!ok(X0, Z0, X1, Z1)) continue; const sc = corner ? Math.min(u - a0, a1 - u) : Math.abs(u - (a0 + a1) / 2); if (!best || sc < best.s) best = { s: sc, x: (X0 + X1) / 2, z: (Z0 + Z1) / 2, ry: ROT[side], r: [X0, Z0, X1, Z1], w: along ? w : D, d: along ? D : w }; } } return best; };
-    const kb = 'R' + Math.round(+e.x) + '_' + Math.round(+e.y) + '_';
-    const put = (mk, b, key, body) => { const o = mk(); o.position.set(b.x, 0, b.z); o.rotation.y = b.ry; o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); fg.add(o); const bb = body || b.r; mark(bb[0], bb[1], bb[2], bb[3]); FURN.push({ key: kb + key, x: b.x, z: b.z, w: b.w, d: b.d, ry: b.ry, r: b.r }); };
-    const fixed = (key, w, D) => { const f = FP[kb + key]; if (!f || !isFinite(+f.x)) return null; const ry = +f.ry || 0, sw = Math.abs(Math.sin(ry)) > 0.5, ww = sw ? D : w, dd = sw ? w : D, X0 = +f.x - ww / 2, Z0 = +f.z - dd / 2; return ok(X0, Z0, X0 + ww, Z0 + dd) ? { x: +f.x, z: +f.z, ry, r: [X0, Z0, X0 + ww, Z0 + dd], w: ww, d: dd } : null; };
-    const place = (key, tries) => { for (const [mk, w, D, corner] of tries) { const b = fixed(key, w, D) || spot(w, D, corner); if (b) { put(mk, b, key); return true; } } MISS.push(kb + key); return false; };
+  const okIn = (r, X0, Z0, X1, Z1) => { if (X0 < r.x0 - 0.01 || Z0 < r.z0 - 0.01 || X1 > r.x1 + 0.01 || Z1 > r.z1 + 0.01) return false; for (let i = Math.floor(X0 / G + 1e-6); i < Math.ceil(X1 / G - 1e-6); i++) for (let j = Math.floor(Z0 / G + 1e-6); j < Math.ceil(Z1 / G - 1e-6); j++) { const k = j * nx + i; if (i < 0 || j < 0 || i >= nx || j >= nz || id[k] !== r.i || occ[k]) return false; } return true; };
+  const spotIn = (r, w, D, corner) => { let best = null; for (const side of ['back', 'left', 'right', 'front']) { const along = side === 'back' || side === 'front', a0 = along ? r.x0 : r.z0, a1 = along ? r.x1 : r.z1;
+      for (let u = a0 + w / 2; u <= a1 - w / 2 + 1e-6; u += 0.25) { let X0, Z0, X1, Z1; if (along) { X0 = u - w / 2; X1 = u + w / 2; Z0 = side === 'back' ? r.z0 : r.z1 - D; Z1 = Z0 + D; } else { Z0 = u - w / 2; Z1 = u + w / 2; X0 = side === 'left' ? r.x0 : r.x1 - D; X1 = X0 + D; }
+        if (!okIn(r, X0, Z0, X1, Z1)) continue; const sc = corner ? Math.min(u - a0, a1 - u) : Math.abs(u - (a0 + a1) / 2); if (!best || sc < best.s) best = { s: sc, x: (X0 + X1) / 2, z: (Z0 + Z1) / 2, ry: ROT[side], r: [X0, Z0, X1, Z1], w: along ? w : D, d: along ? D : w }; } } return best; };
+  const fixedIn = (r, fk, w, D) => { const f = FP[fk]; if (!f || !isFinite(+f.x)) return null; const ry = +f.ry || 0, sw = Math.abs(Math.sin(ry)) > 0.5, ww = sw ? D : w, dd = sw ? w : D, X0 = +f.x - ww / 2, Z0 = +f.z - dd / 2; if (r && RM.at(+f.x, +f.z) !== r.i) return null; const rr = r || RM.rooms.find(q => q.i === RM.at(+f.x, +f.z)); return rr && okIn(rr, X0, Z0, X0 + ww, Z0 + dd) ? { x: +f.x, z: +f.z, ry, r: [X0, Z0, X0 + ww, Z0 + dd], w: ww, d: dd } : null; };
+  const putB = (mk, b, fk) => { const o = mk(); o.position.set(b.x, 0, b.z); o.rotation.y = b.ry; o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); fg.add(o); mark(b.r[0], b.r[1], b.r[2], b.r[3]); FURN.push({ key: fk, x: b.x, z: b.z, w: b.w, d: b.d, ry: b.ry, r: b.r }); };
+  const placeIn = (r, fk, tries) => { for (const [mk, w, D, corner] of tries) { const b = fixedIn(r, fk, w, D) || spotIn(r, w, D, corner); if (b) { putB(mk, b, fk); return true; } } return false; };
+  RM.rooms.forEach((r, ri) => { if (ri === 0 || r.staff) return; const e = PR.find(q => q && RM.at(+q.x, +q.y) === r.i); if (!e || !e.use || e.use === 'none') return;   /* old plans: a room picked as bedroom / storage / pantry */
+    const kb = 'R' + Math.round(+e.x) + '_' + Math.round(+e.y) + '_', place = (key, tries) => { if (placeIn(r, kb + key, tries)) return true; MISS.push(kb + key); return false; };
     if (e.use === 'bed') { const bw = { single: 3, double: 4.5, queen: 5 }[e.bed] || 4.5;
       place('bed', [[() => bedK(bw, true, 9.45), bw + 4, 9.45], [() => bedK(bw, false, 9.45), bw + 3, 9.45], [() => bedK(bw, false, 6.95), bw + 0.4, 6.95], [() => bedK(3, false, 6.95), 3.4, 6.95, true]]);
       place('ward', [[() => { const g = F(); at(g, wardrobe(4), 0, -2.5); return g; }, 4, 5], [() => { const g = F(); at(g, wardrobe(3), 0, -2.5); return g; }, 3, 5]]); }
     else if (e.use === 'store') { for (let k = 0; k < 3; k++) { const side = Math.max(r.x1 - r.x0, r.z1 - r.z0), l = Math.max(2, Math.min(6, side - 0.5)); if (!place('rack' + k, [[() => { const g = F(); rackBox(g, -l / 2, -3.5 / 2, l / 2, -3.5 / 2 + 1.5, Math.min(7, 6.5)); return g; }, l, 3.5], [() => { const g = F(); rackBox(g, -1.5, -1.75, 1.5, -0.25, 6.5); return g; }, 3, 3.5]])) { MISS.pop(); break; } } }
     else if (e.use === 'pantry') { const fl = Math.max(4, Math.min(8, Math.max(r.x1 - r.x0, r.z1 - r.z0) - 1)); place('food', [[() => foodK(fl), fl + 0.4, 4.5], [() => foodK(4), 4.4, 4.5]]); }
   });
+  if (!hasA) return;
+  const ORD = RM.rooms.slice(1).filter(r => !r.staff).sort((p, q) => q.area - p.area).concat([RM.rooms[0]]);
+  for (const [k] of ADDS) { const n = Math.max(0, Math.min(9, Math.round(+AD[k] || 0))); for (let j = 0; j < n; j++) { const fk = 'A_' + k + j, T = ADD_T[k]();
+    const b0 = T.map(t => fixedIn(null, fk, t[1], t[2])).find(Boolean); if (b0) { putB(T[0][0], b0, fk); continue; }
+    if (!ORD.some(r => placeIn(r, fk, T))) MISS.push(fk); } }
 }
+// 384 (owner): what the customer can add into the rooms — any number of each; [maker, width with its walking space, depth with its walking space, corner?]
+export const ADDS = [['bed_s', 'Single bed'], ['bed_d', 'Double bed'], ['bed_q', 'Queen bed'], ['bunk', 'Bunk bed'], ['ward', 'Wardrobe'], ['rack', 'Storage rack'], ['cab', 'Cabinet'], ['desk', 'Study table'], ['tv', 'TV unit'], ['food', 'Pantry counter'], ['brack', 'Bottle rack'], ['sofa', 'Sofa'], ['arm', 'Armchair']];
+const ADD_T = {
+  bed_s: () => [[() => bedK(3, false, 8.95), 3.4, 8.95, true], [() => bedK(3, false, 6.95), 3.4, 6.95, true]],
+  bed_d: () => [[() => bedK(4.5, true, 9.45), 8.5, 9.45], [() => bedK(4.5, false, 9.45), 7.5, 9.45], [() => bedK(4.5, false, 6.95), 4.9, 6.95]],
+  bed_q: () => [[() => bedK(5, true, 9.45), 9, 9.45], [() => bedK(5, false, 9.45), 8, 9.45], [() => bedK(5, false, 6.95), 5.4, 6.95]],
+  bunk: () => [[() => { const g = F(); at(g, bunkK(7), 0, -1.25); return g; }, 4.4, 9.5, true], [() => bunkK(7), 3.4, 7, true]],
+  ward: () => [[() => { const g = F(); at(g, wardrobe(4), 0, -2.5); return g; }, 4, 5], [() => { const g = F(); at(g, wardrobe(3), 0, -2.5); return g; }, 3, 5]],
+  rack: () => [[() => { const g = F(); rackBox(g, -2, -1.75, 2, -0.25, 6.5); return g; }, 4, 3.5], [() => { const g = F(); rackBox(g, -1.5, -1.75, 1.5, -0.25, 6.5); return g; }, 3, 3.5]],
+  cab: () => [[() => { const g = F(), z0 = -1.25; box(g, 4, 2.8, 1.5, 0, 1.4, z0 + 0.75, mat('oak')); box(g, 0.03, 2.4, 0.03, 0, 1.4, z0 + 1.51, mat('blk'), false); [-1, 1].forEach(sg => box(g, 0.06, 0.5, 0.06, sg * 0.25, 1.6, z0 + 1.53, mat('steel'), false)); return g; }, 4, 2.5], [() => { const g = F(), z0 = -1.25; box(g, 2.5, 2.8, 1.5, 0, 1.4, z0 + 0.75, mat('oak')); return g; }, 2.5, 2.5]],
+  desk: () => [[deskSet, 5, 4.4]],
+  tv: () => [[() => tvK(4), 6.4, 4]],
+  food: () => [[() => foodK(6), 6.4, 4.5], [() => foodK(4), 4.4, 4.5]],
+  brack: () => [[() => brackK(4), 4.4, 3], [() => brackK(3), 3.4, 3]],
+  sofa: () => [[() => { const g = F(); at(g, sofa(6), 0, -1.25); return g; }, 6, 5.5], [() => { const g = F(); at(g, sofa(5), 0, -1.25); return g; }, 5, 5.5]],
+  arm: () => [[() => { const g = F(); at(g, armchair(), 0, -0.8); return g; }, 2.8, 4.2]],
+};
 function furnish(fg, c, lay, L, W, H, style) {
   const S2 = 0.5, G = 0.25, nx = Math.round(L / G), nz = Math.round(W / G), occ = new Uint8Array(nx * nz), dz = new Uint8Array(nx * nz), bay = +(c.bay || 4);   /* 370: dz = walking space in front of the doors — a piece's own walking space may share it */
   const mark = (x0, z0, x1, z1) => { for (let i = Math.max(0, Math.floor(x0 / G)); i < Math.min(nx, Math.ceil(x1 / G)); i++) for (let j = Math.max(0, Math.floor(z0 / G)); j < Math.min(nz, Math.ceil(z1 / G)); j++) occ[j * nx + i] = 1; };
