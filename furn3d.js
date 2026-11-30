@@ -222,7 +222,7 @@ const R = {
   // dining tables: top shape, top material, base
   'WPC-2502-T': { top: 'sq', tm: 'light', base: '4m' },
   'WPC-2503-T': { top: 'round', tm: 'white', base: 'ped' },
-  'WPC-2504-T': { top: 'soft', tm: 'dark', base: 'xslab', bowl: 1 },
+  'WPC-2504-T': { top: 'soft', tm: 'dark', base: 'xslab', bowl: 1, hgt: 1.45 },
   'WPC-2506-T': { top: 'oval', tm: 'marble', base: '4ms', inset: 0.3, apron: 0 },
   'WPC-2507-T': { top: 'sq', tm: 'light', base: 'xstar' },
   'WPC-2508-T': { top: 'round', tm: 'teak', base: 'xw' },
@@ -292,7 +292,7 @@ export function furnSpec(sku, m, o) {
   m = m || {}; o = o || {}; const s = String(sku || ''), tail = (/-(\w+)$/.exec(s) || [])[1] || '', r = Object.assign({}, recipe(s) || {}), seatK = /^[123]S$/.test(tail) ? 's' + tail[0] : tail === 'C' ? 'ch' : tail === 'T' ? (/WPS/.test(s) ? 'ct' : 'dt') : 'ch';
   const sz = sizeOf(((m.sizes || [])[0] || {}).label) || (seatK === 'ch' ? { a: 2, b: 2, H: 2.8 } : { a: 3, b: 3, H: 2.5 });
   const spec = (m.specs || []).reduce((a, x) => (a[x.label] = x.value, a), {});
-  if (seatK === 'dt' || seatK === 'ct') { r.t = seatK; r.ct = seatK === 'ct'; if (sz.round) { r.W = sz.W; r.D = sz.D; if (!r.top || r.top === 'sq') r.top = 'round'; } else { r.W = Math.max(sz.a, sz.b); r.D = Math.min(sz.a, sz.b); } r.H = sz.H; }
+  if (seatK === 'dt' || seatK === 'ct') { r.t = seatK; r.ct = seatK === 'ct'; if (sz.round) { r.W = sz.W; r.D = sz.D; if (!r.top || r.top === 'sq') r.top = 'round'; } else { r.W = Math.max(sz.a, sz.b); r.D = Math.min(sz.a, sz.b); } r.H = r.hgt || sz.H; }
   else { r.t = seatK; r.n = seatK === 'ch' ? 1 : +seatK[1]; r.W = sz.a; r.D = sz.b; r.H = sz.H; r.sh = r.sh || 'u'; r.wv = r.wv || 'vdense'; }
   const wcol = typeof r.wc === 'number' ? r.wc : WC[r.wc || colWord(spec.Weave)] || WC.beige; r.wc = wcol; r.tile = r.tile || 0.55;
   const mat = String(o.material || ((m.materials || [])[0] || {}).name || ''), wood = /teak|acacia|wood/i.test(mat), col = String(o.colour || '').toLowerCase();

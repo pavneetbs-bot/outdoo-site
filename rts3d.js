@@ -100,7 +100,13 @@ const FP = {
   'S9-BP1600': (g, n) => { ring(g, 6, 0.95, 1.3, 1.1, 0.25, 'deer'); ring(g, 6, 0.95, 0.95, 0.25, 0, 0); fire(g, 0, 0.3, 0, 1.1, n); },
   'S9-BP1700': (g, n) => { ring(g, 0, 0.55, 0.65, 2.1, 0.3, 'wide'); bx(g, 1.3, 0.06, 1.3, 0, 0.05, 0, STEEL()); legs(g, 4, 0.6, 0.3, 0.33, STEEL()); logs(g, 0, 0.35, 0, 0.6, 2, 3); fire(g, 0, 1.0, 0, 0.8, n); },
   'S9-BP1800': (g, n) => { ring(g, 6, 0.8, 1.5, 0.95, 0.3, 'flame'); legs(g, 3, 0.75, 0.3, 0.3, STEEL(), 0.2); fire(g, 0, 0.35, 0, 1.2, n); },
-  'S9-BP1900': (g) => { lathe(g, [[0.02, 0], [0.55, 0.5], [0.65, 1.3], [0.45, 2.1], [0.02, 2.6]], 'wide', 6, 0, 0, Math.PI * 0.8, Math.PI * 1.4); legs(g, 3, 0.35, 0.15, 0.15, STEEL(), 0.15); logs(g, 0, 0.2, 0, 0.9, 2, 4); },
+  'S9-BP1900': (g) => { const m = STEEL(); cy(g, 0.42, 0.42, 0.04, 0, 0.32, 0, m, 24);   /* 378b: cage of 8 flat curved bars on a disc, 4 pointed splayed feet, logs upright */
+    for (let k = 0; k < 4; k++) { const a = (k + 0.5) / 4 * Math.PI * 2, f = new THREE.Group(); f.rotation.y = -a; g.add(f); const sh = new THREE.Shape(); sh.moveTo(0.25, 0.32); sh.lineTo(0.62, 0.2); sh.lineTo(0.5, 0); sh.lineTo(0.42, 0.14); sh.lineTo(0.2, 0.22); const e = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.05, bevelEnabled: false }), m); e.position.z = -0.025; e.castShadow = true; f.add(e); }
+    for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2, b = new THREE.Group(); b.rotation.y = -a; g.add(b); const c = new THREE.CatmullRomCurve3([[0.6, 0.1], [0.44, 0.36], [0.66, 0.9], [0.72, 1.4], [0.6, 2.15], [0.48, 2.55]].map(p => new THREE.Vector3(p[0], p[1], 0)));
+      const t = new THREE.Mesh(new THREE.TubeGeometry(c, 40, 0.03, 6, false), m); t.scale.z = 2.6; t.castShadow = true; b.add(t); }
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.025, 6, 40), m); ring.rotation.x = Math.PI / 2; ring.position.y = 2.55; g.add(ring);
+    cy(g, 0.01, 0.01, 2.2, 0, 1.45, 0, m, 4);
+    [[0.12, 0.05, 0.1], [-0.12, -0.02, -0.12], [0.02, -0.14, 0.08], [-0.06, 0.12, -0.06]].forEach(([x, z, tl], i) => { const l = cy(g, 0.11, 0.12, 1.1 - i * 0.12, x, 0.34 + (1.1 - i * 0.12) / 2, z, LOG(), 8); l.rotation.z = tl; }); },
   'S9-BP200': (g, n) => { for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2, h = k % 2 ? 1.05 : 1.3, p = new THREE.Mesh(new THREE.CylinderGeometry(1.12, 0.92, h, 10, 1, true, a, Math.PI * 2 / 9 * 0.82), STEEL()); p.position.y = h / 2; p.castShadow = true; g.add(p); }   /* 378: separate curved blades with gaps, alternate heights, flared (photo) */
     cy(g, 0.92, 0.92, 0.05, 0, 0.03, 0, STEEL(), 28); fire(g, 0, 0.15, 0, 1, n); },
   'S9-BP2000': (g, n) => { lathe(g, [[0.02, 3.4], [0.2, 2.7], [0.55, 1.9], [0.85, 1.2], [0.8, 0.75], [0.4, 0.45], [0.02, 0.42]], 0, 0, 0, 0, Math.PI * 0.35, Math.PI * 1.3); legs(g, 3, 0.25, 0.45, 0.45, STEEL(), 0.45); fire(g, 0, 0.5, 0.1, 0.8, n); },
@@ -158,7 +164,7 @@ const BULB = () => mt('r_bulb', { color: 0xFFF2D6, emissive: 0xFFC27A, emissiveI
 const GLOW = () => mt('r_lglow', { color: 0xFFD9A0, emissive: 0xFFB060, emissiveIntensity: 2.2, transparent: true, opacity: 0.75, depthWrite: false });   // inside the shade, night only
 // shade profiles: [r, y] from the top (y = 0) down; 'p' = petals, 'f' = on the floor
 const LT = {
-  S4_01: { p: 'lotus', d: 1.9 }, S4_38: { p: 'leaf', d: 1.8 }, S4_15: { p: 'cut', d: 2 }, S4_37: { pr: [[0.12, 0], [0.4, -0.15], [0.62, -0.55], [0.75, -0.85]], sc: 6 }, S4_23: { p: 'ginkgo', d: 2 },
+  S4_01: { p: 'lotus', d: 1.9 }, S4_38: { p: 'lotus3', d: 1.8 }, S4_15: { p: 'cut', d: 2 }, S4_37: { p: 'bell', d: 1.5 }, S4_23: { p: 'ginkgo', d: 2 },
   S4_02: { pr: [[0.3, 0], [0.3, -0.35], [0.42, -0.35], [0.42, -0.75], [0.55, -0.75], [0.55, -1.2]], w: 'tight' }, S4_03: { pr: [[0.18, 0], [0.18, -0.25], [0.3, -0.25], [0.3, -0.5], [0.45, -0.5], [0.85, -1.0]], w: 'open' },
   S4_09: { pr: [[0.55, 0], [0.55, -0.55], [0.45, -0.55], [0.45, -0.95]], w: 'vert', col: 0xA4512E },
   S4_07: { pr: [[0.08, 0], [0.32, -0.3], [0.22, -0.55], [0.55, -0.85], [0.6, -1.2], [0.35, -1.45]], w: 'tight' },
@@ -176,6 +182,27 @@ function glob(r) { const p = []; for (let k = 1; k <= 11; k++) { const a = Math.
 function egg(r, h) { const p = [[0.06, 0]]; for (let k = 1; k <= 10; k++) { const t = k / 11, a = Math.PI / 2 - t * Math.PI; p.push([Math.max(0.06, Math.cos(a) * r * (1 - 0.15 * Math.sin(a))), -h / 2 + Math.sin(a) * h / 2]); } return p; }
 function squat(r, h) { const p = [[0.1, 0]]; for (let k = 1; k <= 9; k++) { const a = Math.PI / 2 - k / 10 * Math.PI; p.push([Math.max(0.1, Math.cos(a) * r), -h / 2 + Math.sin(a) * h / 2]); } p.push([0.3, -h]); return p; }
 function ltKey(sku) { const m = /^S4-PRODUCT_(\d+)$/.exec(sku || ''); return m ? 'S4_' + m[1] : ''; }
+// 378b: one cupped cane petal: from (r0, y0) out along angle a, elevation e0 -> e1 along its length; tip 'round' | 'point'
+function petal3(g, a, r0, y0, L, W, e0, e1, cup, tip, mat, rim) { const NV = 14, NU = 8, P = [], UV = [], I = [], ca = Math.cos(a), sa = Math.sin(a), wd = v => tip === 'round' ? W * (0.28 + 0.72 * Math.sin(Math.min(1, v / 0.72) * Math.PI / 2)) * (v > 0.72 ? Math.sqrt(Math.max(0, 1 - ((v - 0.72) / 0.28) ** 2)) : 1) : W * Math.pow(Math.sin(Math.PI * Math.min(1, v * 0.92 + 0.04)), 0.75) * (1 - v * 0.15);
+  let x = r0, y = y0; const ctr = [[x, y]]; for (let i = 1; i <= NV; i++) { const e = e0 + (e1 - e0) * (i / NV), dl = L / NV; x += Math.cos(e) * dl; y += Math.sin(e) * dl; ctr.push([x, y]); }
+  for (let i = 0; i <= NV; i++) { const v = i / NV, w = wd(v), c = ctr[i], e = e0 + (e1 - e0) * v, nx = -Math.sin(e), ny = Math.cos(e);
+    for (let j = 0; j <= NU; j++) { const u = j / NU * 2 - 1, t = u * w, k = cup * w * (1 - u * u), rr = c[0] - nx * k * 0, R = c[0] - Math.sin(e) * k, Y = c[1] + Math.cos(e) * k; void rr; void ny;
+      P.push(R * ca - t * sa, Y, R * sa + t * ca); UV.push(t / 0.35, v * L / 0.35); } }
+  for (let i = 0; i < NV; i++) for (let j = 0; j < NU; j++) { const A = i * (NU + 1) + j, B = A + NU + 1; I.push(A, B, A + 1, A + 1, B, B + 1); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); geo.setIndex(I); geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, mat); m.castShadow = true; g.add(m);
+  if (rim) { const q = []; for (let j = 0; j <= NU; j++) q.push(j); const edge = []; for (let i = 0; i <= NV; i++) edge.push(i * (NU + 1)); for (let j = 1; j <= NU; j++) edge.push(NV * (NU + 1) + j); for (let i = NV - 1; i >= 0; i--) edge.push(i * (NU + 1) + NU);
+    const pts = edge.map(k => new THREE.Vector3(P[k * 3], P[k * 3 + 1], P[k * 3 + 2])); g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false), 60, 0.014, 5, false), rim)); }
+  return m; }
+// 378b: S4-PRODUCT_37 = a bell of 6 rounded cane petals under a woven collar; S4-PRODUCT_38 = a lotus of pointed cane petals in 3 rows under a small cap
+function bellLamp(g) { const mC = caneMat('fine', 1), rim = mt('r_canerim', { color: 0xC9965A, roughness: 0.8 });
+  cy(g, 0.2, 0.2, 0.14, 0, -0.07, 0, caneMat('tight', 2), 24);
+  for (let k = 0; k < 6; k++) petal3(g, k / 6 * Math.PI * 2, 0.17, -0.12, 0.9, 0.32, -1.2, -0.2, 0.3, 'round', mC, rim); }
+function lotusLamp(g) { const mC = caneMat('fine', 1), rim = mt('r_canerim', { color: 0xC9965A, roughness: 0.8 });
+  const cap = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.14, 3), caneMat('tight', 2)); cap.position.y = -0.07; cap.rotation.x = Math.PI; g.add(cap);
+  for (let k = 0; k < 7; k++) petal3(g, (k + 0.5) / 7 * Math.PI * 2, 0.1, -0.12, 0.55, 0.2, 0.25, -0.05, 0.3, 'point', mC, rim);
+  for (let k = 0; k < 9; k++) petal3(g, k / 9 * Math.PI * 2, 0.14, -0.18, 0.85, 0.23, -0.1, -0.6, 0.3, 'point', mC, rim);
+  for (let k = 0; k < 11; k++) petal3(g, (k + 0.5) / 11 * Math.PI * 2, 0.14, -0.24, 0.75, 0.21, -0.95, -1.3, 0.35, 'point', mC, rim); }
 function petals(g, kind, d) { const R = d / 2, mC = caneMat('fine', 2), mF = mt('r_cutfr', { color: 0x1E1D1C, metalness: 0.4 });
   const n = kind === 'leaf' ? 12 : kind === 'cut' ? 6 : 8, tiers = kind === 'leaf' ? 2 : 1;
   for (let t = 0; t < tiers; t++) for (let k = 0; k < n; k++) { const a = (k + t * 0.5) / n * Math.PI * 2, s = new THREE.Shape(), L = R * (t ? 0.75 : 1), Wp = L * (kind === 'leaf' ? 0.28 : 0.45);
@@ -190,7 +217,7 @@ function ginkgo(g, d) { const R = d / 2, pts = []; for (let k = 0; k <= 8; k++) 
 // the shade alone (hanging point at y = 0) or a floor / table lamp (on y = 0)
 export function lampShade(sku) {
   const g = new THREE.Group(), r = LT[ltKey(sku)] || LT.S4_10, nl = []; g.userData.nl = nl;
-  if (r.p === 'ginkgo') ginkgo(g, r.d); else if (r.p) petals(g, r.p, r.d);
+  if (r.p === 'ginkgo') ginkgo(g, r.d); else if (r.p === 'bell') bellLamp(g); else if (r.p === 'lotus3') lotusLamp(g); else if (r.p) petals(g, r.p, r.d);
   else { const m = new THREE.Mesh(new THREE.LatheGeometry(r.pr.map(q => new THREE.Vector2(q[0], q[1])), 40), caneMat(r.w || 'fine', r.w === 'open' ? 3 : 5, r.col)); m.castShadow = true; g.add(m);
     if (r.sc) { for (let k = 0; k < r.sc; k++) { const a = k / r.sc * Math.PI * 2, s = new THREE.Mesh(new THREE.CircleGeometry(0.28, 14, 0, Math.PI), caneMat('fine', 2)); s.position.set(Math.cos(a) * 0.68, -0.85, Math.sin(a) * 0.68); s.rotation.set(Math.PI, -a + Math.PI / 2, 0); g.add(s); } }
     const ys = r.pr.map(q => q[1]), mid = (Math.max(...ys) + Math.min(...ys)) / 2, rm = Math.max(...r.pr.map(q => q[0]));
