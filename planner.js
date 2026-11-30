@@ -4,11 +4,11 @@
 // Rules: nothing goes over the parapet / boundary, nothing sits on another thing or on a block (decking is a floor: things
 // stand on it); railings / gates snap to the edge, wall-type things to the parapet or a block when near. Blocks on the roof
 // move only in step 1. Undo / redo. Saved in this browser (localStorage outrr_plan). Phase 2: pick the real design per item + cart.
-import * as S3 from './space3d.js?v=260';
+import * as S3 from './space3d.js?v=261';
 import { layUrl } from './floorlay.js?v=12';
 import * as P2 from './plan2d.js?v=45';
 import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=4';
-import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=247';
+import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=248';
 import * as TM from './terrace-match.js?v=5';
 
 const KEY = 'outrr_plan', PAR = 0.75;
@@ -614,7 +614,7 @@ function cabOpen(it) { const L0 = it.layout; if (!L0) return; delete L0.open; if
   it.fill.forEach(f => { const sd = Object.keys(LSN).find(k => cabWorld(k, rot) === f.side); if (!sd) return; const a = f.pts[0], b = f.pts[f.pts.length - 1], g = q => sd === 'front' || sd === 'back' ? q[0] : W - q[1], u = [g(loc(a)), g(loc(b))].sort((m, n) => m - n);
     if (u[1] - u[0] > 1) (op[sd] = op[sd] || []).push([Math.max(0, u[0] + 0.15), u[1] - 0.15]); });
   if (Object.keys(op).length) L0.open = op; }
-function cabCj(it) { delete it.cj; const t = S.site; if (!it || it.cat !== 'cabin' || it.old || t.kind !== 'terrace') return null; const R = rectI(it), top = cabHt(it);
+function cabCj(it) { delete it.cj; cabJoinB(); const t = S.site; if (!it || it.cat !== 'cabin' || it.old || t.kind !== 'terrace') return null; const R = rectI(it), top = cabHt(it);
   for (const b of t.blocks || []) { if (b.type !== 'mumty' && b.type !== 'room') continue; let e; try { e = mumtyProj(t, b); } catch (er) { continue; } const h = +b.h || 9; if (top <= h - 0.05) continue;
     const Z = [['left', +b.x - e.l, +b.z - e.b, e.l, +b.d + e.b + e.f], ['right', +b.x + +b.w, +b.z - e.b, e.r, +b.d + e.b + e.f], ['back', +b.x, +b.z - e.b, +b.w, e.b], ['front', +b.x, +b.z + +b.d, +b.w, e.f]];
     let best = null; for (const [sd, x, z, w, d] of Z) { if (!(w > 0.05 && d > 0.05)) continue; const ox = Math.min(R.x + R.w, x + w) - Math.max(R.x, x), oz = Math.min(R.z + R.d, z + d) - Math.max(R.z, z);
@@ -668,7 +668,11 @@ function doorMove(it, i) {   // 304 (owner): a big thing put in front of a room 
       return !S.items.some((o, j) => !att(o) && !(CAT[o.cat] && CAT[o.cat].kind === 'floor') && !DZOK.has(o.cat) && !isDecor(o) && hit(z, j === i ? r : rectI(o))); };
     const sd = cs.find(free); if (!sd) { hitB.forEach((b2, k) => { b2.door = old[k]; }); void cur; return ''; } moved.push((BLKD[b.type] || 'room') + ' door → ' + sd + ' side'); }
   return moved.join(', '); }
-function cabFixAll() { for (let k = 0; k < 2; k++) S.items.forEach(o => { if (o.cat === 'cabin' && o.layBase) try { cabWalls(o); } catch (e) {} }); deckLevels(); try { stoolsFix(); } catch (e) {} const nw = S.items.find(o => o.cat === 'cabin' && (o.cabTouch || []).length && !o.joinAsked); if (nw && S.su && S.su.on) { nw.joinAsked = true; S.msg = 'Two cabins are joined — pick one and tap “Door between?” to add a swing door between them.'; } S.items.forEach(o => { if (o.cat === 'cabin') { try { cabFill(o); } catch (e) {} try { cabCj(o); } catch (e) {} } }); }   // 268: two passes (both drop their projection where they meet)
+function cabJoinB() { const t = S.site; if (t.kind !== 'terrace') return; const cs = S.items.filter(o => o.cat === 'cabin' && !o.old).map(rectI), ov = (a0, a1, b0, b1) => Math.min(a1, b1) - Math.max(a0, b0) > 0.5;   /* 385 (owner): a cabin flush against a stairs room / room → that wall has no chajja over the cabin */
+  (t.blocks || []).forEach(b => { if (b.type !== 'mumty' && b.type !== 'room') return; const X0 = +b.x, X1 = X0 + +b.w, Z0 = +b.z, Z1 = Z0 + +b.d, j = {};
+    cs.forEach(r => { if (Math.abs(r.x + r.w - X0) < 0.7 && ov(r.z, r.z + r.d, Z0, Z1)) j.l = 1; if (Math.abs(r.x - X1) < 0.7 && ov(r.z, r.z + r.d, Z0, Z1)) j.r = 1; if (Math.abs(r.z + r.d - Z0) < 0.7 && ov(r.x, r.x + r.w, X0, X1)) j.b = 1; if (Math.abs(r.z - Z1) < 0.7 && ov(r.x, r.x + r.w, X0, X1)) j.f = 1; });
+    if (Object.keys(j).length) b.cabJ = j; else delete b.cabJ; }); }
+function cabFixAll() { cabJoinB(); for (let k = 0; k < 2; k++) S.items.forEach(o => { if (o.cat === 'cabin' && o.layBase) try { cabWalls(o); } catch (e) {} }); deckLevels(); try { stoolsFix(); } catch (e) {} const nw = S.items.find(o => o.cat === 'cabin' && (o.cabTouch || []).length && !o.joinAsked); if (nw && S.su && S.su.on) { nw.joinAsked = true; S.msg = 'Two cabins are joined — pick one and tap “Door between?” to add a swing door between them.'; } S.items.forEach(o => { if (o.cat === 'cabin') { try { cabFill(o); } catch (e) {} try { cabCj(o); } catch (e) {} } }); }   // 268: two passes (both drop their projection where they meet)
 function deckLevels() {   // 259 (owner): a deck joined to a cabin is at the cabin's floor level (0.6 ft up), not on the terrace floor
   const cs = S.items.filter(o => o.cat === 'cabin').map(rectI); S.items.forEach(o => { if (o.cat !== 'deck' || o.ef) return; const r = rectI(o);
     const j = cs.some(c => { const ox = Math.min(r.x + r.w, c.x + c.w) - Math.max(r.x, c.x), oz = Math.min(r.z + r.d, c.z + c.d) - Math.max(r.z, c.z); return (ox > 1 && oz > -0.6 && oz < 0.4) || (oz > 1 && ox > -0.6 && ox < 0.4); });
@@ -2844,6 +2848,7 @@ function move3d(i, x, z) { if (!S.mv3 || !mv3Ok(i)) return false; const it = S.i
   S._noPaint = true; try { suUp0(); } catch (e) { console.warn(e); } finally { S._noPaint = false; }
   if (JSON.stringify({ items: S.items, site: S.site }) !== snap) { (S.mv3H = S.mv3H || []).push(snap); if (S.mv3H.length > 20) S.mv3H.shift(); }
   S.sel = S.items.indexOf(sel0); if (S.sel < 0) S.sel = null; try { if (S.su && S.su.thm) themeFloor(S.su.thm); } catch (e) {} ev('plan_move3d', { ref: it.cat }); return true; }
+window.outrrDrop = (i, x, z) => { const it = S.items[i], G = grpOf(i); S.sel = i; SUD = { mv: true, drag: true, G, xs: G.map(j => [S.items[j].x, S.items[j].z]), dx: r2(x - it.x), dz: r2(z - it.z) }; S._noPaint = true; try { suUp0(); } finally { S._noPaint = false; } const o = S.items[i]; return [S.msg, o && [o.x, o.z, o.rot, o.w, o.d, JSON.stringify(o.ex)]]; };   /* 385 test hook: a 2D drop */
 window.outrrMv3 = (i, x, z) => { S.mv3 = true; S.sel = i; const r = move3d(i, x, z); draw(true); return [r, S.msg, S.items[S.sel] && [S.items[S.sel].x, S.items[S.sel].z, S.items[S.sel].rot]]; };   /* test hook */
 function moveItem(i, x, z) { const it = S.items[i]; if (!it || it.lock || att(it)) return false; const keep = JSON.stringify(it); it.x = x; it.z = z; if (!settle(it, i, [x, z])) { Object.assign(it, JSON.parse(keep)); S.msg = 'It doesn\'t fit there'; }
   else if (!onW(it)) { undo1(it, keep); S.msg = 'No room there on the ' + it.wside + ' wall — or pick "Free" to move it off the wall'; }

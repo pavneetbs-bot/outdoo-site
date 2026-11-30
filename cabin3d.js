@@ -472,7 +472,8 @@ function build(c, lay, opts) {
     piece(g, sf, -0.2, len + 0.2, H + 0.05, H + 0.4, mat('gutter'), 0.4, off);
     const [px, pz] = sf.at(len + 0.1, off); box(g, 0.3, H + 0.4, 0.3, px, (H + 0.4) / 2, pz, mat('gutter'));
   }
-  { let fsd = {}; const fon = opts && opts.furn && opts.furn !== 'none'; if (fon) { const fg = new THREE.Group(); fg.name = 'furn'; g.add(fg); fsd = furnish(fg, c, lay, L, W, H, opts.furn) || {}; } else if (!(opts && opts.sub)) { FURN.length = 0; MISS.length = 0; } if (!opts || !opts.sub) { const rg = new THREE.Group(); rg.name = 'rfurn'; g.add(rg); try { roomFurn(rg, c, lay, L, W); } catch (e) { console.warn('[cabin3d] room furniture', e); } inWalls(g, lay, fsd); } }   /* 364 */
+  try { furnMig(lay); } catch (e) {}   /* 385 */
+  { let fsd = {}; const fon = opts && opts.furn && opts.furn !== 'none'; if (fon) { const fg = new THREE.Group(); fg.name = 'furn'; g.add(fg); fsd = furnish(fg, c, lay, L, W, H, opts.furn) || {}; } else if (!(opts && opts.sub)) { FURN.length = 0; MISS.length = 0; } if (!opts || !opts.sub) { const rg = new THREE.Group(); rg.name = 'rfurn'; g.add(rg); try { const gr = roomFurn(rg, c, lay, L, W); if (gr) Object.keys(gr).forEach(k => { if (!fsd[k]) fsd[k] = gr[k]; }); } catch (e) { console.warn('[cabin3d] room furniture', e); } inWalls(g, lay, fsd); } }   /* 364 */
   if (!(opts && opts.sub)) acUnits(g, c, lay, L, W, H, T);   /* 370 */
   if (opts && opts.site && opts.site.kind === 'terrace' && opts.site.place) { const hide = new THREE.Group(); hide.name = 'cabhide'; hide.visible = false; g.children.slice().forEach(ch => { if (ch.name !== 'site') hide.add(ch); }); g.add(hide); }   // 193e: while the terrace is set up, the terrace alone — the cabin comes after Next
   if (CG) cutClip(g, CG, PRE, FM, H);
@@ -677,7 +678,7 @@ function drawPlot(tg, t) {
 // 193j: things around the cabin (sofa, planters, a pergola…) drawn by space3d's own models, loaded the first time they're needed
 let AROUND = null, AROUND_LOADING = false;
 function aroundOn(tg, t, y) {
-  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=260').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
+  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=261').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
   try { const r = AROUND(t.around, { sel: t.asel != null ? t.asel : null, labels: !t.nolab }); r.g.position.y = y; tg.add(r.g); } catch (e) { if (window.console) console.warn(e); }
 }
 function itemAt(hits) { const h = hits[0]; if (!h) return null; let o = h.object, hd = null; while (o) { if (hd == null && o.userData && o.userData.it != null) hd = o; if (o.name === 'planitems') return hd; o = o.parent; } return null; }
@@ -748,7 +749,7 @@ function roomsOf(c, lay, L, W) {
   return { rooms: big, id, nx, nz, G, at };
 }
 function roomFurn(fg, c, lay, L, W) {   /* 380 → 384 (owner): pieces the customer adds (any number of each) go into the rooms the partitions make — side rooms first, then the main room */
-  const IS = lay.inside || {}, PR = IS.proom || [], AD = IS.adds || {}, hasA = Object.keys(AD).some(k => +AD[k] > 0);
+  const IS = lay.inside || {}, PR = IS.proom || [], AD = IS.adds || {}, hasA = !lay.use && !(IS.furn && IS.furn.on === false) && Object.keys(AD).some(k => +AD[k] > 0);   /* 385: the Furniture switch off = none shown */
   if (!PR.some(q => q && q.use && q.use !== 'none') && !hasA) return; const RM = roomsOf(c, lay, L, W); if (!RM.rooms.length || (!hasA && RM.rooms.length < 2)) return;
   const { G, nx, nz, id } = RM, occ = new Uint8Array(nx * nz), bay = +(c.bay || 4), FP = IS.fpos || {};
   const mark = (x0, z0, x1, z1) => { for (let i = Math.max(0, Math.floor(x0 / G)); i < Math.min(nx, Math.ceil(x1 / G)); i++) for (let j = Math.max(0, Math.floor(z0 / G)); j < Math.min(nz, Math.ceil(z1 / G)); j++) occ[j * nx + i] = 1; };
@@ -761,7 +762,8 @@ function roomFurn(fg, c, lay, L, W) {   /* 380 → 384 (owner): pieces the custo
   const spotIn = (r, w, D, corner) => { let best = null; for (const side of ['back', 'left', 'right', 'front']) { const along = side === 'back' || side === 'front', a0 = along ? r.x0 : r.z0, a1 = along ? r.x1 : r.z1;
       for (let u = a0 + w / 2; u <= a1 - w / 2 + 1e-6; u += 0.25) { let X0, Z0, X1, Z1; if (along) { X0 = u - w / 2; X1 = u + w / 2; Z0 = side === 'back' ? r.z0 : r.z1 - D; Z1 = Z0 + D; } else { Z0 = u - w / 2; Z1 = u + w / 2; X0 = side === 'left' ? r.x0 : r.x1 - D; X1 = X0 + D; }
         if (!okIn(r, X0, Z0, X1, Z1)) continue; const sc = corner ? Math.min(u - a0, a1 - u) : Math.abs(u - (a0 + a1) / 2); if (!best || sc < best.s) best = { s: sc, x: (X0 + X1) / 2, z: (Z0 + Z1) / 2, ry: ROT[side], r: [X0, Z0, X1, Z1], w: along ? w : D, d: along ? D : w }; } } return best; };
-  const fixedIn = (r, fk, w, D) => { const f = FP[fk]; if (!f || !isFinite(+f.x)) return null; const ry = +f.ry || 0, sw = Math.abs(Math.sin(ry)) > 0.5, ww = sw ? D : w, dd = sw ? w : D, X0 = +f.x - ww / 2, Z0 = +f.z - dd / 2; if (r && RM.at(+f.x, +f.z) !== r.i) return null; const rr = r || RM.rooms.find(q => q.i === RM.at(+f.x, +f.z)); return rr && okIn(rr, X0, Z0, X0 + ww, Z0 + dd) ? { x: +f.x, z: +f.z, ry, r: [X0, Z0, X0 + ww, Z0 + dd], w: ww, d: dd } : null; };
+  const fixedIn = (r, fk, w, D) => { const f = FP[fk]; if (!f || !isFinite(+f.x)) return null; const ry = +f.ry || 0, sw = Math.abs(Math.sin(ry)) > 0.5, ww = sw ? D : w, dd = sw ? w : D; if (r && RM.at(+f.x, +f.z) !== r.i) return null; const rr = r || RM.rooms.find(q => q.i === RM.at(+f.x, +f.z)); if (!rr) return null;
+    const chk = (px, pz) => { const X0 = px - ww / 2, Z0 = pz - dd / 2; return okIn(rr, X0, Z0, X0 + ww, Z0 + dd) ? { x: px, z: pz, ry, r: [X0, Z0, X0 + ww, Z0 + dd], w: ww, d: dd } : null; }; return chk(+f.x, +f.z) || (f.near ? nearSpot(chk, +f.x, +f.z) : null); };   /* 385: turned → nearest spot that fits */
   const putB = (mk, b, fk) => { const o = mk(); o.position.set(b.x, 0, b.z); o.rotation.y = b.ry; o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); fg.add(o); mark(b.r[0], b.r[1], b.r[2], b.r[3]); FURN.push({ key: fk, x: b.x, z: b.z, w: b.w, d: b.d, ry: b.ry, r: b.r }); };
   const placeIn = (r, fk, tries) => { for (const [mk, w, D, corner] of tries) { const b = fixedIn(r, fk, w, D) || spotIn(r, w, D, corner); if (b) { putB(mk, b, fk); return true; } } return false; };
   RM.rooms.forEach((r, ri) => { if (ri === 0 || r.staff) return; const e = PR.find(q => q && RM.at(+q.x, +q.y) === r.i); if (!e || !e.use || e.use === 'none') return;   /* old plans: a room picked as bedroom / storage / pantry */
@@ -773,28 +775,91 @@ function roomFurn(fg, c, lay, L, W) {   /* 380 → 384 (owner): pieces the custo
     else if (e.use === 'pantry') { const fl = Math.max(4, Math.min(8, Math.max(r.x1 - r.x0, r.z1 - r.z0) - 1)); place('food', [[() => foodK(fl), fl + 0.4, 4.5], [() => foodK(4), 4.4, 4.5]]); }
   });
   if (!hasA) return;
-  const ORD = RM.rooms.slice(1).filter(r => !r.staff).sort((p, q) => q.area - p.area).concat([RM.rooms[0]]);
-  for (const [k] of ADDS) { const n = Math.max(0, Math.min(9, Math.round(+AD[k] || 0))); for (let j = 0; j < n; j++) { const fk = 'A_' + k + j, T = ADD_T[k]();
-    const b0 = T.map(t => fixedIn(null, fk, t[1], t[2])).find(Boolean); if (b0) { putB(T[0][0], b0, fk); continue; }
-    if (!ORD.some(r => placeIn(r, fk, T))) MISS.push(fk); } }
+  const ORD = RM.rooms.slice(1).filter(r => !r.staff).sort((p, q) => q.area - p.area).concat([RM.rooms[0]]), SZ = IS.asz || {}, got = {};
+  const spotC = (r, w, D) => { let best = null; const mx = (r.x0 + r.x1) / 2, mz = (r.z0 + r.z1) / 2; for (const sw of [false, true]) { const ww = sw ? D : w, dd = sw ? w : D;   /* 385: tables / games stand in the room's middle, either way round */
+      for (let X0 = r.x0; X0 + ww <= r.x1 + 1e-6; X0 += 0.25) for (let Z0 = r.z0; Z0 + dd <= r.z1 + 1e-6; Z0 += 0.25) { if (!okIn(r, X0, Z0, X0 + ww, Z0 + dd)) continue; const sc = Math.hypot(X0 + ww / 2 - mx, Z0 + dd / 2 - mz) + (sw ? 0.5 : 0); if (!best || sc < best.s) best = { s: sc, x: X0 + ww / 2, z: Z0 + dd / 2, ry: sw ? Math.PI / 2 : 0, r: [X0, Z0, X0 + ww, Z0 + dd], w: ww, d: dd }; } } return best; };
+  const placeA = (r, fk, tries) => { for (const [mk, w, D, wh] of tries) { const b = fixedIn(r, fk, w, D) || (wh === 'c' ? spotC(r, w, D) : spotIn(r, w, D, wh === true)); if (b) { putB(mk, b, fk); return true; } } return false; };
+  const SDN = { 0: 'back', [Math.PI]: 'front', [Math.PI / 2]: 'left', [-Math.PI / 2]: 'right' };
+  for (const [k] of ADDS) { const n = Math.max(0, Math.min(9, Math.round(+AD[k] || 0))); for (let j = 0; j < n; j++) { const fk = 'A_' + k + '-' + j, T = addTries(k, +SZ[fk] || addDef(k)); if (!T) continue;
+    let b0 = T.map(t => fixedIn(null, fk, t[1], t[2])).find(Boolean);
+    if (!b0 && k === 'ctab') { const sf = FURN.filter(f => /^A_s[23]-/.test(f.key) && !FURN.some(o => o.tab === f.key)).pop();   /* 385: a coffee table goes in front of a sofa (in its walking space) */
+      if (sf) { const v = +SZ[fk] || addDef(k), sw = Math.abs(Math.sin(sf.ry)) > 0.5, fx = Math.sin(sf.ry), fz = Math.cos(sf.ry), cx = sf.x + fx * 1.65, cz = sf.z + fz * 1.65, ww = sw ? 2 : v, dd = sw ? v : 2;
+        b0 = { x: cx, z: cz, ry: sf.ry, r: [cx - ww / 2, cz - dd / 2, cx + ww / 2, cz + dd / 2], w: ww, d: dd }; putB(() => table(v, 2, 1.3, 'oak'), b0, fk); FURN[FURN.length - 1].tab = sf.key; continue; } }
+    if (b0) putB(T[0][0], b0, fk); else if (!ORD.some(r => placeA(r, fk, T))) { MISS.push(fk); continue; }
+    const f = FURN[FURN.length - 1], tg = /^bed|^bunk/.test(k) ? 'bed' : k === 'tv' ? 'tv' : /^(tread|cycle|weights)$/.test(k) ? 'gym' : null; if (tg && !got[tg] && f) got[tg] = SDN[f.ry] || 'back'; } }
+  return got;
 }
-// 384 (owner): what the customer can add into the rooms — any number of each; [maker, width with its walking space, depth with its walking space, corner?]
-export const ADDS = [['bed_s', 'Single bed'], ['bed_d', 'Double bed'], ['bed_q', 'Queen bed'], ['bunk', 'Bunk bed'], ['ward', 'Wardrobe'], ['rack', 'Storage rack'], ['cab', 'Cabinet'], ['desk', 'Study table'], ['tv', 'TV unit'], ['food', 'Pantry counter'], ['brack', 'Bottle rack'], ['sofa', 'Sofa'], ['arm', 'Armchair']];
+// 385 (owner): one furniture catalogue — nothing is put in by itself; each piece the customer adds (any number) goes into a free room, else the next one; every piece moves / turns / resizes on the 2D (asz = its size)
+// ADD_T[k](size) = tries [maker, width with its walking space, depth with its walking space, where: false = against a wall, true = in a corner, 'c' = in the middle]
+const behind = (mk, dz) => () => { const g = F(); at(g, mk(), 0, dz); return g; };
+function seatRun(g, len, x, z, ry, armL, armR) { const s = F(), d = 3; box(s, len, 1.1, d, 0, 0.75, 0, mat('fab')); box(s, len, 1.5, 0.6, 0, 1.9, -d / 2 + 0.3, mat('fab')); if (armL) box(s, 0.5, 1.0, d, -len / 2 + 0.25, 1.6, 0, mat('fab')); if (armR) box(s, 0.5, 1.0, d, len / 2 - 0.25, 1.6, 0, mat('fab'));
+  const n = Math.max(1, Math.round(len / 2.2)); for (let j = 0; j < n; j++) box(s, Math.min(1.6, len / n - 0.25), 1.0, 0.35, -len / 2 + (j + 0.5) * len / n, 1.9, -d / 2 + 0.75, mat(j % 3 === 1 ? 'terra' : 'fab2')); legs(s, len, d, 0.2, mat('blk'), 0.12); at(g, s, x, z, ry); }
+function sofaL(w) { const g = F(), D = 8, z0 = -D / 2; seatRun(g, w, 0, z0 + 1.5, 0, false, true); seatRun(g, 5.5 - 3, -w / 2 + 1.5, z0 + 3 + 1.25, Math.PI / 2, false, true); box(g, 3, 1.1, 3, -w / 2 + 1.5, 0.75, z0 + 1.5, mat('fab')); box(g, 3, 1.5, 0.6, -w / 2 + 1.5, 1.9, z0 + 0.3, mat('fab')); box(g, 0.6, 1.5, 3, -w / 2 + 0.3, 1.9, z0 + 1.5, mat('fab')); at(g, table(2.8, 1.8, 1.3, 'oak'), 0.6, z0 + 4.6); return g; }
+function sofaU(w) { const g = F(), D = 8, z0 = -D / 2; seatRun(g, w - 6, 0, z0 + 1.5, 0, false, false); [-1, 1].forEach(sg => { box(g, 3, 1.1, 3, sg * (w / 2 - 1.5), 0.75, z0 + 1.5, mat('fab')); box(g, 3, 1.5, 0.6, sg * (w / 2 - 1.5), 1.9, z0 + 0.3, mat('fab')); box(g, 0.6, 1.5, 3, sg * (w / 2 - 0.3), 1.9, z0 + 1.5, mat('fab')); seatRun(g, 2.5, sg * (w / 2 - 1.5), z0 + 4.25, sg * Math.PI / 2, false, true); }); at(g, table(Math.max(2.4, w - 7), 1.8, 1.3, 'oak'), 0, z0 + 4.4); return g; }
+function dressK(w) { const g = F(), z0 = -2; box(g, w, 0.1, 1.5, 0, 2.5, z0 + 0.75, mat('oak')); box(g, w, 2.3, 1.4, 0, 1.2, z0 + 0.7, mat('oak')); box(g, 0.02, 2, 0.02, 0, 1.2, z0 + 1.41, mat('blk'), false); box(g, Math.min(2.4, w - 0.6), 3, 0.08, 0, 4.2, z0 + 0.1, M.mir || (M.mir = new THREE.MeshStandardMaterial({ color: 0xCFD8DC, roughness: 0.04, metalness: 0.95 }))); const st = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 1.5, 16), mat('fab2')); st.position.set(0, 0.75, z0 + 2.3); g.add(st); return g; }
+function deskW(w, office) { const g = F(), D = 4.4; at(g, table(w, office ? 2.6 : 2.4, 2.5, office ? 'oak' : 'desk'), 0, -D / 2 + 1.25); box(g, 1.9, 1.2, 0.08, 0, 3.25, -D / 2 + 0.35, mat('screen')); box(g, 0.2, 0.6, 0.2, 0, 2.85, -D / 2 + 0.35, mat('blk'));
+  if (office) { box(g, 1.4, 2.3, 2.2, w / 2 - 0.85, 1.15, -D / 2 + 1.25, mat('oak')); for (let k = 0; k < 3; k++) box(g, 0.5, 0.04, 0.04, w / 2 - 0.85, 0.5 + k * 0.7, -D / 2 + 2.37, mat('steel'), false); }
+  const ch = F(); box(ch, 1.8, 0.3, 1.8, 0, 1.6, 0, mat('blk')); box(ch, 1.7, 2.2, 0.25, 0, 2.9, 0.8, mat('blk')); box(ch, 0.2, 1.4, 0.2, 0, 0.8, 0, mat('steel')); box(ch, 1.8, 0.1, 0.2, 0, 0.1, 0, mat('steel')); box(ch, 0.2, 0.1, 1.8, 0, 0.1, 0, mat('steel')); at(g, ch, 0, D / 2 - 1.0); return g; }
+function diningN(n) { const g = F(), tl = n <= 2 ? 2.6 : n <= 4 ? 4 : n <= 6 ? 5.5 : 7, td = n <= 2 ? 2.6 : 3; at(g, table(tl, td, 2.5, 'oak'), 0, 0); const per = Math.max(1, n / 2); for (let j = 0; j < per; j++) { const x = -tl / 2 + tl / per * (j + 0.5); at(g, chair('fab2'), x, -td / 2 - 0.6); at(g, chair('fab2'), x, td / 2 + 0.6, Math.PI); } return g; }
+const DIN_W = n => (n <= 2 ? 2.6 : n <= 4 ? 4 : n <= 6 ? 5.5 : 7) + 3, DIN_D = n => (n <= 2 ? 2.6 : 3) + 5.5;
+function meetN(n) { const g = F(), tl = Math.max(4, n / 2 * 2.3), td = n >= 8 ? 3.5 : 3; at(g, table(tl, td, 2.5, 'oak'), 0, 0); const per = n / 2; for (let j = 0; j < per; j++) { const x = -tl / 2 + tl / per * (j + 0.5); at(g, chair(), x, -td / 2 - 0.6); at(g, chair(), x, td / 2 + 0.6, Math.PI); } return g; }
+const MEET_W = n => Math.max(4, n / 2 * 2.3) + 3, MEET_D = n => (n >= 8 ? 3.5 : 3) + 5.5;
+function bookK(w) { const g = F(), z0 = -1.75; box(g, w, 6.5, 1.2, 0, 3.25, z0 + 0.6, mat('oak')); for (let y = 1.2; y < 6.4; y += 1.3) { box(g, w - 0.2, 0.08, 1.1, 0, y, z0 + 0.65, mat('desk')); for (let x = -w / 2 + 0.4; x < w / 2 - 0.4; x += 0.45) box(g, 0.25, 0.9, 0.8, x, y + 0.5, z0 + 0.7, mat(((x * 7) | 0) % 3 === 0 ? 'terra' : ((x * 7) | 0) % 3 === 1 ? 'fab2' : 'linen')); } return g; }
+function cabK(w) { const g = F(), z0 = -1.25; box(g, w, 2.8, 1.5, 0, 1.4, z0 + 0.75, mat('oak')); box(g, 0.03, 2.4, 0.03, 0, 1.4, z0 + 1.51, mat('blk'), false); [-1, 1].forEach(sg => box(g, 0.06, 0.5, 0.06, sg * 0.25, 1.6, z0 + 1.53, mat('steel'), false)); return g; }
+function rackK(w) { const g = F(); rackBox(g, -w / 2, -1.75, w / 2, -0.25, 6.5); return g; }
+function tvW(w) { const g = F(), z0 = -2; box(g, w, 1.5, 1.4, 0, 0.95, z0 + 0.7, mat('oak')); box(g, w - 0.2, 0.06, 1.3, 0, 1.72, z0 + 0.7, mat('desk')); box(g, Math.min(5.5, w - 1.4), Math.min(3.1, (w - 1.4) * 0.57), 0.12, 0, 4.0, z0 + 0.08, mat('screen')); return g; }
+function poolK(len) { const g = F(), w = len / 2, F8 = mat(0x2E6B4A), W8 = mat(0x5A3A24); box(g, len + 0.6, 0.5, w + 0.6, 0, 2.55, 0, W8); box(g, len, 0.06, w, 0, 2.83, 0, F8); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => box(g, 0.5, 2.3, 0.5, a * (len / 2 - 0.2), 1.15, b * (w / 2 - 0.2), W8)); box(g, len * 0.6, 1.2, w * 0.5, 0, 1.3, 0, W8);
+  [[-1, -1], [0, -1], [1, -1], [-1, 1], [0, 1], [1, 1]].forEach(([a, b]) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.08, 12), mat('blk')); p.position.set(a * len / 2, 2.84, b * w / 2); g.add(p); });
+  [0xF2F2F2, 0xC0392B, 0xF1C40F, 0x2E4E8C, 0x1E1E1E].forEach((col, k) => { const b = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 8), mat(col)); b.position.set(len * 0.2 + (k % 3) * 0.22, 2.96, (k - 2) * 0.13); g.add(b); }); const cue = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.04, 4.8, 8), mat('oak')); cue.rotation.z = Math.PI / 2 - 0.05; cue.position.set(-len * 0.1, 2.95, w * 0.3); g.add(cue); return g; }
+function ttK(len) { const g = F(), w = len === 9 ? 5 : 3, T8 = mat(0x1F4E7A); box(g, len, 0.1, w, 0, 2.5, 0, T8); box(g, len, 0.012, 0.03, 0, 2.56, 0, mat('linen'), false); box(g, 0.03, 0.012, w, 0, 2.56, 0, mat('linen'), false); box(g, 0.04, 0.5, w + 0.3, 0, 2.8, 0, mat('linen'));
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => box(g, 0.12, 2.45, 0.12, a * (len / 2 - 0.6), 1.22, b * (w / 2 - 0.4), mat('blk'))); return g; }
+function foosK() { const g = F(), W8 = mat(0x6B4A33); box(g, 4.6, 0.25, 2.5, 0, 2.2, 0, W8); [-1, 1].forEach(sg => { box(g, 4.6, 0.75, 0.12, 0, 2.65, sg * 1.19, W8); box(g, 0.12, 0.75, 2.5, sg * 2.24, 2.65, 0, W8); }); box(g, 4.3, 0.04, 2.25, 0, 2.34, 0, mat(0x2E7D4A)); box(g, 0.04, 0.01, 2.2, 0, 2.37, 0, mat('linen'), false); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => box(g, 0.3, 2.2, 0.3, a * 2.1, 1.1, b * 1.05, W8));
+  for (let k = 0; k < 8; k++) { const x = -1.9 + k * 0.54, r = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 4.2, 8), mat('steel')); r.rotation.x = Math.PI / 2; r.position.set(x, 2.75, 0); g.add(r); const h = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.45, 10), mat('blk')); h.rotation.x = Math.PI / 2; h.position.set(x, 2.75, k % 2 ? 2.3 : -2.3); g.add(h); for (let m = 0; m < 3; m++) box(g, 0.12, 0.4, 0.12, x, 2.55, -0.7 + m * 0.7, mat(k % 2 ? 0xC0392B : 0x2E4E8C)); }
+  return g; }
+const BEDW = { bed_s: 3, bed_d: 4.5, bed_q: 5, bed_k: 6 };
+const bedT = w => w <= 3 ? [[() => bedK(3, false, 8.95), 3.4, 8.95, true], [() => bedK(3, false, 6.95), 3.4, 6.95, true]] : [[() => bedK(w, true, 9.45), w + 4, 9.45], [() => bedK(w, false, 9.45), w + 3, 9.45], [() => bedK(w, false, 6.95), w + 0.4, 6.95]];
+export const ADDS = [   // [key, name, group, sizes [[value, label]…] | null, default size] — mto.js ADD_G is the same list
+  ['s1', '1 seater sofa', 'Seating', null], ['s2', '2 seater sofa', 'Seating', [[4.5, '4′ 6″'], [5, '5′'], [5.5, '5′ 6″']], 5], ['s3', '3 seater sofa', 'Seating', [[6.5, '6′ 6″'], [7, '7′'], [7.5, '7′ 6″']], 7], ['sofaL', 'L-shape sofa', 'Seating', [[7, '7′'], [8, '8′'], [9, '9′']], 8], ['sofaU', 'U-shape sofa', 'Seating', [[9, '9′'], [10, '10′'], [11, '11′']], 10], ['arm', 'Armchair', 'Seating', null], ['ctab', 'Coffee table', 'Seating', [[3, '3′'], [4, '4′']], 3],
+  ['bed_s', 'Single bed', 'Bedroom', 'bed'], ['bed_d', 'Double bed', 'Bedroom', 'bed'], ['bed_q', 'Queen bed', 'Bedroom', 'bed'], ['bed_k', 'King bed', 'Bedroom', 'bed'], ['bunk', 'Bunk bed', 'Bedroom', null], ['ward', 'Wardrobe', 'Bedroom', [[3, '3′'], [4, '4′'], [6, '6′']], 4], ['dress', 'Dressing table', 'Bedroom', [[3, '3′'], [4, '4′']], 3],
+  ['din2', '2 seater dining', 'Dining', 'din'], ['din4', '4 seater dining', 'Dining', 'din'], ['din6', '6 seater dining', 'Dining', 'din'],
+  ['desk', 'Study table', 'Work', [[3.5, '3′ 6″'], [4, '4′'], [5, '5′']], 4], ['odesk', 'Office desk', 'Work', [[4, '4′'], [5, '5′'], [6, '6′']], 5], ['meet', 'Meeting table', 'Work', [[4, '4 seats'], [6, '6 seats'], [8, '8 seats'], [10, '10 seats']], 6], ['tv', 'TV unit', 'Work', [[5, '5′'], [6, '6′'], [8, '8′']], 6],
+  ['rack', 'Storage rack', 'Storage', [[3, '3′'], [4, '4′'], [6, '6′']], 4], ['cab', 'Cabinet', 'Storage', [[2.5, '2′ 6″'], [4, '4′']], 4], ['book', 'Bookshelf', 'Storage', [[2.5, '2′ 6″'], [3, '3′'], [4, '4′']], 3],
+  ['food', 'Pantry counter', 'Kitchen & bar', [[4, '4′'], [6, '6′'], [8, '8′']], 6], ['bar', 'Bar counter + stools', 'Kitchen & bar', [[4.5, '4′ 6″'], [6, '6′'], [8, '8′']], 6], ['brack', 'Bottle rack', 'Kitchen & bar', [[3, '3′'], [4, '4′'], [6, '6′']], 4],
+  ['pool', 'Pool table', 'Games', [[6, '6 ft'], [7, '7 ft'], [8, '8 ft']], 7], ['tt', 'Table tennis', 'Games', [[9, 'Full size'], [6, 'Mini']], 9], ['foos', 'Foosball', 'Games', null],
+  ['tread', 'Treadmill', 'Gym', null], ['cycle', 'Exercise cycle', 'Gym', null], ['weights', 'Weights rack + bench', 'Gym', null], ['ymat', 'Yoga mat', 'Gym', null]];
+const BEDSZ = [[3, 'Single'], [4.5, 'Double'], [5, 'Queen'], [6, 'King']], DINSZ = [[2, '2 seats'], [4, '4 seats'], [6, '6 seats'], [8, '8 seats']];
+export function addSizes(k) { const a = ADDS.find(q => q[0] === k); if (!a) return null; return a[3] === 'bed' ? BEDSZ : a[3] === 'din' ? DINSZ : a[3]; }
+export function addDef(k) { const a = ADDS.find(q => q[0] === k); if (!a) return null; return a[3] === 'bed' ? BEDW[k] : a[3] === 'din' ? +k.slice(3) : a[4]; }
 const ADD_T = {
-  bed_s: () => [[() => bedK(3, false, 8.95), 3.4, 8.95, true], [() => bedK(3, false, 6.95), 3.4, 6.95, true]],
-  bed_d: () => [[() => bedK(4.5, true, 9.45), 8.5, 9.45], [() => bedK(4.5, false, 9.45), 7.5, 9.45], [() => bedK(4.5, false, 6.95), 4.9, 6.95]],
-  bed_q: () => [[() => bedK(5, true, 9.45), 9, 9.45], [() => bedK(5, false, 9.45), 8, 9.45], [() => bedK(5, false, 6.95), 5.4, 6.95]],
+  s1: () => [[behind(() => armchair(), -0.95), 2.8, 4.5]], arm: () => [[behind(() => armchair(), -0.95), 2.8, 4.5]],
+  s2: v => [[behind(() => sofa(v), -1.25), v, 5.5]], s3: v => [[behind(() => sofa(v), -1.25), v, 5.5], [behind(() => sofa(6), -1.25), 6, 5.5]],
+  sofaL: v => [[() => sofaL(v), v, 8, true]], sofaU: v => [[() => sofaU(v), v, 8]],
+  ctab: v => [[() => table(v, 2, 1.3, 'oak'), v + 3, 5, 'c']],
+  bed: v => bedT(v),
   bunk: () => [[() => { const g = F(); at(g, bunkK(7), 0, -1.25); return g; }, 4.4, 9.5, true], [() => bunkK(7), 3.4, 7, true]],
-  ward: () => [[() => { const g = F(); at(g, wardrobe(4), 0, -2.5); return g; }, 4, 5], [() => { const g = F(); at(g, wardrobe(3), 0, -2.5); return g; }, 3, 5]],
-  rack: () => [[() => { const g = F(); rackBox(g, -2, -1.75, 2, -0.25, 6.5); return g; }, 4, 3.5], [() => { const g = F(); rackBox(g, -1.5, -1.75, 1.5, -0.25, 6.5); return g; }, 3, 3.5]],
-  cab: () => [[() => { const g = F(), z0 = -1.25; box(g, 4, 2.8, 1.5, 0, 1.4, z0 + 0.75, mat('oak')); box(g, 0.03, 2.4, 0.03, 0, 1.4, z0 + 1.51, mat('blk'), false); [-1, 1].forEach(sg => box(g, 0.06, 0.5, 0.06, sg * 0.25, 1.6, z0 + 1.53, mat('steel'), false)); return g; }, 4, 2.5], [() => { const g = F(), z0 = -1.25; box(g, 2.5, 2.8, 1.5, 0, 1.4, z0 + 0.75, mat('oak')); return g; }, 2.5, 2.5]],
-  desk: () => [[deskSet, 5, 4.4]],
-  tv: () => [[() => tvK(4), 6.4, 4]],
-  food: () => [[() => foodK(6), 6.4, 4.5], [() => foodK(4), 4.4, 4.5]],
-  brack: () => [[() => brackK(4), 4.4, 3], [() => brackK(3), 3.4, 3]],
-  sofa: () => [[() => { const g = F(); at(g, sofa(6), 0, -1.25); return g; }, 6, 5.5], [() => { const g = F(); at(g, sofa(5), 0, -1.25); return g; }, 5, 5.5]],
-  arm: () => [[() => { const g = F(); at(g, armchair(), 0, -0.8); return g; }, 2.8, 4.2]],
+  ward: v => [[() => { const g = F(); at(g, wardrobe(v), 0, -2.5); return g; }, v, 5]].concat(v > 3 ? [[() => { const g = F(); at(g, wardrobe(3), 0, -2.5); return g; }, 3, 5]] : []),
+  dress: v => [[() => dressK(v), v, 4]],
+  din: v => [[() => diningN(v), DIN_W(v), DIN_D(v), 'c']],
+  desk: v => [[() => deskW(v, false), v, 4.4]], odesk: v => [[() => deskW(v, true), v, 4.4]],
+  meet: v => [[() => meetN(v), MEET_W(v), MEET_D(v), 'c']],
+  tv: v => [[() => tvW(v), v + 0.4, 4]],
+  rack: v => [[() => rackK(v), v, 3.5]], cab: v => [[() => cabK(v), v, 2.5]], book: v => [[() => bookK(v), v, 3.5]],
+  food: v => [[() => foodK(v), v + 0.4, 4.5]], bar: v => [[() => barIn(v, 5), v + 0.4, 5]], brack: v => [[() => brackK(v), v + 0.4, 3]],
+  pool: v => [[() => poolK(v), v + 0.6 + 6, v / 2 + 0.6 + 6, 'c'], [() => poolK(v), v + 0.6 + 4, v / 2 + 0.6 + 4, 'c']],
+  tt: v => [[() => ttK(v), v + 6, (v === 9 ? 5 : 3) + 4, 'c']],
+  foos: () => [[() => foosK(), 5.4, 7.5, 'c']],
+  tread: () => [[() => treadK(7.5), 3, 7.5]], cycle: () => [[() => cycleK(5.5), 2.2, 5.5]], weights: () => [[() => weightsK(5), 5, 5]],
+  ymat: () => [[() => { const g = F(); box(g, 2.2, 0.04, 6, 0, 0.03, 0, mat(0x5E7A6E), false); return g; }, 4, 8, 'c']],
 };
+function addTries(k, v) { const f = ADD_T[k] || (BEDW[k] ? ADD_T.bed : /^din\d$/.test(k) ? ADD_T.din : null); return f ? f(v) : null; }
+/* 385: an old plan's furniture choices (bed, wardrobe, study, TV, bar, gym…) move into the catalogue once */
+export function furnMig(lay) { if (!lay || lay.use) return; const IS = lay.inside; if (!IS || IS.fmig) return; IS.fmig = 1; const f = IS.furn || {}; if (Object.keys(IS.adds || {}).length && !f.on) IS.furn = Object.assign({}, f, { on: true }); if (!f.on) return;
+  const AD = IS.adds = Object.assign({}, IS.adds), SZ = IS.asz = Object.assign({}, IS.asz), FP = IS.fpos = Object.assign({}, IS.fpos), Z = IS.fsz || {};
+  const add = (k, old, sz) => { const n = +AD[k] || 0, key = 'A_' + k + '-' + n; AD[k] = n + 1; if (sz != null) SZ[key] = sz; if (old && FP[old]) { FP[key] = FP[old]; } };
+  const bk = { single: 'bed_s', double: 'bed_d', queen: 'bed_q', king: 'bed_k', bunk: 'bunk' }[f.bed]; if (bk) add(bk, 'bed');
+  if (f.ward) add('ward', 'ward', +Z.ward || null); if (f.study) add('desk', 'study', 5); if (f.tv) add('tv', 'tv'); if (f.bar) add('bar', 'bar', +Z.bar || null); if (f.brack) add('brack', 'brack', +Z.brack || null); if (f.food) add('food', 'food', +Z.food || null);
+  const gy = f.gym || {}; if (gy.tread) add('tread', 'tread'); if (gy.cycle) add('cycle', 'cycle'); if (gy.weights) add('weights', 'weights'); if (gy.mat) add('ymat', 'mat'); }
+function nearSpot(chk, x, z) { for (let r = 0.25; r <= 6; r += 0.25) { let best = null; for (let dx = -r; dx <= r + 1e-6; dx += 0.25) for (let dz = -r; dz <= r + 1e-6; dz += 0.25) { if (Math.max(Math.abs(dx), Math.abs(dz)) < r - 1e-6) continue; const b = chk(x + dx, z + dz); if (b && (!best || Math.hypot(dx, dz) < best.h)) { best = b; best.h = Math.hypot(dx, dz); } } if (best) return best; } return null; }
 function furnish(fg, c, lay, L, W, H, style) {
   const S2 = 0.5, G = 0.25, nx = Math.round(L / G), nz = Math.round(W / G), occ = new Uint8Array(nx * nz), dz = new Uint8Array(nx * nz), bay = +(c.bay || 4);   /* 370: dz = walking space in front of the doors — a piece's own walking space may share it */
   const mark = (x0, z0, x1, z1) => { for (let i = Math.max(0, Math.floor(x0 / G)); i < Math.min(nx, Math.ceil(x1 / G)); i++) for (let j = Math.max(0, Math.floor(z0 / G)); j < Math.min(nz, Math.ceil(z1 / G)); j++) occ[j * nx + i] = 1; };
@@ -851,7 +916,9 @@ function furnish(fg, c, lay, L, W, H, style) {
     for (const [mk0, w0, d0, where0, n, alts, tag, key, soft0, bw0] of LIST) {
       for (let k = 0; k < n; k++) {
         let mk = mk0, best = null; const fp = key && FP[key];   /* 368: a piece moved on the 2D layout stays there when it fits */
-        if (fp && isFinite(+fp.x)) { const ry = +fp.ry || 0, sw = Math.abs(Math.sin(ry)) > 0.5, ww = sw ? d0 : w0, dd = sw ? w0 : d0; const sd9 = SIDE[Object.keys(SIDE).map(Number).find(r => Math.abs(Math.atan2(Math.sin(r - ry), Math.cos(r - ry))) < 0.1)], X0 = Math.max(0.3, +fp.x - ww / 2), Z0 = Math.max(0.3, +fp.z - dd / 2), X1 = Math.min(L - 0.3, +fp.x + ww / 2), Z1 = Math.min(W - 0.3, +fp.z + dd / 2), bd = bodyR(sd9, X0, Z0, X1, Z1, Math.min(soft0 || 0, (sw ? ww : dd) - 0.5), bw0 || 0, +fp.x, +fp.z); if (bd[0] >= 0.29 && bd[1] >= 0.29 && bd[2] <= L - 0.29 && bd[3] <= W - 0.29 && free(X0, Z0, X1, Z1, bd)) best = { x: +fp.x, z: +fp.z, ry, w: ww, d: dd, body: bd, r: [X0, Z0, X1, Z1] }; }
+        if (fp && isFinite(+fp.x)) { const ry = +fp.ry || 0, sw = Math.abs(Math.sin(ry)) > 0.5, ww = sw ? d0 : w0, dd = sw ? w0 : d0; const sd9 = SIDE[Object.keys(SIDE).map(Number).find(r => Math.abs(Math.atan2(Math.sin(r - ry), Math.cos(r - ry))) < 0.1)];
+          const chk = (px, pz) => { const X0 = Math.max(0.3, px - ww / 2), Z0 = Math.max(0.3, pz - dd / 2), X1 = Math.min(L - 0.3, px + ww / 2), Z1 = Math.min(W - 0.3, pz + dd / 2), bd = bodyR(sd9, X0, Z0, X1, Z1, Math.min(soft0 || 0, (sw ? ww : dd) - 0.5), bw0 || 0, px, pz); return bd[0] >= 0.29 && bd[1] >= 0.29 && bd[2] <= L - 0.29 && bd[3] <= W - 0.29 && free(X0, Z0, X1, Z1, bd) ? { x: px, z: pz, ry, w: ww, d: dd, body: bd, r: [X0, Z0, X1, Z1] } : null; };
+          best = chk(+fp.x, +fp.z); if (!best && fp.near) best = nearSpot(chk, +fp.x, +fp.z); }   /* 385: a piece turned on the 2D slides to the nearest spot where it fits that way round */
         if (!best && first && alt > 0 && style === 'custom') { const cs = []; find(w0, d0, where0, soft0 || 0, bw0 || 0, cs); cs.sort((a, b) => a.s - b.s); const div = []; for (const q of cs) if (!div.some(o => o.side === q.side && Math.hypot(o.x - q.x, o.z - q.z) < 2)) div.push(q); best = div[alt] || null; if (!best) return null; }
         if (!best) best = find(w0, d0, where0, soft0 || 0, bw0 || 0);
         for (const [m2, w2, d2, wh2, sf2, bw2] of (k === 0 && !best ? alts || [] : [])) { best = find(w2, d2, wh2 || where0, sf2 != null ? sf2 : soft0 || 0, bw2 || 0); if (best) { mk = m2; break; } }
@@ -874,7 +941,8 @@ function bedK(bw, stools, D) { const g = F(), z0 = -D / 2; box(g, bw + 0.2, 1.0,
   if (stools) [-1, 1].forEach(sg => { const x = sg * (bw / 2 + 1.0); box(g, 1.4, 1.8, 1.4, x, 0.9, z0 + 0.9, mat('oak')); const l = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.45, 0.6, 16), mat('lamp')); l.position.set(x, 2.3, z0 + 0.9); g.add(l); box(g, 0.06, 0.5, 0.06, x, 1.95, z0 + 0.9, mat('blk')); });
   return g; }
 function tvK(D) { const g = F(), z0 = -D / 2; box(g, 6, 1.5, 1.4, 0, 0.95, z0 + 0.7, mat('oak')); box(g, 5.8, 0.06, 1.3, 0, 1.72, z0 + 0.7, mat('desk')); box(g, 4.4, 2.5, 0.12, 0, 4.0, z0 + 0.08, mat('screen')); return g; }
-function custSet(lay) { const f = (lay.inside && lay.inside.furn) || {}, Z = (lay.inside && lay.inside.fsz) || {}, out = [], BW = { single: 3, double: 4.5, queen: 5, king: 6 };   /* 370: TV, wardrobe, bed head, bottle rack go on a solid wall ('wall!'); sizes from the 2D (fsz) */
+function custSet(lay) { if (!lay.use) return [];   /* 385: a cabin's furniture is the catalogue (roomFurn); pods keep their own set */
+  const f = (lay.inside && lay.inside.furn) || {}, Z = (lay.inside && lay.inside.fsz) || {}, out = [], BW = { single: 3, double: 4.5, queen: 5, king: 6 };   /* 370: TV, wardrobe, bed head, bottle rack go on a solid wall ('wall!'); sizes from the 2D (fsz) */
   const zl = (k, d, ok) => { const v = +Z[k]; return ok.includes(v) ? v : d; };
   if (f.bed === 'bunk') out.push([() => bunkK(7), 3.4 + 1, 7 + 2.5, 'corner!', 1, [[() => bunkK(7), 3.4 + 1, 7 + 2.5, 'wall', 2.5, 3.6], [() => bunkK(7), 3.4, 7, 'corner']], 'bed', 'bed', 2.5, 3.6]);   /* 367: staff room pod */
   else if (BW[f.bed]) { const bw = BW[f.bed], st = f.stools !== false, D = 6.6 + 0.35 + 2.5, Wd = bw + (st ? 4 : 3);   /* 370: no side stools → 1′ 6″ each side */ out.push([() => bedK(bw, st, D), Wd, D, bw <= 3 ? 'corner!' : 'wall!', 1, [[() => bedK(bw, st, D), Wd, D, 'wall', 2.5, bw + (st ? 2.9 : 0.4)], [() => bedK(bw, false, 8.95), bw + 3, 8.95, 'wall!'], [() => bedK(bw, false, 8.95), bw + 3, 8.95, 'wall'], [() => bedK(bw, false, 8.95), bw + 3, 8.95, 'centre']].concat(bw <= 3 ? [[() => bedK(bw, false, 6.95), bw + 0.4, 6.95, 'corner', 0]] : []), 'bed', 'bed', 2.5, bw + (st ? 2.9 : 0.4)]); }   /* tight room: 1′ 6″ sides, 2 ft foot, no stools */
@@ -1140,7 +1208,7 @@ export function panMode(on) { if (!R) return; R.pan = !!on; buttons(); }
 export function home() { if (R && R.group) setView(R.vreq || R.view, false); }
 export function resize() { if (R && R.el) size(); }
 export function snapshot() { if (R && R.fx) { R.dirty = true; fxRender(R, R.scene, R.active || R.cam, false); } return R ? R.renderer.domElement.toDataURL('image/png') : null; }
-window.Cabin3D = { show, snapshot, onEvent, zoom, resize, panMode, home, furnOut: () => FURN.slice(), furnMiss: () => MISS.slice(), acOut: () => ACS.slice(), _r: () => R };
+window.Cabin3D = { ADDS, addSizes, addDef, furnMig, show, snapshot, onEvent, zoom, resize, panMode, home, furnOut: () => FURN.slice(), furnMiss: () => MISS.slice(), acOut: () => ACS.slice(), _r: () => R };
 // 192: for the space planner — the cabin alone (x 0..L, z 0..W, floor at y 0) and a terrace in plot coords (slab at y -0.6)
 export function cabinModel(c, lay) { return build(c, lay, { bare: true }); }
 export function plotModel(t) { const tg = new THREE.Group(); tg.name = 'plot'; drawPlot(tg, t); return tg; }
@@ -1168,7 +1236,7 @@ export function mumtyProj(t, bk) { const E = 0.75, P2 = 2, o = { l: P2, r: P2, b
     if (Math.abs(x1 - X0) < 0.7 && ov(z0, z1, Z0, Z1)) o.l = 0; if (Math.abs(x0 - X1) < 0.7 && ov(z0, z1, Z0, Z1)) o.r = 0; if (Math.abs(z1 - Z0) < 0.7 && ov(x0, x1, X0, X1)) o.b = 0; if (Math.abs(z0 - Z1) < 0.7 && ov(x0, x1, X0, X1)) o.f = 0; });
   const J = { l: !o.l, r: !o.r, b: !o.b, f: !o.f }, lim = { l: X0 - E, r: (+t.pw || 30) - E - X1, b: Z0 - E, f: (+t.pd || 60) - E - Z1 };
   o.l = Math.max(0.3, Math.min(o.l || 0.3, X0 - E)); o.r = Math.max(0.3, Math.min(o.r || 0.3, (+t.pw || 30) - E - X1)); o.b = Math.max(0.3, Math.min(o.b || 0.3, Z0 - E)); o.f = Math.max(0.3, Math.min(o.f || 0.3, (+t.pd || 60) - E - Z1));
-  const pj = bk.pj || {}; ['l', 'r', 'b', 'f'].forEach(k => { if (pj[k] != null && !J[k]) o[k] = Math.max(0, Math.min(+pj[k] || 0, 15, Math.max(0, lim[k]))); });   /* 349e (owner): each side of the chajja set by hand, 0–15 ft (an RCC semi-covered area) */
+  const pj = bk.pj || {}, cj = bk.cabJ || {}; ['l', 'r', 'b', 'f'].forEach(k => { if (pj[k] != null && !J[k]) o[k] = Math.max(0, Math.min(+pj[k] || 0, 15, Math.max(0, lim[k]))); else if (cj[k] && !J[k]) o[k] = 0; });   /* 385 (owner): a cabin set flush against that wall → no chajja drawn there (unless one was set by hand) */   /* 349e (owner): each side of the chajja set by hand, 0–15 ft (an RCC semi-covered area) */
   return o; }
 export function mumtyCols(t, bk) {   /* 349e (owner): a projection over 4 ft stands on RCC columns (9 in) at its outer corners and every ≤ 12 ft along its edge */
   const e = mumtyProj(t, bk), C = 0.75, h = C / 2, X0 = +bk.x - e.l, X1 = +bk.x + +bk.w + e.r, Z0 = +bk.z - e.b, Z1 = +bk.z + +bk.d + e.f, out = [];
