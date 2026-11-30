@@ -4,7 +4,7 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { plotModel } from './cabin3d.js?v=252';
+import { plotModel } from './cabin3d.js?v=254';
 import { studioFloor, person } from './studio3d.js?v=9';
 import { LT, skyEnv, fxInit, fxRender, fxSize, fxNight, nightTone, nightLights, dressTick } from './real3d.js?v=1';   // 375: the planner's realism in the pergola studio too   // 283: the design studio setting (shared with every designer)
 
@@ -262,6 +262,8 @@ function pendants(g, L, W, top, sku, cnt) {   // 296: cane pendant lights hangin
     const bl = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), bulb); bl.position.set(x, y - 0.1, z); g.add(bl); }
 }
 let HANDLER = null; export function onEvent(fn) { HANDLER = fn; }
+export function zoom(f) { if (!R || !R.cam) return; R.controls.autoRotate = false; const C = R.controls, v = R.cam.position.clone().sub(C.target); R.cam.position.copy(C.target).add(v.multiplyScalar(f)); C.update(); R.dirty = true; }   // 390: the designers' view tools
+export function home() { if (!R || !R.cam) return; view('3d'); R.dirty = true; }
 export function view(v) {   // 203: 'top' looks straight down on the terrace; '3d' back to the usual view
   if (!R || !R.cam) return; const t = R.site, b = R.b, L = b ? b.L : 12, W = b ? b.W : 10, H = b ? b.H : 8;
   const c = t ? (t.place ? [t.pw / 2, t.pd / 2] : [+t.cx + dims(t, L, W)[0] / 2, +t.cz + dims(t, L, W)[1] / 2]) : [L / 2, W / 2];
@@ -277,7 +279,7 @@ export function show(el, sku, o, opts) {
   const t = opts.site && opts.site.kind === 'terrace' ? opts.site : null;
   const wantAr = t && Array.isArray(t.around) && t.around.some(Boolean);   // 193j: the plan's other things around it
   const LK = !t && opts.studio && opts.look && (opts.look.items.length || opts.look.pend) ? opts.look : null;   // 296: Complete the look
-  if ((opts.furn || wantAr || (LK && (LK.items.length || LK.ps))) && !FURN && !FURN_LOADING) { FURN_LOADING = true; import('./space3d.js?v=265').then(m => { FURN = m.generic; ITEMS = m.itemsGroup; LAMP = m.lampShade; R.key = ''; show.apply(null, LAST); }).catch(() => {}); }
+  if ((opts.furn || wantAr || (LK && (LK.items.length || LK.ps))) && !FURN && !FURN_LOADING) { FURN_LOADING = true; import('./space3d.js?v=267').then(m => { FURN = m.generic; ITEMS = m.itemsGroup; LAMP = m.lampShade; R.key = ''; show.apply(null, LAST); }).catch(() => {}); }
   const key = sku + '|' + JSON.stringify(o) + '|' + JSON.stringify(t) + '|' + (opts.deck ? 'd' + JSON.stringify(opts.deck) : '') + (opts.furn || '') + (FURN ? 'F' : '') + (LK ? JSON.stringify(LK) : '');
   if (key !== R.key) {
     const L0 = Math.max(6, +o.l || 12), W0 = Math.max(6, +o.w || 10), mode = t ? (t.place ? 'place' : 'site') : 'lawn';

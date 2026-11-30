@@ -5,8 +5,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=252';
-import { pergolaModel } from './pergola3d.js?v=239';
+import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=254';
+import { pergolaModel } from './pergola3d.js?v=241';
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick } from './real3d.js?v=1';
 import { outline, sofaLayout } from './plan2d.js?v=46';
 import { plantModel } from './plants3d.js?v=4';
@@ -2067,6 +2067,8 @@ export function look(p, t) { if (!R) return; R.cam.position.set(p[0], p[1], p[2]
 export function home() { if (R) R.dirty = true; if (R && R.P) camHome(R.P.site || {}, R.view); }
 export function resize() { size(); }
 export function azimuth() { try { return R && R.controls ? R.controls.getAzimuthalAngle() : 0; } catch (e) { return 0; } }   // 278: for the planner's compass
+export function pvZoom(f) { if (!PV) return; const C = PV.controls, v = PV.cam.position.clone().sub(C.target); PV.cam.position.copy(C.target).add(v.multiplyScalar(f)); C.update(); PV.dirty = true; }   // 390: the customisers' view tools
+export function pvHome() { if (!PV) return; PV.vk = ''; PV.span = 0; PV.key = ''; PV.dirty = true; }   // the next preview() frames it again
 export function pvFoot() { return PV && PV.foot ? PV.foot : null; }   // 378: the studio design's real footprint (Complete the look)
 export function snapshot() { if (R) { if (R.fx) R.fx.ao.enabled = true; rend(); } return R ? R.renderer.domElement.toDataURL('image/jpeg', 0.85) : null; }
 
