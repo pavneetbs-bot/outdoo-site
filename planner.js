@@ -4,11 +4,11 @@
 // Rules: nothing goes over the parapet / boundary, nothing sits on another thing or on a block (decking is a floor: things
 // stand on it); railings / gates snap to the edge, wall-type things to the parapet or a block when near. Blocks on the roof
 // move only in step 1. Undo / redo. Saved in this browser (localStorage outrr_plan). Phase 2: pick the real design per item + cart.
-import * as S3 from './space3d.js?v=263';
+import * as S3 from './space3d.js?v=265';
 import { layUrl } from './floorlay.js?v=12';
-import * as P2 from './plan2d.js?v=45';
+import * as P2 from './plan2d.js?v=46';
 import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=4';
-import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=250';
+import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=252';
 import * as TM from './terrace-match.js?v=5';
 
 const KEY = 'outrr_plan', PAR = 0.75;
@@ -23,6 +23,7 @@ const CATS = [
   { k: 'cabin', t: 'Cabin', e: '🏠', col: 'cabins', kind: 'free' },
   { k: 'wroom', t: 'Washroom', e: '🚿', kind: 'free', w: 6.6, d: 8.6, h: 9.5, min: [4.6, 4.6], max: [14, 16], size: 'wd', always: true, pod: 'wash' },   // 367 (owner): pods on their own — a porta cabin that is only a washroom (waterproofing always) / staff room / storage room
   { k: 'staffr', t: 'Staff room', e: '🛏️', kind: 'free', w: 10.6, d: 10.6, h: 9.5, min: [6.6, 6.6], max: [20, 16], size: 'wd', always: true, pod: 'staff' },
+  { k: 'proom', t: 'Pantry', e: '🍳', kind: 'free', w: 8.6, d: 6.6, h: 9.5, min: [4.6, 4.6], max: [16, 14], size: 'wd', always: true, pod: 'pantry' },   /* 389: a pantry pod on its own */
   { k: 'sroom', t: 'Storage room', e: '📦', kind: 'free', w: 6.6, d: 6.6, h: 9.5, min: [4.6, 4.6], max: [16, 16], size: 'wd', always: true, pod: 'store' },
   { k: 'pergola', t: 'Pergola', e: '⛱️', col: 'shade', sb: /pergola/i, kind: 'free', w: 12, d: 10, h: 8, min: [6, 6], max: [80, 60], hr: [7, 12], size: 'wd' },
   { k: 'sofa', t: 'Sofa set', e: '🛋️', col: 'furniture', sb: /sofa/i, kind: 'free', w: 10, d: 8, h: 3, size: 'fixed' },
@@ -519,11 +520,11 @@ function cabinFoot(it) {   // the cabin's plot footprint = body + its plinth (0.
   if (L.wing && window.mtoCabBBox) { const b = window.mtoCabBBox(it.sku, L); if (b) { it.w += (b.x1 - b.x0) - (num(L.L) || 12); it.d += (b.y1 - b.y0) - (num(L.W) || 10); } }   /* 368: an L / T cabin's footprint takes its wing too */
 }
 function cabinLay(it) { const c = cabinCfg(it); return (it.layout && (!it.lsku || it.lsku === it.sku) ? it.layout : null) || (c && c.layout) || {}; }
-const PODK = ['wroom', 'staffr', 'sroom'], PODQ = { wroom: { shower: 'normal' }, staffr: { bed: 'single', wc: false }, sroom: { racks: true } };   // 367: the pods' answers (su.pod[k][n])
+const PODK = ['wroom', 'staffr', 'sroom', 'proom'], PODQ = { wroom: { shower: 'normal' }, staffr: { bed: 'single', wc: false }, sroom: { racks: true }, proom: {} };   // 367: the pods' answers (su.pod[k][n])
 function podOpts(it) { const su = S.su || {}, k = it.cat, n = S.items.filter(o => o.cat === k && !o.old).indexOf(it); return Object.assign({}, PODQ[k] || {}, ((su.pod || {})[k] || [])[Math.max(0, n)] || {}); }
 function podSync(it) { if (!it || !CAT[it.cat] || !CAT[it.cat].pod || it.old || !window.mtoPodLay) return; const o = podOpts(it), L = r2(Math.max(4, it.w - 0.6)), W = r2(Math.max(4, it.d - 0.6)), key = JSON.stringify([it.sku, L, W, o]);
   if (it._pk === key && it.layout) return; if (it.podOwn && it.layout && it._pk) { const k0 = JSON.parse(it._pk); if (k0[1] === L && k0[2] === W && JSON.stringify(k0[3]) === JSON.stringify(o)) return; } delete it.podOwn; const lay = window.mtoPodLay(it.sku, CAT[it.cat].pod, L, W, o); if (!lay) return; it.layout = lay; it.lsku = it.sku; it.ex = { l: 0.3, r: 0.3, b: 0.3, f: 0.3 }; it._pk = key;
-  it.label = CAT[it.cat].t + (it.cat === 'staffr' ? ' · ' + (o.bed === 'bunk' ? 'bunk bed' : 'single bed') + (o.wc ? ' + washroom' : '') : it.cat === 'sroom' ? (o.racks ? ' · racks' : ' · empty') : o.shower === 'none' ? ' · WC + basin' : ' · with shower'); }
+  it.label = CAT[it.cat].t + (it.cat === 'staffr' ? ' · ' + (o.bed === 'bunk' ? 'bunk bed' : 'single bed') + (o.wc ? ' + washroom' : '') : it.cat === 'proom' ? '' : it.cat === 'sroom' ? (o.racks ? ' · racks' : ' · empty') : o.shower === 'none' ? ' · WC + basin' : ' · with shower'); }
 function podSyncAll() { (S.items || []).forEach(o => { try { podSync(o); } catch (e) {} }); }
 function newItem(k) {
   const c = CAT[k], t = S.site, it = { cat: k, rot: 0, w: c.w || 4, d: c.d || 4, h: c.h || 3, label: c.t };
@@ -1299,11 +1300,12 @@ function suPaint() { if (S._noPaint) return; try { rccSync(); fl0Show(); } catch
     h += next(); }
   else if (q === 'decor') { const cats = CATS.filter(c => DECOR.has(c.k) && !['planter', 'plant', 'chair', 'table'].includes(c.k) && (designs(c).length || c.always) && (c.k !== 'stool' || B.bar));
     h += '<h2>Furniture & finishing touches</h2><p class="pl-sub">Round 3 — what goes on your layout.</p><div class="pl-els pl-els2">' + cats.map(c => { const v = B[c.k] || 0; return `<div class="pl-elw"><button type="button" data-su="bel:${c.k}" class="${v ? 'on' : ''}"><i>${c.e}</i><b>${esc(c.k === 'lights' ? 'Garden lamps' : c.t)}</b>${v ? '<em>✓</em>' : ''}</button>${v ? `<div class="pl-cnt"><button type="button" data-su="bcnt:${c.k}:-1" aria-label="One less">−</button><b>${v}</b><button type="button" data-su="bcnt:${c.k}:1" aria-label="One more">+</button></div>` : ''}</div>`; }).join('') + '</div>' + next(); }
-  else if (q === 'pods') { su.pod = su.pod || {}; h += '<h2>Washroom, staff & storage rooms</h2><p class="pl-sub">Each is a porta cabin of its own — solid PUF walls and one door.</p>';   // 367 (owner)
+  else if (q === 'pods') { su.pod = su.pod || {}; h += '<h2>Washroom, staff, storage & pantry rooms</h2><p class="pl-sub">Each is a porta cabin of its own — solid PUF walls and one door.</p>';   // 367 (owner)
     PODK.forEach(k => { const n = Math.min(3, B[k] || 0); for (let i = 0; i < n; i++) { const A = (su.pod[k] = su.pod[k] || [])[i] = Object.assign({}, PODQ[k], su.pod[k][i] || {}), nm = CAT[k].t + (n > 1 ? ' ' + (i + 1) : '');
       h += `<div class="pl-cab"><b>${esc(nm)}</b>`;
       if (k === 'wroom') h += '<p class="pl-h">Inside</p><div class="pl-subig">' + chip(`pod:${k}:${i}:shower:normal`, A.shower === 'normal', 'WC, basin + shower') + chip(`pod:${k}:${i}:shower:div`, A.shower === 'div', 'Shower with diverter') + chip(`pod:${k}:${i}:shower:none`, A.shower === 'none', 'WC + basin only') + '</div><p class="pl-sub" style="margin:6px 0 0">Waterproofing with a floor drain is always included. Put it near a shaft for the drain.</p>';
       if (k === 'staffr') h += '<p class="pl-h">Bed</p><div class="pl-subig">' + chip(`pod:${k}:${i}:bed:single`, A.bed !== 'bunk', 'Single bed') + chip(`pod:${k}:${i}:bed:bunk`, A.bed === 'bunk', 'Bunk bed') + '</div><p class="pl-h">Own washroom inside?</p><div class="pl-subig">' + chip(`pod:${k}:${i}:wc:0`, !A.wc, 'No') + chip(`pod:${k}:${i}:wc:1`, !!A.wc, 'Yes — waterproofing included') + '</div>';
+      if (k === 'proom') h += '<p class="pl-sub" style="margin:4px 0 0">Counter with hob + chimney and wall cabinets — change it with ✎ Customise after the setup.</p>';
       if (k === 'sroom') h += '<p class="pl-h">Racks inside?</p><div class="pl-subig">' + chip(`pod:${k}:${i}:racks:1`, A.racks !== false, 'With racks') + chip(`pod:${k}:${i}:racks:0`, A.racks === false, 'Empty room') + '</div>';
       h += '</div>'; } });
     h += '<p class="pl-sub">Sizes are set on the 2D plan next. Sanitary fittings and furniture are for design only — not sold by outrr; we help with setup and leave the points ready.</p>' + next(); }
@@ -1517,7 +1519,7 @@ function propPlan() { const t = S.site, f = t.floor || {}, k = (S.su || {}).thm,
   return { site: t, items: S.items, su: S.su, name: S.pname, themeName: (THEMES6.find(z => z[0] === k) || [0, ''])[1], layoutName: flMat(k)[1] + ((S.su || {}).path === false ? '' : f.layout === 'curve' ? ', curved path' : ', straight path'), floorDesc: rows, who: (window.ACC && window.ACC.name) || '' }; }
 async function propPaint() { const el = document.getElementById('ppRoot'); if (!el) return;
   if (!S._ppOk && window.acRequire && !window.ASSIST && !window.outrrPropTest && (window.OUTRR_SUPA || {}).url) return window.acRequire(() => { S._ppOk = 1; propPaint(); }, 'Sign in to see your proposal');
-  S._ppOk = 1; PPM = PPM || await import('./proposal.js?v=9'); const R = await propRates(), plan = propPlan(), E = PPM.estimate(plan, R); S.padd = S.padd || {};
+  S._ppOk = 1; PPM = PPM || await import('./proposal.js?v=10'); const R = await propRates(), plan = propPlan(), E = PPM.estimate(plan, R); S.padd = S.padd || {};
   const su = S.su || {}, snapSvg = sn => { try { return sn ? P2.svg(Object.assign({}, S.site, { blocks: sn.blocks, floor: null }), { items: sn.items, road: ['front'] }) : ''; } catch (e) { return ''; } }, bef = snapSvg(liveSnap(false)), bas = rmAny() ? snapSvg(liveSnap(true)) : '';   // 284 (owner): before → base → after
   let aft = ''; try { aft = P2.svg(S.site, { items: S.items, north: su.north, road: ['front'] }); } catch (e) {}
   el.innerHTML = `<style>${PPM.CSS}</style>` + PPM.page(plan, R, E, { tab: S.ptab, add: S.padd, before: bef, base: bas, after: bef ? aft : '' });
@@ -1817,7 +1819,7 @@ function suClick0(e) { const b = e.target.closest('[data-su]'); if (!b || b.disa
       su.theme = { party: 'modern', spa: 'tropical', green: 'natural', yoga: 'natural', work: 'modern', chill: 'natural' }[S.bth] || su.theme; adv(); break; }
     case 'bel': S.bsel = S.bsel || {}; if (S.bsel[a[1]]) delete S.bsel[a[1]]; else { S.bsel[a[1]] = 1; if (a[1] === 'pergola') S.bsel.deck = 1; } if (DECOR.has(a[1])) su.ddirty = true; else su.dirty = true; break;   // a pergola comes with a deck (untick it if not wanted)
     case 'pod': { const k = a[1], i = +a[2], f = a[3], v = a[4]; su.pod = su.pod || {}; const L = su.pod[k] = su.pod[k] || []; L[i] = Object.assign({}, PODQ[k], L[i] || {}); L[i][f] = f === 'wc' || f === 'racks' ? v === '1' : v; if (k === 'staffr' && f === 'wc') { const it = S.items.filter(o => o.cat === k && !o.old)[i]; if (it && Math.abs(it.d - 10.6) < 0.01 && (Math.abs(it.w - (v === '1' ? 10.6 : 14.6)) < 0.01 || Math.abs(it.w - 13.6) < 0.01)) { const i0 = S.items.indexOf(it), keep = it.w; it.w = v === '1' ? 14.6 : 10.6; if (!settle(it, i0)) it.w = keep; } } podSyncAll(); break; }   // 367
-    case 'bcnt': { const k = a[1], mx = { cabin: 3, wroom: 3, staffr: 3, sroom: 3, pergola: 3, bar: 3, jacuzzi: 2 }[k] || 6, v = (S.bsel[k] || 0) + (+a[2] || 0); if (v <= 0) delete S.bsel[k]; else S.bsel[k] = Math.min(mx, v); if (k === 'cabin') suCab(); if (DECOR.has(k)) su.ddirty = true; else su.dirty = true; break; }
+    case 'bcnt': { const k = a[1], mx = { cabin: 3, wroom: 3, staffr: 3, sroom: 3, proom: 3, pergola: 3, bar: 3, jacuzzi: 2 }[k] || 6, v = (S.bsel[k] || 0) + (+a[2] || 0); if (v <= 0) delete S.bsel[k]; else S.bsel[k] = Math.min(mx, v); if (k === 'cabin') suCab(); if (DECOR.has(k)) su.ddirty = true; else su.dirty = true; break; }
     case 'bshape': suBars()[+a[1]] = a[2]; su.dirty = true; break;
     case 'fbp': (su.fbp = su.fbp || [])[+a[1]] = a[2]; su.dirty = true; break;
     case 'wty': { const ws = suArr('wm', (S.bsel || {}).water || 0, 'cascade'), tys = ws.map(wType), k = a[1], n = tys.indexOf(k);
@@ -2349,10 +2351,11 @@ function compose(opt) {   // 240: opt.lay = one of LifeWall's real layouts (thin
   { const BL = t.kind === 'terrace' ? t.blocks || [] : [], near = (cx, cz, ty) => { const bs = BL.filter(b => ty.includes(b.type)); return bs.length ? Math.min(...bs.map(b => Math.hypot(Math.max(0, b.x - cx, cx - b.x - b.w), Math.max(0, b.z - cz, cz - b.z - b.d)))) : null; };
     const pod = (k, sc) => { for (let n = 0; n < Math.min(3, B[k] || 0); n++) { const A = ((S.su || {}).pod || {})[k] || [], wc = k === 'staffr' && (A[n] || {}).wc; const it = put(k, (cx, cz, f, rot) => sc(cx, cz, f) + 10 * faceTo(cx, cz, rot, ctr[0], ctr[1]) + frontClear(cx, cz, f, rot), { rots: [0, 90, 180, 270], keepRule: true, set: wc ? { w: 14.6 } : {} }); if (it) try { podSync(it); } catch (e) {} } };   // a staff room with its own washroom is 14 × 10 (370)
     const parT = (cx, cz, f) => { const e = { left: cx - f[0] / 2 - P, right: t.pw - P - cx - f[0] / 2, back: cz - f[1] / 2 - P, front: t.pd - P - cz - f[1] / 2 }; let n = 0, rd = 0; Object.keys(e).forEach(sd => { if (e[sd] < 0.6) { n++; if (g.road.includes(sd)) rd++; } }); return 18 * n - 45 * rd; };   // against the parapet, never on the road side
+    pod('proom', (cx, cz, f) => { const m = near(cx, cz, ['mumty', 'room']), s0 = near(cx, cz, ['shaft']), c = tch(cx, cz, f); return (s0 != null ? -0.8 * s0 : 0) + (m != null ? -0.6 * m : 0) + c.n * 12 + 6 * backness(cz) + parT(cx, cz, f); });   /* 389 */
     pod('wroom', (cx, cz, f) => { const s0 = near(cx, cz, ['shaft']), m = near(cx, cz, ['mumty', 'room']), c = tch(cx, cz, f); return (s0 != null ? -2 * s0 : m != null ? -1.2 * m : 0) + c.n * 12 + 6 * backness(cz) + parT(cx, cz, f); });
     pod('staffr', (cx, cz, f) => { const m = near(cx, cz, ['mumty', 'room']), c = tch(cx, cz, f); return (m != null ? -0.8 * m : 0) + c.n * 14 + 10 * backness(cz) + parT(cx, cz, f); });
     pod('sroom', (cx, cz, f) => { const c = tch(cx, cz, f); return (c.n === 2 ? 34 : c.n * 12) + 34 * backness(cz) + parT(cx, cz, f); });
-    if (PODK.some(k => B[k])) notes.push('Washroom, staff and storage rooms against the walls, doors facing the terrace'); }
+    if (PODK.some(k => B[k])) notes.push('Washroom, staff, storage and pantry rooms against the walls, doors facing the terrace'); }
   const cab = by('cabin'), cr = cab ? rectI(cab) : null;
   // 2) pergolas (+ a deck under each) — 241: as many as asked, each sized for its own people
   const pgq = (S.su || {}).pgs || [], PR = [];

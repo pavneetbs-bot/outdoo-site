@@ -35,6 +35,7 @@ export const RATES = { v: 1, design_pct: 5, lw_min: 1000000, valid_days: 7, earl
   elec: { n: 'Electrical & plumbing points', g: 'c', u: 'area', p: 40, l: 70, lw: 1, ps: 'Points for lights, water, power', ls: 'Concealed, DB, outdoor sockets' },
   paint: { n: 'Painting (parapet & walls)', g: 'c', u: 'sqft', p: 45, l: 80, lw: 1, ps: 'Exterior emulsion', ls: 'Textured / premium exterior' },
   wroom: { n: 'Washroom (porta cabin)', g: 's', u: 'sqft', p: 3200, l: 4600, ps: 'PUF porta cabin, WC + basin + shower points, exhaust fan, frosted window', ls: 'Same, 75 mm PUF, full-height tiles, concealed cistern points' },
+  proom: { n: 'Pantry (porta cabin)', g: 's', u: 'sqft', p: 2800, l: 3800, ps: 'PUF porta cabin, door, window, sink + power points, exhaust fan', ls: 'Same, 75 mm PUF, backsplash tiles, chimney point' },
   staffr: { n: 'Staff room (porta cabin)', g: 's', u: 'sqft', p: 2400, l: 3400, ps: 'PUF porta cabin, door, window, lights + fan points', ls: 'Same, 75 mm PUF, false ceiling, AC point' },
   sroom: { n: 'Storage room (porta cabin)', g: 's', u: 'sqft', p: 2000, l: 2800, ps: 'PUF porta cabin, door, light point', ls: 'Same, 75 mm PUF, slotted-angle racks' },
   pod_wp: { n: 'Waterproofing + floor drain (washrooms)', g: 'c', u: 'sqft', p: 180, l: 260, ps: 'Membrane under the washroom floor, floor drain, sealed joints', ls: 'PU membrane, floor drain, warranty' },
@@ -87,7 +88,7 @@ function key(it) { const c = it.cat;
   return RATES.items[c] ? c : null; }
 function qty(it, k) { const [w, d] = foot(it), L = Math.max(w, d), h = +it.h || 0;
   switch (k) {
-    case 'cabin': case 'pergola': case 'deck': case 'shaftcover': case 'turf': case 'wroom': case 'staffr': case 'sroom': return w * d;
+    case 'cabin': case 'pergola': case 'deck': case 'shaftcover': case 'turf': case 'wroom': case 'staffr': case 'sroom': case 'proom': return w * d;
     case 'bar': return it.shape === 'L' ? w + d : it.shape === 'curve' ? L * 1.3 : L;
     case 'fbench': return it.shape === 'curve' ? L * 1.57 : L;
     case 'counter': case 'water': case 'bench': return L;
