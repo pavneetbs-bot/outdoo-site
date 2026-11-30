@@ -5,8 +5,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=238';
-import { pergolaModel } from './pergola3d.js?v=225';
+import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=239';
+import { pergolaModel } from './pergola3d.js?v=226';
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick } from './real3d.js?v=1';
 import { outline, sofaLayout } from './plan2d.js?v=44';
 import { plantModel } from './plants3d.js?v=4';
@@ -2011,7 +2011,7 @@ function drawItems(items, H, P) {   // 193j: the plan's things as 3D holders (al
             const wsh = new THREE.Mesh(new THREE.PlaneGeometry(2.6, Math.min(3.2, hh + 0.2)), washMat()); wsh.position.set(u, hh - Math.min(3.2, hh + 0.2) / 2, 0.2 * sn); if (sn < 0) wsh.rotation.y = Math.PI; wsh.renderOrder = 3; wsh.visible = !!(R && R.night); if (R) (R.nl || (R.nl = [])).push(wsh); else wsh.visible = false; p.add(wsh); } } });   // 262 (owner: dark at night): a warm wash on the screen under every light — a glow, not a lamp, so it costs nothing
       return;
     }
-    const [fw, fd] = foot(it), hd = new THREE.Group(), cxI = +it.x + fw / 2, czI = +it.z + fd / 2, lvI = ['deck', 'pergola', 'cabin', 'turf', 'pathway', 'privacy'].includes(it.cat) ? 0 : (d0 => d0 ? deckTop(d0) : 0)((P.items || []).find(o => o.cat === 'deck' && (q => cxI > +o.x && cxI < +o.x + q[0] && czI > +o.z && czI < +o.z + q[1])(foot(o)))); hd.userData.it = i; hd.position.set(cxI, +lvI || 0, czI);   /* 259: things on a raised deck stand on it */ hd.rotation.y = -(+it.rot || 0) * Math.PI / 180; items.add(hd);
+    const [fw, fd] = foot(it), hd = new THREE.Group(), cxI = +it.x + fw / 2, czI = +it.z + fd / 2, lvI = (efB => (it.ef ? 0 : efB) + (['deck', 'pergola', 'cabin', 'turf', 'pathway', 'privacy'].includes(it.cat) ? 0 : (d0 => d0 ? deckTop(d0) : 0)((P.items || []).find(o => o !== it && o.cat === 'deck' && !o.ef && (q => cxI > +o.x && cxI < +o.x + q[0] && czI > +o.z && czI < +o.z + q[1])(foot(o))))))(Math.max(0, ...(P.items || []).filter(o => o !== it && o.ef && +o.lvl > 0 && (q => cxI > +o.x && cxI < +o.x + q[0] && czI > +o.z && czI < +o.z + q[1])(foot(o))).map(o => +o.lvl)));   /* 379 (owner): a deck / anything on an existing elevated floor stands on top of it */ hd.userData.it = i; hd.position.set(cxI, +lvI || 0, czI);   /* 259: things on a raised deck stand on it */ hd.rotation.y = -(+it.rot || 0) * Math.PI / 180; items.add(hd);
     try { itemLights(hd, it, P); } catch (e) {} if ((P.site || {}).light && (P.site || {}).light !== 'none') try { moreLights(hd, it, P); } catch (e) { if (window.console) console.warn('moreLights', e); }
     const m = model(it, P), ex = (it.cat === 'cabin' || it.pod) && it.ex ? it.ex : null; m.position.set(-it.w / 2 + (ex ? ex.l : 0), 0, -it.d / 2 + (ex ? ex.b : 0)); hd.add(m); if ((it.cat === 'cabin' || it.pod) && (P.site || {}).light && (P.site || {}).light !== 'none') try { cabSconces(hd, m); } catch (e) {}   // a cabin's body sits inside its plinth / projections
     const hit = new THREE.Mesh(new THREE.BoxGeometry(Math.max(it.w, 0.8), Math.max(+it.h || 3, 2), Math.max(it.d, 0.8)), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = Math.max(+it.h || 3, 2) / 2; hit.userData.hit = i; hd.add(hit);

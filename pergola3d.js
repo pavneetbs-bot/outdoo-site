@@ -4,7 +4,7 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { plotModel } from './cabin3d.js?v=238';
+import { plotModel } from './cabin3d.js?v=239';
 import { studioFloor, person } from './studio3d.js?v=9';
 import { LT, skyEnv, fxInit, fxRender, fxSize, fxNight, nightTone, nightLights, dressTick } from './real3d.js?v=1';   // 375: the planner's realism in the pergola studio too   // 283: the design studio setting (shared with every designer)
 

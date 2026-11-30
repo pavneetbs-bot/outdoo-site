@@ -8,7 +8,7 @@ import * as S3 from './space3d.js?v=252';
 import { layUrl } from './floorlay.js?v=12';
 import * as P2 from './plan2d.js?v=44';
 import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=4';
-import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=238';
+import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=239';
 import * as TM from './terrace-match.js?v=5';
 
 const KEY = 'outrr_plan', PAR = 0.75;
@@ -182,18 +182,25 @@ function snapEdge(it) {   // railings / gates: run along the nearest edge, again
   else { it.rot = sd === 'left' ? 90 : 270; it.z = r2(Math.max(p, Math.min(t.pd - p - it.w, cz - it.w / 2))); it.x = sd === 'left' ? p : t.pw - p - it.d; }
   it.side = sd;
 }
-function snapWall(it, far) {   // a panel near the parapet or a block (within 3 ft): turn to face out from it and stand against it
+function snapWall(it, far, want) {   // a panel near the parapet or a block (within 3 ft): turn to face out from it and stand against it
   const t = S.site, p = P0(), f = foot(it), cx = it.x + f[0] / 2, cz = it.z + f[1] / 2;
   const faces = olOn() ? olWalls().filter(w => w.vert ? cz > w.lo + p && cz < w.hi - p : cx > w.lo + p && cx < w.hi - p).map(w => w.vert ? (w.dir > 0 ? ['left', w.at, cx - w.at] : ['right', w.at, w.at - cx]) : (w.dir > 0 ? ['back', w.at, cz - w.at] : ['front', w.at, w.at - cz]))   // 244: any shape
     : [['back', p, cz - p], ['front', t.pd - p, t.pd - p - cz], ['left', p, cx - p], ['right', t.pw - p, t.pw - p - cx]];
   (t.kind === 'terrace' ? t.blocks : []).forEach((b, bi) => { if (b.type === 'ac') return; if (cx > b.x && cx < b.x + b.w) { faces.push(['front', b.z, cz - b.z, 1, bi, 'zmin']); faces.push(['back', b.z + b.d, b.z + b.d - cz, 1, bi, 'zmax']); }
     if (cz > b.z && cz < b.z + b.d) { faces.push(['right', b.x, cx - b.x, 1, bi, 'xmin']); faces.push(['left', b.x + b.w, b.x + b.w - cx, 1, bi, 'xmax']); } });
-  const near = it.wside ? faces.find(q => q[0] === it.wside && !q[3]) : faces.filter(q => (far ? q[2] > -0.5 : Math.abs(q[2]) <= 3)).sort((a, b) => Math.abs(a[2]) - Math.abs(b[2]))[0]; if (!near) { it.on = null; return; }   // a chosen wall wins
+  const near = want ? faces.filter(q => q[0] === want && q[2] > -0.5).sort((a, b) => Math.abs(a[2]) - Math.abs(b[2]))[0] : it.wside ? faces.find(q => q[0] === it.wside && !q[3]) : faces.filter(q => (far ? q[2] > -0.5 : Math.abs(q[2]) <= 3)).sort((a, b) => Math.abs(a[2]) - Math.abs(b[2]))[0]; if (!near) { if (want) return false; it.on = null; return; }   // a chosen wall wins
   const [sd, at, , blk, bi, face] = near; it.on = blk ? { b: bi, face } : { side: sd };   // a parapet side: the panel's back to it; a block: its face
   if (sd === 'back' || sd === 'front') { it.rot = sd === 'back' ? 0 : 180; it.x = r2(cx - it.w / 2); it.z = blk ? (sd === 'front' ? at - it.d : at) : (sd === 'back' ? at : at - it.d); }
   else { it.rot = sd === 'left' ? 270 : 90; it.z = r2(cz - it.w / 2); it.x = blk ? (sd === 'right' ? at - it.d : at) : (sd === 'left' ? at : at - it.d); }
   if (it.wside) { const f2 = foot(it); it.x = r2(Math.max(p, Math.min(t.pw - p - f2[0], it.x))); it.z = r2(Math.max(p, Math.min(t.pd - p - f2[1], it.z))); }   // kept on the plot along its wall
 }
+// 379 (owner: "feature wall turn nahi ho rahi"): Turn on a wall panel = onto the next wall face near it (the corner's other wall, a block's face, or the wall across), turning 90° at a time
+function wallTurn(it, i) { const keep = JSON.stringify(it), SD = { 0: 'back', 90: 'right', 180: 'front', 270: 'left' }, f0 = foot(it), cx = it.x + f0[0] / 2, cz = it.z + f0[1] / 2, r0 = (+it.rot || 0) % 360;
+  for (const dr of [90, 270, 180]) { Object.assign(it, JSON.parse(keep)); delete it.wside; it.rot = (r0 + dr) % 360; const f1 = foot(it); it.x = r2(cx - f1[0] / 2); it.z = r2(cz - f1[1] / 2);
+    if (snapWall(it, false, SD[it.rot]) === false) continue; fitWall(it, i); if (inside(rectI(it)) && !clashes(it, i)) { S.msg = ''; scrAfter([it]); return true; }
+    const x1 = it.x, z1 = it.z, ax = it.rot === 0 || it.rot === 180 ? 'x' : 'z';   /* slide along that wall to the nearest free stretch */
+    for (let k = 1; k <= 80; k++) for (const sg of [1, -1]) { it.x = x1; it.z = z1; it[ax] = r2((ax === 'x' ? x1 : z1) + sg * k * 0.5); if (inside(rectI(it)) && !clashes(it, i)) { fitWall(it, i); S.msg = ''; scrAfter([it]); return true; } } }
+  Object.assign(it, JSON.parse(keep)); S.msg = 'No free wall to turn it onto — Move it to the wall you want'; suToast && suToast(S.msg, true); return false; }
 // 244 phase 2: a roof of any shape — its walls (straight outline edges, the parapet's inside face) and its inner corners, for the setup rules
 function olOn() { const t = S.site; return t.kind === 'terrace' && Array.isArray(t.outline) && t.outline.length >= 3; }
 function olWalls() { if (!olOn()) return null; const t = S.site, O = P2.outline(t), p = P0(), W = [];
@@ -1891,6 +1898,7 @@ function suClick0(e) { const b = e.target.closest('[data-su]'); if (!b || b.disa
         if (G.length === 2 && S.items[G[0]].plant) lEnds(S.items[G[0]], S.items[G[1]]);
         if (G.some(j => !inside(rectI(S.items[j])) || clashes(S.items[j], j))) { G.forEach((j, k) => Object.assign(S.items[j], JSON.parse(keep[k]))); S.msg = 'No room to flip it here — move it first'; } else S.msg = '';
         draw(true); break; }
+      if (a[0] === 'rot' && CAT[it.cat] && CAT[it.cat].kind === 'wall' && G.length === 1) { wallTurn(it, S.sel); draw(true); break; }   /* 379 (owner): a feature wall / garden / graffiti turns onto the next wall round it */
       if (a[0] === 'rot' && it.cat === 'fbench' && G.length > 1) {   // 257 (owner): the L turns as one, round its middle
         const keep = G.map(j => JSON.stringify(S.items[j])), R0 = G.map(j => rectI(S.items[j])), gx = (Math.min(...R0.map(r => r.x)) + Math.max(...R0.map(r => r.x + r.w))) / 2, gz = (Math.min(...R0.map(r => r.z)) + Math.max(...R0.map(r => r.z + r.d))) / 2;
         G.forEach((j, k) => { const o = S.items[j], r = R0[k], cx = r.x + r.w / 2 - gx, cz = r.z + r.d / 2 - gz, nx = gx - cz, nz = gz + cx; o.rot = ((+o.rot || 0) + 90) % 360; const f = rectI(o); o.x = r2(o.x + (nx - (f.x + f.w / 2))); o.z = r2(o.z + (nz - (f.z + f.d / 2))); });
@@ -1959,8 +1967,8 @@ document.addEventListener('keydown', e => {   // 268 (owner): arrow keys nudge t
   const k = { ArrowLeft: ['x', -1], ArrowRight: ['x', 1], ArrowUp: ['z', -1], ArrowDown: ['z', 1] }[e.key]; if (!k) return; e.preventDefault(); const it = S.items[S.sel]; if (!it || it.lock || att(it)) return; suDo(`mvp:${k[0]}:I${k[1] * (e.shiftKey ? 6 : 1)}`); });
 function suDown(e) { if (hOn()) S._hpre = hKey(); if (suPanDown(e)) return; const svg = SUEL.querySelector('.pl-su2d svg'); if (!svg || !svg.contains(e.target)) return; const g = e.target.closest && e.target.closest('[data-it]'), i = g ? +g.getAttribute('data-it') : null;
   SUD = { i, sx: e.clientX, sy: e.clientY, svg, mv: false };
-  if (S.sel == null || i == null || !S.suMv) return; const G = grpOf(S.sel); if (!G.includes(i)) return;   // 255: only in Move mode, only the picked thing (or its group) drags
-  const it = S.items[i]; if (!it || it.segs || it.box || it.lock) return; const p = P2.toFt(svg, e); if (!p) return; e.preventDefault();
+  if (S.sel == null || !S.suMv) return; const G = grpOf(S.sel); let i2 = i; if (i2 == null || !G.includes(i2)) { if (!(S.items[S.sel] && CAT[S.items[S.sel].cat] && CAT[S.items[S.sel].cat].kind === 'wall')) return; i2 = S.sel; SUD.i = i2; }   /* 379: a thin wall panel under / beside another thing — in Move mode a press anywhere drags it */   // 255: only in Move mode, only the picked thing (or its group) drags
+  const it = S.items[i2]; if (!it || it.segs || it.box || it.lock) return; const p = P2.toFt(svg, e); if (!p) return; e.preventDefault();
   Object.assign(SUD, { drag: true, G, p0: p, xs: G.map(j => [+S.items[j].x, +S.items[j].z]), gs: G.map(j => svg.querySelector(`[data-it="${j}"]`)).filter(Boolean) }); try { svg.setPointerCapture(e.pointerId); } catch (er) {}
   const pop = SUEL.querySelector('.pl-tb'); if (pop) pop.style.visibility = 'hidden'; }
 function suMove(e) { const D = SUD; if (!D) return; if (!D.mv && Math.hypot(e.clientX - D.sx, e.clientY - D.sy) < 6) return; D.mv = true; if (!D.drag) return; const p = P2.toFt(D.svg, e); if (!p) return; D.dx = r2(p.x - D.p0.x); D.dz = r2(p.z - D.p0.z); D.gs.forEach(g => g.setAttribute('transform', `translate(${D.dx} ${D.dz})`)); }
@@ -2735,7 +2743,7 @@ function act(a) {   // one button's action on S; true = draw again
     case 'done': S.sel = null; break;
     case 'del': if (it) { prefDrop([S.sel]); S.items.splice(S.sel, 1); S.sel = null; } break;
     case 'dup': if (it) { const c2 = JSON.parse(JSON.stringify(it)); c2.x += 1; c2.z += 1; S.items.push(c2); if (!settle(c2, S.items.length - 1, [it.x + it.w, it.z])) { S.items.pop(); S.msg = 'No free room for a copy'; } else S.sel = S.items.length - 1; } break;
-    case 'rot': if (it && !it.lock) { const keep = JSON.stringify(it), f0 = foot(it), cx = it.x + f0[0] / 2, cz = it.z + f0[1] / 2; it.rot = ((+it.rot || 0) + 90) % 360; const f1 = foot(it); it.x = r2(cx - f1[0] / 2); it.z = r2(cz - f1[1] / 2); if (!settle(it, S.sel, [it.x, it.z])) { Object.assign(it, JSON.parse(keep)); S.msg = 'No room to turn it here'; } } break;
+    case 'rot': if (it && !it.lock && CAT[it.cat] && CAT[it.cat].kind === 'wall') { wallTurn(it, S.sel); break; } if (it && !it.lock) { const keep = JSON.stringify(it), f0 = foot(it), cx = it.x + f0[0] / 2, cz = it.z + f0[1] / 2; it.rot = ((+it.rot || 0) + 90) % 360; const f1 = foot(it); it.x = r2(cx - f1[0] / 2); it.z = r2(cz - f1[1] / 2); if (!settle(it, S.sel, [it.x, it.z])) { Object.assign(it, JSON.parse(keep)); S.msg = 'No room to turn it here'; } } break;
     case 'rs': if (it && !it.lock) { if (it.cat === 'pergola' && a[1] === 'h') it.hAuto = false; if (it.cat === 'graffiti' && a[1] === 'w') it.fit = false; resizeItem(it, a[1], +a[2]); } break;
     case 'cz': if (it && !it.lock && it.cat === 'cabin') { const L = cabinLay(it); cabinSize(it, a[1] === 'L' ? num(L.L) + +a[2] : num(L.L), a[1] === 'W' ? num(L.W) + +a[2] : num(L.W)); } break;
     case 'csku': if (it) { const keep = JSON.stringify(it), L0 = it.layout; it.sku = a[1] + (a[2] ? ':' + a[2] : ''); if (L0 && window.mtoCabinSize) { const r = window.mtoCabinSize(it.sku, null, L0.L, L0.W); if (r && r.lay) { it.layout = r.lay; it.lsku = it.sku; } } cabinFoot(it); it.label = PR()[it.sku].n.replace(/ —.*$/, ''); if (!settle(it, S.sel)) { Object.assign(it, JSON.parse(keep)); S.msg = 'That cabin doesn\'t fit here'; } } break;

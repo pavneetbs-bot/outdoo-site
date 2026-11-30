@@ -1010,8 +1010,8 @@
     try { var cv = document.createElement('canvas'); if (!(cv.getContext('webgl2') || cv.getContext('webgl'))) { C3.st = -1; return; } } catch (er) { C3.st = -1; return; }
     C3.st = 1;
     var ready = function () { C3.st = window.Cabin3D ? 2 : -1; if (S && S.pdp && document.getElementById('cbStage')) cbStage(); mount3d(); };   // 3D ready: show its views, furniture and edit bar
-    try { new Function('u', 'return import(u)')('/cabin3d.js?v=238').then(ready, function () { C3.st = -1; }); }   // dynamic import: not touched by the page's <head> changes
-    catch (er) { var sc = document.createElement('script'); sc.type = 'module'; sc.src = '/cabin3d.js?v=238'; sc.onload = ready; sc.onerror = function () { C3.st = -1; }; document.body.appendChild(sc); }
+    try { new Function('u', 'return import(u)')('/cabin3d.js?v=239').then(ready, function () { C3.st = -1; }); }   // dynamic import: not touched by the page's <head> changes
+    catch (er) { var sc = document.createElement('script'); sc.type = 'module'; sc.src = '/cabin3d.js?v=239'; sc.onload = ready; sc.onerror = function () { C3.st = -1; }; document.body.appendChild(sc); }
   }
   function wzIso(c, lay, small) {   // a 3D-looking sketch of the layout (front + right side), like the drawings
     var L = num(lay.L), W = num(lay.W), H = cbH(lay), bay = num(c.bay) || 4, C = 0.866, Sn = 0.5;
@@ -2483,7 +2483,7 @@
   };
   // 193j: things around the cabin / pergola in the designers — the planner's own things and rules (planner.js api) on a plan { site, items }; the design itself is the item marked _me
   var AR = { m: null, st: 0 };
-  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=328').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
+  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=330').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
   function arRe() { try { if (S && isPg(S.id)) p3Draw(); else mount3d(); } catch (e) {} }
   function arOn() { return !!(S && S.site && S.site.kind === 'terrace' && S.o && (isPg(S.id) || (S.studio && PRODS[S.id] && PRODS[S.id].cz.unit === 'cabin'))); }
   function arPlan() {
@@ -3819,7 +3819,7 @@
       window.Pergola3D.show(document.getElementById('pg3St'), S.id, q, { night: P3.night, site: tsOpts(), deck: S.o.deck ? deckSize() : false, studio: DS_SOLO && !S.site, look: DS_SOLO && !S.site && lookArr().length ? lookNow() : null, furn: DS_SOLO || (S.site && S.site.kind === 'terrace') ? '' : S.o.furn === 'lounge' ? 'sofa' : S.o.furn || '' }); window.Pergola3D.resize(); } catch (e) { if (window.console) console.warn(e); } lk2Sync(); return; }
     if (P3.st !== 0) return; P3.st = 1;
     var ready = function () { P3.st = window.Pergola3D ? 2 : -1; p3Draw(); };
-    try { new Function('u', 'return import(u)')('/pergola3d.js?v=225').then(ready, function () { P3.st = -1; }); } catch (e) { P3.st = -1; }
+    try { new Function('u', 'return import(u)')('/pergola3d.js?v=226').then(ready, function () { P3.st = -1; }); } catch (e) { P3.st = -1; }
   }
   window.pg3Open = function (on) {
     if (!S || !isPg(S.id)) return; p3Css(); var ov = document.getElementById('pg3');
@@ -4538,7 +4538,7 @@
     var twCnt = function (k, v) { return '<div class="tw-wd"><label>How many <input type="number" min="1" max="12" inputmode="numeric" data-tw="' + k + '" value="' + (v || 1) + '"></label></div>'; };
     var twRoads = function () { var r = st.a.road; return ['front'].concat(r === 'both' ? ['back'] : r === 'cl' ? ['left'] : r === 'cr' ? ['right'] : []); };
     // 283 (owner): once the roof is confirmed its structure is fixed — plot, shape / cuts, stairs room, rooms, lift, shafts; doors, AC units, temp room, tanks, parapet stay editable
-    var RL = function () { return !!(st.site && st.site.roofLock); }, RFX = { mumty: 1, room: 1, lift: 1, shaft: 1 }, twFix = function (b) { return RL() && b && !!RFX[b.type]; }, RLM = 'Your roof is confirmed — this can\'t be changed now';
+    var RL = function () { return !!(st.site && st.site.roofLock); }, RFX = { mumty: 1, room: 1, lift: 1, shaft: 1 }, twFix = function (b) { return RL() && b && !!RFX[b.type] && !(b.type === 'room' && /tank|counter/i.test(b.name || '')); }   /* 379 (owner): an existing water tank / counter (a CAD 'room' with that name) moves even after the roof is confirmed */, RLM = 'Your roof is confirmed — this can\'t be changed now';
     var TWD = { mumty: [10, 16, 9], lift: [6, 8, 11], shaft: [4, 6, 3], room: [8, 12, 9], ac: [1.2, 3, 2.5], troom: [10, 10, 8] };   // 223: a new block's size (ft)
     var twHit = function (t, b, j) { var P = 0.75; if (b.x < P - 0.01 || b.z < P - 0.01 || b.x + b.w > t.pw - P + 0.01 || b.z + b.d > t.pd - P + 0.01) return 'It doesn\'t fit inside the terrace there';
       if (t.blocks.some(function (o, k) { return k !== j && b.x < o.x + o.w - 0.01 && o.x < b.x + b.w - 0.01 && b.z < o.z + o.d - 0.01 && o.z < b.z + b.d - 0.01; })) return 'It can\'t go on top of another one';
