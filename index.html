@@ -1701,6 +1701,8 @@ header{position:static!important}
   .ob-diwali .ob-ph{padding:26px 26px 26px 0}.ob-diwali .ob-ph img{border-radius:16px}
 }
 @media(min-width:1100px){.ob-h{font-size:50px}.ob-peek,.ob-cd{min-height:500px}}
+.adtag{position:absolute;top:10px;right:10px;z-index:9;display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:4px;background:rgba(255,255,255,.94);color:#202124;font:700 10.5px/1.5 Arial,Helvetica,sans-serif;letter-spacing:.2px;box-shadow:0 1px 2px rgba(0,0,0,.18);pointer-events:none}
+.adtag i{font-style:normal;font-weight:400;color:#5f6368;font-size:10px}
 .obn-tile{position:relative;padding:0;border-radius:12px;overflow:hidden;cursor:pointer;background:var(--sand,#EADCC8);border:0}
 .obn-tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top}
 .otiles .obn-tile{min-height:100%;aspect-ratio:4/5}
@@ -2018,7 +2020,7 @@ header{position:static!important}
   </div>
 
   <div class="sec2">
-    <div class="lwban" onclick="enqOpen('db')" role="link" tabindex="0" aria-label="Transform your entire outdoor space with LifeWall — start an enquiry">
+    <div class="lwban" onclick="enqOpen('db')" role="link" tabindex="0" aria-label="Transform your entire outdoor space with LifeWall — start an enquiry"><span class="adtag" aria-label="Ad">Ad <i>ⓘ</i></span>
       <img class="bg" src="/img/banners/lw-pavilion.jpg" alt="" loading="lazy">
       <div class="tx"><img class="lg" src="/img/lifewall-logo-w.png" alt="LifeWall" width="150" height="42">
         <h3>Want to transform your entire outdoor space?</h3>
@@ -2340,7 +2342,7 @@ header{position:static!important}
           <span>For architects, designers, hotels, cafés and builders — orders of ₹2 lakh and above.</span></div>
         <span class="go3">Get a quote →</span>
       </div>
-      <div class="lwban" onclick="enqOpen('db')" role="link" tabindex="0" aria-label="Transform your entire outdoor space with LifeWall — start an enquiry">
+      <div class="lwban" onclick="enqOpen('db')" role="link" tabindex="0" aria-label="Transform your entire outdoor space with LifeWall — start an enquiry"><span class="adtag" aria-label="Ad">Ad <i>ⓘ</i></span>
       <img class="bg" src="/img/banners/lw-pavilion.jpg" alt="" loading="lazy">
       <div class="tx"><img class="lg" src="/img/lifewall-logo-w.png" alt="LifeWall" width="150" height="42">
         <h3>Want to transform your entire outdoor space?</h3>
@@ -4826,6 +4828,7 @@ async function shareProduct(){
   document.querySelectorAll('.obn').forEach(function(a){
     if(!live(t(a.getAttribute('data-from')), t(a.getAttribute('data-to')))){ var w = a.closest('.obn-sec'); (w || a).remove(); return; }
     wire(a);
+    if(a.closest('.obn-sec') && !a.querySelector('.adtag')) a.insertAdjacentHTML('beforeend', '<span class="adtag" aria-label="Ad">Ad <i>ⓘ</i></span>');   // like Google's sponsored label
     var alt = a.parentNode.querySelector('[data-obn-alt]'); if(alt) alt.style.display = 'none';
   });
   // 2. hero slider (replaces the usual hero while campaign slides run)
@@ -4890,7 +4893,7 @@ async function shareProduct(){
     an.innerHTML = '<b>The Festive Sale</b> · Flat ₹1,000 off on ₹8,000+ with code <b>FESTIVE1000</b> · till 9 Nov';
   }
   // 5. vertical images as tiles inside product grids (re-applied whenever a grid is re-rendered)
-  function tileHTML(x, strip){ return '<div class="obn-tile' + (strip ? ' mpc' : '') + '" data-obn-tile role="link" tabindex="0" aria-label="' + x.alt.replace(/"/g, '&quot;') + '"><img loading="lazy" src="img/banners/' + x.img + '.jpg" alt="' + x.alt.replace(/"/g, '&quot;') + '" loading="lazy" decoding="async"></div>'; }
+  function tileHTML(x, strip){ return '<div class="obn-tile' + (strip ? ' mpc' : '') + '" data-obn-tile role="link" tabindex="0" aria-label="' + x.alt.replace(/"/g, '&quot;') + '"><img loading="lazy" src="img/banners/' + x.img + '.jpg" alt="' + x.alt.replace(/"/g, '&quot;') + '" loading="lazy" decoding="async"><span class="adtag" aria-label="Ad">Ad <i>ⓘ</i></span></div>'; }
   function place(id){
     var d = document.getElementById(id); if(!d || d.querySelector('[data-obn-tile]')) return;
     var x = OBN_TILES.filter(function(o){ return o.el === id && live(o.from, o.to); })[0]; if(!x) return;
