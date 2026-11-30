@@ -156,7 +156,8 @@
     if(cls === 'ad-w') body = '<div class="ad-tx">' + tx + '<p>' + esc(a.p) + '</p><span class="ad-btn">' + esc(a.btn) + ' →</span></div><div class="ad-ims">' + ims.slice(0, slot === 'C1' ? 3 : 2).map(function(u){ return '<img loading="lazy" src="' + u + '" alt="" loading="lazy">'; }).join('') + '</div>';
     else if(cls === 'ad-strip') body = (ims[0] ? '<img loading="lazy" src="' + ims[0] + '" alt="" loading="lazy">' : '') + '<div class="ad-tx">' + tx + '<p>' + esc(a.p) + '</p></div><span class="ad-arr">→</span>';
     else body = (ims[0] ? '<img loading="lazy" src="' + ims[0] + '" alt="" loading="lazy">' : '') + '<div class="ad-tx">' + tx + (cls === 'ad-card' ? '' : '<p>' + esc(a.p) + '</p>') + '<span class="ad-btn">' + esc(a.btn) + ' →</span></div>';
-    return '<div class="ad ' + cls + '" data-slot="' + slot + '" data-ad="' + esc(a.id) + '" data-act="' + esc(a.act) + '" role="link" tabindex="0" ' + style + ' aria-label="' + esc(a.h + ' ' + (a.em || '') + '. ' + a.btn) + '">' + sp + body + '</div>';
+    var adt = cls === 'ad-card' && !a.sponsor ? '<span class="adtag" aria-label="Ad">Ad <i>ⓘ</i></span>' : '';   // cards inside product grids: Google-style "Ad" label
+    return '<div class="ad ' + cls + '" data-slot="' + slot + '" data-ad="' + esc(a.id) + '" data-act="' + esc(a.act) + '" role="link" tabindex="0" ' + style + ' aria-label="' + esc(a.h + ' ' + (a.em || '') + '. ' + a.btn) + '">' + sp + adt + body + '</div>';
   }
   function fill(el, slot, col, n){ if(!el) return; var list = pick(slot, col, n); el.innerHTML = list.map(function(a){ return html(a, slot, slot === 'C1' ? col : ''); }).join(''); el.hidden = !list.length; }
   document.addEventListener('click', function(e){ var a = e.target.closest && e.target.closest('.ad[data-act]'); if(!a) return; e.preventDefault(); adGo(a.getAttribute('data-act')); });

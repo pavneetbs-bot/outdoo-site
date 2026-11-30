@@ -1701,7 +1701,7 @@ header{position:static!important}
   .ob-diwali .ob-ph{padding:26px 26px 26px 0}.ob-diwali .ob-ph img{border-radius:16px}
 }
 @media(min-width:1100px){.ob-h{font-size:50px}.ob-peek,.ob-cd{min-height:500px}}
-.adtag{position:absolute;top:10px;right:10px;z-index:9;display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:4px;background:rgba(255,255,255,.94);color:#202124;font:700 10.5px/1.5 Arial,Helvetica,sans-serif;letter-spacing:.2px;box-shadow:0 1px 2px rgba(0,0,0,.18);pointer-events:none}
+.adtag{position:absolute;top:10px;left:10px;z-index:9;display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:4px;background:rgba(255,255,255,.94);color:#202124;font:700 10.5px/1.5 Arial,Helvetica,sans-serif;letter-spacing:.2px;box-shadow:0 1px 2px rgba(0,0,0,.18);pointer-events:none}
 .adtag i{font-style:normal;font-weight:400;color:#5f6368;font-size:10px}
 .obn-tile{position:relative;padding:0;border-radius:12px;overflow:hidden;cursor:pointer;background:var(--sand,#EADCC8);border:0}
 .obn-tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top}
@@ -2020,7 +2020,7 @@ header{position:static!important}
   </div>
 
   <div class="sec2">
-    <div class="lwban" onclick="enqOpen('db')" role="link" tabindex="0" aria-label="Transform your entire outdoor space with LifeWall — start an enquiry"><span class="adtag" aria-label="Ad">Ad <i>ⓘ</i></span>
+    <div class="lwban" onclick="enqOpen('db')" role="link" tabindex="0" aria-label="Transform your entire outdoor space with LifeWall — start an enquiry">
       <img class="bg" src="/img/banners/lw-pavilion.jpg" alt="" loading="lazy">
       <div class="tx"><img class="lg" src="/img/lifewall-logo-w.png" alt="LifeWall" width="150" height="42">
         <h3>Want to transform your entire outdoor space?</h3>
@@ -2342,7 +2342,7 @@ header{position:static!important}
           <span>For architects, designers, hotels, cafés and builders — orders of ₹2 lakh and above.</span></div>
         <span class="go3">Get a quote →</span>
       </div>
-      <div class="lwban" onclick="enqOpen('db')" role="link" tabindex="0" aria-label="Transform your entire outdoor space with LifeWall — start an enquiry"><span class="adtag" aria-label="Ad">Ad <i>ⓘ</i></span>
+      <div class="lwban" onclick="enqOpen('db')" role="link" tabindex="0" aria-label="Transform your entire outdoor space with LifeWall — start an enquiry">
       <img class="bg" src="/img/banners/lw-pavilion.jpg" alt="" loading="lazy">
       <div class="tx"><img class="lg" src="/img/lifewall-logo-w.png" alt="LifeWall" width="150" height="42">
         <h3>Want to transform your entire outdoor space?</h3>
@@ -4768,7 +4768,7 @@ async function shareProduct(){
 <script>/* 218: back to the plan after signing in, even when the page reloaded meanwhile (mobile: switching to the email app) */window.outrrResume=function(){var r=null;try{r=JSON.parse(localStorage.getItem('outrr_resume')||'null');}catch(e){}if(!r)return false;if(Date.now()-(+r.t||0)>3600000){try{localStorage.removeItem('outrr_resume');}catch(e){}return false;}if(!localStorage.getItem('outrr_session'))return false;try{localStorage.removeItem('outrr_resume');}catch(e){}var n=0;(function go(){if(window.mtoUnlock&&window.outrrPlan){try{if(typeof showHome==='function')showHome();}catch(e){}window.mtoUnlock(function(){window.outrrPlan({reload:true});});}else if(n++<40)setTimeout(go,250);})();return true;};addEventListener('load',function(){setTimeout(function(){try{window.outrrResume();}catch(e){}},600);});</script>
 <script>/* 193 Plan your space: ?plan or window.outrrPlan() */window.outrrPlan=function(seed){var go=function(sd){return import('/planner.js?v=354').then(function(m){m.open(sd&&(sd.item||sd.items||sd.reload||sd.load||sd.sload||sd.shared||sd.link||sd.fresh)?sd:null);});};var q=new URLSearchParams(location.search).get('plan')||'';if(!seed&&window.mtoSpaceAsk&&q.length<10&&!(window.ASSIST&&window.ASSIST.name)){window.mtoSpaceAsk('planner',function(r){go(r.plan?(r.plan.local?null:{load:r.plan.id}):{fresh:true,kind:r.kind,site:r.site});});return Promise.resolve();}return go(seed);};(function(){function go(){var sp=(location.hash.match(/splan=([0-9a-f-]{36})/)||[])[1];if(sp){try{history.replaceState(history.state,'',location.pathname+location.search);}catch(e){}var k=0;(function w2(){if(window.ASSIST&&window.ASSIST.name)window.outrrPlan({sload:sp});else if(k++<60)setTimeout(w2,250);})();return;}var pl=new URLSearchParams(location.search).get('p');var lk=pl&&/^[0-9a-f]{32}$/.test(pl)?{link:pl}:null;/* 231: outrr.in/?p=<token> = a shared plan */var tp=new URLSearchParams(location.search).get('tpl');if(tp&&!new URLSearchParams(location.search).get('plan')){fetch('/terrace-templates.json',{cache:'no-cache'}).then(function(r){return r.json();}).then(function(j){var t=(j.templates||[]).filter(function(x){return x.id===tp;})[0];if(!t)return;var b=btoa(unescape(encodeURIComponent(JSON.stringify({v:1,site:t.site,items:[]})))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');try{history.replaceState(history.state,'',location.pathname+'?plan='+b);}catch(e){}go();}).catch(function(){});return;}/* ?tpl=T01: a terrace template (terrace-templates.json) */if(!lk&&!new URLSearchParams(location.search).has('plan'))return;var n=0;(function w(){var ok=false;try{for(var k in PRODS){if(PRODS[k].cz){ok=true;break;}}}catch(e){}if(ok||++n>40)window.outrrPlan(lk||undefined);else setTimeout(w,250);})();}if(document.readyState==='complete')go();else addEventListener('load',go);})();</script>
 <script src="/assist.js?v=1"></script>
-<script src="/ads.js?v=8x" defer></script>
+<script src="/ads.js?v=8y" defer></script>
 <script>/* 177: product page layout — desktop: details go under the photos (left), the shorter column sticks; mobile: back in place */
 (function(){
   var mq=window.matchMedia('(min-width:900px)');
@@ -4828,7 +4828,6 @@ async function shareProduct(){
   document.querySelectorAll('.obn').forEach(function(a){
     if(!live(t(a.getAttribute('data-from')), t(a.getAttribute('data-to')))){ var w = a.closest('.obn-sec'); (w || a).remove(); return; }
     wire(a);
-    if(a.closest('.obn-sec') && !a.querySelector('.adtag')) a.insertAdjacentHTML('beforeend', '<span class="adtag" aria-label="Ad">Ad <i>ⓘ</i></span>');   // like Google's sponsored label
     var alt = a.parentNode.querySelector('[data-obn-alt]'); if(alt) alt.style.display = 'none';
   });
   // 2. hero slider (replaces the usual hero while campaign slides run)
