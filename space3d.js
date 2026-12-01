@@ -5,10 +5,10 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=276';
-import { pergolaModel } from './pergola3d.js?v=263';
+import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=277';
+import { pergolaModel } from './pergola3d.js?v=264';
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick } from './real3d.js?v=3';
-import { outline, sofaLayout } from './plan2d.js?v=53';
+import { outline, sofaLayout } from './plan2d.js?v=54';
 import { plantModel } from './plants3d.js?v=4';
 import { layCanvas, layPeriod, layRot, SPECS as LSPEC } from './floorlay.js?v=12';
 import { studioFloor, wall as sWall, person as sPerson } from './studio3d.js?v=9';   // 294: the design studio setting (planters)
@@ -584,7 +584,8 @@ export function roofOff(on) { if (!R) return false; R.roofOff = !!on; roofApply(
 function themeOut(g, fn) {
   const orig = new Map(); g.traverse(o => { if (o.isMesh && o.userData.par) orig.set(o, o.material); });   /* 334 (owner): a wall against the parapet stays plain — the theme dresses only the open sides */
   const was = new Map(), pre = new Set(), inF = new Map(); g.updateMatrixWorld(true); g.traverse(o => { pre.add(o); if (!o.isMesh) return; if (o.userData.inF != null) { inF.set(o, o.userData.inF); if (Array.isArray(o.material)) { const a = o.material; o.material = a[o.userData.inF ^ 1]; was.set(o, a[o.userData.inF]); return; } } was.set(o, o.material); });   /* cabin3d marks each wall's inside face (inF); a finished wall comes as [6 materials] — the theme sees its outside one */
-  fn(g); g.updateMatrixWorld(true);
+  const PLG = []; g.traverse(o => { if (o.name === 'places' && o.parent) PLG.push([o, o.parent]); }); PLG.forEach(([o, pa]) => pa.remove(o));   /* 418 (owner: partitions turned to glass in Modern): what stands inside the cabin is never themed */
+  try { fn(g); } finally { PLG.forEach(([o, pa]) => pa.add(o)); } g.updateMatrixWorld(true);
   const inv = new THREE.Matrix4().copy(g.matrixWorld).invert(), bx = o => new THREE.Box3().setFromObject(o).applyMatrix4(inv), W = [], body = new THREE.Box3();
   g.traverse(o => { if (o.isMesh && inF.has(o) && !Array.isArray(o.material)) { const f = inF.get(o), out = o.material; o.material = [0, 1, 2, 3, 4, 5].map(i => i === f ? was.get(o) : out); } });   /* outer walls cabin3d marked: inside face back to plain */
   g.traverse(o => { if (!o.isMesh || !pre.has(o) || inF.has(o) || o.material === was.get(o) || Array.isArray(o.material) || !o.geometry || o.geometry.type !== 'BoxGeometry') return; const b = bx(o), sx = b.max.x - b.min.x, sz = b.max.z - b.min.z, sy = b.max.y - b.min.y; if (sy < 1 || Math.min(sx, sz) > 0.5 || Math.max(sx, sz) < 0.3) return; W.push([o, b, sx < sz ? 'x' : 'z']); body.union(b); });
@@ -2013,6 +2014,7 @@ function fuOf(it, P) { const g = FU_GRP[it.cat] || it.cat, m = (P && P.fmix) || 
 function cabFillers(items, P) {   /* 351 (owner): the site filler between a cabin and a slanted / stepped wall — closing panel + top flashing, cabin height */
   (P.items || []).forEach(it => { if (!it || it.cat !== 'cabin' || !Array.isArray(it.fill)) return; it.fill.forEach(f => { if (!Array.isArray(f.pts) || f.pts.length < 3) return;
     const sh = new THREE.Shape(); f.pts.forEach((q, k) => k ? sh.lineTo(+q[0], +q[1]) : sh.moveTo(+q[0], +q[1])); sh.closePath(); const h = +f.h || 9.4;
+    if (!it.fillOff && it.layout && it.layout.ext) return;   /* 418: cabin3d draws a joined gap as a part of the cabin (lay.ext) */
     if (!it.fillOff) {   /* 352: joined into the cabin — plinth floor, an outer wall along the parapet side, the roof slab; the inside stays open to the cabin */
       const sl = (y0, t, m) => { const g = new THREE.ExtrudeGeometry(sh, { depth: t, bevelEnabled: false }); g.rotateX(Math.PI / 2); const ms = new THREE.Mesh(g, m); ms.position.y = y0 + t; ms.castShadow = ms.receiveShadow = true; items.add(ms); };
       sl(0, 0.6, mat('c_cxpl', 0x5A564F, { roughness: 0.8 })); sl(h - 0.35, 0.35, mat('c_cxrf', 0x6E6C68, { metalness: 0.3, roughness: 0.55 }));
@@ -2388,5 +2390,6 @@ export function preview(el, items, opts) { try { lightTint(); } catch (e) {}
   const span = Math.max(W, D * 1.6, H * 1.8 + 1.5), tz = g.position.z, ty = Math.min(H * 0.5, 3);
   if (first || PV.span !== Math.round(span * 2)) { PV.span = Math.round(span * 2); PV.controls.target.set(0, ty, tz); PV.cam.position.set(span * 0.55, ty + span * 0.55, tz + span * 1.35); PV.controls.update(); }
 }
+export function _grp() { return R && R.group; }
 export function _dbg() { let n = 0, f = {}; if (R && R.group) R.group.traverse(o => { if (o.isMesh && o.material && o.material.userData && o.material.userData.pbr) { n++; f[o.material.userData.pbr] = (f[o.material.userData.pbr] || 0) + 1; } }); return { fx: !!(R && R.fx), ao: R && R.fx ? R.fx.ao.enabled : null, n, f, env: !!(R && R.envDay) }; }
 export function _fx(on) { if (R && R.fx) { R.fx.on = !!on; R.dirty = true; } }
