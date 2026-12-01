@@ -2802,7 +2802,7 @@ function act(a) {   // one button's action on S; true = draw again
       S.items.push(it2); attach(it2, S.items.length - 1); S.sel = S.items.length - 1; if (!it2.w) S.msg = m === 'tank' ? 'Add the mumty (with tanks) in step 1 first' : 'No free parapet on those sides — pick others'; break; }
     case 'askx': S.ask = null; break;
     case 'rename': { if (S.sh) return; const nm = prompt('Name this plan', S.pname || ''); if (nm && nm.trim()) { S.pname = nm.trim().slice(0, 120); if (S.pid && !assistTok()) rpc('plan_rename', { p_id: S.pid, p_name: S.pname }).then(paintSaved).catch(() => {}); save(); } paintSaved(); try { if (S.su && S.su.on) suPaint(); } catch (e) {} return; }   // 273: own plans only (a shared plan is renamed by its owner)
-    case 'newplan': if (!confirm('Start a new plan? This one stays saved in your account.')) return; lockGo(false); { const v = S.view; S = fresh(); S.view = v; S.hist = []; S.hi = -1; S.pid = null; S.pname = ''; } break;
+    case 'newplan': if (!confirm('Start a new plan? This one stays saved in your account.')) return; lockGo(false); { const v = S.view; S = fresh(); S.view = v; S.hist = []; S.hi = -1; S.pid = null; S.pname = ''; } setTimeout(needName, 50); break;
     case 'shretry': lockGo(true); return;
     case 'shcopy': rpc('shared_plan_copy', { p_id: S.sh.id }).then(r => { if (r && r.id) { lockGo(false); openSaved(r.id); } }).catch(e => alert(e.message)); return;
     case 'lock': if (it) it.lock = !it.lock; break;
@@ -3027,8 +3027,14 @@ export function open(seed) {
     S.step = 1; S.sel = 0; S.msg = ''; if (!S.pid) S.source = seed.item.cat === 'cabin' ? 'cabin' : seed.item.cat === 'pergola' ? 'pergola' : 'planner';
   } EL.style.display = 'flex'; document.body.style.overflow = 'hidden';
   draw(); setTimeout(() => { try { S3.resize(); } catch (e) {} }, 60); if (window.__plToast) { const tx = window.__plToast; window.__plToast = null; setTimeout(() => { let d = EL.querySelector(':scope > .pl-toast'); if (!d) { d = document.createElement('div'); d.className = 'pl-toast'; EL.appendChild(d); } d.textContent = tx; d.classList.add('on'); setTimeout(() => d.classList.remove('on'), 3200); }, 400); }   /* 393 (owner): back from a customiser — say it is saved */
-  ev('plan_open', { ref: seed && seed.item ? seed.item.cat : '' }); gateWatch(); if (priceOk()) cloudSoon(seed && seed.reload ? {} : undefined);   // 218: back from signing in → saved to the account at once
+  ev('plan_open', { ref: seed && seed.item ? seed.item.cat : '' }); gateWatch(); needName(); if (priceOk()) cloudSoon(seed && seed.reload ? {} : undefined);   // 218: back from signing in → saved to the account at once
 }
+function needName() {   // 395 (owner): a new plan is named first — from "A new space" (mto.js), else asked here
+  if (!S || S.pname || S.pid || S.sh || window.outrrNoName) return;
+  const set = v => { S.pname = v; save(); paintSaved(); try { if (S.su && S.su.on) suPaint(); } catch (e) {} if (S.pid && !assistTok()) rpc('plan_rename', { p_id: S.pid, p_name: v }).catch(() => {}); };
+  if (window.__newPlanName) { const v = window.__newPlanName; window.__newPlanName = null; return set(v); }
+  if (!window.outrrAskName) return; setTimeout(() => { if (!S || S.pname || S.pid || EL.style.display === 'none') return;
+    window.outrrAskName({ title: 'Name your plan', sub: 'Give this space a name so you can find it later — e.g. the home or client it is for.', ok: 'Continue', cancel: 'Close the planner', onCancel: () => close() }, set); }, 250); }
 function setupFor(v) {   // 279 (owner): a plan saved before 231 has no setup in the account — keep the one on this device, else treat a laid-out terrace as set up (3D + proposal, not the old steps)
   if (v.setup && v.setup.su) return v.setup; let cur = null; try { cur = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
   if (cur && cur.pid === v.id && cur.su) return { su: cur.su, bsel: cur.bsel || null, ctabs: cur.ctabs || [] };

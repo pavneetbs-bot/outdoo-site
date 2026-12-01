@@ -2629,7 +2629,7 @@
   };
   // 193j: things around the cabin / pergola in the designers — the planner's own things and rules (planner.js api) on a plan { site, items }; the design itself is the item marked _me
   var AR = { m: null, st: 0 };
-  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=356').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
+  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=357').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
   function arRe() { try { if (S && isPg(S.id)) p3Draw(); else mount3d(); } catch (e) {} }
   function arOn() { return !!(S && S.site && S.site.kind === 'terrace' && S.o && (isPg(S.id) || (S.studio && PRODS[S.id] && PRODS[S.id].cz.unit === 'cabin'))); }
   function arPlan() {
@@ -3126,7 +3126,7 @@
   function czSave() { if (!S || !S.id || S.lkChild) return; try { localStorage.setItem(czKey(), JSON.stringify({ t: Date.now(), o: S.o, pgS: S.pgS, pq: S.pq, look: S.look, stg: CU && CU.open ? CU.stg : undefined,
     did: S.did, dname: S.dname, dstage: S.dstage, wz: S.wz && PRODS[S.id] && PRODS[S.id].cz.unit === 'cabin' && S.cbsInit ? S.wz : undefined })); } catch (e) {} dsSave(); }
   function czLoad() { try { var v = JSON.parse(localStorage.getItem(czKey()) || 'null'); if (!v || !v.o || Date.now() - v.t > 14 * 864e5) return;
-    Object.keys(v.o).forEach(function (k) { if (v.o[k] != null && v.o[k] !== '') S.o[k] = v.o[k]; }); if (v.pgS) S.pgS = v.pgS; if (v.pq != null) S.pq = v.pq; if (v.look) S.look = v.look; if (v.stg != null) S.czStg = v.stg; if (v.did) { S.did = v.did; S.dname = v.dname; S.dstage = v.dstage; } if (v.wz && v.o.layout) { S.wz = v.wz; S.cbsInit = true; } } catch (e) {} }
+    Object.keys(v.o).forEach(function (k) { if (v.o[k] != null && v.o[k] !== '') S.o[k] = v.o[k]; }); if (v.pgS) S.pgS = v.pgS; if (v.pq != null) S.pq = v.pq; if (v.look) S.look = v.look; if (v.stg != null) S.czStg = v.stg; if (v.did) { S.did = v.did; S.dname = v.dname; S.dstage = v.dstage; } else if (v.dname) S.dname = v.dname; if (v.wz && v.o.layout) { S.wz = v.wz; S.cbsInit = true; } } catch (e) {} }
   // 246 (owner): My designs in every customiser, like the planner's plans — saved while you customise (design_save, one file per
   // design, updated in place), switch / rename / duplicate / delete from the name button, stages Conceptualisation → Proposal →
   // Transformation set by the database (proposal page / paid order). Signed out: kept on the device only (298).
@@ -3135,10 +3135,10 @@
   function dsOn() { return !!(S && S.id && PRODS[S.id] && PRODS[S.id].cz && ((typeof P3 !== 'undefined' && P3.open) || CU.open || S.studio)); }
   function dsIn() { try { return !!(window.acToken && localStorage.getItem('outrr_session')); } catch (e) { return false; } }
   function dsSave(now) {
-    if (!dsOn() || !dsIn() || S.dsHold || S.lkChild) return;   /* 299: a Complete the look piece being set up is not a design of its own */ var b; try { b = propBody(); } catch (e) { return; } delete b._q;
+    if (!dsOn() || !dsIn() || S.dsHold || S.lkChild) return;   /* 299: a Complete the look piece being set up is not a design of its own */ var b; try { b = propBody(); } catch (e) { return; } delete b._q; var typed = !S.did && S.dname ? S.dname : ''; if (typed) b.name = typed;   /* 395: the name typed for a new design */
     var key = JSON.stringify([S.id, S.did || '', b.cfg, b.name]); if (key === DSV.key && !now) return; clearTimeout(DSV.t);
     DSV.t = setTimeout(async function () { var id0 = S && S.id; try { var r = await authRpc('design_save', { p_id: S.did || null, p: b });
-      if (r && r.id && S && S.id === id0) { DSV.key = key; var nw = !S.did; S.did = r.id; S.dname = r.name; S.dstage = r.stage || S.dstage || 'concept'; DSV.list = null; czSaveQuiet(); dsHead(); if (nw) toast('Saved to My designs'); } } catch (e) {} }, now ? 0 : 2200);
+      if (r && r.id && S && S.id === id0) { DSV.key = key; var nw = !S.did; S.did = r.id; S.dname = r.name; S.dstage = r.stage || S.dstage || 'concept'; DSV.list = null; czSaveQuiet(); dsHead(); if (nw && typed) { authRpc('design_rename', { p_id: r.id, p_name: typed }).catch(function () {}); S.dname = typed; dsHead(); } if (nw) toast('Saved to My designs'); } } catch (e) {} }, now ? 0 : 2200);
   }
   function czSaveQuiet() { var h = S.dsHold; S.dsHold = true; czSave(); S.dsHold = h; }
   function dsLife() {   // the design's name (opens My designs) + where it stands
@@ -3158,7 +3158,7 @@
     S.dsHold = false; czSaveQuiet(); try { var b = propBody(); DSV.key = JSON.stringify([S.id, S.did, b.cfg, b.name]); } catch (e) { DSV.key = ''; }
   }
   function dsNew() { if (!S.o0) return; S.dsHold = true; S.o = JSON.parse(JSON.stringify(S.o0)); S.look = []; S.did = null; S.dname = ''; S.dstage = 'concept'; S.pgS = 'size'; S.pq = 0; CU.stg = 0; S.czStg = 0;
-    if (PRODS[S.id].cz.unit === 'cabin') { S.cbsInit = false; } S.dsHold = false; DSV.key = ''; }
+    var m9 = PRODS[S.id].cz; if (m9.unit === 'cabin') { S.cbsInit = false; if (m9.cabin && m9.cabin.layout) { S.o.layout = cbClone(m9.cabin.layout); cbDefaults(m9.cabin, S.o.layout); S.o.material = ''; S.sel = { side: 'front', i: 0 }; S.psel = null; S.wz = wzRead(m9.cabin, S.o.layout); S.wz.step = 0; S.wz.adv = false; } } S.dsHold = false; DSV.key = ''; }   /* 395: a new cabin design starts from the design's layout (S.o0 has none) */
   async function dsList(force) { if (DSV.list && !force) return DSV.list; var r = await authRpc('my_proposals', {}); DSV.list = Array.isArray(r) ? r : []; return DSV.list; }
   function dsAgo(t) { var m = Math.round((Date.now() - new Date(t)) / 6e4); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }); }
   async function dsMy() {
@@ -3178,7 +3178,7 @@
   async function dsAct(a) {
     var ov = document.getElementById('dsMy'), cl = function () { if (ov) ov.classList.remove('open'); };
     if (a === 'close') return cl();
-    if (a === 'new') { cl(); dsNew(); if (S.studio && PRODS[S.id].cz.unit === 'cabin') { window.cbStudio(true, true); } else dsRedraw(); dsSave(true); return; }
+    if (a === 'new') { cl(); return dsAskNew(function () { if (S.studio && PRODS[S.id].cz.unit === 'cabin') { window.cbStudio(true, true); } else dsRedraw(); }); }
     var p = a.split(':'), id = p[1], z = (DSV.list || []).filter(function (y) { return y.id === id; })[0];
     if (p[0] === 'open') { if (!z) return; cl(); dsApply(z); dsRedraw(); toast('Opened ' + z.name); return; }
     if (p[0] === 'ren') { var n = window.prompt('Name this design', z ? z.name : ''); if (n == null || !n.trim()) return; var r = await authRpc('design_rename', { p_id: id, p_name: n.trim() }); if (r == null) return toast('Could not rename — try again');
@@ -3190,10 +3190,21 @@
   // 250 (owner): "Customise" opens the list of your saved designs first (like the planner's plan list) — tabs by stage
   // (Conceptualisation · Proposal · Transformation), this product's designs on top, the other products' in their own section, + A new design
   var DSP = { go: null, tab: '', seen: {} };
+  /* 395 (owner): every new project — a plan or a design — is named first. o = {title, sub, value, ok, cancel}; cb(name) / o.onCancel() */
+  window.outrrAskName = function (o, cb) { o = o || {}; var ov = document.getElementById('nmAsk'); if (!ov) { ov = document.createElement('div'); ov.id = 'nmAsk'; document.body.appendChild(ov);
+      var st = document.createElement('style'); st.textContent = '#nmAsk{position:fixed;inset:0;z-index:100001;background:rgba(30,28,25,.45);display:none;align-items:center;justify-content:center;padding:16px}#nmAsk.open{display:flex}#nmAsk .nm-b{background:#fff;border-radius:16px;max-width:420px;width:100%;padding:22px 20px 18px;box-shadow:0 18px 50px rgba(0,0,0,.25);font-family:inherit}#nmAsk h3{margin:0 0 6px;font-size:19px;color:#2E2E2E}#nmAsk p{margin:0 0 14px;font-size:13.5px;color:#6b665f;line-height:1.45}#nmAsk input{width:100%;box-sizing:border-box;border:1.5px solid #d6d2c7;border-radius:10px;padding:12px 13px;font-size:16px;font-family:inherit}#nmAsk input:focus{outline:none;border-color:#C26445}#nmAsk .nm-a{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}#nmAsk button{border:0;border-radius:10px;padding:11px 18px;font-size:14.5px;font-weight:600;cursor:pointer;font-family:inherit}#nmAsk .nm-ok{background:#C26445;color:#fff}#nmAsk .nm-ok:disabled{opacity:.4;cursor:default}#nmAsk .nm-c{background:#f1ede6;color:#2E2E2E}'; document.head.appendChild(st); }
+    ov.innerHTML = '<form class="nm-b" role="dialog" aria-modal="true" aria-label="' + esc(o.title || 'Name it') + '"><h3>' + esc(o.title || 'Name it') + '</h3>' + (o.sub ? '<p>' + esc(o.sub) + '</p>' : '') +
+      '<input type="text" maxlength="120" autocomplete="off" placeholder="' + esc(o.ph || 'e.g. Sharma terrace, Gurugram') + '" value="' + esc(o.value || '') + '"><div class="nm-a">' + (o.cancel === false ? '' : '<button type="button" class="nm-c">' + esc(o.cancel || 'Cancel') + '</button>') + '<button type="submit" class="nm-ok">' + esc(o.ok || 'Continue') + '</button></div></form>';
+    var f = ov.querySelector('form'), inp = f.querySelector('input'), ok = f.querySelector('.nm-ok'), chk = function () { ok.disabled = !inp.value.trim(); };
+    inp.addEventListener('input', chk); chk(); ov.classList.add('open'); setTimeout(function () { try { inp.focus(); } catch (e) {} }, 60);
+    f.addEventListener('submit', function (e) { e.preventDefault(); var v = inp.value.trim().slice(0, 120); if (!v) return; ov.classList.remove('open'); cb(v); });
+    var c = f.querySelector('.nm-c'); if (c) c.addEventListener('click', function () { ov.classList.remove('open'); if (o.onCancel) o.onCancel(); }); };
+  function dsAskNew(go) { var nm = short(PRODS[S.id].n); window.outrrAskName({ title: 'Name your new design', sub: 'Give this ' + nm + ' a name so you can find it later — e.g. the home or client it is for.', ph: 'e.g. Sharma terrace ' + nm.toLowerCase(), ok: 'Start designing' }, function (v) { if (S.did || S.dname) dsNew(); S.dname = v; czSaveQuiet(); go(); dsSave(true); }); }
   function dsGate(go) {
-    if (!S || !S.id || S.lkChild || S.fromPlan != null || !dsIn() || DSP.seen[S.id]) return go();   /* owner (27 Nov): only when this design has saved ones, and once — the next Customise goes straight in */
+    if (!S || !S.id || S.lkChild || S.fromPlan != null) return go();
+    if (!dsIn()) { if (!S.did && !S.dname) return dsAskNew(go); return go(); }   /* 395: signed out — a new design is named first (kept on the device) */
     DSP.go = go; DSP.tab = ''; var ov = dspOv(); ov.innerHTML = '<div class="sp-hd"><b>Your designs</b><button type="button" data-dsp="x" aria-label="Close">✕</button></div><div class="sp-bd"><p class="sp-sub">Loading your designs…</p></div>'; ov.classList.add('open'); document.body.classList.add('sp-on');
-    var id0 = S.id; dsList(true).then(function (L) { if (!S || S.id !== id0 || !ov.classList.contains('open')) return; if (!L.some(function (z) { return z.sku === id0; })) { dspClose(); return go(); } DSP.seen[id0] = 1; dspPaint(); }, function () { dspClose(); go(); });
+    var id0 = S.id; dsList(true).then(function (L) { if (!S || S.id !== id0 || !ov.classList.contains('open')) return; if (!L.some(function (z) { return PRODS[z.sku]; })) { dspClose(); if (S.did) return go(); return dsAskNew(go); } dspPaint(); }   /* 395 (owner): the saved designs + stages page every time Customise opens; nothing saved yet → name the new one */, function () { dspClose(); go(); });
   }
   function dspOv() { propCss(); var ov = document.getElementById('dsPick'); if (!ov) { ov = document.createElement('div'); ov.id = 'dsPick'; ov.className = 'sp-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); document.body.appendChild(ov);
     ov.addEventListener('click', function (e) { var b = e.target.closest('[data-dsp]'); if (b) dspAct(b.getAttribute('data-dsp')); }); } return ov; }
@@ -3218,7 +3229,7 @@
   async function dspAct(a) {
     if (a === 'x') return dspClose();
     if (a.indexOf('tab:') === 0) { DSP.tab = a.slice(4); return dspPaint(); }
-    if (a === 'new') { dspClose(); dsNew(); try { draw(); } catch (e) {} if (DSP.go) DSP.go(); dsSave(true); return; }
+    if (a === 'new') { dspClose(); return dsAskNew(function () { try { draw(); } catch (e) {} if (DSP.go) DSP.go(); }); }
     var p = a.split(':'), id = p[1], z = (DSV.list || []).filter(function (y) { return y.id === id; })[0]; if (!z) return;
     if (p[0] === 'o') { dspClose(); if (z.sku !== S.id) return window.mtoOpenDesign(z); dsApply(z); try { draw(); } catch (e) {} if (DSP.go) DSP.go(); return; }
     if (p[0] === 'ren') { var n = window.prompt('Name this design', z.name || ''); if (n == null || !n.trim()) return; var r = await authRpc('design_rename', { p_id: id, p_name: n.trim() }); if (r == null) return toast('Could not rename — try again');
@@ -5129,7 +5140,7 @@
       st.site = null; clearTimeout(d._tt); if (TWQ[st.q] === 'view') d._tt = setTimeout(tw3d, 350); };
     d._go = function (k) {
       if (k === 'x') return close();
-      if (k === 'new') { st.step = 'kind'; return paint(); }
+      if (k === 'new') return window.outrrAskName({ title: 'Name your new plan', sub: 'Give this space a name so you can find it later — e.g. the home or client it is for.', ok: 'Next' }, function (v) { window.__newPlanName = v; st.step = 'kind'; paint(); });   /* 395 */
       if (k === 'back') { st.step = 'plans'; return paint(); }
       if (k.indexOf('tab:') === 0) { st.tab = k.slice(4); return paint(); }   // 250
       if (k === 'tsrc') { st.step = 'src'; st.lmsg = ''; lqLoad(); return paint(); }
@@ -5214,7 +5225,7 @@
     var lp = null; try { lp = JSON.parse(localStorage.getItem('outrr_plan') || 'null'); } catch (e) {}
     var its = arr(lp && lp.items).filter(function (o) { return o && !o._me; });
     if (lp && lp.site && (its.length || (lp.site.kind === 'terrace' && arr(lp.site.blocks).length))) list.push({ local: true, id: lp.pid || 'local', name: lp.pname || 'The plan open on this device', size: lp.site.pw && lp.site.kind !== 'ground' ? lp.site.pw + ' × ' + lp.site.pd + ' ft' : '', kind: lp.site.kind === 'ground' ? 'lawn' : 'terrace', n: its.length });
-    var fin = function () { st.step = list.length ? 'plans' : 'kind'; paint(); };
+    var fin = function () { st.step = list.length ? 'plans' : 'kind'; paint(); if (!list.length && what === 'planner' && !(opts && opts.site)) window.outrrAskName({ title: 'Name your new plan', sub: 'Give this space a name so you can find it later — e.g. the home or client it is for.', ok: 'Next', onCancel: close }, function (v) { window.__newPlanName = v; });   /* 395 */ };
     if (!window.acToken || !localStorage.getItem('outrr_session')) return fin();
     authRpc('my_plans').then(function (r) { arr(r).slice(0, 60).forEach(function (p) { var o = list.filter(function (z) { return z.id === p.id; })[0]; if (o) { o.stage = p.stage; return; } list.push({ id: p.id, name: p.name, size: p.size || '', kind: p.kind, n: p.item_count || 0, at: p.updated_at, stage: p.stage || 'concept' }); }); fin(); }, fin);
   };
