@@ -5,8 +5,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=258';
-import { pergolaModel } from './pergola3d.js?v=245';
+import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=259';
+import { pergolaModel } from './pergola3d.js?v=246';
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick } from './real3d.js?v=1';
 import { outline, sofaLayout } from './plan2d.js?v=47';
 import { plantModel } from './plants3d.js?v=4';
@@ -570,6 +570,15 @@ function mFinMat(k, bg, fg, cov, rp) {   // 322: vertical fins — bg panel with
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rp || 8, 1); if ('colorSpace' in t) t.colorSpace = THREE.SRGBColorSpace; return (M[k] = new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 })); }
 const TEAKF = ['#A06C46', '#8A5B3B', '#6A452C'], BLKF = ['#2E2E2E', '#3A3A3A', '#1C1C1C'];
 // 331 (owner: "andar fluted panel / dark kyu, andar ka theme nahi bola"): a cabin theme dresses only the OUTSIDE — every outer wall keeps its plain inside face, and theme decor added inside the cabin is taken out
+function roofTag(g, l0, it) {   /* 400 (owner): "Roof off" in the plan — the cabin's roof, ceiling, ceiling lights and the theme's roof decor are marked so the inside (rooms, beds, walls) can be seen from above */
+  const H = Math.min(+l0.hclear > 6 ? +l0.hclear : /^10/.test(String(l0.height || '')) ? 10 : 8.5, +it.hcap > 6 ? +it.hcap : +l0.hcap > 6 ? +l0.hcap : 99), keep = new Set();
+  ['furn', 'rfurn'].forEach(n => { const f = g.getObjectByName(n); if (f) f.traverse(o => keep.add(o)); });
+  ['roof', 'ceiling', 'lights'].forEach(n => { const r = g.getObjectByName(n); if (r) r.userData.roofPart = true; });
+  g.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(g.matrixWorld).invert();
+  g.traverse(o => { if (!o.isMesh || keep.has(o) || o.userData.roofPart) return; const b = new THREE.Box3().setFromObject(o).applyMatrix4(inv); if (!b.isEmpty() && b.min.y >= H - 0.3) o.userData.roofPart = true; });
+}
+function roofApply() { if (!R || !R.group) return; const off = !!R.roofOff; R.group.traverse(o => { if (o.userData && o.userData.roofPart) o.visible = !off; }); R.dirty = true; }
+export function roofOff(on) { if (!R) return false; R.roofOff = !!on; roofApply(); return R.roofOff; }
 function themeOut(g, fn) {
   const orig = new Map(); g.traverse(o => { if (o.isMesh && o.userData.par) orig.set(o, o.material); });   /* 334 (owner): a wall against the parapet stays plain — the theme dresses only the open sides */
   const was = new Map(), pre = new Set(), inF = new Map(); g.updateMatrixWorld(true); g.traverse(o => { pre.add(o); if (!o.isMesh) return; if (o.userData.inF != null) { inF.set(o, o.userData.inF); if (Array.isArray(o.material)) { const a = o.material; o.material = a[o.userData.inF ^ 1]; was.set(o, a[o.userData.inF]); return; } } was.set(o, o.material); });   /* cabin3d marks each wall's inside face (inF); a finished wall comes as [6 materials] — the theme sees its outside one */
@@ -1583,7 +1592,7 @@ function pgO(it) {   // 193g: the pergola as set up in its designer (finish, col
 function model(it, P) {   // the inner model, footprint w × d from (0, 0) to (w, d)
   if ((it.cat === 'cabin' || it.pod) && P.cabinCfg && P.cabinCfg(it)) { let c0 = P.cabinCfg(it), l0 = P.cabinLay(it); if (themeKey() === 'tropical') { c0 = Object.assign({}, c0, { shades: [{ name: 'TropGrey', hex: '#6E6C68' }].concat(c0.shades || []) }); { const sl = l0.sill || {}, wf = {}; [['front', { shade: 'TropGrey' }], ['back', { shade: 'TropGrey' }], ['right', { shade: 'TropGrey' }], ['left', { fin: 'wpc' }]].forEach(([k, v]) => { if (!(+sl[k] > 0)) wf[k] = v; else wf[k] = Object.assign({}, (P.cabinLay(it).wall_fin || {})[k] || {}, { shade: (((P.cabinLay(it).wall_fin || {})[k] || {}).shade) || ((P.cabinCfg(it).shades || [])[0] || {}).name || 'none' }); }); l0 = Object.assign({}, l0, { wall_fin: wf }); } }   /* 334: walls on the parapet keep their plain shade */   // 292: tropical cabin = grey textured walls + a dark-wood clad side
     if (+it.hcap > 6) l0 = Object.assign({}, l0, { hcap: +it.hcap });   /* 351 */
-    const b = cabinModel(c0, l0); { const lb = b.g.getObjectByName('labels'); if (lb) lb.visible = false; } b.g.userData.lay = l0; { const tk = themeKey(), fn = { tropical: tropCabin, turkish: turCabin, santorini: santCabin, modern: modCabin, boho: bohoCabin, fusion: fusCabin }[tk]; if (fn) themeOut(b.g, fn); } const h = new THREE.Group(); b.g.position.y = 0.6; { const wg = l0.wing; if (wg && wg.walls && ['front', 'back', 'left', 'right'].includes(wg.side)) { const bw = +(c0.bay || 4), d = +wg.d || 8; if (wg.side === 'left') b.g.position.x = d; if (wg.side === 'back') b.g.position.z = d; } } h.add(b.g); return h; }   /* 361: an L / T cabin — the main box moves over so the wing fits the footprint */   // 253: no "Wall / Swing door" tags in the plan
+    const b = cabinModel(c0, l0); { const lb = b.g.getObjectByName('labels'); if (lb) lb.visible = false; } b.g.userData.lay = l0; { const tk = themeKey(), fn = { tropical: tropCabin, turkish: turCabin, santorini: santCabin, modern: modCabin, boho: bohoCabin, fusion: fusCabin }[tk]; if (fn) themeOut(b.g, fn); } roofTag(b.g, l0, it); const h = new THREE.Group(); b.g.position.y = 0.6; { const wg = l0.wing; if (wg && wg.walls && ['front', 'back', 'left', 'right'].includes(wg.side)) { const bw = +(c0.bay || 4), d = +wg.d || 8; if (wg.side === 'left') b.g.position.x = d; if (wg.side === 'back') b.g.position.z = d; } } h.add(b.g); return h; }   /* 361: an L / T cabin — the main box moves over so the wing fits the footprint */   // 253: no "Wall / Swing door" tags in the plan
   if (it.cat === 'pergola' && !it.cfgId && !it.pick && !P.fullPergola) {   // 245 (owner): in the plan a light, simple pergola — 4 slim posts, a frame, thin rafters; the chosen design shows in full
     const h = new THREE.Group(), y0 = it.deck ? 0.6 : 0, H = (+it.h || 8), w = +it.w, d = +it.d, TW = themeKey() === 'tropical', fm = (THEMES[THEME] || {}).pot != null ? mat('c_pgs_' + THEME, THEMES[THEME].frame, { metalness: THEMES[THEME].metal ? 0.55 : TW ? 0.02 : 0.3, roughness: TW ? 0.8 : 0.5 }) : mat('c_pgs', 0x2F2F2F, { metalness: 0.35, roughness: 0.5 }), sp = Math.max(w, d) > 16 ? 3 : 2;   // 274: the theme's frame
     if (it.deck && !deckUnder(it, P)) deckBoards(h, w, d, 0.6, w / 2, d / 2, mat('c_pdeck', 0x8B6A4A), mat('c_pdeck2', 0x7A5C40));
@@ -2045,13 +2054,14 @@ function camHome(t, view) {
   C.update();
 }
 export function show(el, P, opts) {
-  opts = opts || {}; ensure(el); R.dirty = true; R.P = P; R.place = !!opts.place; R.on = opts.on || null; THEME = P.theme || 'natural'; night(!!P.night);   // 223: a screen may take the 3D's events for itself (the terrace wizard)
+  opts = opts || {}; ensure(el); R.dirty = true; R.P = P; if (P.roofOff != null) R.roofOff = !!P.roofOff; R.place = !!opts.place; R.on = opts.on || null; THEME = P.theme || 'natural'; night(!!P.night);   // 223: a screen may take the 3D's events for itself (the terrace wizard)
   const t = P.site || {}, key = JSON.stringify([t, P.items, P.sel, P.bad, P.labels, P.measure, P.theme, P.fmix, P.ptags, !!P.creepers]), dims = [t.kind, t.pw, t.pd].join('x');
   if (key !== R.key) {
     let G = null; try { G = build(P); } catch (e) { console.error('[space3d] build failed', e && e.stack || e); }   /* 369: a failed build used to leave an empty (blank) view */
     if (G) { pbrDress(G); if (R.group) { R.scene.remove(R.group); R.group.traverse(o => { if (o.geometry) o.geometry.dispose(); }); } R.group = G; R.scene.add(R.group); R.key = key; }
     const pw = +t.pw || 30, pd = +t.pd || 60; R.sun.position.set(pw / 2 + 40, 80, pd / 2 + 30); R.sun.target.position.set(pw / 2, 0, pd / 2);
   }
+  roofApply();
   if (dims !== R.dims || (opts.view || '3d') !== R.view) { R.dims = dims; R.view = opts.view || '3d'; camHome(t, R.view); }
 }
 export function onEvent(f) { HANDLER = f; }
