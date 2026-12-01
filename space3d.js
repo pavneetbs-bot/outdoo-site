@@ -5,8 +5,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=273';
-import { pergolaModel } from './pergola3d.js?v=260';
+import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=274';
+import { pergolaModel } from './pergola3d.js?v=261';
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick } from './real3d.js?v=2';
 import { outline, sofaLayout } from './plan2d.js?v=53';
 import { plantModel } from './plants3d.js?v=4';
@@ -1042,7 +1042,18 @@ let COVT = null; function coveStrip(g, bw, bd, x, z, y) { if (!R) return;   // 2
   [[1, 1, -Math.PI / 2], [1, -1, 0], [-1, -1, Math.PI / 2], [-1, 1, Math.PI]].forEach(([sx, sz, t0]) => { const m = new THREE.Mesh(new THREE.CircleGeometry(W0, 12, t0, Math.PI / 2), COVT.c); m.rotation.x = -Math.PI / 2; m.position.set(x + sx * bw / 2, (y || 0.03) - 0.001, z + sz * bd / 2); m.visible = !!R.night; m.userData.nightOnly = 1; g.add(m); R.nl.push(m); }); }   // 302 (owner): the glow turns round each corner instead of stopping square
 export { lampShade };
 const ROUNDC = new Set(['counter', 'bar', 'fbench', 'dining', 'table', 'bench']);/* 375: eased edges on tops / seats */
-export function generic(cat, w, d, h, it) { const g = generic0(cat, w, d, h, it); if (ROUNDC.has(cat)) roundSlabs(g); return g; }
+export function generic(cat, w, d, h, it) { const g = generic0(cat, w, d, h, it); if (ROUNDC.has(cat)) roundSlabs(g); try { econLook(g, cat, w, d, h, it); } catch (e) {} return g; }
+// 415 (owner): "make it economical" picks show in the design — fixed seating without a backrest (the back and its cushions taken off),
+// a bar / food counter with or without storage (cabinet doors vs open bays with a shelf, on the bartender's side of a bar / the front of a counter)
+function econLook(g, cat, w, d, h, it) { if (!it) return;
+  if (cat === 'fbench' && it.noback && it.shape !== 'curve' && it.plant !== 'back' && it.plant !== 'both') { const B = new THREE.Box3(), zb = -d / 2 + 0.95;
+    g.children.slice().forEach(o => { B.setFromObject(o); if (B.isEmpty()) return; const cz = (B.min.z + B.max.z) / 2; if (B.max.y > 2.0 && B.min.y < 3.6 && cz < zb && B.max.z - B.min.z < 0.9) g.remove(o); });
+    return; }
+  if ((cat === 'bar' || cat === 'counter') && !it.shape) { const back = cat === 'bar', z = back ? -d / 2 - 0.012 : d / 2 + 0.012, sg = back ? -1 : 1, top = Math.min(Math.max(1.6, (+it.h || h || 3.5) - 0.35), 3.2), bot = 0.35, H = top - bot;
+    const n = Math.max(1, Math.round((w - 0.4) / 2)), bw = (w - 0.4) / n, wood = mat('c_eco_door', 0x8B6A4E, { roughness: 0.7 }), dark = mat('c_eco_open', 0x4A423B, { roughness: 1 }), sh = mat('c_eco_shelf', 0x9C8B78, { roughness: 0.8 }), st = mat('steel');
+    for (let k = 0; k < n; k++) { const cx = -w / 2 + 0.2 + (k + 0.5) * bw;
+      if (it.nost) { box(g, bw - 0.12, H, 0.02, cx, bot + H / 2, z, dark); box(g, bw - 0.14, 0.06, 0.06, cx, bot + H * 0.5, z + sg * 0.02, sh); box(g, bw - 0.14, 0.06, 0.06, cx, bot + 0.04, z + sg * 0.02, sh); }
+      else if (back) { box(g, bw - 0.08, H, 0.03, cx, bot + H / 2, z, wood); box(g, 0.04, 0.45, 0.04, cx + (k % 2 ? -1 : 1) * (bw / 2 - 0.2), bot + H * 0.62, z + sg * 0.03, st); } } } }
 function generic0(cat, w, d, h, it) {   // centred on (0, 0), on the floor; w along x, d along z (the back is -z)
   const g = new THREE.Group(), K = C();
   if (it && it.sku && rtsHas(it.sku)) { const m = rtsModel(it.sku, w, d, h); if (m) { g.add(m); (m.userData.nl || []).forEach(o => { const p = o.parent; if (p) { p.remove(o); nightOnly(o, p); } }); return g; } }   // 311: the real ready-made piece

@@ -4,11 +4,11 @@
 // Rules: nothing goes over the parapet / boundary, nothing sits on another thing or on a block (decking is a floor: things
 // stand on it); railings / gates snap to the edge, wall-type things to the parapet or a block when near. Blocks on the roof
 // move only in step 1. Undo / redo. Saved in this browser (localStorage outrr_plan). Phase 2: pick the real design per item + cart.
-import * as S3 from './space3d.js?v=286';
+import * as S3 from './space3d.js?v=287';
 import { layUrl } from './floorlay.js?v=12';
 import * as P2 from './plan2d.js?v=53';
 import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=4';
-import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=273';
+import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=274';
 import * as TM from './terrace-match.js?v=5';
 
 const KEY = 'outrr_plan', PAR = 0.75;
@@ -1669,13 +1669,15 @@ function propPlan() { const t = S.site, f = t.floor || {}, k = (S.su || {}).thm,
   return { site: t, items: S.items, su: S.su, name: S.pname, themeName: (THEMES6.find(z => z[0] === k) || [0, ''])[1], layoutName: flMat(k)[1] + ((S.su || {}).path === false ? '' : f.layout === 'curve' ? ', curved path' : ', straight path'), floorDesc: rows, who: (window.ACC && window.ACC.name) || '' }; }
 async function propPaint() { const el = document.getElementById('ppRoot'); if (!el) return;
   if (!S._ppOk && window.acRequire && !window.ASSIST && !window.outrrPropTest && (window.OUTRR_SUPA || {}).url) return window.acRequire(() => { S._ppOk = 1; propPaint(); }, 'Sign in to see your proposal');
-  S._ppOk = 1; PPM = PPM || await import('./proposal.js?v=22'); const R = await propRates(), plan = propPlan(), E = PPM.estimate(plan, R); S.padd = S.padd || {};
+  S._ppOk = 1; PPM = PPM || await import('./proposal.js?v=23'); const R = await propRates(), plan = propPlan(), E = PPM.estimate(plan, R); S.padd = S.padd || {};
   const su = S.su || (S.su = {}), PS = su.prop || (su.prop = { t: {}, s: {} }); PS.t = PS.t || {}; PS.s = PS.s || {};   // 411 (owner): mix & match, client scope, removed — kept with the plan
   const snapSvg = sn => { try { return sn ? P2.svg(Object.assign({}, S.site, { blocks: sn.blocks, floor: null }), { items: sn.items, road: ['front'] }) : ''; } catch (e) { return ''; } }, bef = snapSvg(liveSnap(false)), bas = rmAny() ? snapSvg(liveSnap(true)) : '';   // 284 (owner): before → base → after
   const hiT = S.phi ? PPM.things(plan).find(x => x.n === S.phi) : null, hiIdx = hiT ? hiT.idx : null;
   let aft = ''; try { aft = P2.svg(S.site, { items: S.items, north: su.north, road: ['front'], sel: hiIdx != null ? { k: 'it', i: hiIdx } : {} }); } catch (e) {}
   let fimg = ''; try { const fl = (S.site.floor || {}).lay; if (fl) fimg = layUrl(fl); } catch (e) {}
   const opt = { add: S.padd, view: S.pvw || '3d', hi: S.phi || 0, thumbs: S._pth || {}, big: S._pbig || {}, before: bef, base: bas, after: aft, floorImg: fimg };
+  if (S._team == null) { S._team = !!(window.ASSIST || window.outrrTeamTest); if (!S._team) rpc('is_admin').then(v => { if (v === true) { S._team = true; propPaint(); } }).catch(() => {}); }   /* 415: team notes per element */
+  opt.team = !!S._team; opt.tnEdit = S.tnEdit;
   let Q = null; try { Q = PPM.econ(plan, R, E, PS, S.padd); Q.later = PPM.laterOf(plan); opt.eco = PPM.econHtml(Q, { undo: (S.ecoH || []).length }); opt.ecoUp = Q.upto; } catch (e) { console.warn('[econ]', e); } S._eco = Q;   /* 413: make it economical */
   S._ppArgs = { plan, R, E, opt, aft };
   el.innerHTML = `<style>${PPM.CSS}${PPM.CSSX}</style>` + (S.ptab === 'det' ? PPM.page(plan, R, E, { tab: 'det', add: S.padd }) : PPM.live(plan, R, E, PS, opt));
@@ -1695,6 +1697,9 @@ async function propPaint() { const el = document.getElementById('ppRoot'); if (!
     else if (a[0] === 'eco') { const o = S._eco && S._eco.list.find(x => x.id === id); if (!o) return; ecoSnap(); PPM.ecoApply(S.items, PS, S.padd, o.d); ecoFix(); ev_('plan_eco', o.id.replace(/[\d:].*$/, '')); if (window.toast) window.toast('Done — saves ' + '₹' + o.save.toLocaleString('en-IN') + '. ↶ Undo is at the top of "Make it economical"'); keep(); }
     else if (a[0] === 'ecoundo') { const h = (S.ecoH || []).pop(); if (!h) return; S.items = JSON.parse(h.items); S.su.prop = JSON.parse(h.prop); S.padd = JSON.parse(h.padd); if (h.floor) S.site.floor = JSON.parse(h.floor); ecoFix(true); keep(); }
     else if (a[0] === 'ecoback') { const it = S.items[+a[1]]; if (!it) return; ecoSnap(); delete it.later; keep(); }
+    else if (a[0] === 'tn') { if (!S._team) return; S.tnEdit = +a[1]; propPaint(); setTimeout(() => { const t = el.querySelector(`[data-tnv="${a[1]}"]`); if (t) t.focus(); }, 30); }
+    else if (a[0] === 'tnx') { S.tnEdit = null; propPaint(); }
+    else if (a[0] === 'tns') { if (!S._team) return; const t = el.querySelector(`[data-tnv="${a[1]}"]`), it = S.items[+a[1]]; if (it && t) { const v = t.value.trim().slice(0, 400); if (v) it.tnote = v; else delete it.tnote; ev_('plan_tnote', it.cat); } S.tnEdit = null; keep(); }
     else if (a[0] === 'ecogo') { const x = el.querySelector('#pxEco'); if (x) x.scrollIntoView({ behavior: 'smooth', block: 'start' }); } };
   el.oninput = ev => { const b = ev.target.closest('[data-pp^="ecs:"]'); if (!b) return; const i = +b.getAttribute('data-pp').slice(4); if (!S._ecs0 || S._ecs0.i !== i) { ecoSnap(); S._ecs0 = { i, it: JSON.stringify(S.items[i]), tw: JSON.stringify(S.items.filter((o, j) => j !== i && o.cat === 'deck' && S.items[i] && Math.abs(o.x - S.items[i].x) < 0.3 && Math.abs(o.z - S.items[i].z) < 0.3).map(o => S.items.indexOf(o))), tot: S._eco ? S._eco.total : 0 }; }
     clearTimeout(S._ecsT); const v = +b.value; S._ecsT = setTimeout(() => ecoSz(i, v, plan, R), 60); };
