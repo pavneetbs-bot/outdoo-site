@@ -109,6 +109,12 @@ function layDefs(fl, U) {   // 276: the floor's laid patterns as small images (f
   const N = new Set([fl.border && fl.border.lay].concat((fl.zones || []).filter(z => z.k === 'prug' || z.k === 'path' || z.k === 'circ' || z.k === 'poly').map(z => z.s)).filter(k => k && LSPEC[k]));
   const fd = fl.lay && LSPEC[fl.lay] ? (() => { const P = layPeriod(fl.lay), r = (layRot(fl.lay) || 0) + (fl.lrot || 0), u = layUrl(fl.lay); return u ? `<pattern id="p2LF${U}" width="${P[0]}" height="${P[1]}" patternUnits="userSpaceOnUse"${r ? ` patternTransform="rotate(${r})"` : ''}><image href="${u}" width="${P[0]}" height="${P[1]}" preserveAspectRatio="none"/></pattern>` : ''; })() : '';
   return fd + [...N].map(k => { const P = layPeriod(k), r = layRot(k), u = layUrl(k); return u ? `<pattern id="p2L_${k}${U}" width="${P[0]}" height="${P[1]}" patternUnits="userSpaceOnUse"${r ? ` patternTransform="rotate(${r})"` : ''}><image href="${u}" width="${P[0]}" height="${P[1]}" preserveAspectRatio="none"/></pattern>` : ''; }).join(''); }
+/* 398 (owner): railing where the parapet is metal / glass — site.rails [{p, q, k}] on the outline (old site.rail = all round); drawn over the parapet band, inset half the parapet */
+export function railLines(t, O) { O = O || outline(t); const n = O.length, R = Array.isArray(t.rails) && t.rails.length ? t.rails : t.rail ? O.map((q, i) => ({ p: q, q: O[(i + 1) % n], k: t.railK || 'ms' })) : [], out = [];
+  R.forEach((r, j) => { if (!r || !r.p || !r.q) return; const mx = (r.p[0] + r.q[0]) / 2, mz = (r.p[1] + r.q[1]) / 2, L = Math.hypot(r.q[0] - r.p[0], r.q[1] - r.p[1]); if (L < 0.3) return;
+    let nx = -(r.q[1] - r.p[1]) / L, nz = (r.q[0] - r.p[0]) / L; if (!inPolyP(O, mx + nx * 0.6, mz + nz * 0.6)) { nx = -nx; nz = -nz; }
+    out.push({ j, k: r.k || 'ms', a: [r.p[0] + nx * E / 2, r.p[1] + nz * E / 2], b: [r.q[0] + nx * E / 2, r.q[1] + nz * E / 2], L }); }); return out; }
+function railSvg(t, O) { return railLines(t, O).map(l => `<g class="p2rail"><line x1="${l.a[0]}" y1="${l.a[1]}" x2="${l.b[0]}" y2="${l.b[1]}" stroke="#F4EFE7" stroke-width="${E * 1.05}"/><line x1="${l.a[0]}" y1="${l.a[1]}" x2="${l.b[0]}" y2="${l.b[1]}" stroke="${l.k === 'glass' ? '#7FB3C2' : l.k === 'ss' ? '#9AA1A7' : '#2E2E2E'}" stroke-width="0.14"/><line x1="${l.a[0]}" y1="${l.a[1]}" x2="${l.b[0]}" y2="${l.b[1]}" stroke="${l.k === 'glass' ? '#7FB3C2' : '#2E2E2E'}" stroke-width="0.42" stroke-dasharray="0.08 0.34"/></g>`).join(''); }
 export function svg(t, opts) { const U = 'u' + (++SVGN);   // 276c: own pattern ids per drawing (several plans on one page)
   opts = opts || {}; const pw = +t.pw, pd = +t.pd, s = Math.max(0.8, Math.max(pw, pd) / 46), M = opts.measure ? s * 9 : s * 3.2, items = opts.items || [], fl = t.floor || {};
   const O = outline(t), poly = O.map(p => p.join(',')).join(' '), sel = opts.sel || {};
@@ -180,6 +186,7 @@ export function svg(t, opts) { const U = 'u' + (++SVGN);   // 276c: own pattern 
   items.forEach((it, i) => { if (it && !it.segs && !it.box && ['deck', 'turf', 'pathway'].includes(it.cat)) h += drawn(it, i); });
   // the parapet
   h += `<polygon points="${poly}" fill="none" stroke="#9B8E7E" stroke-width="${E * 2}" stroke-linejoin="miter" clip-path="url(#p2clipo)"/><clipPath id="p2clipo"><polygon points="${poly}"/></clipPath>`;
+  h += railSvg(t, O);   // 398: railing runs in place of the parapet wall
   // parapet screens
   items.forEach((it, i) => { if (it && it.segs) h += `<g data-it="${i}" class="${gcl(i)}">` + it.segs.map(g => `<path d="M${g.x0} ${g.z0}L${g.x1} ${g.z1}" stroke="${GR.includes(i) ? '#C26445' : '#8B6A43'}" stroke-width="${s * 0.55}" stroke-linecap="round"/>`).join('') + '</g>'; });
   // roof structures

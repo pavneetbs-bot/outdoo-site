@@ -570,6 +570,51 @@ function tileMat(wt) { const k = (wt.k || 'brick') + ':' + (wt.c || 'red'); if (
   if (wt.k === 'brick') { for (let r = 0; r < 8; r++) for (let c = -1; c < 4; c++) { x.fillStyle = sh(base, ((r * 7 + c * 13) % 5 - 2) * 8); x.fillRect(c * 64 + (r % 2 ? 32 : 0) + 2, r * 32 + 2, 60, 28); } rep = [3, 3]; }
   else { const tall = wt.k === 't24'; for (let r = 0; r < (tall ? 2 : 4); r++) for (let c = 0; c < 4; c++) { x.fillStyle = sh(base, ((r * 5 + c * 3) % 3 - 1) * 5); x.fillRect(c * 64 + 1.5, r * (tall ? 128 : 64) + 1.5, 61, (tall ? 128 : 64) - 3); } rep = tall ? [2, 1.5] : [2, 1.5]; }
   const tx = new THREE.CanvasTexture(cv); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(rep[0], rep[1]); tx.colorSpace = THREE.SRGBColorSpace; return (TMAT[k] = new THREE.MeshStandardMaterial({ map: tx, roughness: 0.6 })); }
+/* 398 (owner): a railing where the parapet wall is metal / glass — site.rails [{p:[x,z], q:[x,z], k: ms | ss | glass}] lie on outline edges (old site.rail = railing all round). Returns per edge index the [t0, t1] runs + kind, or null. */
+export function railRuns(t, OL) {
+  OL = OL || plotOutline(t); const n = OL.length; if (n < 3) return null;
+  const R = Array.isArray(t.rails) && t.rails.length ? t.rails : t.rail ? OL.map((q, i) => ({ p: q, q: OL[(i + 1) % n], k: t.railK || 'ms' })) : null; if (!R) return null;
+  const out = {}; let any = 0;
+  R.forEach(r => { if (!r || !r.p || !r.q) return; for (let i = 0; i < n; i++) { const A = OL[i], B = OL[(i + 1) % n], dx = B[0] - A[0], dz = B[1] - A[1], L2 = dx * dx + dz * dz; if (L2 < 0.01) continue;
+      const tp = ((r.p[0] - A[0]) * dx + (r.p[1] - A[1]) * dz) / L2, tq = ((r.q[0] - A[0]) * dx + (r.q[1] - A[1]) * dz) / L2, L = Math.sqrt(L2);
+      const dp = Math.abs((r.p[0] - A[0]) * dz - (r.p[1] - A[1]) * dx) / L, dq = Math.abs((r.q[0] - A[0]) * dz - (r.q[1] - A[1]) * dx) / L;
+      if (dp > 0.7 || dq > 0.7) continue; const t0 = Math.max(0, Math.min(tp, tq)), t1 = Math.min(1, Math.max(tp, tq)); if ((t1 - t0) * L < 0.5) continue;
+      (out[i] = out[i] || []).push([t0 < 0.3 / L ? 0 : t0, t1 > 1 - 0.3 / L ? 1 : t1, r.k || 'ms']); any = 1; break; } });
+  return any ? out : null; }
+function parRails(tg, t, OL, RR, o) {
+  const { Y, par, PT, BH, shaped, tile, plaster, wallm, cop, cw, ct } = o;
+  const sh = new THREE.Shape(); OL.forEach(([x, z], i) => i ? sh.lineTo(x, z) : sh.moveTo(x, z)); sh.closePath();
+  const prism = (depth, top, m) => { const g = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: false }); g.rotateX(Math.PI / 2); const me = new THREE.Mesh(g, m); me.position.y = top; me.receiveShadow = true; me.userData.under = 1; tg.add(me); return me; };
+  prism(0.5, Y, tile); prism(BH, Y - 0.5, plaster);
+  const Q = OL, nq = Q.length;
+  const nrm = i => { const a = Q[i], b = Q[(i + 1) % nq], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / L, (b[0] - a[0]) / L]; };
+  const sar = A => A.reduce((s0, q, i) => s0 + q[0] * A[(i + 1) % A.length][1] - A[(i + 1) % A.length][0] * q[1], 0);
+  const SG = Math.abs(sar(Q.map((q, i) => { const n0 = nrm((i - 1 + nq) % nq), n1 = nrm(i); return [q[0] + (n0[0] + n1[0]), q[1] + (n0[1] + n1[1])]; }))) > Math.abs(sar(Q)) ? -1 : 1;
+  const off = dd => Q.map((q, i) => { const n0 = nrm((i - 1 + nq) % nq), n1 = nrm(i), dt = n0[0] * n1[0] + n0[1] * n1[1], k = dd * SG / Math.max(0.25, 1 + dt); return [q[0] + (n0[0] + n1[0]) * k, q[1] + (n0[1] + n1[1]) * k]; });
+  /* a point d ft in from the outline at t along edge i — mitred at the corners, square to the wall in between */
+  const at = (i, tt, d, OF) => { if (tt <= 1e-6) return OF[i]; if (tt >= 1 - 1e-6) return OF[(i + 1) % nq]; const a = Q[i], b = Q[(i + 1) % nq], n = nrm(i); return [a[0] + (b[0] - a[0]) * tt + n[0] * SG * d, a[1] + (b[1] - a[1]) * tt + n[1] * SG * d]; };
+  const slab = (pts, top, depth, m) => { const sp = new THREE.Shape(); pts.forEach(([x, z], k) => k ? sp.lineTo(x, z) : sp.moveTo(x, z)); sp.closePath(); const g = new THREE.ExtrudeGeometry(sp, { depth, bevelEnabled: false }); g.rotateX(Math.PI / 2); const me = new THREE.Mesh(g, m); me.position.y = top; me.castShadow = true; me.receiveShadow = true; tg.add(me); return me; };
+  const piece = (i, t0, t1, d0, d1, OF0, OF1, top, depth, m) => slab([at(i, t0, d0, OF0), at(i, t1, d0, OF0), at(i, t1, d1, OF1), at(i, t0, d1, OF1)], top, depth, m);
+  const O0 = off(0), OP = off(PT), OC0 = off(-cw / 2), OC1 = off(PT + cw / 2);
+  const KB = 0.5, RH = Math.max(3.5, par), ms = M.t_rl_ms || (M.t_rl_ms = new THREE.MeshStandardMaterial({ color: 0x222426, roughness: 0.45, metalness: 0.5 })), ss = M.t_rl_ss || (M.t_rl_ss = new THREE.MeshStandardMaterial({ color: 0xC9CDD1, roughness: 0.25, metalness: 0.9 })),
+    gl = M.t_rl_gl || (M.t_rl_gl = new THREE.MeshPhysicalMaterial({ color: 0xDDEFF2, roughness: 0.05, transmission: 0.6, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false }));
+  for (let i = 0; i < nq; i++) {
+    const runs = (RR[i] || []).slice().sort((x, y) => x[0] - y[0]), gaps = []; let c = 0;
+    runs.forEach(r => { if (r[0] > c + 1e-4) gaps.push([c, r[0]]); c = Math.max(c, r[1]); }); if (c < 1 - 1e-4) gaps.push([c, 1]);
+    gaps.forEach(([t0, t1]) => { piece(i, t0, t1, 0, PT, O0, OP, Y + par, par, wallm); piece(i, t0, t1, -cw / 2, PT + cw / 2, OC0, OC1, Y + par + ct, ct, cop); });   // the wall that stays
+    runs.forEach(([t0, t1, k]) => {   // a low kerb + the railing on it
+      piece(i, t0, t1, 0, PT, O0, OP, Y + KB, KB, wallm);
+      const A = at(i, t0, PT / 2, off(PT / 2)), B = at(i, t1, PT / 2, off(PT / 2)), L = Math.hypot(B[0] - A[0], B[1] - A[1]); if (L < 0.3) return;
+      const g = new THREE.Group(); g.position.set(A[0], Y + KB, A[1]); g.rotation.y = -Math.atan2(B[1] - A[1], B[0] - A[0]); tg.add(g);
+      const m = k === 'ss' ? ss : ms, H = RH - KB, np = Math.max(1, Math.ceil(L / 4));
+      for (let j = 0; j <= np; j++) box(g, 0.16, H, 0.16, Math.min(L - 0.08, Math.max(0.08, L * j / np)), H / 2, 0, m);   // posts every ≤ 4 ft
+      box(g, L, 0.12, 0.2, L / 2, H - 0.06, 0, m);   // handrail
+      if (k === 'glass') { const gp = new THREE.Mesh(new THREE.PlaneGeometry(Math.max(0.1, L - 0.3), H - 0.45), gl); gp.position.set(L / 2, (H - 0.3) / 2 + 0.12, 0); g.add(gp); box(g, L, 0.1, 0.12, L / 2, 0.1, 0, m); }
+      else { box(g, L, 0.08, 0.12, L / 2, 0.3, 0, m); const nb = Math.max(1, Math.floor(L / 0.42)), geo = new THREE.BoxGeometry(0.05, H - 0.42, 0.05), im = new THREE.InstancedMesh(geo, m, nb), mx = new THREE.Matrix4();
+        for (let j = 0; j < nb; j++) { mx.makeTranslation((j + 0.5) * L / nb, 0.3 + (H - 0.42) / 2, 0); im.setMatrixAt(j, mx); } im.castShadow = true; g.add(im); }
+    });
+  }
+}
 function drawPlot(tg, t) {
   const pw = +t.pw || 30, pd = +t.pd || 60, Y = -0.6, par = +t.par || 3, PT = 0.75, BH = 50, hi = t.high || {};
   const P = (n, col) => M[n] || (M[n] = new THREE.MeshStandardMaterial({ color: col, roughness: 0.95 }));
@@ -577,8 +622,9 @@ function drawPlot(tg, t) {
   const wallm = t.wallFin === 'tiles' ? (t.wallTile ? tileMat(t.wallTile) : cladMat()) : t.wallFin === 'paint' ? (t.paintC ? P('t_paint_' + t.paintC, +t.paintC) : P('t_paint', 0xF7F2EA)) : plaster;   // 274: the theme's paint colour   // 237: the stairs room, parapet and other walls — paint / tiles / as they are
   const CPM = { cement: [0xDCD3C4, 0.95], kota: [0x9AA596, 0.6], granite: [0x34322F, 0.25], marble: [0xF1EEE8, 0.3], sandstone: [0xD8C9A8, 0.85], tiles: [0xC4BDB1, 0.5] }, cp = t.coping && CPM[t.coping.mat] ? t.coping.mat : null;   // 273 (owner): the coping on the parapet — as it is now, or the new one
   const cop = cp ? M['t_cop_' + cp] || (M['t_cop_' + cp] = new THREE.MeshStandardMaterial({ color: CPM[cp][0], roughness: CPM[cp][1] })) : side2, cw = cp && cp !== 'cement' ? 0.35 : 0.1, ct = cp && cp !== 'cement' ? 0.12 : 0.15;
-  const OL = plotOutline(t), shaped = OL.length > 4;
-  if (!shaped) {
+  const OL = plotOutline(t), shaped = OL.length > 4, RLS = railRuns(t, OL);
+  if (RLS) parRails(tg, t, OL, RLS, { Y, par, PT, BH, shaped, tile, plaster, wallm, cop, cw, ct });   /* 398 (owner): railing runs in place of the parapet wall */
+  else if (!shaped) {
     box(tg, pw, 0.5, pd, pw / 2, Y - 0.25, pd / 2, tile).userData.under = 1;
     [[pw / 2, PT / 2, pw, PT], [pw / 2, pd - PT / 2, pw, PT], [PT / 2, pd / 2, PT, pd], [pw - PT / 2, pd / 2, PT, pd]].forEach(([x, z, w, d]) => { box(tg, w, par, d, x, Y + par / 2, z, wallm); const cb = box(tg, w + cw, ct, d + cw, x, Y + par + ct / 2, z, cop); cb.geometry = rboxGeo(w + cw, ct, d + cw, Math.min(0.04, ct * 0.3)); });   /* 375: eased coping edge */
     box(tg, pw, BH, pd, pw / 2, Y - 0.5 - BH / 2, pd / 2, plaster, false).userData.under = 1;
@@ -678,7 +724,7 @@ function drawPlot(tg, t) {
 // 193j: things around the cabin (sofa, planters, a pergola…) drawn by space3d's own models, loaded the first time they're needed
 let AROUND = null, AROUND_LOADING = false;
 function aroundOn(tg, t, y) {
-  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=268').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
+  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=270').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
   try { const r = AROUND(t.around, { sel: t.asel != null ? t.asel : null, labels: !t.nolab }); r.g.position.y = y; tg.add(r.g); } catch (e) { if (window.console) console.warn(e); }
 }
 function itemAt(hits) { const h = hits[0]; if (!h) return null; let o = h.object, hd = null; while (o) { if (hd == null && o.userData && o.userData.it != null) hd = o; if (o.name === 'planitems') return hd; o = o.parent; } return null; }
