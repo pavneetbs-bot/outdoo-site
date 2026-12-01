@@ -5,8 +5,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=259';
-import { pergolaModel } from './pergola3d.js?v=246';
+import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=260';
+import { pergolaModel } from './pergola3d.js?v=247';
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick } from './real3d.js?v=1';
 import { outline, sofaLayout } from './plan2d.js?v=47';
 import { plantModel } from './plants3d.js?v=4';
