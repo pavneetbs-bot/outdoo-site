@@ -1242,13 +1242,15 @@ function suShaftCov() { exSync(); const su = S.su;
 }
 // 267 (owner): going back to change an answer never throws the layout away — only what changed is updated (the rest stays where it was put); "↺ Set up again" still starts fresh
 const NOMERGE = new Set(['privacy', 'accover', 'shaftcover', 'pathway', 'turf', 'mstair', 'works', 'lights', 'deck', 'planter', 'plant']);
-function pfOf(k, n) { const su = S.su; return JSON.stringify(k === 'cabin' ? [(su.cab || [])[n] || null, su.cs || null] : k === 'fbench' ? [(su.fbs || [])[n] || null, (su.fbp || [])[n] || null] : ((su[(PREFK[k] || [])[0]] || [])[n] || null)); }
+function jst(v) { return JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.keys(x).sort().reduce((o, q) => (o[q] = x[q], o), {}) : x); }   /* 407: key order doesn't count (the database's jsonb reorders keys) */
+function pfSame(a, b) { if (a === b) return true; try { return jst(JSON.parse(a)) === jst(JSON.parse(b)); } catch (e) { return false; } }
+function pfOf(k, n) { const su = S.su; return jst(k === 'cabin' ? [(su.cab || [])[n] || null, su.cs || null] : k === 'fbench' ? [(su.fbs || [])[n] || null, (su.fbp || [])[n] || null] : ((su[(PREFK[k] || [])[0]] || [])[n] || null)); }
 function suFill() { const B = S.bsel || {}; try { suCab(); suBars(); suPgs(); suSofa(); suArr('fbs', B.fbench || 0, 'L'); suArr('fbp', B.fbench || 0, 'none'); suArr('wm', B.water || 0, 'cascade'); suArr('fd', B.feature || 0, 'fluted'); } catch (e) {} }
 function pfAll() { suFill(); const o = {}; Object.keys(PREFK).forEach(k => { o[k] = grpsOf(k).map((g, n) => pfOf(k, n)); }); return o; }
 function fitNew() { let mv = 0, gone = 0; for (let i = 0; i < S.items.length; i++) { const it = S.items[i]; if (it.old || att(it) || !clashes(it, i)) continue; const k = JSON.stringify(it); if (settle(it, i, [it.x, it.z])) { if (JSON.stringify(it) !== k) mv++; } else { S.items.splice(i, 1); i--; gone++; } } return [mv, gone]; }
 function mergeCat(k, n, phase) { const gs = grpsOf(k); let ch = 0;
   for (let m = gs.length - 1; m >= n; m--) { const G = grpOf(gs[m].ix[0]); S.items = S.items.filter((o, j) => !G.includes(j)); ch++; }
-  suFill(); const pf = (S.su.pf || {})[k] || []; for (let m = 0; m < Math.min(gs.length, n); m++) if (PREFK[k] && pf[m] != null && pf[m] !== pfOf(k, m)) { editApply(k, m); ch++; }
+  suFill(); const pf = (S.su.pf || {})[k] || []; for (let m = 0; m < Math.min(gs.length, n); m++) if (PREFK[k] && pf[m] != null && !pfSame(pf[m], pfOf(k, m))) { editApply(k, m); ch++; }
   const have = grpsOf(k).length; if (have < n) { if (ADDQ[k] || k === 'sofa') for (let m = have; m < n; m++) { const ok = addWith(k, m); if (ok && k === 'pergola' && (S.bsel || {}).deck) { const p = S.items[S.sel]; if (p) S.items.push({ cat: 'deck', x: p.x, z: p.z, w: p.w, d: p.d, rot: p.rot || 0, h: 0.5, label: 'Decking' }); } ch++; }
     else { compose({ B: { [k]: n - have }, phase, noPlants: true }); ch++; } }
   S.sel = null; S.suMv = false; return ch; }
@@ -1564,9 +1566,9 @@ function suMagic(ph) { const t0 = Date.now(); let k = 0; S.magic = false;
   S.magic = true; const tk = setInterval(() => { const el = SUEL.querySelector('.pl-mgl'); if (!el) return clearInterval(tk); k = (k + 1) % MAGIC.length; el.style.opacity = 0; setTimeout(() => { el.textContent = MAGIC[k]; el.style.opacity = 1; }, 180); }, 900);
   setTimeout(() => { try { suCompose(ph); } catch (e) { S.magic = false; console.error(e); } setTimeout(() => { clearInterval(tk); S.magic = false; suPaint(); SUEL.scrollTop = 0; }, Math.max(0, 2600 - (Date.now() - t0))); }, 80); }
 const SUX = new Set(['b0', 'exq', 'addK', 'addRet', 'addD', 'elPos', 'q', 'on', 'dirty', 'ddirty', 'decorDone', 'done', 'opts', 'pick', 'meas', 'oldPlaced', 'oldDirty', 'elSig', 'dSig']);
-function suSig() { const su = S.su || {}, o = {}; Object.keys(su).sort().forEach(k => { if (!SUX.has(k)) o[k] = su[k]; }); return JSON.stringify([o, S.bsel || {}, (S.site.blocks || []).map(b => [b.type, b.x, b.z, b.w, b.d, b.h]), S.site.pw, S.site.pd]); }
-function suChE() { const su = S.su; return !S.items.length || (su.dirty && (su.elSig == null || suSig() !== su.elSig)); }   // 259: back / next with the same answers keeps the 2D edits
-function suChD() { const su = S.su; return !su.decorDone || ((su.dirty || su.ddirty) && (su.dSig == null || suSig() !== su.dSig)); }
+function suSig() { const su = S.su || {}, o = {}; Object.keys(su).sort().forEach(k => { if (!SUX.has(k)) o[k] = su[k]; }); return jst([o, S.bsel || {}, (S.site.blocks || []).map(b => [b.type, b.x, b.z, b.w, b.d, b.h]), S.site.pw, S.site.pd]); }
+function suChE() { const su = S.su; return !S.items.length || (su.dirty && (su.elSig == null || !pfSame(suSig(), su.elSig))); }   // 259: back / next with the same answers keeps the 2D edits
+function suChD() { const su = S.su; return !su.decorDone || ((su.dirty || su.ddirty) && (su.dSig == null || !pfSame(suSig(), su.dSig))); }
 const suDoors = c => Array.isArray(c && c.door) ? c.door : c && c.door && c.door !== 'auto' ? [c.door] : [];
 // 260 (owner): "Add more" asks the same questions as the setup for these, then adds the thing with those answers
 const EXPG = [['fw', 'Floor, walls & parapet', ['floor', 'seep', 'heat', 'walls', 'coping']], ['mumty', 'The stairs room', ['pipes', 'mumty', 'mstair', 'tank']], ['shaft', 'Shafts & rooms', ['shafth', 'shaft', 'room']]];   /* 393 */
@@ -3179,6 +3181,8 @@ function move3d(i, x, z) { if (!S.mv3 || !mv3Ok(i)) return false; const it = S.i
   S._noPaint = true; try { suUp0(); } catch (e) { console.warn(e); } finally { S._noPaint = false; }
   if (JSON.stringify({ items: S.items, site: S.site }) !== snap) { (S.mv3H = S.mv3H || []).push(snap); if (S.mv3H.length > 20) S.mv3H.shift(); }
   S.sel = S.items.indexOf(sel0); if (S.sel < 0) S.sel = null; try { if (S.su && S.su.thm) themeFloor(S.su.thm); } catch (e) {} ev('plan_move3d', { ref: it.cat }); return true; }
+window.outrrSuDo = code => suDo(code);   /* test hook */
+window.outrrSuDo = code => suDo(code);   /* test hook */
 window.outrrDrop = (i, x, z) => { const it = S.items[i], G = grpOf(i); S.sel = i; SUD = { mv: true, drag: true, G, xs: G.map(j => [S.items[j].x, S.items[j].z]), dx: r2(x - it.x), dz: r2(z - it.z) }; S._noPaint = true; try { suUp0(); } finally { S._noPaint = false; } const o = S.items[i]; return [S.msg, o && [o.x, o.z, o.rot, o.w, o.d, JSON.stringify(o.ex)]]; };   /* 385 test hook: a 2D drop */
 window.outrrMv3 = (i, x, z) => { S.mv3 = true; S.sel = i; const r = move3d(i, x, z); draw(true); return [r, S.msg, S.items[S.sel] && [S.items[S.sel].x, S.items[S.sel].z, S.items[S.sel].rot]]; };   /* test hook */
 function moveItem(i, x, z) { const it = S.items[i]; if (!it || it.lock || att(it)) return false; const keep = JSON.stringify(it); it.x = x; it.z = z; if (!settle(it, i, [x, z])) { Object.assign(it, JSON.parse(keep)); S.msg = 'It doesn\'t fit there'; }
