@@ -11,8 +11,8 @@ export const RATES = { v: 2, design_pct: 10, design_pct_hi: 8, design_hi_from: 2
   pergola: { n: 'Pergola', g: 's', u: 'sqft', p: 900, l: 1400, ps: 'MS frame (3″ posts + frame, 2″ rafters), powder coated, polycarbonate roof — installed', ls: 'MS frame, powder coated, 10.38 laminated glass roof' },
   pg_louvre: { n: 'Louvre ceiling under the pergola', g: 's', u: 'sqft', p: 550, l: 550, ps: 'Aluminium louvres under the roof', ls: 'Aluminium louvres under the roof' },
   deck: { n: 'WPC deck', g: 's', u: 'sqft', p: 700, l: 700, ps: 'WPC boards on a fabricated MS frame', ls: 'WPC boards on a fabricated MS frame' },
-  bar: { n: 'Bar counter', g: 's', u: 'rft', p: 9975, l: 12425, ps: 'Without storage — ₹2,850 / sq ft of front (3′ 6″ high)', ls: 'With storage — ₹3,550 / sq ft of front' },
-  counter: { n: 'Food counter', g: 's', u: 'rft', p: 7350, l: 9450, ps: 'Without storage — ₹2,450 / sq ft of front (3 ft high)', ls: 'With storage — ₹3,150 / sq ft of front' },
+  bar: { n: 'Bar counter', g: 's', u: 'rft', p: 12425, l: 12425, ps: 'With storage — ₹3,550 / sq ft of front (3′ 6″ high)', ls: 'With storage — ₹3,550 / sq ft of front (3′ 6″ high)' },
+  counter: { n: 'Food counter', g: 's', u: 'rft', p: 9450, l: 9450, ps: 'With storage — ₹3,150 / sq ft of front (3 ft high)', ls: 'With storage — ₹3,150 / sq ft of front (3 ft high)' },
   fbench: { n: 'Fixed seating', g: 's', u: 'rft', p: 5250, l: 5250, ps: 'Built-in seat with backrest — ₹10,500 per seat (2 ft)', ls: 'Built-in seat with backrest — ₹10,500 per seat (2 ft)' },
   w_wall: { n: 'Water wall (wall fall)', g: 's', u: 'rft', p: 10500, l: 10500, ps: 'Wall fall mechanism', ls: 'Wall fall mechanism' },
   w_cascade: { n: 'Cascade', g: 's', u: 'nos', p: 23000, l: 23000, ps: 'Cascade mechanism', ls: 'Cascade mechanism' },
@@ -42,7 +42,7 @@ export const RATES = { v: 2, design_pct: 10, design_pct_hi: 8, design_hi_from: 2
   cab_ext: { n: 'Cabin extended into the gap (site-built)', g: 's', u: 'sqft', p: 0, l: 0, a: 1, ps: 'Gap joined into the cabin', ls: 'Same' },
   chajja_cut: { n: 'Chajja cutting (for the cabin)', g: 'c', u: 'rft', p: 0, l: 0, a: 1, ps: 'RCC chajja cut back, edge plastered + waterproofed', ls: 'Same' },
   turf: { n: 'Grass', g: 'f', u: 'sqft', p: 55, l: 165, ps: 'Artificial grass', ls: 'Natural grass' },
-  floor_base: { n: 'Main floor', g: 'f', u: 'sqft', p: 95, l: 120, lw: 1, ps: 'Tiles laid with fixing material + grout (tiles by you)', ls: 'Stone / granite laid (stone by you); marble as per BOQ' },
+  floor_base: { n: 'Main floor', g: 'f', u: 'sqft', p: 95, l: 120, lw: 1, ps: 'Tiles laid ₹95 / stone laid ₹120 by the floor picked (tiles / stone by you)', ls: 'Same as Premium — by the floor picked' },
   floor_feat: { n: 'Pattern floor (paths, borders, rugs)', g: 'f', u: 'sqft', p: 124, l: 156, lw: 1, ps: 'Main floor + 30% for the pattern', ls: 'Main floor + 30% for the pattern' },
   pcc: { n: 'PCC / screed under the new floor', g: 'f', u: 'sqft', p: 68, l: 68, lw: 1, ps: 'Levelled PCC base', ls: 'Levelled PCC base' },
   gravel: { n: 'Pebble bed', g: 'f', u: 'sqft', p: 100, l: 100, lw: 1, ps: 'Pebbles on a membrane', ls: 'Pebbles on a membrane' },
@@ -166,7 +166,7 @@ export function calc(plan, R, tier, brandLW, dpFix) { const t = plan.site || {},
       const rate = (750 + (f4 ? 100 : 0) + ({ open: 0, poly: 150, glass: 650 })[r]) * up, sp = (f4 ? 'MS frame 4″ posts + frame' : 'MS frame 3″ posts + frame, 2″ rafters') + ', powder coated, ' + ({ open: 'open roof', poly: 'polycarbonate roof', glass: '10.38 laminated glass roof' })[r] + ' — installed';
       add(k, x.q, x.size, x.n, rate, sp); if (FAB_FEAT[th] || (T === 'l' && r === 'open')) add('pg_louvre', x.q, x.size); return; }
     if (k === 'feature') return add(k, x.q, x.size, x.n, FAB_FEAT[th] ? 1250 : 950, FAB_FEAT[th] ? 'Fabricated feature wall' : 'Civil with tile / stone');
-    if (k === 'privacy') { const r = SCR_RATE[th] || 550; return add(k, x.q, x.size, x.n, r, ({ 550: 'WPC slats on an MS frame', 590: 'CNC-cut WPC on an MS frame', 750: 'HPL on an MS frame', 850: 'CNC-cut MS sheet' })[r] + ' — ₹' + r + ' / sq ft'); }
+    if (k === 'privacy') { const S4 = [550, 590, 750, 850], r0 = SCR_RATE[th] || 550, r = T === 'l' ? S4[Math.min(3, S4.indexOf(r0) + 1)] : r0;   /* 380 (owner): Luxury = one material up */ return add(k, x.q, x.size, x.n, r, ({ 550: 'WPC slats on an MS frame', 590: 'CNC-cut WPC on an MS frame', 750: 'HPL on an MS frame', 850: 'CNC-cut MS sheet' })[r] + ' — ₹' + r + ' / sq ft'); }
     if (k === 'pipecover') return add(k, x.q, x.size, x.n, PIPE_RATE[it.pmat] || 550);
     if (k === 'shaftcover') return add(k, x.q, x.size, x.n, (SHAFT_RATE[it.smat] || 550) - ((plan.su || {}).shaftMS === false ? 250 : 0));
     if (k === 'mstair') { const m = t.mstair || {}; return m.state === 'refurb' ? add('stair_ref', 1, x.label, x.n) : add(k, 1, x.label, x.n, MST_RATE[m.type] || 80000); }
@@ -180,7 +180,9 @@ export function calc(plan, R, tier, brandLW, dpFix) { const t = plan.site || {},
     if (z.k === 'stone') stones++; else if (z.k === 'bed') bed += Math.max(z.w, z.d); else if (z.k === 'rug') rugs++; else if (z.k === 'poly' && z.s === 'turf') turf += a; else if (z.k === 'poly' && z.s === 'peb') grav += a; else if (z.wpc) deck += a; else if (z.k !== 'inlay') feat += a; });
   if (f.border && f.border.w) feat += per * f.border.w;
   const base = Math.max(0, A - feat - deck - turf - grav - (things(plan).filter(x => x.k === 'deck').reduce((a, x) => a + x.q, 0)));
-  if (f.lay) { add('floor_base', base); add('floor_feat', feat); add('pcc', base + feat); }
+  /* 380 (owner): floor laying is the same in both tiers — ₹95 tiles / ₹120 stone, by the floor the customer picked */
+  const stn = /sand|flag|kota|trav|stone|granite|marble|crazy|cobble|lime|boho_field/i.test(String(f.lay || '')), fb = stn ? 120 : 95, fsp = stn ? 'Stone laid with fixing material + grout (stone by you)' : 'Tiles laid with fixing material + grout (tiles by you)';
+  if (f.lay) { add('floor_base', base, null, null, fb, fsp); add('floor_feat', feat, null, null, Math.round(fb * 1.3), 'Main floor + 30% for the pattern'); add('pcc', base + feat); }
   add('deck', deck); add('turf', turf); add('gravel', grav); add('stone', stones); add('bed', bed);
   if (rugs) add('rug', rugs); if (f.theme) add('decor', 1);
   // lighting: every fitting counted
