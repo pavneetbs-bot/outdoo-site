@@ -4,9 +4,9 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { plotModel } from './cabin3d.js?v=281';
+import { plotModel } from './cabin3d.js?v=282';
 import { studioFloor, person } from './studio3d.js?v=9';
-import { LT, skyEnv, fxInit, fxRender, fxSize, fxNight, nightTone, nightLights, dressTick } from './real3d.js?v=3';   // 375: the planner's realism in the pergola studio too   // 283: the design studio setting (shared with every designer)
+import { LT, skyEnv, fxInit, fxRender, fxSize, fxNight, nightTone, nightLights, dressTick, snappy, panOne, eveOn, eveOff, LITE } from './real3d.js?v=4';   // 375: the planner's realism in the pergola studio too   // 283: the design studio setting (shared with every designer)
 
 const MM = v => v / 304.8;   // mm → ft
 // design recipes: post = SHS size (mm); roof: flat | tiers | gable | xgable | hip | barrel | wave | louvre | grid | float;
@@ -221,27 +221,28 @@ function build(sku, o, bare) {   // 192: bare = the pergola alone (space planner
 let R = null;
 function ensure(el) {
   if (R) { if (R.renderer.domElement.parentNode !== el) el.appendChild(R.renderer.domElement); R.el = el; size(); return; }
-  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const renderer = new THREE.WebGLRenderer({ antialias: !LITE, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(Math.min(LITE ? 1.5 : 2, window.devicePixelRatio || 1)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; el.appendChild(renderer.domElement);
   const scene = new THREE.Scene(), pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; skyEnv(renderer, tx => { if (!R) return; R.envDay = tx; scene.environment = tx; if (!R.night) scene.environmentIntensity = 0.85; R.dirty = true; });
   const cam = new THREE.PerspectiveCamera(38, 1, 0.1, 400), controls = new OrbitControls(cam, renderer.domElement);
-  controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.6; controls.minDistance = 4; controls.addEventListener('change', () => { if (cam.position.y < 1.2) cam.position.y = 1.2; });   // 266: look up at the roof from below
+  snappy(controls); controls.maxPolarAngle = Math.PI * 0.6; controls.minDistance = 4; controls.addEventListener('change', () => { if (cam.position.y < 1.2) cam.position.y = 1.2; });   // 266: look up at the roof from below
   controls.maxDistance = 80; controls.autoRotate = true; controls.autoRotateSpeed = 0.6;
   controls.addEventListener('start', () => { controls.autoRotate = false; });
   const hemi = new THREE.HemisphereLight(0xffffff, 0xb8ad98, 0.7), sun = new THREE.DirectionalLight(0xffffff, 1.9);
-  sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, far: 120 });
+  sun.castShadow = true; sun.shadow.mapSize.set(LITE ? 1024 : 2048, LITE ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, far: 120 });
   scene.add(hemi, sun, sun.target);
-  R = { renderer, scene, cam, controls, hemi, sun, el, group: null, key: '', night: false };
+  R = { renderer, scene, cam, controls, hemi, sun, el, group: null, key: '', night: false, md: false };
   renderer.domElement.addEventListener('pointerdown', () => { R.pd = true; }); window.addEventListener('pointerup', () => { R.pd = false; R.dirty = true; }); fxInit(R);
   setNight(false); size(); const loop = () => { R.raf = requestAnimationFrame(loop); if (!R.el || !R.el.isConnected || R.el.offsetParent === null) return; const mv = controls.update() || R.pd || controls.autoRotate; dressTick(R, R.group); fxRender(R, scene, cam, mv); }; loop();   /* 305: nothing drawn while the designer is closed (the page froze on a second open) */
   window.addEventListener('resize', size);
 }
 function size() { if (!R || !R.el) return; const w = R.el.clientWidth || 600, h = R.el.clientHeight || 400; R.renderer.setSize(w, h, false); fxSize(R, w, h); R.dirty = true; R.renderer.domElement.style.width = '100%'; R.renderer.domElement.style.height = '100%'; R.cam.aspect = w / h; R.cam.updateProjectionMatrix(); }
-function setNight(on) {
-  R.night = on; R.scene.traverse(o => { if (o.userData && o.userData.nightOnly) o.visible = on; });   /* 311: glows of the look pieces (fire pits, lamps) */
+function setNight(md) {   // 420: false = day, true = night, 'eve' = evening (sunset sky, the lights on)
+  const on = !!md; R.md = md; R.night = on; eveOff(R); R.scene.fog = null; if (R.sunDay) R.sun.position.copy(R.sunDay); else R.sunDay = R.sun.position.clone(); if (R.envDay) R.scene.environment = R.envDay; R.scene.traverse(o => { if (o.userData && o.userData.nightOnly) o.visible = on; });   /* 311: glows of the look pieces (fire pits, lamps) */
   R.scene.background = new THREE.Color(on ? 0x16203a : 0xeef0ea); nightTone(R.renderer, on, 1); fxNight(R, on); R.dirty = true; if ('environmentIntensity' in R.scene) R.scene.environmentIntensity = on ? 0.08 : (R.envDay ? 0.85 : 1);
   nightLights(R.hemi, R.sun, on, { hemi: 0.7, sun: 1.9 }); mat('led', {}).emissive.set(LT.k27); mat('led', {}).emissiveIntensity = on ? 2.4 : 0; mat('led', {}).color.set(on ? 0xFFE2BE : 0x3a3a3a);   /* 375: the planner's night + one warm white */ if (M.spot) M.spot.emissiveIntensity = on ? 3 : 0.4; if (M.cove) M.cove.emissiveIntensity = on ? 2.5 : 0.25;
+  if (md === 'eve') { const c = R.controls.target; eveOn(R, { x: c.x, y: 0, z: c.z }, -0.85, 'auto', true); }
 }
 // 193f: on a terrace (opts.site: the studio's terrace — cx / cz = the pergola's corner, rot = where its front faces), with an optional deck and furniture to see it
 let FURN = null, FURN_LOADING = false, ITEMS = null, LAMP = null, LAST = null;
@@ -269,6 +270,7 @@ function pendants(g, L, W, top, sku, cnt) {   // 296: cane pendant lights hangin
 }
 let HANDLER = null; export function onEvent(fn) { HANDLER = fn; }
 export function zoom(f) { if (!R || !R.cam) return; R.controls.autoRotate = false; const C = R.controls, v = R.cam.position.clone().sub(C.target); R.cam.position.copy(C.target).add(v.multiplyScalar(f)); C.update(); R.dirty = true; }   // 390: the designers' view tools
+export function panMode(on) { if (!R || !R.controls) return false; R.controls.autoRotate = false; return panOne(R.controls, on); }   // 421: ✋ one finger moves the model
 export function home() { if (!R || !R.cam) return; view('3d'); R.dirty = true; }
 export function view(v) {   // 203: 'top' looks straight down on the terrace; '3d' back to the usual view
   if (!R || !R.cam) return; const t = R.site, b = R.b, L = b ? b.L : 12, W = b ? b.W : 10, H = b ? b.H : 8;
@@ -281,11 +283,11 @@ export function view(v) {   // 203: 'top' looks straight down on the terrace; '3
 function dims(t, L, W) { return (+t.rot || 0) % 180 ? [W, L] : [L, W]; }
 function frame(cx, cz, d, h) { R.controls.target.set(cx, h, cz); R.cam.position.set(cx + d * 0.55, h + d * 0.55, cz + d * 0.75); R.controls.update(); }
 export function show(el, sku, o, opts) {
-  opts = opts || {}; LAST = [el, sku, o, opts]; ensure(el); ptr();   /* 307: the late space3d load redraws with the latest choices (night stayed on) */
+  opts = opts || {}; LAST = [el, sku, o, opts]; ensure(el); ptr(); R.dirty = true;   /* 307: the late space3d load redraws with the latest choices (night stayed on) */
   const t = opts.site && opts.site.kind === 'terrace' ? opts.site : null;
   const wantAr = t && Array.isArray(t.around) && t.around.some(Boolean);   // 193j: the plan's other things around it
   const LK = !t && opts.studio && opts.look && (opts.look.items.length || opts.look.pend) ? opts.look : null;   // 296: Complete the look
-  if ((opts.furn || wantAr || (LK && (LK.items.length || LK.ps))) && !FURN && !FURN_LOADING) { FURN_LOADING = true; import('./space3d.js?v=294').then(m => { FURN = m.generic; ITEMS = m.itemsGroup; LAMP = m.lampShade; R.key = ''; show.apply(null, LAST); }).catch(() => {}); }
+  if ((opts.furn || wantAr || (LK && (LK.items.length || LK.ps))) && !FURN && !FURN_LOADING) { FURN_LOADING = true; import('./space3d.js?v=295').then(m => { FURN = m.generic; ITEMS = m.itemsGroup; LAMP = m.lampShade; R.key = ''; show.apply(null, LAST); }).catch(() => {}); }
   const key = sku + '|' + JSON.stringify(o) + '|' + JSON.stringify(t) + '|' + (opts.deck ? 'd' + JSON.stringify(opts.deck) : '') + (opts.furn || '') + (FURN ? 'F' : '') + (LK ? JSON.stringify(LK) : '');
   if (key !== R.key) {
     const L0 = Math.max(6, +o.l || 12), W0 = Math.max(6, +o.w || 10), mode = t ? (t.place ? 'place' : 'site') : 'lawn';
@@ -315,15 +317,15 @@ export function show(el, sku, o, opts) {
     }
     R.group = root; R.scene.add(root); R.key = key; R.dims = dimsK; R.site = t; R.sku = sku; R.o = o; R.b = b;
     const L = b ? b.L : 12, W = b ? b.W : 10, H = b ? b.H : 8;
-    if (t) { const c = t.place ? [t.pw / 2, t.pd / 2] : [+t.cx + dims(t, L, W)[0] / 2, +t.cz + dims(t, L, W)[1] / 2]; R.sun.position.set(c[0] + 18, 40, c[1] + 14); R.sun.target.position.set(c[0], 0, c[1]);
+    if (t) { const c = t.place ? [t.pw / 2, t.pd / 2] : [+t.cx + dims(t, L, W)[0] / 2, +t.cz + dims(t, L, W)[1] / 2]; R.sun.position.set(c[0] + 18, 40, c[1] + 14); R.sunDay = R.sun.position.clone(); R.md = null; R.sun.target.position.set(c[0], 0, c[1]);
       Object.assign(R.sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60 }); R.sun.shadow.camera.updateProjectionMatrix();
       if (redo) { R.controls.autoRotate = false; if (t.place) frame(c[0], c[1], Math.max(t.pw, t.pd) * 1.15 + 10, 0); else frame(c[0], c[1], Math.max(L, W, H) * 2.2 + 10, H * 0.4); }
       else if (!t.place && R.pc) { const dx = c[0] - R.pc[0], dz = c[1] - R.pc[1]; R.cam.position.x += dx; R.cam.position.z += dz; R.controls.target.x += dx; R.controls.target.z += dz; R.controls.update(); }   // moved: the view follows it
       R.pc = t.place ? null : c; }
-    else { R.sun.position.set(L * 0.5 + 18, 30, W * 0.5 + 14); R.sun.target.position.set(L / 2, 0, W / 2);
+    else { R.sun.position.set(L * 0.5 + 18, 30, W * 0.5 + 14); R.sunDay = R.sun.position.clone(); R.md = null; R.sun.target.position.set(L / 2, 0, W / 2);
       if (redo) { const d = Math.max(L, W, H) * 1.9 + 6; R.controls.target.set(L / 2, H * 0.45, W / 2); R.cam.position.set(L / 2 + d * 0.62, H * 0.9 + d * 0.32, W / 2 + d * 0.78); R.controls.update(); } }
   }
-  if (!!opts.night !== R.night) setNight(!!opts.night);
+  { const md = opts.night === 'eve' ? 'eve' : !!opts.night; if (md !== R.md) setNight(md); }
 }
 // dragging on a terrace: the mumty / lift / shafts / AC units while it is set up, the pergola after
 const RAY = new THREE.Raycaster(), FLOOR = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);

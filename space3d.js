@@ -5,9 +5,9 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=281';
-import { pergolaModel } from './pergola3d.js?v=268';
-import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick } from './real3d.js?v=3';
+import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=282';
+import { pergolaModel } from './pergola3d.js?v=269';
+import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick, snappy, panOne, eveOn, eveOff, eveSky as eveSky3, EVE_SUN } from './real3d.js?v=4';
 import { outline, sofaLayout } from './plan2d.js?v=56';
 import { plantModel } from './plants3d.js?v=4';
 import { layCanvas, layPeriod, layRot, SPECS as LSPEC } from './floorlay.js?v=12';
@@ -23,7 +23,7 @@ import { barStudio, barSpec } from './bar3d.js?v=11';   // 295: the bar studio
 import { fwStudio } from './fw3d.js?v=6';
 import { rtsHas, rtsModel, lampShade } from './rts3d.js?v=3';   // 311: fire pits / BBQ / cane lights
 import { benchStudio, benchModel, benchCode } from './bench3d.js?v=3';
-import { fseatStudio, fseatModel, fseatSpec } from './fseat3d.js?v=2';   // 417: built-in fixed seating (MTO-BN-FS)   // 307: the bench studio + bench models for Complete the look   // 296: the feature wall studio   // 295: the bar studio
+import { fseatStudio, fseatModel, fseatSpec } from './fseat3d.js?v=3';   // 417: built-in fixed seating (MTO-BN-FS)   // 307: the bench studio + bench models for Complete the look   // 296: the feature wall studio   // 295: the bar studio
 const LAYK = k => !!LSPEC[k];
 
 let R = null, HANDLER = null;
@@ -1777,18 +1777,7 @@ function eveCam() { const C = R.controls, st = (R.P && R.P.site) || {}, pw = +st
   const T = new THREE.Vector3(pw / 2, 0, pd / 2), h = dist * Math.sin(el), r = dist * Math.cos(el); R.cam.position.set(T.x - Math.cos(a) * r, h, T.z - Math.sin(a) * r);   /* camera opposite the sun, high enough to see the whole space */
   C.target.set(T.x, Math.max(0, h - r * Math.tan(look)), T.z); C.update(); R.dirty = true; }   /* aimed only a little down, so the sunset sky fills the top of the view */
 // 420: the evening sky — painted once: deep blue overhead, warm peach-orange at the horizon (warmest towards the sun), a low sun, clouds lit from below
-const EVE_SUN = (() => { const v = [-0.93, 0.19, 0.31], l = Math.hypot(...v); return v.map(x => x / l); })();
-let EVE = null; function eveSky() { if (EVE) return EVE; const W = 2048, H = 1024, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
-  const su = Math.atan2(EVE_SUN[2], EVE_SUN[0]) / (2 * Math.PI) + 0.5, sv = Math.asin(EVE_SUN[1]) / Math.PI + 0.5, sx = su * W, sy = (1 - sv) * H, hz = H / 2;
-  const g = x.createLinearGradient(0, 0, 0, H); [[0, '#1C2A55'], [0.22, '#33467C'], [0.36, '#6A5E93'], [0.44, '#C9849A'], [0.485, '#F2A27A'], [0.5, '#FFC489'], [0.505, '#C8968F'], [0.8, '#C8968F'], [1, '#B08583']].forEach(([o, k]) => g.addColorStop(o, k)); x.fillStyle = g; x.fillRect(0, 0, W, H);
-  for (const ox of [-W, 0, W]) { const r = x.createRadialGradient(sx + ox, sy, 0, sx + ox, sy, W * 0.42); r.addColorStop(0, 'rgba(255,214,150,0.95)'); r.addColorStop(0.08, 'rgba(255,170,100,0.75)'); r.addColorStop(0.35, 'rgba(255,130,90,0.28)'); r.addColorStop(1, 'rgba(255,120,90,0)'); x.fillStyle = r; x.fillRect(0, 0, W, hz + 12); }
-  x.fillStyle = '#FFF1CF'; x.beginPath(); x.arc(sx, sy, 15, 0, Math.PI * 2); x.fill();
-  let k = 7; const rnd = () => (k = (k * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < 70; i++) { const y = hz - 40 - Math.pow(rnd(), 1.6) * hz * 0.55, cx = rnd() * W, len = 140 + rnd() * 420, th = 8 + rnd() * 22, near = Math.max(0, 1 - Math.min(Math.abs(cx - sx), W - Math.abs(cx - sx)) / (W * 0.45)), up = (hz - y) / hz;
-    for (let q = 0; q < 6; q++) { const px = cx + (rnd() - 0.5) * len * 0.8, py = y + (rnd() - 0.5) * th, rx = len * (0.25 + rnd() * 0.35), ry = th * (0.5 + rnd() * 0.6), cg = x.createRadialGradient(px, py, 0, px, py, rx);
-      const lr = Math.round(150 + 105 * near - 60 * up), lg = Math.round(110 + 70 * near - 30 * up), lb = Math.round(120 + 40 * (1 - near)); cg.addColorStop(0, `rgba(${lr},${lg},${lb},${0.42 - up * 0.2})`); cg.addColorStop(1, `rgba(${lr},${lg},${lb},0)`);
-      x.save(); x.translate(px, py); x.scale(1, ry / rx); x.translate(-px, -py); x.fillStyle = cg; x.beginPath(); x.arc(px, py, rx, 0, Math.PI * 2); x.fill(); x.restore(); } }
-  const tx = new THREE.CanvasTexture(c); tx.mapping = THREE.EquirectangularReflectionMapping; tx.colorSpace = THREE.SRGBColorSpace; return (EVE = { bg: tx }); }
+function eveSky() { return { bg: eveSky3() }; }   /* 421: the sky is painted in real3d (shared with the studios) */
 // 241: tropical planting in a pot — areca palm / big-leaf (monstera, bird of paradise) / round bush, size varies from pot to pot
 function tropical(g, w, d, it) { const sd = Math.abs(Math.round((+(it && it.x) || 1) * 13 + (+(it && it.z) || 1) * 7)), rnd = (k => () => (k = (k * 16807) % 2147483647) / 2147483647)(sd + 11), r = Math.min(w, d) / 2, sz = 0.8 + rnd() * 0.9, ty = sd % 3;
   const KT = C(), pot = (themeKey() === 'tropical' && sd % 4 === 0 ? mat('c_pott', 0xB06A47, { roughness: 0.9 }) : KT.tpot) || (sd % 2 ? mat('c_potc', 0x3A3836, { roughness: 0.7 }) : mat('c_pott', 0xB06A47, { roughness: 0.9 })); cyl(g, r * 0.92, r * 0.72, r * 1.7, 0, r * 0.85, 0, pot, 20); const y0 = r * 1.7;
@@ -2151,6 +2140,7 @@ export function home() { if (R) R.dirty = true; if (R && R.P) camHome(R.P.site |
 export function resize() { size(); }
 export function azimuth() { try { return R && R.controls ? R.controls.getAzimuthalAngle() : 0; } catch (e) { return 0; } }   // 278: for the planner's compass
 export function pvZoom(f) { if (!PV) return; const C = PV.controls, v = PV.cam.position.clone().sub(C.target); PV.cam.position.copy(C.target).add(v.multiplyScalar(f)); C.update(); PV.dirty = true; }   // 390: the customisers' view tools
+export function pvPan(on) { return PV ? panOne(PV.controls, on) : false; }   // 421: ✋ one finger moves the model
 export function pvHome() { if (!PV) return; PV.vk = ''; PV.span = 0; PV.key = ''; PV.dirty = true; }   // the next preview() frames it again
 export function _pvCam() { return PV ? [PV.cam.position.toArray().map(v => +v.toFixed(1)), PV.controls.target.toArray().map(v => +v.toFixed(1)), PV.vk, PV.cam.aspect] : null; }
 export function pvFoot() { return PV && PV.foot ? PV.foot : null; }   // 378: the studio design's real footprint (Complete the look)
@@ -2283,7 +2273,15 @@ function cornerStudio(items, first, look) {
   const cx = (px + 0.6) / 2, cz = Math.max(lz, D0 + 2) / 2, span = Math.max(px + 1, lz, 8) + 4;
   if (first || PV.span !== Math.round(span * 2)) { PV.span = Math.round(span * 2); PV.controls.target.set(cx, 2.2, cz); PV.cam.position.set(cx + span * 0.45, span * 0.55 + 3, cz + span * 1.25); PV.controls.update(); }
 }
-export function preview(el, items, opts) { try { lightTint(); } catch (e) {}
+let PVTOD = false; export function pvTod(v) { PVTOD = v; }   // 421: the customiser's Day / Evening / Night for every studio that doesn't pass its own
+export function preview(el, items, opts) { opts = Object.assign({}, opts || {}); if (opts.night == null) opts.night = PVTOD; const md = opts.night === 'eve' ? 'eve' : !!opts.night;   // 420: the customisers' evening (sunset sky, the lights on) on top of the night look
+  if (PV && PV.md !== md) { PV.isNight = null; PV.force = true; }
+  const r = preview0(el, items, opts); if (!PV) return r; if (!PV.sunDay) PV.sunDay = PV.sun.position.clone(); PV.md = md;
+  if (md === 'eve') { const t = PV.controls.target; eveOn(PV, { x: t.x, y: 0, z: t.z }, -0.85, 'auto', true); } else { eveOff(PV); PV.scene.fog = null; PV.sun.position.copy(PV.sunDay); }
+  if (!PV.fill) { PV.fill = new THREE.PointLight(0xFFB86B, 0, 0, 2); PV.scene.add(PV.fill); }   /* 421: a warm light over the design at night / evening — a design with no lights of its own isn't lost in the dark */
+  { const t = PV.controls.target; PV.fill.position.set(t.x + 3, t.y + 9, t.z + 7); PV.fill.intensity = md === true ? 70 : md === 'eve' ? 25 : 0; }
+  return r; }
+function preview0(el, items, opts) { try { lightTint(); } catch (e) {}
   if (!PV || PV.el !== el) {
     if (PV) { try { PV.renderer.dispose(); PV.ro && PV.ro.disconnect(); } catch (e) {} }
     const renderer = new THREE.WebGLRenderer({ antialias: !LITE, preserveDrawingBuffer: true });
@@ -2292,7 +2290,7 @@ export function preview(el, items, opts) { try { lightTint(); } catch (e) {}
     const scene = new THREE.Scene(); scene.background = new THREE.Color(0xF1ECE3);
     const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
     const cam = new THREE.PerspectiveCamera(35, 1, 0.1, 400), controls = new OrbitControls(cam, renderer.domElement);
-    controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.55; controls.minDistance = 2; controls.maxDistance = 80;
+    snappy(controls); controls.maxPolarAngle = Math.PI * 0.55; controls.minDistance = 2; controls.maxDistance = 80;
     const hemi = new THREE.HemisphereLight(0xffffff, 0xb8ad98, 0.8), sun = new THREE.DirectionalLight(0xffffff, 1.7); sun.position.set(-12, 22, 14); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
     Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, far: 80 }); scene.add(hemi, sun);
     const fl = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), mat('pv_floor', 0xD9CFC0, { roughness: 0.95 })); fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; scene.add(fl);
@@ -2304,7 +2302,7 @@ export function preview(el, items, opts) { try { lightTint(); } catch (e) {}
     PV.size = size; size(); try { PV.ro = new ResizeObserver(size); PV.ro.observe(el); } catch (e) {}
     const loop = () => { if (!PV || PV.renderer !== renderer) return; if (el.isConnected && el.offsetParent !== null) { let mv = controls.update() || PV.pd; if (PV.anim && PV.anim.length) { mv = true; const tm = performance.now() / 1000; PV.anim.forEach(f => { try { f(tm); } catch (e) {} }); } dressTick(PV, PV.group); fxRender(PV, scene, cam, mv); } requestAnimationFrame(loop); }; loop();
   }
-  const key = JSON.stringify(items) + JSON.stringify((opts && opts.look) || '') + (opts && opts.night ? 'N' : '') + (opts && opts.place || ''); if (key === PV.key) return; const first = !PV.key; PV.key = key;
+  const key = JSON.stringify(items) + JSON.stringify((opts && opts.look) || '') + (opts && opts.night ? 'N' + opts.night : '') + (opts && opts.place || ''); if (key === PV.key && !PV.force) return; PV.force = false; const first = !PV.key; PV.key = key;
   pvNight(!!(opts && opts.night)); PV.anim = [];
   if (PV.group) PV.scene.remove(PV.group);
   const corner = opts && opts.studio === 'corner'; PV.fl.visible = PV.wall.visible = !corner; PV.scene.background = new THREE.Color(corner ? 0xF4F2EE : 0xF1ECE3);

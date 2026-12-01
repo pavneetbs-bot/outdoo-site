@@ -6,7 +6,7 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { studioFloor, wall as sWall, person } from './studio3d.js?v=9';
 import { plantModel } from './plants3d.js?v=4';
-import { rboxGeo } from './real3d.js?v=3';
+import { rboxGeo } from './real3d.js?v=4';
 
 const M = {};
 const mt = (k, o) => M[k] || (M[k] = new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.8 }, o)));

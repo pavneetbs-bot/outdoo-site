@@ -6,7 +6,7 @@ import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
 import { studioFloor, wall as sWall, person } from './studio3d.js?v=9';
-import { rboxGeo, skyEnv, fxInit, fxRender, fxSize, fxNight, nightTone, nightLights, dressTick } from './real3d.js?v=3';   // 375: the planner's realism in the cabin studio too   // 283: the design studio setting
+import { rboxGeo, skyEnv, fxInit, fxRender, fxSize, fxNight, nightTone, nightLights, dressTick, snappy, eveOn, eveOff, LITE } from './real3d.js?v=4';   // 375: the planner's realism in the cabin studio too   // 283: the design studio setting
 
 const SIDES = ['front', 'right', 'back', 'left'];
 let R = null;   // { renderer, scene, cam, ortho, controls, key, view, group, L, W, H, raf, el }
@@ -751,7 +751,7 @@ function drawPlot(tg, t) {
 // 193j: things around the cabin (sofa, planters, a pergola…) drawn by space3d's own models, loaded the first time they're needed
 let AROUND = null, AROUND_LOADING = false;
 function aroundOn(tg, t, y) {
-  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=294').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
+  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=295').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
   try { const r = AROUND(t.around, { sel: t.asel != null ? t.asel : null, labels: !t.nolab }); r.g.position.y = y; tg.add(r.g); } catch (e) { if (window.console) console.warn(e); }
 }
 function itemAt(hits) { const h = hits[0]; if (!h) return null; let o = h.object, hd = null; while (o) { if (hd == null && o.userData && o.userData.it != null) hd = o; if (o.name === 'planitems') return hd; o = o.parent; } return null; }
@@ -1097,29 +1097,30 @@ function staffRoom(fg, lay, W, mark) {   /* 365: the staff room = the strip behi
 
 // ---- sky, day / evening
 function sky(top, bottom) { const cv = document.createElement('canvas'); cv.width = 4; cv.height = 256; const x = cv.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, top); gr.addColorStop(0.62, bottom); gr.addColorStop(1, bottom); x.fillStyle = gr; x.fillRect(0, 0, 4, 256); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; }
-function setNight(on) {
-  R.night = on; const S0 = R.scene;
+function setNight(md) {   // 420: md = false (day) | true (night) | 'eve' (evening: sunset sky, the lights on)
+  const on = !!md, eve = md === 'eve'; R.md = md; R.night = on; const S0 = R.scene; eveOff(R); if (R.envDay) S0.environment = R.envDay; if (R.fog0) S0.fog = R.fog0;
   S0.background = on ? R.skyN : R.skyD; S0.fog.color.set(on ? 0x1D2638 : 0xEFEDE6);
   nightLights(R.hemi, R.sun, on, { hemi: 1.1, sun: 2.2, sunC: 0xFFF4E0, gnd: 0xB8AE9C }); S0.environmentIntensity = on ? 0.06 : (R.envDay ? 0.7 : 0.45);   /* 375: the planner's night (moon, dim blue sky, Neutral tone mapping) */
   mat('light').emissiveIntensity = on ? 5 : 1.6; mat('lamp').emissiveIntensity = on ? 4 : 0.6; nightTone(R.renderer, on, 1.05); fxNight(R, on); R.dirty = true;
+  if (eve) { const cx = (R.L || 12) / 2, cz = (R.W || 10) / 2; R.sun.position.set(cx + 40, 60, cz + 30); eveOn(R, { x: cx, y: 0, z: cz }, -0.85, 'auto', true); mat('light').emissiveIntensity = 3.5; mat('lamp').emissiveIntensity = 2.8; } else if (R.sunDay) R.sun.position.copy(R.sunDay);
   const n = R.group && R.group.getObjectByName('night'); if (n) n.visible = on && R.view !== 'top';
 }
 
 function ensure(el) {
   if (!R) {
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    const renderer = new THREE.WebGLRenderer({ antialias: !LITE, alpha: false, preserveDrawingBuffer: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, LITE ? 1.5 : 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
     const scene = new THREE.Scene(); scene.fog = new THREE.Fog(0xEFEDE6, 140, 300);
     try { const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.45; } catch (e) { /* no environment: plain lights only */ }
     skyEnv(renderer, tx => { if (!R) return; R.envDay = tx; scene.environment = tx; if (!R.night) scene.environmentIntensity = 0.7; R.dirty = true; });   /* 375: a real sky in glass / metal */
     const hemi = new THREE.HemisphereLight(0xFFFFFF, 0xB8AE9C, 1.1); scene.add(hemi);
-    const sun = new THREE.DirectionalLight(0xFFF4E0, 2.2); sun.position.set(40, 60, 50); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004;
+    const sun = new THREE.DirectionalLight(0xFFF4E0, 2.2); sun.position.set(40, 60, 50); sun.castShadow = true; sun.shadow.mapSize.set(LITE ? 1024 : 2048, LITE ? 1024 : 2048); sun.shadow.bias = -0.0004;
     Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 1, far: 200 }); scene.add(sun); scene.add(sun.target);
     const cam = new THREE.PerspectiveCamera(40, 1, 0.1, 1000), ortho = new THREE.OrthographicCamera(-10, 10, 10, -10, 0.1, 1000);
-    const controls = new OrbitControls(cam, renderer.domElement); controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.49; controls.addEventListener('change', () => { if (R && R.active === cam && cam.position.y < 1) cam.position.y = 1; });   // 266: look up from below, never under the floor
+    const controls = new OrbitControls(cam, renderer.domElement); snappy(controls); controls.maxPolarAngle = Math.PI * 0.49; controls.addEventListener('change', () => { if (R && R.active === cam && cam.position.y < 1) cam.position.y = 1; });   // 266: look up from below, never under the floor
     renderer.domElement.style.cssText = 'width:100%;height:100%;display:block;touch-action:none;border-radius:16px';
-    R = { renderer, scene, cam, ortho, controls, sun, hemi, key: '', view: '', group: null, skyD: sky('#BFD8EA', '#F1EEE7'), skyN: sky('#0B1222', '#2B3550'), night: false };
+    R = { renderer, scene, cam, ortho, controls, sun, hemi, key: '', view: '', group: null, skyD: sky('#BFD8EA', '#F1EEE7'), skyN: sky('#0B1222', '#2B3550'), night: false, md: false, sunDay: sun.position.clone(), fog0: scene.fog };
     scene.background = R.skyD;
     const loop = () => { R.raf = requestAnimationFrame(loop); if (!R.el || !R.el.isConnected || R.el.offsetParent === null) return; const mv = R.controls.update() || R.pd; keepNear(); under(); dressTick(R, R.group); fxRender(R, R.scene, R.active || R.cam, mv); };   /* 375: surface detail, AO when still, bloom at night (desktop) */
     loop();
@@ -1298,19 +1299,19 @@ function startSpot(c, lay, L, W) {   // where "Inside" starts: 2½ ft in from th
 }
 
 export function show(el, c, lay, view, opts) {
-  opts = opts || {}; ensure(el); R.last = [el, c, lay, view, opts]; R.studio = !!opts.studio;
+  opts = opts || {}; ensure(el); R.dirty = true; R.last = [el, c, lay, view, opts]; R.studio = !!opts.studio;
   const ts = opts.site && opts.site.kind === 'terrace' ? opts.site : null;
   const key = JSON.stringify(lay) + '|' + (opts.furn || 'none') + '|' + JSON.stringify(ts) + (opts.studio ? '|S' + JSON.stringify(opts.look || '') : ''), dimKey = [lay.L, lay.W, lay.height, ts ? 't' + (ts.place || ts.whole ? 'W' : 'c') : 'g'].join('x');
   let reset = view !== (R.vreq || R.view);
   if (key !== R.key) {
     if (R.group) { R.scene.remove(R.group); R.group.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
-    R.ts = ts; const b = build(c, lay, opts); R.group = b.g; R.L = b.L; R.W = b.W; R.H = b.H; R.scene.add(b.g); R.key = key; R.c = c; R.lay = lay; R.start = startSpot(c, lay, b.L, b.W);
+    R.ts = ts; if (R.md === 'eve') R.md = null; const b = build(c, lay, opts); R.group = b.g; R.L = b.L; R.W = b.W; R.H = b.H; R.scene.add(b.g); R.key = key; R.c = c; R.lay = lay; R.start = startSpot(c, lay, b.L, b.W);
     R.sun.target.position.set(b.L / 2, 0, b.W / 2);
     if (dimKey !== R.dimKey) { R.dimKey = dimKey; reset = true; }
     if (!reset) { visible(R.view); if (R.view === 'top') topCam(); }
   }
   R.lay = lay; R.c = c; R.sel = ts && ts.place ? null : opts.sel || null; R.mvGate = !!opts.mvGate; R.mvOn = !!opts.mv;   /* 363: in the studio a room moves only after ✥ Move */
-  if (!!opts.night !== R.night) setNight(!!opts.night);
+  { const md = opts.night === 'eve' ? 'eve' : !!opts.night; if (md !== R.md) setNight(md); }
   if (reset) setView(view, false); else selBox();
   fitOrtho();
 }
