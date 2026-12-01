@@ -1868,7 +1868,7 @@ function suClick0(e) { const b = e.target.closest('[data-su]'); if (!b || b.disa
     case 'fmat': su.fmat = a[1]; themeApply(su.thm || 'fusion'); ev('plan_fmat', { ref: a[1] }); break;   // 351
     case 'pth': su.path = a[1] !== '0'; if (a[1] !== '0') su.pcurve = a[1] === 'c'; themeApply(su.thm || 'fusion'); ev('plan_path', { ref: a[1] }); break;   // 351
     case 'fe': feAct(a); break;   // 305
-    case 'grass': su.grass = a[1] === '1'; themeApply(su.thm || 'fusion'); ev('plan_grass', { ref: a[1] }); break;
+    case 'grass': { const on = a[1] === '1'; su.grass = on; S.feSel = null; if (su.fhand) { if (!on) su.fhand.lawns = []; else if (!su.fhand.lawns.length) { const H = su.fhand; delete su.fhand; S._flAuto = null; try { themeApply(su.thm || 'fusion'); } catch (e) {} const A = S._flAuto || {}; H.lawns = A.lw ? [Object.assign({ round: true }, A.lw)] : []; su.fhand = H; if (!H.lawns.length) suToast('No open spot big enough for a lawn'); } } }   /* 403: the grass choice wins over hand-set lawns */ themeApply(su.thm || 'fusion'); ev('plan_grass', { ref: a[1] }); break;
     case 'scrl': su.scrLite = a[1]; S.site.scrLite = a[1]; save(); break;   // 349
     case 'mpj': { const b = (S.site.blocks || [])[+a[1]]; if (!b) break; let e = { l: 0, r: 0, b: 0, f: 0 }; try { e = mumtyProj(S.site, b); } catch (er) {} b.pj = Object.assign({ l: e.l, r: e.r, b: e.b, f: e.f }, b.pj || {}); b.pj[a[2]] = Math.max(0, Math.min(15, Math.round(((+b.pj[a[2]] || 0) + +a[3] / 12) * 4) / 4)); rccSync(); save(); break; }   // 349e (owner): the chajja in 3 in steps
     case 'plt': su.plights = a[1] === '1'; if (S.site.floor) S.site.floor.plights = su.plights; ev('plan_plights', { ref: a[1] }); break;   // 373
