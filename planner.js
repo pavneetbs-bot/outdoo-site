@@ -4,11 +4,11 @@
 // Rules: nothing goes over the parapet / boundary, nothing sits on another thing or on a block (decking is a floor: things
 // stand on it); railings / gates snap to the edge, wall-type things to the parapet or a block when near. Blocks on the roof
 // move only in step 1. Undo / redo. Saved in this browser (localStorage outrr_plan). Phase 2: pick the real design per item + cart.
-import * as S3 from './space3d.js?v=284';
+import * as S3 from './space3d.js?v=285';
 import { layUrl } from './floorlay.js?v=12';
 import * as P2 from './plan2d.js?v=52';
 import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=4';
-import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=271';
+import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=272';
 import * as TM from './terrace-match.js?v=5';
 
 const KEY = 'outrr_plan', PAR = 0.75;
@@ -1523,7 +1523,7 @@ function suPaint() { if (S._noPaint) return; try { rccSync(); fl0Show(); } catch
       (pOn ? '<p class="pl-h" style="margin:14px 0 4px">Lights in the pathway</p><div class="pl-sucs">' + chip('plt:1', su.plights !== false, 'Yes — in-floor lights') + chip('plt:0', su.plights === false, 'No') + '</div><p class="pl-sub" style="margin:2px 0 0">Small lights set flush in the path stones, glowing up.</p>' : '') +   /* 373 (owner): burial lights only on the pathway, asked here */
       (true ? '<p class="pl-h" style="margin:14px 0 4px">Grass in the open area</p><div class="pl-sucs">' + chip('grass:1', gOn, 'Yes — a lawn') + chip('grass:0', !gOn, 'No grass') + '</div>' + (gOn && pOn ? '<p class="pl-sub" style="margin:2px 0 0">The path crosses the grass on stepping stones.</p>' : '') : '') +
       '<p class="pl-h" style="margin:14px 0 4px">Move or resize</p><div class="pl-subig" style="margin:0 0 6px">' + chip('fe:on', !!S.fed, '✎ Adjust grass & paths') + '</div>' + (su.fhand ? '<p class="pl-sub" style="margin:0 0 10px">Grass and paths set by you — they stay when you change the theme or flooring.</p>' : '') + next('See my proposal →'); }
-  else if (q === 'prop') { h += '<!--L--><div class="pp" id="ppRoot"><p class="pl-sub">Working out your proposal…</p></div><!--/L--><h2>Your proposal</h2><p class="pl-sub">Premium and Luxury side by side — tick the add-ons and download the PDF from the proposal.</p><div class="pl-subar"><button type="button" class="pl-go" data-su="done">See my design in 3D →</button></div>'; setTimeout(propPaint, 0); }   // 277 (owner)
+  else if (q === 'prop') { h += '<!--L--><div class="pp" id="ppRoot"><p class="pl-sub">Working out your proposal…</p></div><!--/L--><h2>Your proposal</h2><p class="pl-sub">Pick Premium or Luxury for every item, move things to your own scope or take them out — the total follows. Download it as a PDF.</p><div class="pl-subar"><button type="button" class="pl-go" data-su="done">See my design in 3D →</button></div>'; setTimeout(propPaint, 0); }   // 277 (owner)
   else if (q === 'north') { const t = S.site; h += '<h2>Which side is north?</h2><p class="pl-sub">Tap the side or the corner that faces north — the seating goes where the afternoon sun is softer.</p>' +
       `<div class="pl-sun" style="aspect-ratio:${t.pw}/${t.pd}">${Object.keys(P2.NORTHV).map(sd => `<button type="button" data-su="north:${sd}" class="pl-sn pl-sn-${sd}${su.north === sd ? ' on' : ''}" aria-label="North: ${sd}">N</button>`).join('')}<span>▼ road</span></div>` +
       '<div class="pl-subig">' + chip('north:', false, 'Not sure') + '</div>' + (su.north ? next() : ''); }
@@ -1649,21 +1649,49 @@ function propPlan() { const t = S.site, f = t.floor || {}, k = (S.su || {}).thm,
   return { site: t, items: S.items, su: S.su, name: S.pname, themeName: (THEMES6.find(z => z[0] === k) || [0, ''])[1], layoutName: flMat(k)[1] + ((S.su || {}).path === false ? '' : f.layout === 'curve' ? ', curved path' : ', straight path'), floorDesc: rows, who: (window.ACC && window.ACC.name) || '' }; }
 async function propPaint() { const el = document.getElementById('ppRoot'); if (!el) return;
   if (!S._ppOk && window.acRequire && !window.ASSIST && !window.outrrPropTest && (window.OUTRR_SUPA || {}).url) return window.acRequire(() => { S._ppOk = 1; propPaint(); }, 'Sign in to see your proposal');
-  S._ppOk = 1; PPM = PPM || await import('./proposal.js?v=18'); const R = await propRates(), plan = propPlan(), E = PPM.estimate(plan, R); S.padd = S.padd || {};
-  const su = S.su || {}, snapSvg = sn => { try { return sn ? P2.svg(Object.assign({}, S.site, { blocks: sn.blocks, floor: null }), { items: sn.items, road: ['front'] }) : ''; } catch (e) { return ''; } }, bef = snapSvg(liveSnap(false)), bas = rmAny() ? snapSvg(liveSnap(true)) : '';   // 284 (owner): before → base → after
-  let aft = ''; try { aft = P2.svg(S.site, { items: S.items, north: su.north, road: ['front'] }); } catch (e) {}
-  el.innerHTML = `<style>${PPM.CSS}</style>` + PPM.page(plan, R, E, { tab: S.ptab, add: S.padd, before: bef, base: bas, after: bef ? aft : '' });
-  el.onclick = ev => { const b = ev.target.closest('[data-pp]'); if (!b) return; const a = b.getAttribute('data-pp').split(':');
-    if (a[0] === 'tab') { S.ptab = a[1]; propPaint(); } else if (a[0] === 'pdf') propPdf(plan, R, E); else if (a[0] === 'pack') propPack(plan); };
+  S._ppOk = 1; PPM = PPM || await import('./proposal.js?v=20'); const R = await propRates(), plan = propPlan(), E = PPM.estimate(plan, R); S.padd = S.padd || {};
+  const su = S.su || (S.su = {}), PS = su.prop || (su.prop = { t: {}, s: {} }); PS.t = PS.t || {}; PS.s = PS.s || {};   // 411 (owner): mix & match, client scope, removed — kept with the plan
+  const snapSvg = sn => { try { return sn ? P2.svg(Object.assign({}, S.site, { blocks: sn.blocks, floor: null }), { items: sn.items, road: ['front'] }) : ''; } catch (e) { return ''; } }, bef = snapSvg(liveSnap(false)), bas = rmAny() ? snapSvg(liveSnap(true)) : '';   // 284 (owner): before → base → after
+  const hiT = S.phi ? PPM.things(plan).find(x => x.n === S.phi) : null, hiIdx = hiT ? hiT.idx : null;
+  let aft = ''; try { aft = P2.svg(S.site, { items: S.items, north: su.north, road: ['front'], sel: hiIdx != null ? { k: 'it', i: hiIdx } : {} }); } catch (e) {}
+  let fimg = ''; try { const fl = (S.site.floor || {}).lay; if (fl) fimg = layUrl(fl); } catch (e) {}
+  const opt = { add: S.padd, view: S.pvw || '3d', hi: S.phi || 0, thumbs: S._pth || {}, big: S._pbig || {}, before: bef, base: bas, after: aft, floorImg: fimg };
+  S._ppArgs = { plan, R, E, opt, aft };
+  el.innerHTML = `<style>${PPM.CSS}${PPM.CSSX}</style>` + (S.ptab === 'det' ? PPM.page(plan, R, E, { tab: 'det', add: S.padd }) : PPM.live(plan, R, E, PS, opt));
+  if (S.ppv && S.ptab !== 'det') propPv(S.ppv);
+  el.onclick = ev => { const b = ev.target.closest('[data-pp]'); if (!b) return; const a = b.getAttribute('data-pp').split(':'), id = a.slice(1).join(':'), keep = () => { save(); propPaint(); };
+    if (a[0] === 'tab') { S.ptab = a[1]; propPaint(); } else if (a[0] === 'pdf') propPdf(plan, R, E); else if (a[0] === 'pack') propPack(plan);
+    else if (a[0] === 't') { PS.t[a.slice(1, -1).join(':')] = a[a.length - 1]; ev_('plan_prop_tier', a[a.length - 1]); keep(); }
+    else if (a[0] === 'all') { PS.all = a[1]; PS.t = {}; ev_('plan_prop_all', a[1]); keep(); }
+    else if (a[0] === 'cl') { if (PS.s[id] === 'client') delete PS.s[id]; else PS.s[id] = 'client'; ev_('plan_prop_client', id); keep(); }
+    else if (a[0] === 'rm') { PS.s[id] = 'out'; ev_('plan_prop_remove', id); if (window.toast) window.toast('Removed from the estimate — add it back any time from the list below'); keep(); }
+    else if (a[0] === 'back') { delete PS.s[id]; ev_('plan_prop_back', id); keep(); }
+    else if (a[0] === 'pv') propPv(id);
+    else if (a[0] === 'close') propPv(null);
+    else if (a[0] === 'hi') { const n = +a[1]; S.phi = S.phi === n ? 0 : n; propPaint(); const r = S.phi && PPM.rows(plan, E).find(x => x.num === n); if (r) propPv(r.id); }
+    else if (a[0] === 'see') { S.phi = +a[1]; propPv(null); propPaint(); setTimeout(() => { const v = el.querySelector('.px-vw'); if (v) v.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); }
+    else if (a[0] === 'v') { S.pvw = a[1]; propPaint(); } };
   el.onchange = ev => { const b = ev.target.closest('[data-pp]'); if (!b) return; const a = b.getAttribute('data-pp').split(':'); if (a[0] === 'add') { S.padd[a[1]] = b.checked; ev_('plan_prop_add', a[1]); propPaint(); } };
-  const v = document.getElementById('ppv'); if (v) { try { S3.show(v, { creepers: crOn(), roofOff: false, site: S.site, items: S.items, sel: null, cabinCfg, cabinLay, pergolaSku: 'MTO-PG-TW', noDrag: true, labels: false, ptags: PPM.tags(plan), theme: (S.su && S.su.theme) || 'natural', fmix: S.su && S.su.fmix }, { view: '3d', on: () => {} }); setTimeout(() => { try { S3.resize(); S3.home(); } catch (e) {} }, 80); } catch (e) {} }
+  const v = document.getElementById('ppv'); if (v) { try { S3.show(v, { creepers: crOn(), roofOff: false, site: S.site, items: S.items, sel: hiIdx, cabinCfg, cabinLay, pergolaSku: 'MTO-PG-TW', noDrag: true, labels: false, ptags: PPM.tags(plan), theme: (S.su && S.su.theme) || 'natural', fmix: S.su && S.su.fmix }, { view: '3d', on: () => {} }); setTimeout(() => { try { S3.resize(); if (!S._ppHome) { S._ppHome = 1; S3.home(); } propThumbs(plan); } catch (e) {} }, 80); } catch (e) {} }
   if (!S._ppEv) { S._ppEv = 1; ev_('plan_proposal', E.lw ? 'lifewall' : 'outrr'); }
   markProp(); }
+// 411: the item preview (a picture tapped) and the item close-ups from the plan's 3D (thumbnails + the preview's big picture)
+function propPv(id) { let o = document.getElementById('ppPv'); S.ppv = id || null; if (!o) { if (!id) return; o = document.createElement('div'); o.id = 'ppPv'; o.className = 'px-ov'; document.body.appendChild(o); }   /* on the body: inside the planner's view it sat under the phone sheet */
+  o.onclick = ev => { if (ev.target === o) return propPv(null); const r = document.getElementById('ppRoot'); if (r && r.onclick) r.onclick(ev); }; if (!id || !S._ppArgs) { o.classList.remove('on'); o.innerHTML = ''; return; }
+  const A = S._ppArgs; o.innerHTML = PPM.preview(A.plan, A.R, A.E, (S.su || {}).prop, id, Object.assign({}, A.opt, { thumbs: S._pth || {}, big: S._pbig || {} })); o.classList.add('on'); }
+function propThumbs(plan) { const key = JSON.stringify([S.items, (S.su || {}).theme, (S.su || {}).fmix, (S.site || {}).floor]); if (S._pthKey === key || S._pthBusy) return; S._pthBusy = 1;
+  setTimeout(async () => { const th = {}, bg = {}, small = (src, w) => new Promise(res => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'), k = w / im.width; c.width = w; c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', 0.8)); }; im.onerror = () => res(''); im.src = src; });
+    try { if (S3.ptagsShow) S3.ptagsShow(false); for (const x of PPM.things(plan).filter(z => z.n)) { const it = x.it, r = (+it.rot || 0) % 180, w = r ? +it.d : +it.w, d = r ? +it.w : +it.d, h = Math.max(+it.h || 3, 2), cx = +it.x + w / 2, cz = +it.z + d / 2, D = Math.max(w, d, h) * 1.25 + 5;
+        S3.look([cx + D * 0.75, h * 0.6 + D * 0.65, cz + D * 0.95], [cx, h * 0.4, cz]); const u = S3.snapshot(); if (!u) continue; th[x.n] = await small(u, 220); bg[x.n] = await small(u, 900); } } catch (e) {}
+    try { if (S3.ptagsShow) S3.ptagsShow(true); S3.home(); } catch (e) {} S._pth = th; S._pbig = bg; S._pthKey = key; S._pthBusy = 0;
+    document.querySelectorAll('#ppRoot .px-th').forEach(b => { const n = +((b.querySelector('span') || {}).textContent || 0); if (n && th[n]) { const i = b.querySelector('img,i'); if (i) i.outerHTML = `<img src="${th[n]}" alt="">`; } });
+    if (S._ppArgs) { S._ppArgs.opt.thumbs = th; S._ppArgs.opt.big = bg; } if (S.ppv) propPv(S.ppv); }, 500); }
 function markProp() { if (!S || !S._ppEv || !S.pid || S._ppSt === S.pid || S.sh) return; S._ppSt = S.pid;   // 250: proposal opened → the plan moves to the Proposal tab (only up from Conceptualisation)
   (assistTok() ? anonRpc('plan_mark_proposal', { p_id: S.pid, p_token: assistTok() }) : rpc('plan_mark_proposal', { p_id: S.pid })).catch(() => { S._ppSt = null; }); }
 function ev_(k, r) { try { ev(k, { ref: r }); } catch (e) {} }
-function propPdf(plan, R, E) { let img = null; try { img = S3.snapshot(); } catch (e) {} const w = window.open('', '_blank'); if (!w) return;
-  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${(E.lw ? 'LifeWall' : 'outrr')} proposal — ${String(plan.name || (S.site.kind === 'ground' ? 'Lawn plan' : 'Terrace plan')).replace(/[<>]/g, '')}</title><style>body{margin:0;background:#fff}${PPM.CSS}@page{size:A4;margin:14mm}@media print{.pp{width:auto;min-height:0;margin:0;padding:0;border:0;box-shadow:none}}</style></head><body><div class="pp">${PPM.page(plan, R, E, { print: true, add: S.padd, img })}</div><script>setTimeout(function(){print()},400)<\/script></body></html>`); w.document.close(); ev_('plan_prop_pdf', E.lw ? 'lifewall' : 'outrr'); }
+function propPdf(plan, R, E) { let img = null; try { if (S3.ptagsShow) S3.ptagsShow(false); img = S3.snapshot(); if (S3.ptagsShow) S3.ptagsShow(true); } catch (e) {} const w = window.open('', '_blank'); if (!w) { if (window.toast) window.toast('Allow pop-ups to download the proposal'); return; }   /* 411 (owner): the PDF = a booklet — cover, summary, one page per item, scope / payment / notes */
+  const A = S._ppArgs || { opt: {} }, opt = Object.assign({}, A.opt, { img, thumbs: S._pth || {}, big: S._pbig || {}, plan: A.aft || '' });
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${(E.lw ? 'LifeWall' : 'outrr')} proposal — ${String(plan.name || (S.site.kind === 'ground' ? 'Lawn plan' : 'Terrace plan')).replace(/[<>]/g, '')}</title><style>body{margin:0;background:#fff}${PPM.CSS}${PPM.CSSX}@page{size:A4;margin:14mm}@media print{.pp{width:auto;min-height:0;margin:0;padding:0;border:0;box-shadow:none}}</style></head><body><div class="pp">${PPM.booklet(plan, R, E, (S.su || {}).prop, opt)}</div><script>setTimeout(function(){print()},600)<\/script></body></html>`); w.document.close(); ev_('plan_prop_pdf', E.lw ? 'lifewall' : 'outrr'); }
 function propPack(plan) { const w = window.open('', '_blank'); if (!w) { if (window.toast) window.toast('Allow pop-ups to download the design package'); return; }   /* 378 (owner): free design package, no prices */
   w.document.write('<!doctype html><title>Preparing your design package…</title><p style="font:15px sans-serif;padding:24px">Preparing your design package…</p>');
   const imgs = []; try { const a = S3.snapshot(); if (a) imgs.push(a); S3.topView(true); const b = S3.snapshot(); if (b) imgs.push(b); S3.topView(false); } catch (e) {}

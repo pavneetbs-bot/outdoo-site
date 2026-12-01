@@ -5,8 +5,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=271';
-import { pergolaModel } from './pergola3d.js?v=258';
+import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=272';
+import { pergolaModel } from './pergola3d.js?v=259';
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick } from './real3d.js?v=2';
 import { outline, sofaLayout } from './plan2d.js?v=52';
 import { plantModel } from './plants3d.js?v=4';
@@ -1698,7 +1698,7 @@ const foot = it => (+it.rot || 0) % 180 ? [it.d, it.w] : [it.w, it.d];
 
 function build(P) {
   if (R) R.nl = []; lightTint(); const g = new THREE.Group(), t = P.site || {}, terr = t.kind === 'terrace';
-  if (terr) { const pg = plotModel(t); pg.position.y = 0.6; g.add(pg); R.plot = pg; if (P.labels !== false) (t.blocks || []).forEach(b => { const nm = b.type === 'mumty' ? 'Stairs' : b.type === 'shaft' ? 'Shaft' : b.type === 'lift' ? 'Lift' : ''; if (!nm) return; const tg = tag(nm); tg.position.set(+b.x + b.w / 2, (b.type === 'shaft' ? Math.max(+b.h || 0, 1) : (+b.h || 9)) + 2, +b.z + b.d / 2); g.add(tg); }); /* 253: what the roof's own blocks are */ if (t.floor) try { floorFin(g, t, P.items || []); cozy(g, t, P.items || []); } catch (e) { console.warn(e); } (P.ptags || []).forEach(q => { const tg = tag(q.text); tg.scale.set(8.5, 1.85, 1); tg.position.set(q.x, q.y, q.z); g.add(tg); }); /* 277: the proposal's numbered labels */ } else { lawn(g, t); R.plot = null; }
+  if (terr) { const pg = plotModel(t); pg.position.y = 0.6; g.add(pg); R.plot = pg; if (P.labels !== false) (t.blocks || []).forEach(b => { const nm = b.type === 'mumty' ? 'Stairs' : b.type === 'shaft' ? 'Shaft' : b.type === 'lift' ? 'Lift' : ''; if (!nm) return; const tg = tag(nm); tg.position.set(+b.x + b.w / 2, (b.type === 'shaft' ? Math.max(+b.h || 0, 1) : (+b.h || 9)) + 2, +b.z + b.d / 2); g.add(tg); }); /* 253: what the roof's own blocks are */ if (t.floor) try { floorFin(g, t, P.items || []); cozy(g, t, P.items || []); } catch (e) { console.warn(e); } (P.ptags || []).forEach(q => { const tg = tag(q.text); tg.scale.set(8.5, 1.85, 1); tg.position.set(q.x, q.y, q.z); tg.userData.ptag = 1; g.add(tg); }); /* 277: the proposal's numbered labels */ } else { lawn(g, t); R.plot = null; }
   if (!terr && t.kind === 'ground' && t.floor) try { floorFin(g, t, P.items || []); cozy(g, t, P.items || []); } catch (e) { console.warn(e); }   /* 376: a lawn's floor step (grass, paths, paving under the seating) was never drawn */
   const items = new THREE.Group(); items.name = 'items'; g.add(items); R.holders = [];
   drawItems(items, R.holders, P);
@@ -2104,6 +2104,7 @@ export function pvZoom(f) { if (!PV) return; const C = PV.controls, v = PV.cam.p
 export function pvHome() { if (!PV) return; PV.vk = ''; PV.span = 0; PV.key = ''; PV.dirty = true; }   // the next preview() frames it again
 export function _pvCam() { return PV ? [PV.cam.position.toArray().map(v => +v.toFixed(1)), PV.controls.target.toArray().map(v => +v.toFixed(1)), PV.vk, PV.cam.aspect] : null; }
 export function pvFoot() { return PV && PV.foot ? PV.foot : null; }   // 378: the studio design's real footprint (Complete the look)
+export function ptagsShow(on) { if (!R || !R.scene) return; R.scene.traverse(o => { if (o.userData && o.userData.ptag) o.visible = !!on; }); R.dirty = true; }   // 411: the proposal's item close-ups are taken without the number labels
 export function snapshot() { if (R) { if (R.fx) R.fx.ao.enabled = true; rend(); } return R ? R.renderer.domElement.toDataURL('image/jpeg', 0.85) : null; }
 
 // ---- picking and dragging: items (step 2) or the blocks already on the roof (step 1)
