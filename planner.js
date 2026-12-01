@@ -4,11 +4,11 @@
 // Rules: nothing goes over the parapet / boundary, nothing sits on another thing or on a block (decking is a floor: things
 // stand on it); railings / gates snap to the edge, wall-type things to the parapet or a block when near. Blocks on the roof
 // move only in step 1. Undo / redo. Saved in this browser (localStorage outrr_plan). Phase 2: pick the real design per item + cart.
-import * as S3 from './space3d.js?v=283';
+import * as S3 from './space3d.js?v=284';
 import { layUrl } from './floorlay.js?v=12';
-import * as P2 from './plan2d.js?v=51';
+import * as P2 from './plan2d.js?v=52';
 import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=4';
-import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=270';
+import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=271';
 import * as TM from './terrace-match.js?v=5';
 
 const KEY = 'outrr_plan', PAR = 0.75;
@@ -2067,6 +2067,7 @@ function suClick0(e) { const b = e.target.closest('[data-su]'); if (!b || b.disa
         if (!tkTry(bi, q => { q[k] = v1; }, true)) tkTry(bi, q => { q[k] = v1; q[pk] = +q[pk] + v0 - v1; }); } break; }
     case 'sz': S.suSz = !S.suSz; if (S.suSz) S.suMv = false; break;
     case 'wnx': { if (S.sel == null || !S.items[S.sel]) break; const r = wallNext(S.sel); suToast(r ? 'Moved to the ' + r.replace('-', '-') + (r.includes('-') ? ' corner ✓' : ' wall ✓') : 'No free wall for it — move something first', !r); draw(true); break; }   // 408
+    case 'eflv': { const it = S.sel != null ? S.items[S.sel] : null; if (!it || !it.ef) break; const su = S.su || {}, L = su.efIn || (su.efIn = []), k = S.items.filter(o => o.ef).indexOf(it), iv = Math.max(-48, Math.min(48, Math.round((+it.lvl || 0) * 12) + (+a[1] || 0))); if (!iv) { suToast('Level 0 = the main floor — take it down instead', true); break; } it.lvl = iv / 12; if (k >= 0) L[k] = iv; it.label = 'Existing ' + (iv < 0 ? 'sunken' : 'elevated') + ' floor ' + efTxt(iv); try { deckLevels(); } catch (e) {} save(); draw(true); break; }   // 411
     case 'effill': { const it = S.sel != null ? S.items[S.sel] : null; if (!it || !it.ef) break; const ok = efFill(it, S.sel); suToast(ok ? 'Filled up to the wall ✓' + (it.area ? ' · ' + it.area + ' sq ft' : '') : 'It already reaches the wall — or something is in the way', !ok); draw(true); break; }   // 407
     case 'dup': { if (S.sel == null || !S.items[S.sel]) break; const it0 = S.items[S.sel], G = it0.old && !it0.grp ? [S.sel] : grpOf(S.sel), src = G.map(j => S.items[j]), ng = src.some(o => o.grp) ? Date.now() % 1e9 : null;   // 407 (owner): + One more — a copy of the picked thing (its group too) on the nearest free spot
       const C = src.map(o => { const c = JSON.parse(JSON.stringify(o)); ['cid', 'on', 'joinDoor', 'cabTouch', 'fill', 'fillOff', 'fillSq', 'fillArea', 'cj', 'hcap', 'drawn', 'hand', 'poly', 'area'].forEach(k => delete c[k]); if (c.grp) c.grp = ng; if (c.cat === 'cabin') c.cid = 'c' + Date.now().toString(36); return c; });
@@ -2425,12 +2426,13 @@ function suMvHtml() { const it = S.sel != null ? S.items[S.sel] : null; if (!it 
   return '<div class="pl-szp">' + row('x', 'From the left wall', 'left edge of it, ' + fiTxt(Math.max(0, x0 - P)), x0 - P) + row('z', 'From the back wall', 'top edge on the plan, ' + fiTxt(Math.max(0, z0 - P)), z0 - P) + '</div>'; }
 function suSzHtml() { const it = S.sel != null ? S.items[S.sel] : null; if (!it || !S.suSz) return ''; const c = CAT[it.cat] || {};
   if (it.cat === 'mstair') { const G = S.site.mstair && mstGeom(S.site, (S.site.blocks || []).find(b => b.type === 'mumty')); if (!G || G.type !== 'ms') return '<div class="pl-szp"><small>A ladder / spiral is one size — move it along the wall, or change its kind.</small></div>'; const row = (k, nm, v) => `<div class="pl-szr pl-szr2"><span class="pl-szl">${nm}</span>${fiCtl(k, v)}</div>`; return '<div class="pl-szp">' + row('msw', 'Width', G.w) + row('msl', 'Length', G.run) + '</div>'; }   // 302
+  const efLv = it.ef ? (() => { const iv = Math.round((+it.lvl || 0) * 12), b = (k, t) => `<button type="button" data-su="eflv:${k}">${t}</button>`; return `<div class="pl-szr pl-szr2"><span class="pl-sza">⇅</span><span class="pl-szl">Level · ${efTxt(iv)}<small>${iv < 0 ? 'below' : 'above'} the main floor — what stands on it goes with it</small></span><span class="pl-fi">${b(-6, '−6″')}${b(-1, '−1″')}${b(1, '+1″')}${b(6, '+6″')}</span></div>`; })() : '';   /* 411 (owner): raise / lower an existing elevated / sunken floor from its Size panel */
   if (it.mode === 'par' && it.zone) { const L = it.zone[1] - it.zone[0], sd = it.sides[0], fromW = SIDE_AX[sd] === 'x' ? 'from the left end' : 'from the back end';
     return '<div class="pl-szp">' + `<div class="pl-szr pl-szr2"><span class="pl-sza">↔</span><span class="pl-szl">Length · ${fiTxt(L)}<small>along the ${sd} parapet</small></span>${fiCtl('zl', L)}</div>` + `<div class="pl-szr pl-szr2"><span class="pl-sza">⇥</span><span class="pl-szl">Starts · ${fiTxt(it.zone[0])}<small>${fromW} of that wall</small></span>${fiCtl('zs', it.zone[0])}</div>` + '</div>'; }
   if (it.cat === 'cabin') { const L = cabinLay(it), tw = (+it.rot || 0) % 180 === 0, r = (k, ar, nm, sm, v) => `<div class="pl-szr pl-szr2"><span class="pl-sza">${ar}</span><span class="pl-szl">${nm} · ${fiTxt(+v)}<small>${sm}</small></span>${fiCtl('csz:' + k, +v)}</div>`;   // 256: the cabin's own length × width; 269 (owner): feet + inches
     return '<div class="pl-szp">' + r('L', tw ? '↔' : '↕', 'Length — L', 'along the door wall', +L.L || 12) + r('W', tw ? '↕' : '↔', 'Width — W', 'door wall to back wall', +L.W || 10) + '</div>'; } if ((!c.size || c.size === 'fixed') && !SZOK.has(it.cat) && !(it.cat === 'bar' && it.shape === 'L')) return ''; const tw = (+it.rot || 0) % 180 === 0;
   const row = (k, ar, nm, sm, v) => `<div class="pl-szr pl-szr2"><span class="pl-sza">${ar}</span><span class="pl-szl">${nm} · ${fiTxt(+v)}<small>${sm}</small></span>${fiCtl('rs:' + k, +v)}</div>`;
-  return '<div class="pl-szp">' + row('w', tw ? '↔' : '↕', 'Width — W', tw ? 'left to right on the plan' : 'top to bottom on the plan', it.w) + (c.size === 'wd' || SZOK.has(it.cat) || (it.cat === 'bar' && it.shape === 'L') ? row('d', tw ? '↕' : '↔', 'Length — L', tw ? 'top to bottom on the plan' : 'left to right on the plan', it.d) : '') + '</div>'; }
+  return '<div class="pl-szp">' + efLv + row('w', tw ? '↔' : '↕', 'Width — W', tw ? 'left to right on the plan' : 'top to bottom on the plan', it.w) + (c.size === 'wd' || SZOK.has(it.cat) || (it.cat === 'bar' && it.shape === 'L') ? row('d', tw ? '↕' : '↔', 'Length — L', tw ? 'top to bottom on the plan' : 'left to right on the plan', it.d) : '') + '</div>'; }
 function suPopPlace() { const pop = SUEL && SUEL.querySelector('.pl-tb'), box = SUEL && SUEL.querySelector('.pl-su2d'); if (!pop || !box || (S.sel == null && S.tk == null)) return;
   const gs = S.tk != null ? [box.querySelector(`[data-blk="${S.tk}"]`)].filter(Boolean) : grpOf(S.sel).map(j => box.querySelector(`[data-it="${j}"]`)).filter(Boolean); if (!gs.length) return; const R = gs.map(g => g.getBoundingClientRect()), cb = box.getBoundingClientRect();
   const top = Math.min(...R.map(r => r.top)) - cb.top, bot = Math.max(...R.map(r => r.bottom)) - cb.top, mid = (Math.min(...R.map(r => r.left)) + Math.max(...R.map(r => r.right))) / 2 - cb.left, pw = pop.offsetWidth, ph = pop.offsetHeight;
