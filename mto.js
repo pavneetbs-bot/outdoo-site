@@ -91,6 +91,7 @@
     if (!((num(c.shell) || 0) > 0) || !arr(c.bays).length) return { ok: false, error: 'This design is not ready to order yet' };
     var fl = L * W, pick = function (list, name) { return arr(list).filter(function (x) { return x && x.name === name; })[0] || arr(list)[0] || null; };
     var roof = pick(c.roofs, lay.roof), hgt = pick(c.heights, lay.height), pnl = pick(c.panels, lay.panel), gls = pick(c.glasses, lay.glass), frm = pick(c.frames, lay.frame), sdr = pick(c.sdoors, lay.sdoor);   /* 264: solid door material, per leaf */
+    var wra = num(c.win_rate) || 0, wa = 0, wzz = isObj(lay.winsz) ? lay.winsz : {};   /* 270 (owner): a window by its own size, ₹ / sq ft (= _mto_cabin) */
     var ws = 0, nb = 0, nsl = 0, ndr = 0, cnt = {}, walls = {}, si, err = null, sub = lay._sub === '1', cut = null, nopen = 0, ncx = 0;
     if (!sub && lay.cut && ['fl', 'fr', 'bl', 'br'].indexOf(lay.cut.corner) >= 0) {   /* 256 / 362: slant corner cut (= _mto_cabin) — ax / bz in ft (1″), old saves a / b panels */
       var cco = lay.cut.corner, lf9 = /l$/.test(cco), fr9 = /^f/.test(cco), nL = Math.ceil(L / bay), nW = Math.ceil(W / bay), cax, cbz;
@@ -113,6 +114,7 @@
         if (i + sp > n) return { ok: false, error: b.name + ' does not fit at the end of the ' + side + ' wall' };
         for (var j = 1; j < sp; j++) if (ks[i + j] !== '-') return { ok: false, error: b.name + ' needs ' + sp + ' bays on the ' + side + ' wall' };
         ws += (num(b.price) || 0) + (b.solid ? num(pnl && pnl.extra) || 0 : 0) + (b.glass ? num(gls && gls.extra) || 0 : 0) + (b.glass || b.door ? num(frm && frm.extra) || 0 : 0) + (k === 'door' ? 1 : k === 'pdouble' ? 2 : 0) * (num(sdr && sdr.extra) || 0);
+        if (k === 'window' && wra > 0) { var z7 = wzz[side + ':' + i] || []; wa += Math.min(Math.max(dv(z7[0], 2.5), 1), bay * sp - 0.3) * Math.min(Math.max(dv(z7[1], 3.5), 1), 7); }
         cnt[k] = (cnt[k] || 0) + 1; nb += sp; i += sp; if (/^slide/.test(k)) nsl++; if (b.door) ndr++; if (k === 'open') nopen++; if (k === 'cutx') ncx++;
       }
       walls[side] = ks;
@@ -125,6 +127,7 @@
     var lines = [{ name: (c.kind || 'Cabin') + ' shell · ' + fLW(L, W) + ' (' + fl + ' sq ft) · ' + ((roof && roof.name) || 'roof'), amount: samt },
       { name: 'Walls · ' + nb + ' bays: ' + summ, amount: wamt }, { name: 'Spec: ' + [nm(hgt), nm(pnl), nm(gls), nm(frm), cnt.door || cnt.pdouble ? nm(sdr) : null].filter(function (x) { return x != null; }).join(', '), amount: 0 }];
     var total = samt + wamt, items = {}, its = arr(c.items), a2;
+    if (wa > 0) { wa = Math.round(wa * 100) / 100; a2 = rnd(wa * wra); lines.push({ name: 'Windows · ' + wa + ' sq ft at ₹' + wra.toLocaleString('en-IN') + ' / sq ft', amount: a2 }); total += a2; }
     // 159: sliding door tracks, full-height doors, rain gutter, pergola projection
     var trk = pick(c.tracks, lay.tracks);
     if (nsl > 0 && (num(trk && trk.extra) || 0) !== 0) { a2 = rnd(nsl * num(trk.extra)); lines.push({ name: 'Sliding doors: ' + trk.name + ' × ' + nsl, amount: a2 }); total += a2; }
@@ -194,7 +197,7 @@
     if (rx > 0) { a2 = rnd(rx); lines.push({ name: 'Bigger rooms · ' + rxs.join(', '), amount: a2 }); total += a2; }
     var wout = null, wg = lay.wing;   /* 255: an L / T cabin — the wing is priced like a cabin of its own (= _mto_cabin) */
     if (lay._sub !== '1' && wg && typeof wg === 'object' && SIDES.indexOf(wg.side) >= 0) {
-      var cb2 = cabin(c, { L: wg.L, W: wg.W, walls: wg.walls, roof: lay.roof, height: lay.height, panel: lay.panel, glass: lay.glass, frame: lay.frame, floor: lay.floor, ceiling_type: lay.ceiling_type, wall_fin: lay.wall_fin, tracks: lay.tracks, full_doors: lay.full_doors, sdoor: lay.sdoor, items: (num((lay.items || {}).ceiling) || 0) > 0 ? { ceiling: 1 } : {}, _sub: '1' });
+      var cb2 = cabin(c, { L: wg.L, W: wg.W, walls: wg.walls, roof: lay.roof, height: lay.height, panel: lay.panel, glass: lay.glass, frame: lay.frame, floor: lay.floor, ceiling_type: lay.ceiling_type, wall_fin: lay.wall_fin, tracks: lay.tracks, full_doors: lay.full_doors, sdoor: lay.sdoor, winsz: (function () { var r = {}, o = isObj(lay.winsz) ? lay.winsz : {}; for (var kk in o) if (kk.indexOf('w_') === 0) r[kk.slice(2)] = o[kk]; return r; })(), items: (num((lay.items || {}).ceiling) || 0) > 0 ? { ceiling: 1 } : {}, _sub: '1' });
       if (!cb2.ok) return { ok: false, error: 'Wing: ' + (cb2.error || 'check it') };
       cb2.lines.forEach(function (x) { if ((num(x.amount) || 0) !== 0 || !/^Spec/.test(x.name)) lines.push({ name: 'Wing · ' + x.name, amount: x.amount }); });
       total += cb2.total; fl += cb2.floor; wout = { side: wg.side, at: Math.max(Math.floor(num(wg.at) || 0), 0), n: Math.floor(num(wg.n) || 2), d: Math.floor(num(wg.d) || 8), shape: wg.shape, L: cb2.L, W: cb2.W, walls: cb2.layout.walls };
@@ -204,7 +207,7 @@
         tracks: nm(trk), full_doors: lay.full_doors === true, gutter: gsd, proj: pj,
         floor: nm(flo), wall_fin: wfin, deck_lights: dls, ceiling_type: nm(ceilT), wing: wout, cut: cut ? { corner: cut.corner, ax: cut.ax, bz: cut.bz } : null } };
   }
-  window.mtoCabin = cabin;
+  window.mtoCabin = cabin; window.mtoCbSync = function (c, l) { cbSync(c, l); return l; };   /* 270: test hook */
   function price(m, o, payPct) {
     o = o || {};
     if (m && m.unit === 'cabin') {   // 156: priced from the layout, then quoted as one piece
@@ -549,6 +552,8 @@
     arr(c.items).forEach(function (it) { if (!cbPlaceable(it)) return; var v = 0; arr(lay.places).forEach(function (p) { if (p.key === it.key) v += it.unit === 'rft' ? (num(p.len) || 0) : 1; }); if (it.unit === 'rft') v = Math.ceil(v - 0.01); if (v || it.key in items) items[it.key] = v; });
     if (cbItem(c, 'ipanel75')) { if (lay.ip75 == null && num(items.ipanel75) > 0) lay.ip75 = true; items.ipanel75 = lay.ip75 ? cbInArea(c, Object.assign({}, lay, { items: items })) : 0; }   /* 327 */
     if (cbItem(c, 'wproof')) { var wa9 = 0; arr(lay.places).forEach(function (p) { if (p.key !== 'toilet' && p.key !== 'wc') return; var d9 = cbDims(c, p, lay); wa9 += lay.use === 'wash' ? num(lay.L) * num(lay.W) : d9[0] * d9[1]; }); items.wproof = Math.ceil(wa9 - 0.01); }   /* 367 (owner): a washroom is always waterproofed (floor + a floor drain) */
+    if (cbItem(c, 'wtile')) { var wt9 = 0, ws9 = (lay.inside && lay.inside.wash) || {}, th9 = (ws9.tiles || '5') === 'full' ? cbH(lay) : (ws9.tiles || '5') === '5' ? 5 : 0; if (th9) arr(lay.places).forEach(function (p) { if (p.key !== 'toilet' && p.key !== 'wc') return; var d9 = lay.use === 'wash' ? [num(lay.L), num(lay.W)] : cbDims(c, p, lay); wt9 += 2 * (d9[0] + d9[1]) * th9 - 3 * Math.min(th9, 7); }); items.wtile = Math.max(0, Math.ceil(wt9 - 0.01)); }   /* 270 (owner): washroom wall tiles laying ₹140 / sq ft — walls to 5 ft or full height, less the door */
+    if (cbItem(c, 'pcab')) { var pc9 = 0, pa9 = (lay.inside && lay.inside.pan) || { wall: 2 }; arr(lay.places).forEach(function (p) { if (p.key !== 'pantry') return; var d9 = cbDims(c, p, lay); pc9 += Math.min(Math.floor(Math.max(d9[0], d9[1]) / 2), Math.max(0, +pa9.wall || 0)) * 2 * 2.3; }); items.pcab = Math.ceil(pc9 - 0.01); }   /* 270 (owner): pantry wall cabinets ₹1,450 / sq ft of front (2 ft × 2′ 4″ modules, as drawn) */
     if (cbItem(c, 'solar') && /glass/i.test(lay.roof || '')) items.solar = 0;   /* 367: no solar panels on a glass roof */
     lay.items = items; try { cbRackFix(c, lay); } catch (e) {}
   }
@@ -837,7 +842,7 @@
       if (wa.shower !== 'none') h += '<p class="wz-lbl wz-nb">Glass partition at the shower</p>' + inChips([['t', 'Yes — keeps the rest dry'], ['f', 'No']], wa.glass ? 't' : 'f', 'wash.glass');
       h += inDoor(lay, 'wash') + IN_NOTE;
       h += '<p class="wz-lbl">Washroom — storage and finish</p><p class="wz-lbl wz-nb">Also in the washroom</p>' + inYes([['wm', 'Washing machine space'], ['tall', 'Tall storage cabinet'], ['mirror', 'Mirror cabinet'], ['fan', 'Exhaust fan']], wa, 'wash');
-      h += '<p class="wz-lbl wz-nb">Wall tiles</p>' + inChips([['floor', 'Floor tiles only'], ['5', 'Walls up to 5 ft'], ['full', 'Walls full height']], wa.tiles, 'wash.tiles');
+      h += '<p class="wz-lbl wz-nb">Wall tiles</p>' + inChips([['floor', 'Floor tiles only'], ['5', 'Walls up to 5 ft'], ['full', 'Walls full height']], wa.tiles, 'wash.tiles'); if (cbItem(c, 'wtile')) h += '<p class="wz-sub">Wall tiles laying ' + rs(cbItem(c, 'wtile').price) + ' / sq ft' + (num((lay.items || {}).wtile) ? ' · ' + num(lay.items.wtile) + ' sq ft' : '') + ' · tiles by you</p>';   /* 270 */
       h += '<p class="wz-lbl wz-nb">Graffiti on a washroom wall</p>' + inChips([['f', 'No'], ['t', 'Yes']], wa.graf ? 't' : 'f', 'wash.graf');
       if (wa.graf) h += '<p class="wz-lbl wz-nb">On which wall</p>' + inChips([['b', 'Back'], ['l', 'Left'], ['r', 'Right'], ['f', 'Door side']], wa.gwall, 'wash.gwall');
     }
@@ -847,6 +852,7 @@
       h += '<p class="wz-lbl">Pantry</p><p class="wz-sub">Counter ' + fi(pl0).replace("'-", '′ ').replace('"', '″') + ' long, 2′ deep, 2′ 10″ high — drag it on the 2D layout to move it</p>';
       h += '<p class="wz-lbl wz-nb">Wall-hung cabinets above the counter</p><div class="wz-row" style="cursor:default"><span><b>' + pa.wall + ' of ' + mx + '</b><small>2 ft each, 1′ 2″ deep, 2 ft above the counter</small></span><span class="wz-stp"><button type="button" class="wz-pm" data-cbin="pan.wall:' + (pa.wall - 1) + '"' + (pa.wall <= 0 ? ' disabled' : '') + ' aria-label="Fewer cabinets">−</button><b class="wz-hv">' + pa.wall + '</b><button type="button" class="wz-pm" data-cbin="pan.wall:' + (pa.wall + 1) + '"' + (pa.wall >= mx ? ' disabled' : '') + ' aria-label="More cabinets">+</button></span></div>';
       h += '<p class="wz-lbl wz-nb">Chimney</p>' + inChips([['f', 'No chimney'], ['t', 'Wall chimney — ducted out']], pa.chim ? 't' : 'f', 'pan.chim');
+      if (cbItem(c, 'pcab') && pa.wall) h += '<p class="wz-sub">Cabinets ' + rs(cbItem(c, 'pcab').price) + ' / sq ft of front' + (num((lay.items || {}).pcab) ? ' · ' + num(lay.items.pcab) + ' sq ft' : '') + '</p>';   /* 270 */
       h += '<p class="wz-lbl wz-nb">Tiles above the counter</p>' + inChips([['2', '2 ft (standard)'], ['cab', 'Up to the cabinets'], ['full', 'Full height']], pa.tiles, 'pan.tiles');
       h += '<p class="wz-lbl wz-nb">Exhaust fan in the pantry</p>' + inChips([['t', 'Yes'], ['f', 'No']], pa.fan ? 't' : 'f', 'pan.fan') + IN_NOTE;
     }
@@ -1656,7 +1662,7 @@
     if ((k = t.getAttribute('data-wzroof')) != null) { cbRoofSet(c, lay, k); return true; }
     if ((k = t.getAttribute('data-wzdoor')) != null) { w.door = k; w.more = arr(w.more).map(function (x) { return { door: k, side: x.side }; }); wzBuild(c, lay, w); if (/^slide/.test(k) && !lay.tracks && arr(c.tracks).length) lay.tracks = c.tracks[0].name; return true; }
     if ((k = t.getAttribute('data-wzdside')) != null) { w.side = k; wzBuild(c, lay, w); if (S.v3 && ['front', 'right', 'back', 'left'].indexOf(S.v3) >= 0) S.v3 = k; return true; }
-    if ((k = t.getAttribute('data-cbin')) != null) { var q9 = k.split(':'); cbInsSet(c, lay, w, q9[0], q9[1]); return true; }   /* 364 */
+    if ((k = t.getAttribute('data-cbin')) != null) { var q9 = k.split(':'); cbInsSet(c, lay, w, q9[0], q9[1]); try { cbSync(c, lay); } catch (e9) {} return true; }   /* 364 · 270: tiles / cabinets re-counted */
     if ((k = t.getAttribute('data-wzwin')) != null) { w.windows = Math.max(0, Math.min(12, w.windows + (+k))); wzBuild(c, lay, w); return true; }
     if ((k = t.getAttribute('data-cchk')) != null) { lay[k] = t.getAttribute('data-v'); if (k === 'floor') S.o._flU = true; return true; }
     return false;
