@@ -1134,23 +1134,27 @@ function mergeCat(k, n, phase) { const gs = grpsOf(k); let ch = 0;
   const have = grpsOf(k).length; if (have < n) { if (ADDQ[k] || k === 'sofa') for (let m = have; m < n; m++) { const ok = addWith(k, m); if (ok && k === 'pergola' && (S.bsel || {}).deck) { const p = S.items[S.sel]; if (p) S.items.push({ cat: 'deck', x: p.x, z: p.z, w: p.w, d: p.d, rot: p.rot || 0, h: 0.5, label: 'Decking' }); } ch++; }
     else { compose({ B: { [k]: n - have }, phase, noPlants: true }); ch++; } }
   S.sel = null; S.suMv = false; return ch; }
+function bselN(k, B) { const su = S.su, b0 = su && su.b0, have = grpsOf(k).length, n = B[k] || 0; if (!b0) return B[k] == null ? have : n; return n !== (b0[k] || 0) ? n : have; }   /* 401 (owner: Daksh added a counter, the cabin + pergola + deck went): only a count the customer changed on "What do you want?" adds / removes things — the rest stay as they are on the plan */
+function bselSync() { const su = S.su; if (!su || !su.elSig || !(S.items || []).some(o => o && !o.old)) return; const B = S.bsel = S.bsel || {}; let ch = !su.b0;
+  new Set(Object.keys(B).concat(S.items.filter(o => o && !o.old).map(o => o.cat))).forEach(k => { if (!CAT[k] || NOMERGE.has(k)) return; if (DECOR.has(k) ? (su.ddirty || su.dirty || !su.decorDone) : su.dirty) return; const n = grpsOf(k).length; if ((B[k] || 0) !== n) { if (n) B[k] = n; else delete B[k]; ch = true; } });
+  if (!ch) return; if (su.dirty || su.ddirty) { su.b0 = Object.assign({}, su.b0 || {}); Object.keys(B).forEach(k => { if (!(DECOR.has(k) ? su.ddirty || su.dirty : su.dirty)) su.b0[k] = B[k]; }); } else su.b0 = Object.assign({}, B); suSigNow(); }   /* 401: "What do you want?" counts = what is on the plan (things added from a customiser / the 2D / 3D / another person count too) */
 function suMergeEl(refit) { exSync(); const su = S.su, B = S.bsel || {}; S.sel = null; let ch = 0;
   if (su.oldDirty) { suOld(true); ch++; } suSiteApply();
   const cats = new Set(Object.keys(B).concat(S.items.filter(o => !o.old).map(o => o.cat)).filter(k => CAT[k] && !DECOR.has(k) && !NOMERGE.has(k)));
-  cats.forEach(k => { ch += mergeCat(k, B[k] || 0, 'el'); });
+  cats.forEach(k => { ch += mergeCat(k, bselN(k, B), 'el'); });
   su.turf = false; const turfOn = S.items.some(o => o.cat === 'turf' && !o.old); if (su.turf === true && !turfOn) { compose({ B: { turf: 1, pathway: 1 }, phase: 'el', noPlants: true }); ch++; } else if (su.turf === false && turfOn) { S.items = S.items.filter(o => o.old || (o.cat !== 'turf' && !(o.cat === 'pathway' && o.onTurf))); ch++; }
   S.items = S.items.filter(o => !o.pipe); suPipes();
   if (su.tankScr && mumtyTanks()) { if (!S.items.some(o => o.mode === 'tank')) { const it2 = { cat: 'privacy', mode: 'tank', label: 'Screen on the stairs room', h: 4.5, w: 0, d: 0.3, x: 0, z: 0, rot: 0 }; S.items.push(it2); attach(it2, S.items.length - 1); if (!it2.w) S.items.pop(); } } else S.items = S.items.filter(o => !(o.mode === 'tank' && !o.old));
   suShaftCov(); try { suMst(); suWorks(); } catch (e) {}
   S.items.forEach((o, i) => { if (att(o)) try { attach(o, i); } catch (e) {} });
-  const [mv, gone] = fitNew(); deckLevels(); cabFixAll(); su.dirty = false; su.elSig = suSig(); su.pf = pfAll();
+  const [mv, gone] = fitNew(); deckLevels(); cabFixAll(); su.dirty = false; su.b0 = null; bselSync(); su.elSig = suSig(); su.pf = pfAll();
   if (su.decorDone) { decorFit(); su.dSig = suSig(); } save(); draw(true);
   return 'Your layout is kept — ' + (ch ? 'only what you changed was updated' : 'nothing to change') + (mv ? ` · ${mv} moved to fit` : '') + (gone ? ` · ${gone} taken off (no room)` : ''); }
 function suMergeDec() { const su = S.su, B = S.bsel || {}; S.sel = null; S.site.light = su.light === 'none' ? '' : su.light; let ch = 0;
   const cats = new Set(Object.keys(B).concat(S.items.filter(o => !o.old).map(o => o.cat)).filter(k => CAT[k] && DECOR.has(k) && !NOMERGE.has(k)));
-  cats.forEach(k => { ch += mergeCat(k, B[k] || 0, 'decor'); });
+  cats.forEach(k => { ch += mergeCat(k, bselN(k, B), 'decor'); });
   if (su.pfGreen !== undefined && su.pfGreen !== su.green) { S.items = S.items.filter(o => o.old || !['planter', 'plant'].includes(o.cat) || o.pick || o.cfgId); compose({ B: {}, phase: 'decor' }); su.pfGreen = su.green; ch++; }
-  const [mv, gone] = fitNew(); floorRugs(); su.ddirty = false; su.decorDone = true; su.dSig = suSig(); save(); draw(true);
+  const [mv, gone] = fitNew(); floorRugs(); su.ddirty = false; su.decorDone = true; su.b0 = null; bselSync(); su.dSig = suSig(); save(); draw(true);
   return 'Your layout is kept — ' + (ch ? 'only what you changed was updated' : 'nothing to change') + (mv ? ` · ${mv} moved to fit` : '') + (gone ? ` · ${gone} taken off (no room)` : ''); }
 function hasLay() { return S.su && S.su.elSig && S.items.some(o => !o.old); }
 function suRefresh(q2) {   // reaching a 2D plan: keep the layout, update only what changed (a first visit still sets it up)
@@ -1159,7 +1163,7 @@ function suRefresh(q2) {   // reaching a 2D plan: keep the layout, update only w
   if (suChE()) { if (!hasLay()) { suMagic(q2 === 'plan' ? 'all' : 'el'); return true; } msg = suMergeEl(); }
   if (q2 === 'plan' && suChD()) { if (!su.decorDone) { suMagic('decor'); return true; } msg = suMergeDec(); }
   if (msg) setTimeout(() => suToast(msg), 50); return false; }
-function suCompose(ph) { exSync();   // a fresh setup from the answers — 245: ph 'el' = round 2 (the big pieces), 'decor' = round 3 on the kept layout, 'all' / none = both
+function suCompose(ph) { exSync(); if (S.su) S.su.b0 = null;   // a fresh setup from the answers — 245: ph 'el' = round 2 (the big pieces), 'decor' = round 3 on the kept layout, 'all' / none = both
   ph = ph || 'all'; if (ph === 'all') { suCompose('el'); return suCompose('decor'); }
   const su = S.su; S.sel = null; S.bsel = Object.assign({}, S.bsel || {}); delete S.bsel.pathway; if (!drawOn()) S.bsel.feature = S.bsel.feature || 1; delete S.bsel.planter;
   if (ph === 'decor') { const keep = S.items.filter(o => !DECOR.has(o.cat) || o.old || o.drawn); S.items = keep; const BD = {}; Object.keys(S.bsel).forEach(k => { if (DECOR.has(k) && k !== 'planter') BD[k] = Math.max(0, S.bsel[k] - S.items.filter(o => o.drawn && o.cat === k).length); if (!BD[k]) delete BD[k]; });   /* 368: what the drawing already has isn't added again */
@@ -1441,7 +1445,7 @@ function suMagic(ph) { const t0 = Date.now(); let k = 0; S.magic = false;
   SUEL.innerHTML = '<div class="pl-magic"><div class="pl-mgo">' + P2.ico('sparkle') + '</div><h2>Creating your outdoor space</h2><p class="pl-mgl">' + MAGIC[0] + '</p><div class="pl-mgb"><i></i></div></div>';
   S.magic = true; const tk = setInterval(() => { const el = SUEL.querySelector('.pl-mgl'); if (!el) return clearInterval(tk); k = (k + 1) % MAGIC.length; el.style.opacity = 0; setTimeout(() => { el.textContent = MAGIC[k]; el.style.opacity = 1; }, 180); }, 900);
   setTimeout(() => { try { suCompose(ph); } catch (e) { S.magic = false; console.error(e); } setTimeout(() => { clearInterval(tk); S.magic = false; suPaint(); SUEL.scrollTop = 0; }, Math.max(0, 2600 - (Date.now() - t0))); }, 80); }
-const SUX = new Set(['exq', 'addK', 'addRet', 'addD', 'elPos', 'q', 'on', 'dirty', 'ddirty', 'decorDone', 'done', 'opts', 'pick', 'meas', 'oldPlaced', 'oldDirty', 'elSig', 'dSig']);
+const SUX = new Set(['b0', 'exq', 'addK', 'addRet', 'addD', 'elPos', 'q', 'on', 'dirty', 'ddirty', 'decorDone', 'done', 'opts', 'pick', 'meas', 'oldPlaced', 'oldDirty', 'elSig', 'dSig']);
 function suSig() { const su = S.su || {}, o = {}; Object.keys(su).sort().forEach(k => { if (!SUX.has(k)) o[k] = su[k]; }); return JSON.stringify([o, S.bsel || {}, (S.site.blocks || []).map(b => [b.type, b.x, b.z, b.w, b.d, b.h]), S.site.pw, S.site.pd]); }
 function suChE() { const su = S.su; return !S.items.length || (su.dirty && (su.elSig == null || suSig() !== su.elSig)); }   // 259: back / next with the same answers keeps the 2D edits
 function suChD() { const su = S.su; return !su.decorDone || ((su.dirty || su.ddirty) && (su.dSig == null || suSig() !== su.dSig)); }
@@ -2713,7 +2717,7 @@ function suMig2() { const su = S.su; if (!su || su.fv === FLV) return; su.fv = F
 function suMig() { const su = S.su; if (!su || su.cv === SUV) return false; su.cv = SUV; if (!(su.q >= SUQ.indexOf('eplan') || su.done) || !S.items.some(o => !o.old)) return false;
   if (!S.bsel || !Object.keys(S.bsel).length) { const B = {}; S.items.forEach(o => { if (!o.old && CAT[o.cat] && !att(o) && o.cat !== 'pathway') B[o.cat] = (B[o.cat] || 0) + 1; }); if (S.items.some(o => o.cat === 'privacy' && o.mode === 'par')) B.privacy = 1; if (S.items.some(o => o.cat === 'accover')) B.accover = 1; S.bsel = B; }
   try { suCompose(su.decorDone ? 'all' : 'el'); } catch (e) { return false; } return true; }
-function draw(rec) { if (QUIET) return; if (vwOn()) { try { rccSync(); } catch (e) {} try { podSyncAll(); } catch (e) {} try { deckLevels(); } catch (e) {} return vwDraw(); } if (EL && EL.classList.contains('pl-vw')) { EL.classList.remove('pl-vw'); document.body.classList.remove('vw-on'); const w = EL.querySelector('.vw-wm'), d = EL.querySelector('.vw-2d'); if (w) w.remove(); if (d) d.remove(); } try { rccSync(); } catch (e) {} podSyncAll(); try { deckLevels(); } catch (e) {}   /* 383 */ if (S.su && (S.items || []).some(o => o && o.cat === 'lights')) { S.items = S.items.filter(o => !o || o.cat !== 'lights'); if (S.bsel) delete S.bsel.lights; }   /* 373 (owner): no garden lamps / bollards — lights only in the pathway (site.floor.plights) */ if (S.su && (S.su.thm === 'minimal' || S.su.thm === 'contemporary')) { try { themeApply(S.su.thm === 'minimal' ? 'modern' : 'fusion', true); } catch (e) {} }   /* 300: Contemporary → Fusion */   /* 297: Minimal dropped */ try { haveSync(); } catch (e) {} if (suMig()) return; try { suMig2(); } catch (e) { console.warn(e); }
+function draw(rec) { if (QUIET) return; if (vwOn()) { try { rccSync(); } catch (e) {} try { podSyncAll(); } catch (e) {} try { deckLevels(); } catch (e) {} return vwDraw(); } if (EL && EL.classList.contains('pl-vw')) { EL.classList.remove('pl-vw'); document.body.classList.remove('vw-on'); const w = EL.querySelector('.vw-wm'), d = EL.querySelector('.vw-2d'); if (w) w.remove(); if (d) d.remove(); } try { rccSync(); } catch (e) {} podSyncAll(); try { deckLevels(); } catch (e) {}   /* 383 */ if (S.su && (S.items || []).some(o => o && o.cat === 'lights')) { S.items = S.items.filter(o => !o || o.cat !== 'lights'); if (S.bsel) delete S.bsel.lights; }   /* 373 (owner): no garden lamps / bollards — lights only in the pathway (site.floor.plights) */ if (S.su && (S.su.thm === 'minimal' || S.su.thm === 'contemporary')) { try { themeApply(S.su.thm === 'minimal' ? 'modern' : 'fusion', true); } catch (e) {} }   /* 300: Contemporary → Fusion */   /* 297: Minimal dropped */ try { haveSync(); } catch (e) {} if (suMig()) return; try { suMig2(); } catch (e) { console.warn(e); } try { bselSync(); } catch (e) {}
   if (QUIET) return;
   if (S.items) { S.items.forEach((it, i) => { if (att(it)) attach(it, i); }); S.items = S.items.filter(it => it.mode !== 'ac' || it.box); S.items.forEach((it, i) => { if (it.cat === 'pergola') pergolaAttach(it, i); }); if (S.sel != null && !S.items[S.sel]) S.sel = null; }
   if (rec !== false) hist(); save();
