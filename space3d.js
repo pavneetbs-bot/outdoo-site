@@ -5,8 +5,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=282';
-import { pergolaModel } from './pergola3d.js?v=269';
+import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=283';
+import { pergolaModel } from './pergola3d.js?v=270';
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick, snappy, panOne, eveOn, eveOff, eveSky as eveSky3, EVE_SUN } from './real3d.js?v=4';
 import { outline, sofaLayout } from './plan2d.js?v=56';
 import { plantModel } from './plants3d.js?v=4';
@@ -623,7 +623,7 @@ function modCabin(g) {   // 298 → 318 (owner: 'black box + glass'): charcoal f
       [-1, 1].forEach(sg => { const m = new THREE.Mesh(new THREE.BoxGeometry(ax ? 0.07 : 0.1, L, ax ? 0.1 : 0.07), pm), px = ax ? b.max.x - 0.35 : (b.min.x + b.max.x) / 2 + sg * (th / 2 + 0.06), pz = ax ? (b.min.z + b.max.z) / 2 + sg * (th / 2 + 0.06) : b.max.z - 0.35; m.position.set(px, cy, pz); g.add(m);
         [-1, 1].forEach(e => { const st = new THREE.Mesh(new THREE.BoxGeometry(ax ? 0.04 : 0.08, 0.04, ax ? 0.08 : 0.04), pm); st.position.set(ax ? px : px - sg * 0.03, cy + e * L * 0.4, ax ? pz - sg * 0.03 : pz); g.add(st); }); }); }); }
   g.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(g.matrixWorld).invert(), B = new THREE.Box3().setFromObject(g).applyMatrix4(inv); let top = -1e9; g.traverse(o => { if (o.isMesh && o.material === ww) { const b = new THREE.Box3().setFromObject(o).applyMatrix4(inv); if (b.max.y > top) top = b.max.y; } }); if (top < 0) top = B.max.y;
-  const y = top - 0.45, L = mLed(), cv = new THREE.Group(); cv.name = 'm_cove'; [[B.max.x - B.min.x, (B.min.x + B.max.x) / 2, B.min.z - 0.02, 0], [B.max.x - B.min.x, (B.min.x + B.max.x) / 2, B.max.z + 0.02, 0], [B.max.z - B.min.z, B.min.x - 0.02, (B.min.z + B.max.z) / 2, 1], [B.max.z - B.min.z, B.max.x + 0.02, (B.min.z + B.max.z) / 2, 1]].forEach(([len, x, z, r]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(r ? 0.05 : len - 0.3, 0.05, r ? len - 0.3 : 0.05), L); m.position.set(x, y, z); cv.add(m); });
+  const y = top - 0.45, L = mLed(), cv = new THREE.Group(); cv.name = 'm_cove'; if (Array.isArray(g.userData.edges) && g.userData.edges.length) { g.userData.edges.forEach(([x0, z0, x1, z1, nx, nz]) => { const l = Math.hypot(x1 - x0, z1 - z0); if (l < 0.3) return; const m = new THREE.Mesh(new THREE.BoxGeometry(l - 0.1, 0.05, 0.05), L); m.position.set((x0 + x1) / 2 + nx * 0.02, y, (z0 + z1) / 2 + nz * 0.02); m.rotation.y = -Math.atan2(z1 - z0, x1 - x0); cv.add(m); }); g.add(cv); return; }   /* 420: a cabin with a joined gap — the cove runs along its real outline, not its bounding box */ [[B.max.x - B.min.x, (B.min.x + B.max.x) / 2, B.min.z - 0.02, 0], [B.max.x - B.min.x, (B.min.x + B.max.x) / 2, B.max.z + 0.02, 0], [B.max.z - B.min.z, B.min.x - 0.02, (B.min.z + B.max.z) / 2, 1], [B.max.z - B.min.z, B.max.x + 0.02, (B.min.z + B.max.z) / 2, 1]].forEach(([len, x, z, r]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(r ? 0.05 : len - 0.3, 0.05, r ? len - 0.3 : 0.05), L); m.position.set(x, y, z); cv.add(m); });
   g.add(cv); }
 const bLime = () => mat('c_b_lime', 0xEFE8DD, { roughness: 1 }), bTim = () => mat('c_b_tim', 0x8A6440, { roughness: 0.85 });   // 299: Boho (Ibiza)
 function cvMat(k, fn, rep, op) { if (M[k]) return M[k]; const c = document.createElement('canvas'); c.width = c.height = 256; fn(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); if ('colorSpace' in t) t.colorSpace = THREE.SRGBColorSpace; return (M[k] = new THREE.MeshStandardMaterial(Object.assign({ map: t, roughness: 1, side: THREE.DoubleSide }, op || {}))); }
