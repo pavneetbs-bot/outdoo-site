@@ -5,10 +5,10 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=267';
-import { pergolaModel } from './pergola3d.js?v=254';
+import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=269';
+import { pergolaModel } from './pergola3d.js?v=256';
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick } from './real3d.js?v=1';
-import { outline, sofaLayout } from './plan2d.js?v=50';
+import { outline, sofaLayout } from './plan2d.js?v=51';
 import { plantModel } from './plants3d.js?v=4';
 import { layCanvas, layPeriod, layRot, SPECS as LSPEC } from './floorlay.js?v=12';
 import { studioFloor, wall as sWall, person as sPerson } from './studio3d.js?v=9';   // 294: the design studio setting (planters)
@@ -1333,7 +1333,13 @@ function generic0(cat, w, d, h, it) {   // centred on (0, 0), on the floor; w al
     box(g, w * 0.7, 1.4, d * 0.7, 0, 0.7, 0, K.stone); const k = new THREE.Mesh(new THREE.TorusKnotGeometry(Math.min(w, d) * 0.28, Math.min(w, d) * 0.08, 80, 12), mat('c_bronze', 0x8C6A3F, { metalness: 0.7, roughness: 0.35 })); k.position.y = 1.4 + Math.min(w, d) * 0.5; k.castShadow = true; g.add(k);
   } else if (cat === 'deck' && it.ef) {   /* 347 (owner): an existing elevated / sunken floor — plain stone slab, a step on its front when it is high; sunken = a darker floor with a kerb drop shown round it */
     const lv = +it.lvl || 0, sl = mat('c_efl', 0xC9C2B6, { roughness: 0.9 }), ed = mat('c_efle', 0x9E968A, { roughness: 0.9 });
-    if (lv > 0) { box(g, w, lv, d, 0, lv / 2, 0, sl); box(g, w + 0.04, 0.05, d + 0.04, 0, lv - 0.02, 0, ed, false); if (lv > 0.65) box(g, Math.min(w, 4), lv / 2, 1, 0, lv / 4, d / 2 + 0.5, sl); }
+    if (Array.isArray(it.poly) && it.poly.length >= 3) {   /* 407: clipped to a curved / slanted parapet — the slab in its real shape */
+      const [fw, fd] = foot(it), cx = +it.x + fw / 2, cz = +it.z + fd / 2, th = (+it.rot || 0) * Math.PI / 180, sh = new THREE.Shape();
+      it.poly.forEach((q, k) => { const vx = +q[0] - cx, vz = +q[1] - cz, lx = vx * Math.cos(th) + vz * Math.sin(th), lz = -vx * Math.sin(th) + vz * Math.cos(th); if (k) sh.lineTo(lx, -lz); else sh.moveTo(lx, -lz); }); sh.closePath();
+      const slab = (h, y0, m, sh2) => { const gg = new THREE.ExtrudeGeometry(sh2 || sh, { depth: h, bevelEnabled: false }); gg.rotateX(-Math.PI / 2); const me = new THREE.Mesh(gg, m); me.position.y = y0; me.castShadow = true; me.receiveShadow = true; g.add(me); return me; };
+      if (lv > 0) { slab(lv, 0, sl); const e = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.ShapeGeometry(sh)), new THREE.LineBasicMaterial({ color: 0x9E968A })); e.rotation.x = -Math.PI / 2; e.position.y = lv + 0.005; g.add(e); }
+      else { slab(0.03, 0, mat('c_efls', 0x8F877B, { roughness: 0.95 })); const e = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.ShapeGeometry(sh)), new THREE.LineBasicMaterial({ color: 0x6E675D })); e.rotation.x = -Math.PI / 2; e.position.y = 0.04; g.add(e); }
+    } else if (lv > 0) { box(g, w, lv, d, 0, lv / 2, 0, sl); box(g, w + 0.04, 0.05, d + 0.04, 0, lv - 0.02, 0, ed, false); if (lv > 0.65) box(g, Math.min(w, 4), lv / 2, 1, 0, lv / 4, d / 2 + 0.5, sl); }
     else { box(g, w, 0.03, d, 0, 0.015, 0, mat('c_efls', 0x8F877B, { roughness: 0.95 }), false); const t = 0.18, kh = Math.min(0.5, -lv);
       [[w, t, 0, -d / 2 + t / 2], [w, t, 0, d / 2 - t / 2], [t, d, -w / 2 + t / 2, 0], [t, d, w / 2 - t / 2, 0]].forEach(([a1, b1, x1, z1]) => box(g, a1, kh, b1, x1, kh / 2, z1, ed)); }
   } else if (cat === 'deck') {
