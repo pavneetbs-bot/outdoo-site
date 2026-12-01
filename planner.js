@@ -158,7 +158,7 @@ const att = it => !!(it && (it.mode === 'par' || it.mode === 'tank' || it.mode =
 const OVSH = new Set(['deck', 'pergola', 'cabin']);   // 258
 function doorZones(q) {   // 259 (owner): the floor in front of every door (stairs room, room, lift) stays free of things; q = how deep (4′ 6″; a thing placed by hand may come to 3 ft — a clear walkway, 304)
   q = q || 4.5;
-  const t = S.site; if (t.kind !== 'terrace') return []; return (t.blocks || []).filter(b => (b.type === 'mumty' || b.type === 'room' || b.type === 'lift' || b.type === 'troom') && !noDoorB(b)).map(M => {
+  const t = S.site; if (t.kind !== 'terrace') return []; return (t.blocks || []).filter(b => (b.type === 'mumty' || b.type === 'room' || b.type === 'lift' || b.type === 'troom') && !noDoorB(b) && !b.doorIn).map(M => {   /* 404: a door opening inside a cabin needs no free floor */
     let door = M.door; if (!door) { const dx = t.pw / 2 - (M.x + M.w / 2), dz = t.pd / 2 - (M.z + M.d / 2); door = Math.abs(dx) / t.pw > Math.abs(dz) / t.pd ? (dx > 0 ? 'right' : 'left') : (dz > 0 ? 'front' : 'back'); }
     return door === 'right' ? { x: M.x + M.w, z: M.z + M.d / 2 - 2.5, w: q, d: 5 } : door === 'left' ? { x: M.x - q, z: M.z + M.d / 2 - 2.5, w: q, d: 5 } : door === 'front' ? { x: M.x + M.w / 2 - 2.5, z: M.z + M.d, w: 5, d: q } : { x: M.x + M.w / 2 - 2.5, z: M.z - q, w: 5, d: q }; }); }
 const DZOK = new Set(['pergola', 'umbrella']);
@@ -176,6 +176,13 @@ function clashes(it, i) {   // what it would sit on
   if (S.items.some((o, j) => j !== i && !att(o) && (fl ? FLX.has(it.cat) && FLX.has(o.cat) && it.cat !== o.cat : false) && hit(r, rectI(o)))) return 'item';   // 224: nothing stands on the pathway; pathway / grass / deck don't overlap   // decking goes under things, never under a cabin
   return '';
 }
+/* 404 (owner): a cabin set right in front of a room's door → ask "open the door inside the cabin?"; yes = block.doorIn = the cabin's cid, the cabin wall opens there (lay.open) */
+function doorFace(M) { const t = S.site; let sd = M.door; if (!sd) { const dx = t.pw / 2 - (M.x + M.w / 2), dz = t.pd / 2 - (M.z + M.d / 2); sd = Math.abs(dx) / t.pw > Math.abs(dz) / t.pd ? (dx > 0 ? 'right' : 'left') : (dz > 0 ? 'front' : 'back'); }
+  return sd === 'right' ? { sd, x: M.x + M.w, z: M.z + M.d / 2 } : sd === 'left' ? { sd, x: M.x, z: M.z + M.d / 2 } : sd === 'front' ? { sd, x: M.x + M.w / 2, z: M.z + M.d } : { sd, x: M.x + M.w / 2, z: M.z }; }
+function cabOnDoor(it, M) { if (!it || it.cat !== 'cabin' || it.old || !M || noDoorB(M)) return false; const R = cabBodyR(it), f = doorFace(M), h = 1.7, tl = 1.0;
+  if (f.sd === 'front') return Math.abs(R.z - f.z) < tl && R.x < f.x - h && R.x + R.w > f.x + h; if (f.sd === 'back') return Math.abs(R.z + R.d - f.z) < tl && R.x < f.x - h && R.x + R.w > f.x + h;
+  if (f.sd === 'right') return Math.abs(R.x - f.x) < tl && R.z < f.z - h && R.z + R.d > f.z + h; return Math.abs(R.x + R.w - f.x) < tl && R.z < f.z - h && R.z + R.d > f.z + h; }
+function doorInSync() { const t = S.site; if (t.kind !== 'terrace') return; (t.blocks || []).forEach(b => { if (!b.doorIn) return; const c = S.items.find(o => o.cat === 'cabin' && o.cid === b.doorIn); if (!c || !cabOnDoor(c, b)) delete b.doorIn; }); }
 const BLKN = { mumty: 'stairs room', room: 'room', lift: 'lift', shaft: 'shaft', troom: 'temp room', tank: 'water tank', ac: 'AC units' };
 function whyNot(it, i) {   // owner: say why a thing can't go where it was dropped
   const nm = (CAT[it.cat] && CAT[it.cat].t || 'It').replace(/^./, c => c.toUpperCase()), r = rectI(it), t = S.site, why = clashes(it, i);
@@ -610,10 +617,12 @@ function cabFill(it) { delete it.fill; delete it.fillSq; const t = S.site; if (!
   if (out.length) { it.fill = out; it.fillSq = out.reduce((q, f) => q + f.sq, 0); it.fillArea = +out.reduce((q, f) => q + f.area, 0).toFixed(1); }
   cabOpen(it); }
 /* 352 (owner: "cabin mei jodo"): the filler joined into the cabin — the cabin wall opens there (lay.open, local side ranges) and the gap is built as part of the room (floor, outer wall along the parapet, roof) */
-function cabOpen(it) { const L0 = it.layout; if (!L0) return; delete L0.open; if (!it.fill || it.fillOff) return; const L = +L0.L || 12, W = +L0.W || 10, e = it.ex || { l: 0.3, r: 0.3, b: 0.3, f: 0.3 }, rot = it.rot || 0, R = rectI(it);
+function cabOpen(it) { const L0 = it.layout; if (!L0) return; delete L0.open; const DI = it.cid && S.site.kind === 'terrace' ? (S.site.blocks || []).filter(b => b.doorIn === it.cid) : []; if ((!it.fill || it.fillOff) && !DI.length) return; const L = +L0.L || 12, W = +L0.W || 10, e = it.ex || { l: 0.3, r: 0.3, b: 0.3, f: 0.3 }, rot = it.rot || 0, R = rectI(it);
   const Cw = [R.x + R.w / 2, R.z + R.d / 2], Lc = [(L + (+e.r || 0) - (+e.l || 0)) / 2, (W + (+e.f || 0) - (+e.b || 0)) / 2], loc = q => { const v = rotV([q[0] - Cw[0], q[1] - Cw[1]], -rot); return [Lc[0] + v[0], Lc[1] + v[1]]; }, op = {};
-  it.fill.forEach(f => { const sd = Object.keys(LSN).find(k => cabWorld(k, rot) === f.side); if (!sd) return; const a = f.pts[0], b = f.pts[f.pts.length - 1], g = q => sd === 'front' || sd === 'back' ? q[0] : W - q[1], u = [g(loc(a)), g(loc(b))].sort((m, n) => m - n);
+  if (it.fill && !it.fillOff) it.fill.forEach(f => { const sd = Object.keys(LSN).find(k => cabWorld(k, rot) === f.side); if (!sd) return; const a = f.pts[0], b = f.pts[f.pts.length - 1], g = q => sd === 'front' || sd === 'back' ? q[0] : W - q[1], u = [g(loc(a)), g(loc(b))].sort((m, n) => m - n);
     if (u[1] - u[0] > 1) (op[sd] = op[sd] || []).push([Math.max(0, u[0] + 0.15), u[1] - 0.15]); });
+  DI.forEach(M => { const f = doorFace(M), opp = { front: 'back', back: 'front', left: 'right', right: 'left' }[f.sd], sd = Object.keys(LSN).find(k => cabWorld(k, rot) === opp); if (!sd) return; const h = 1.8, a = f.sd === 'front' || f.sd === 'back' ? [f.x - h, f.z] : [f.x, f.z - h], b = f.sd === 'front' || f.sd === 'back' ? [f.x + h, f.z] : [f.x, f.z + h];
+    const g = q => sd === 'front' || sd === 'back' ? q[0] : W - q[1], u = [g(loc(a)), g(loc(b))].sort((m, n) => m - n), len = sd === 'front' || sd === 'back' ? L : W; if (u[1] > 0.3 && u[0] < len - 0.3) (op[sd] = op[sd] || []).push([Math.max(0, u[0]), Math.min(len, u[1])]); });   /* 404: the room's door opens inside the cabin */
   if (Object.keys(op).length) L0.open = op; }
 function cabCj(it) { delete it.cj; cabJoinB(); const t = S.site; if (!it || it.cat !== 'cabin' || it.old || t.kind !== 'terrace') return null; const R = rectI(it), top = cabHt(it);
   for (const b of t.blocks || []) { if (b.type !== 'mumty' && b.type !== 'room') continue; let e; try { e = mumtyProj(t, b); } catch (er) { continue; } const h = +b.h || 9; if (top <= h - 0.05) continue;
@@ -673,7 +682,7 @@ function cabJoinB() { const t = S.site; if (t.kind !== 'terrace') return; const 
   (t.blocks || []).forEach(b => { if (b.type !== 'mumty' && b.type !== 'room') return; const X0 = +b.x, X1 = X0 + +b.w, Z0 = +b.z, Z1 = Z0 + +b.d, j = {};
     cs.forEach(r => { if (Math.abs(r.x + r.w - X0) < 0.7 && ov(r.z, r.z + r.d, Z0, Z1)) j.l = 1; if (Math.abs(r.x - X1) < 0.7 && ov(r.z, r.z + r.d, Z0, Z1)) j.r = 1; if (Math.abs(r.z + r.d - Z0) < 0.7 && ov(r.x, r.x + r.w, X0, X1)) j.b = 1; if (Math.abs(r.z - Z1) < 0.7 && ov(r.x, r.x + r.w, X0, X1)) j.f = 1; });
     if (Object.keys(j).length) b.cabJ = j; else delete b.cabJ; }); }
-function cabFixAll() { cabJoinB(); for (let k = 0; k < 2; k++) S.items.forEach(o => { if (o.cat === 'cabin' && o.layBase) try { cabWalls(o); } catch (e) {} }); deckLevels(); try { stoolsFix(); } catch (e) {} const nw = S.items.find(o => o.cat === 'cabin' && (o.cabTouch || []).length && !o.joinAsked); if (nw && S.su && S.su.on) { nw.joinAsked = true; S.msg = 'Two cabins are joined — pick one and tap “Door between?” to add a swing door between them.'; } S.items.forEach(o => { if (o.cat === 'cabin') { try { cabFill(o); } catch (e) {} try { cabCj(o); } catch (e) {} } }); }   // 268: two passes (both drop their projection where they meet)
+function cabFixAll() { doorInSync(); cabJoinB(); for (let k = 0; k < 2; k++) S.items.forEach(o => { if (o.cat === 'cabin' && o.layBase) try { cabWalls(o); } catch (e) {} }); deckLevels(); try { stoolsFix(); } catch (e) {} const nw = S.items.find(o => o.cat === 'cabin' && (o.cabTouch || []).length && !o.joinAsked); if (nw && S.su && S.su.on) { nw.joinAsked = true; S.msg = 'Two cabins are joined — pick one and tap “Door between?” to add a swing door between them.'; } S.items.forEach(o => { if (o.cat === 'cabin') { try { cabFill(o); } catch (e) {} try { cabOpen(o); } catch (e) {} try { cabCj(o); } catch (e) {} } }); }   // 268: two passes (both drop their projection where they meet)
 function deckLevels() {   // 259 (owner): a deck joined to a cabin is at the cabin's floor level (0.6 ft up), not on the terrace floor
   const cs = S.items.filter(o => o.cat === 'cabin').map(rectI); S.items.forEach(o => { if (o.cat !== 'deck' || o.ef) return; const r = rectI(o);
     const j = cs.some(c => { const ox = Math.min(r.x + r.w, c.x + c.w) - Math.max(r.x, c.x), oz = Math.min(r.z + r.d, c.z + c.d) - Math.max(r.z, c.z); return (ox > 1 && oz > -0.6 && oz < 0.4) || (oz > 1 && ox > -0.6 && ox < 0.4); });
@@ -2072,12 +2081,18 @@ function suUp0() { const D = SUD; SUD = null; if (!D) return;
   if (D.G.length === 1 && S.items[D.G[0]].cat === 'mstair') { mstDrop(S.items[D.G[0]]); S.sel = S.items.findIndex(o => o.cat === 'mstair'); S.suMv = true; draw(true); return suPaint(); }   // 302: slides along the stairs room (or onto another of its walls)
   if (D.G.length === 1) { const i = D.G[0], it = S.items[i];
     if (CAT[it.cat] && CAT[it.cat].kind === 'wall') { delete it.wside; snapWall(it, true); }   // 268 (owner): dragged by hand → the wall it is dropped on wins over the wall picked before   // 242: a wall panel dropped anywhere goes onto the nearest wall at that spot
-    const big = !isDecor(it) && !it.old; let dmv = ''; if (big) { S._igDec = true; S._hand = true; if (it.cat === 'cabin') cabFlush(it, i); pushFlush(it, i); if (clashes(it, i) === 'door') { (S.site.blocks || []).forEach(b => { b._d0 = b.door; }); dmv = doorMove(it, i); } }   // 302 / 304 (owner): a big thing stays exactly where it is dropped — flush against the parapet / block next to it (a cabin drops its projection there), and a room / lift / stairs door in its way moves to a free side
+    const big = !isDecor(it) && !it.old; let dmv = ''; if (big) { S._igDec = true; S._hand = true; if (it.cat === 'cabin') cabFlush(it, i); pushFlush(it, i);
+      if (it.cat === 'cabin' && D.din && D.din !== 'no') { const M = (S.site.blocks || []).find(b => b.id === D.din); if (M && cabOnDoor(it, M)) { it.cid = it.cid || 'c' + Math.random().toString(36).slice(2, 8); M.doorIn = it.cid; } }   /* 404: yes — the door opens inside the cabin */
+      if (it.cat === 'cabin' && !D.din && clashes(it, i) === 'door') { const M = (S.site.blocks || []).find(b => BLKD[b.type] && !b.doorIn && cabOnDoor(it, b));
+        if (M) { Object.assign(it, JSON.parse(keep[0])); S._igDec = false; S._hand = false; const nm = BLKN[M.type] || 'room', again = v => { D.din = v; SUD = D; suUp0(); };
+          askBox('Open the ' + nm + '\'s door inside the cabin?', 'The cabin sits right in front of the ' + nm + '\'s door. Yes = the cabin wall opens there and the door opens inside the cabin. No = the door stays outside and is kept clear.', 'Yes, inside the cabin', 'No', () => again(M.id), () => again('no')); draw(true); return suPaint(); } }
+      if (clashes(it, i) === 'door') { (S.site.blocks || []).forEach(b => { b._d0 = b.door; }); dmv = doorMove(it, i); } }   // 302 / 304 (owner): a big thing stays exactly where it is dropped — flush against the parapet / block next to it (a cabin drops its projection there), and a room / lift / stairs door in its way moves to a free side
     const wl = CAT[it.cat] && CAT[it.cat].kind === 'wall';
     if (clashes(it, i)) { const why = whyNot(it, i), x1 = it.x, z1 = it.z;   // owner (video 27 Nov): a dropped thing never jumps to a far spot — a small nudge (≤ 2 ft) or back where it was, saying why
       const ok = wl ? settle(it, i, [it.x, it.z]) && Math.hypot(it.x - x1, it.z - z1) <= 2.5 : placeFree(it, i, [x1, z1], 2);
       if (!ok) { Object.assign(it, JSON.parse(keep[0])); S.msg = why; suToast(why, true); dmv = dmv ? 'x' : ''; } } else if (wl) settle(it, i, [it.x, it.z]);
     S._hand = false; if (big && !clashes(it, i) && JSON.stringify(it) !== keep[0]) it.hand = true;   /* 304: placed by hand — keeps a 3 ft walkway at doors from now on */
+    if (D.din && D.din !== 'no' && !clashes(it, i) && (S.site.blocks || []).some(b => b.doorIn && b.doorIn === it.cid)) suToast('The door now opens inside the cabin — its wall is open there');
     if (dmv) { if (dmv === 'x' || clashes(it, i)) (S.site.blocks || []).forEach(b => { if (b._d0 !== undefined) b.door = b._d0; }); else { S.msg = 'Moved the ' + dmv + ' so it stays free'; suToast(S.msg); } } (S.site.blocks || []).forEach(b => { delete b._d0; });
     S._igDec = false; if (big) { const m = decorFit(); if (m && !S.msg) S.msg = m; } }
   else if (D.G.some(j => clashes(S.items[j], j))) { D.G.forEach((j, k) => Object.assign(S.items[j], JSON.parse(keep[k]))); S.msg = 'It can\'t go there'; }   // a group moves together or not at all
@@ -3118,10 +3133,10 @@ function lifewall() {
     const b = document.getElementById('eBud'); if (b) { const l = v / 100000, want = l < 20 ? '15L–20L' : l < 25 ? '20L–25L' : l < 50 ? '25L–50L' : '50L & Above'; if ([...b.options].some(o => o.value === want)) b.value = want; } }, 50);
   try { if (window.otrack) otrack('plan_lifewall', { value: Math.round(v) }); } catch (e) {}
 }
-function askBox(t, p, ok, no, go) {   /* 393: a small confirm box (same look as the exit one) */
+function askBox(t, p, ok, no, go, nogo) {   /* 393: a small confirm box (same look as the exit one) */
   const old = document.getElementById('plExit'); if (old) old.remove(); const d = document.createElement('div'); d.id = 'plExit'; d.className = 'pl-exit';
   d.innerHTML = `<div><b>${esc(t)}</b><p>${esc(p)}</p><div><button type="button" data-x="0">${esc(no)}</button><button type="button" class="pl-go" data-x="1">${esc(ok)}</button></div></div>`;
-  d.addEventListener('click', e => { const b = e.target.closest('[data-x]'); if (e.target === d || b) { d.remove(); if (b && b.dataset.x === '1') go(); } }); document.body.appendChild(d); }
+  d.addEventListener('click', e => { const b = e.target.closest('[data-x]'); if (e.target === d || b) { d.remove(); if (b && b.dataset.x === '1') go(); else if (nogo) nogo(); } }); document.body.appendChild(d); }
 function exitAsk(go) {   // 266 (owner): ✕ asks first
   const old = document.getElementById('plExit'); if (old) old.remove(); const d = document.createElement('div'); d.id = 'plExit'; d.className = 'pl-exit';
   d.innerHTML = '<div><b>Are you sure you want to exit?</b><p>Your progress is saved — you can come back to it later.</p><div><button type="button" data-x="0">Stay</button><button type="button" class="pl-go" data-x="1">Exit</button></div></div>';
