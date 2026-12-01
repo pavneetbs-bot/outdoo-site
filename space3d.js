@@ -5,10 +5,10 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=263';
-import { pergolaModel } from './pergola3d.js?v=250';
+import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=264';
+import { pergolaModel } from './pergola3d.js?v=251';
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick } from './real3d.js?v=1';
-import { outline, sofaLayout } from './plan2d.js?v=47';
+import { outline, sofaLayout } from './plan2d.js?v=48';
 import { plantModel } from './plants3d.js?v=4';
 import { layCanvas, layPeriod, layRot, SPECS as LSPEC } from './floorlay.js?v=12';
 import { studioFloor, wall as sWall, person as sPerson } from './studio3d.js?v=9';   // 294: the design studio setting (planters)
@@ -1577,6 +1577,9 @@ function generic0(cat, w, d, h, it) {   // centred on (0, 0), on the floor; w al
   } else box(g, w, h || 2, d, 0, (h || 2) / 2, 0, K.stone);
   return g;
 }
+let EXT = null; function exTag() {   // 405: the small dark 'EXISTING' tag
+  if (!EXT) { const cv = document.createElement('canvas'); cv.width = 256; cv.height = 72; const x = cv.getContext('2d'); x.fillStyle = 'rgba(91,82,72,.95)'; x.beginPath(); x.roundRect ? x.roundRect(4, 4, 248, 64, 26) : x.rect(4, 4, 248, 64); x.fill(); x.fillStyle = '#fff'; x.font = '700 34px Inter, Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('EXISTING', 128, 38); EXT = new THREE.CanvasTexture(cv); EXT.colorSpace = THREE.SRGBColorSpace; }
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: EXT, depthTest: false, transparent: true, toneMapped: false })); s.scale.set(3.4, 0.96, 1); s.renderOrder = 20; return s; }
 function tag(text) {   // a small label above a placed thing
   const cv = document.createElement('canvas'); cv.width = 512; cv.height = 112; const x = cv.getContext('2d');
   x.fillStyle = 'rgba(255,255,255,.94)'; x.beginPath(); x.roundRect ? x.roundRect(4, 4, 504, 104, 40) : x.rect(4, 4, 504, 104); x.fill(); x.strokeStyle = '#C26445'; x.lineWidth = 5; x.stroke();
@@ -2014,6 +2017,7 @@ function drawItems(items, H, P) {   // 193j: the plan's things as 3D holders (al
         const hb = new THREE.Mesh(new THREE.BoxGeometry(L, +it.h || 3, 0.8), new THREE.MeshBasicMaterial({ visible: false })); hb.position.y = (+it.h || 3) / 2; hb.userData.hit = i; p.add(hb);
         if (P.sel === i) { const ln = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(L + 0.2, (+it.h || 3) + 0.2, 0.6)), new THREE.LineBasicMaterial({ color: 0xC26445 })); ln.position.y = (+it.h || 3) / 2; p.add(ln); }
         if (!k && P.labels !== false) { const tg = tag(it.label || 'Privacy screen'); tg.position.y = (+it.h || 3) + 1.4; p.add(tg); }
+        if (!k && it.old && P.labels === false) { const tg = exTag(); tg.position.y = (+it.h || 3) + 0.9; p.add(tg); }   /* 405 */
         const sLt = themeKey() === 'santorini' ? 'profile' : (P.site || {}).scrLite || 'oneway';   /* 349 (owner): Santorini = built-in profile light; others pick one-way / profile / none */
         if ((P.site || {}).light !== '' && sLt !== 'none') { const gm = glow(LENS), bk = mat('lt_blk', 0x1E1E1E, { roughness: 0.45, metalness: 0.4 }), hh = +it.h || 3; let n = 0;
           const th = p.rotation.y, st = P.site || {}, mb = it.mode === 'tank' ? (st.blocks || []).find(b => b.type === 'mumty') : null, rx = mb ? mb.x + mb.w / 2 : (+st.pw || 30) / 2, rz = mb ? mb.z + mb.d / 2 : (+st.pd || 60) / 2, tw = Math.sin(th) * (rx - p.position.x) + Math.cos(th) * (rz - p.position.z) >= 0, sn = mb ? (tw ? -1 : 1) : (tw ? 1 : -1);   /* 263 (owner): on the stairs room the lights face out, away from the tanks */   // 258 (owner): the lights always on the terrace side of the screen   // 245: one-way lights fixed on the screen's top rail — a black housing, the warm lens facing down, a soft wash on the screen
@@ -2027,6 +2031,7 @@ function drawItems(items, H, P) {   // 193j: the plan's things as 3D holders (al
     try { itemLights(hd, it, P); } catch (e) {} if ((P.site || {}).light && (P.site || {}).light !== 'none') try { moreLights(hd, it, P); } catch (e) { if (window.console) console.warn('moreLights', e); }
     const m = model(it, P), ex = (it.cat === 'cabin' || it.pod) && it.ex ? it.ex : null; m.position.set(-it.w / 2 + (ex ? ex.l : 0), 0, -it.d / 2 + (ex ? ex.b : 0)); hd.add(m); if ((it.cat === 'cabin' || it.pod) && (P.site || {}).light && (P.site || {}).light !== 'none') try { cabSconces(hd, m); } catch (e) {}   // a cabin's body sits inside its plinth / projections
     const hit = new THREE.Mesh(new THREE.BoxGeometry(Math.max(it.w, 0.8), Math.max(+it.h || 3, 2), Math.max(it.d, 0.8)), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = Math.max(+it.h || 3, 2) / 2; hit.userData.hit = i; hd.add(hit);
+    if (it.old && !(P.labels !== false && it.cat !== 'cabin' && !NOLABEL.has(it.cat))) { const tg = exTag(); tg.position.y = (it.cat === 'pergola' ? 10 : Math.max(+it.h || 1, it.ef ? 0.6 : 2.2)) + 0.9; hd.add(tg); }   /* 405 (owner): existing things say so in 3D too */
     if (P.labels !== false && it.cat !== 'cabin' && !NOLABEL.has(it.cat)) { const tg = tag(it.label || it.cat); tg.position.y = (it.cat === 'pergola' ? 10 : Math.max(+it.h || 3, 3)) + 1.4; hd.add(tg); }
     if (P.sel === i) { const sz = [it.w + 0.6, Math.max(+it.h || 3, 1) + 0.4, it.d + 0.6], ln = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(...sz)), new THREE.LineBasicMaterial({ color: 0xC26445 })); ln.position.y = sz[1] / 2; hd.add(ln);
       const pl = new THREE.Mesh(new THREE.PlaneGeometry(it.w + 0.6, it.d + 0.6), new THREE.MeshBasicMaterial({ color: 0xC26445, transparent: true, opacity: 0.18, depthWrite: false })); pl.rotation.x = -Math.PI / 2; pl.position.y = 0.04; hd.add(pl); }

@@ -62,6 +62,7 @@ export const RATES = { v: 2, design_pct: 10, design_pct_hi: 8, design_hi_from: 2
   coping: { n: 'Parapet coping (aluminium)', g: 'c', u: 'rft', p: 720, l: 920, lw: 1, ps: 'Factory-made aluminium coping 9″, powder coated, installed', ls: 'Same with a fitted profile light' },
   dismantle: { n: 'Old floor taken out + debris', g: 'c', u: 'area', p: 0, l: 0, lw: 1, a: 1, ps: 'Old floor out, debris removed', ls: 'Same' },
   takedown: { n: 'Taking down old things', g: 'c', u: 'nos', p: 0, l: 0, lw: 1, a: 1, ps: 'Old structures taken down, debris removed', ls: 'Same' },
+  refurbx: { n: 'Refurbishing existing things', g: 'c', u: 'nos', p: 0, l: 0, a: 1, ps: 'Existing things repaired, cleaned, polished / painted', ls: 'Same' },   // 405
   seep_grout: { n: 'Seepage: grouting the floor joints', g: 'c', u: 'area', p: 35, l: 35, lw: 1, ps: 'Open joints cleaned, epoxy / polymer grout', ls: 'Same' },
   seep_redo: { n: 'Seepage: floor out, waterproofing, floor relaid', g: 'c', u: 'area', p: 180, l: 280, lw: 1, ps: 'Old floor removed, cementitious waterproofing, screed', ls: 'PU / membrane system, screed, warranty' },
   seep_slab: { n: 'Seepage: dug to the slab, waterproofed from there', g: 'c', u: 'area', p: 260, l: 380, lw: 1, ps: 'Down to the slab, treatment, new screed', ls: 'Membrane on the slab, protection screed, warranty' },
@@ -198,6 +199,7 @@ export function calc(plan, R, tier, brandLW, dpFix) { const t = plan.site || {},
   if (t.coping && t.coping.state && t.coping.state !== 'old') add('coping', per);
   const fa = su0.flAct; if (fa === 'change' || (su0.rm || {}).floor0) add('dismantle', A); else if (fa === 'refurb') add('refurb', A);
   if ((t.goneIt || []).length || (t.gone || []).length) add('takedown', (t.goneIt || []).length + (t.gone || []).length);
+  { const rf = su0.rf || {}, ks = Object.keys(rf).filter(k => rf[k]); if (ks.length) add('refurbx', ks.length, null, null, null, 'Refurbish: ' + ks.map(k => typeof rf[k] === 'string' ? rf[k] : k).join(', ')); }   /* 405 (owner): existing things to refurbish */
   // electrical + plumbing = % of the work (Flow's average)
   const sum = g => lines.filter(x => x.g === g).reduce((a, x) => a + x.amt, 0), core = ['s', 'f', 'li', 'c'].reduce((a, g) => a + sum(g), 0);
   ['elec', 'plumb'].forEach(k => { const rt = R.items[k]; if (!rt || (rt.lw && !brandLW)) return; const pc = +rt[T] || 0; if (pc > 0 && core > 0) lines.push({ k, g: rt.g, n: rt.n, u: 'pct', q: pc, rate: pc, amt: Math.round(core * pc / 100), spec: rt[T + 's'] }); });
