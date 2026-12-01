@@ -678,7 +678,7 @@ function drawPlot(tg, t) {
 // 193j: things around the cabin (sofa, planters, a pergola…) drawn by space3d's own models, loaded the first time they're needed
 let AROUND = null, AROUND_LOADING = false;
 function aroundOn(tg, t, y) {
-  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=267').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
+  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=268').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
   try { const r = AROUND(t.around, { sel: t.asel != null ? t.asel : null, labels: !t.nolab }); r.g.position.y = y; tg.add(r.g); } catch (e) { if (window.console) console.warn(e); }
 }
 function itemAt(hits) { const h = hits[0]; if (!h) return null; let o = h.object, hd = null; while (o) { if (hd == null && o.userData && o.userData.it != null) hd = o; if (o.name === 'planitems') return hd; o = o.parent; } return null; }
@@ -773,7 +773,7 @@ function roomFurn(fg, c, lay, L, W) {   /* 380 → 384 (owner): pieces the custo
         if (!okIn(r, X0, Z0, X1, Z1)) continue; const sc = corner ? Math.min(u - a0, a1 - u) : Math.abs(u - (a0 + a1) / 2); if (!best || sc < best.s) best = { s: sc, x: (X0 + X1) / 2, z: (Z0 + Z1) / 2, ry: ROT[side], r: [X0, Z0, X1, Z1], w: along ? w : D, d: along ? D : w }; } } return best; };
   const fixedIn = (r, fk, w, D) => { const f = FP[fk]; if (!f || !isFinite(+f.x)) return null; const ry = +f.ry || 0, sw = Math.abs(Math.sin(ry)) > 0.5, ww = sw ? D : w, dd = sw ? w : D; if (r && RM.at(+f.x, +f.z) !== r.i) return null; const rr = r || RM.rooms.find(q => q.i === RM.at(+f.x, +f.z)); if (!rr) return null;
     const chk = (px, pz) => { const X0 = px - ww / 2, Z0 = pz - dd / 2; return okIn(rr, X0, Z0, X0 + ww, Z0 + dd) ? { x: px, z: pz, ry, r: [X0, Z0, X0 + ww, Z0 + dd], w: ww, d: dd } : null; }; return chk(+f.x, +f.z) || (f.near ? nearSpot(chk, +f.x, +f.z) : null); };   /* 385: turned → nearest spot that fits */
-  const putB = (mk, b, fk) => { const o = mk(); o.updateMatrixWorld(true); const bb0 = new THREE.Box3().setFromObject(o), bsz = { bw: +(bb0.max.x - bb0.min.x).toFixed(3), bd: +(bb0.max.z - bb0.min.z).toFixed(3) }; o.position.set(b.x, 0, b.z); o.rotation.y = b.ry; o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); fg.add(o); mark(b.r[0], b.r[1], b.r[2], b.r[3]); FURN.push({ key: fk, x: b.x, z: b.z, w: b.w, d: b.d, ry: b.ry, r: b.r, bw: bsz.bw, bd: bsz.bd }); };
+  const putB = (mk, b, fk) => { const o = mk(); o.updateMatrixWorld(true); const bb0 = new THREE.Box3().setFromObject(o), bsz = { bw: +(bb0.max.x - bb0.min.x).toFixed(3), bd: +(bb0.max.z - bb0.min.z).toFixed(3) }; o.position.set(b.x, 0, b.z); o.rotation.y = b.ry; o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); fg.add(o); o.updateMatrixWorld(true); const wb = new THREE.Box3().setFromObject(o), wp = new THREE.Vector3().setFromMatrixPosition(o.matrixWorld), qx = wp.x - o.position.x, qz = wp.z - o.position.z, bdy = isFinite(wb.min.x) ? [+(wb.min.x - qx).toFixed(3), +(wb.min.z - qz).toFixed(3), +(wb.max.x - qx).toFixed(3), +(wb.max.z - qz).toFixed(3)] : null; mark(b.r[0], b.r[1], b.r[2], b.r[3]); FURN.push({ key: fk, x: b.x, z: b.z, w: b.w, d: b.d, ry: b.ry, r: b.r, bw: bsz.bw, bd: bsz.bd, body: bdy }); };
   const placeIn = (r, fk, tries) => { for (const [mk, w, D, corner] of tries) { const b = fixedIn(r, fk, w, D) || spotIn(r, w, D, corner); if (b) { putB(mk, b, fk); return true; } } return false; };
   RM.rooms.forEach((r, ri) => { if (ri === 0 || r.staff) return; const e = PR.find(q => q && RM.at(+q.x, +q.y) === r.i); if (!e || !e.use || e.use === 'none') return;   /* old plans: a room picked as bedroom / storage / pantry */
     const kb = 'R' + Math.round(+e.x) + '_' + Math.round(+e.y) + '_', place = (key, tries) => { if (placeIn(r, kb + key, tries)) return true; MISS.push(kb + key); return false; };
@@ -909,7 +909,7 @@ function furnish(fg, c, lay, L, W, H, style) {
   }
   let fx = 0, fz = 0, fn = 0; for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) if (!occ[j * nx + i]) { fx += i; fz += j; fn++; }
   const cx = fn ? (fx / fn + 0.5) * G : L / 2, cz = fn ? (fz / fn + 0.5) * G : W / 2, A = fn * G * G;
-  const put = (mk, w, d, x0, z0, ry) => { const o = mk(); o.position.set(x0, 0, z0); o.rotation.y = ry; o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); fg.add(o); };
+  const put = (mk, w, d, x0, z0, ry) => { const o = mk(); o.position.set(x0, 0, z0); o.rotation.y = ry; o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); fg.add(o); o.updateMatrixWorld(true); const wb = new THREE.Box3().setFromObject(o), wp = new THREE.Vector3().setFromMatrixPosition(o.matrixWorld), qx = wp.x - o.position.x, qz = wp.z - o.position.z, bdy = isFinite(wb.min.x) ? [+(wb.min.x - qx).toFixed(3), +(wb.min.z - qz).toFixed(3), +(wb.max.x - qx).toFixed(3), +(wb.max.z - qz).toFixed(3)] : null; return bdy; };   /* 396: the piece's own box (no walking space) for the 2D */
   const ROT = { back: 0, front: Math.PI, left: Math.PI / 2, right: -Math.PI / 2 };
   const solidAt = (side, z0, z1) => {   /* 370: is this stretch of the wall solid (no glass, door or window)? z0..z1 along the wall in the door-marking frame */
     const ks = (lay.walls || {})[side] || []; for (let i = Math.max(0, Math.floor(z0 / bay)); i < Math.min(ks.length, Math.ceil(z1 / bay)); i++) { let j = i; while (j > 0 && ks[j] === '-') j--; const k = ks[j], b = bayOf(c, k); if (!b || b.glass || b.door || /window|vent|open|cutx/.test(k)) return false; } return true; };
@@ -960,7 +960,7 @@ function furnish(fg, c, lay, L, W, H, style) {
   };
   let plan = run(0);
   if (style === 'custom' && plan.M.length) for (let a = 1; a <= 8; a++) { const t = run(a); if (!t) break; if (t.M.length < plan.M.length) plan = t; if (!plan.M.length) break; }   /* something left out → try the first piece elsewhere */
-  for (const [mk, best, tag, key] of plan.P) { put(mk, best.w, best.d, best.x, best.z, best.ry); if (tag) got[tag] = SIDE[best.ry]; if (style === 'custom' && key) FURN.push({ key, x: best.x, z: best.z, w: best.w, d: best.d, ry: best.ry, r: best.r || null }); }
+  for (const [mk, best, tag, key] of plan.P) { const bdy9 = put(mk, best.w, best.d, best.x, best.z, best.ry); if (tag) got[tag] = SIDE[best.ry]; if (style === 'custom' && key) FURN.push({ key, x: best.x, z: best.z, w: best.w, d: best.d, ry: best.ry, r: best.r || null, body: bdy9 }); }
   if (style === 'custom') MISS.push(...plan.M);
   return got;
 }
