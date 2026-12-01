@@ -85,8 +85,9 @@
     var dv = function (v, d) { v = num(v); return v == null ? d : v; };
     var Lmin = dv(c.L && c.L.min, 8), Lmax = dv(c.L && c.L.max, 40), Wmin = dv(c.W && c.W.min, 8), Wmax = dv(c.W && c.W.max, 20), bay = dv(c.bay, 4);
     var L = num(lay.L), W = num(lay.W);
-    if (L == null || L !== Math.floor(L) || L < Lmin || L > Lmax) return { ok: false, error: 'Length must be ' + Lmin + ' to ' + Lmax + ' ft' };
-    if (W == null || W !== Math.floor(W) || W < Wmin || W > Wmax) return { ok: false, error: 'Width must be ' + Wmin + ' to ' + Wmax + ' ft' };
+    var in12 = function (v) { return v != null && Math.abs(v * 12 - Math.round(v * 12)) <= 0.001; };   /* 394 (owner): feet + inches (= _mto_cabin 261) */
+    if (L == null || !in12(L) || L < Lmin || L > Lmax) return { ok: false, error: 'Length must be ' + Lmin + ' to ' + Lmax + ' ft' };
+    if (W == null || !in12(W) || W < Wmin || W > Wmax) return { ok: false, error: 'Width must be ' + Wmin + ' to ' + Wmax + ' ft' };
     if (!((num(c.shell) || 0) > 0) || !arr(c.bays).length) return { ok: false, error: 'This design is not ready to order yet' };
     var fl = L * W, pick = function (list, name) { return arr(list).filter(function (x) { return x && x.name === name; })[0] || arr(list)[0] || null; };
     var roof = pick(c.roofs, lay.roof), hgt = pick(c.heights, lay.height), pnl = pick(c.panels, lay.panel), gls = pick(c.glasses, lay.glass), frm = pick(c.frames, lay.frame);
@@ -198,7 +199,7 @@
       cb2.lines.forEach(function (x) { if ((num(x.amount) || 0) !== 0 || !/^Spec/.test(x.name)) lines.push({ name: 'Wing · ' + x.name, amount: x.amount }); });
       total += cb2.total; fl += cb2.floor; wout = { side: wg.side, at: Math.max(Math.floor(num(wg.at) || 0), 0), n: Math.floor(num(wg.n) || 2), d: Math.floor(num(wg.d) || 8), shape: wg.shape, L: cb2.L, W: cb2.W, walls: cb2.layout.walls };
     }
-    return { ok: true, L: L, W: W, floor: fl, size: L + ' × ' + W + ' ft', total: total, lines: lines,
+    return { ok: true, L: L, W: W, floor: fl, size: L === Math.floor(L) && W === Math.floor(W) ? L + ' × ' + W + ' ft' : fi(L).replace("'-", '′ ').replace('"', '″') + ' × ' + fi(W).replace("'-", '′ ').replace('"', '″'), total: total, lines: lines,
       layout: { L: L, W: W, roof: nm(roof), height: nm(hgt), panel: nm(pnl), glass: nm(gls), frame: nm(frm), walls: walls, items: items, places: places,
         tracks: nm(trk), full_doors: lay.full_doors === true, gutter: gsd, proj: pj,
         floor: nm(flo), wall_fin: wfin, deck_lights: dls, ceiling_type: nm(ceilT), wing: wout, cut: cut ? { corner: cut.corner, ax: cut.ax, bz: cut.bz } : null } };
@@ -668,7 +669,7 @@
   function cbClamp(c, lay, pl, noJoin) {
     if ((pl.key === 'pdoor' || pl.key === 'gdoorp') && cbDoorSnap(c, lay, pl)) return; var I = cbIn(lay), L = num(lay.L), W = num(lay.W), d, sn = function (v) { return Math.round(v * 12) / 12; };   /* 327 (owner): rooms / partitions stay inside the walls (inner face), inch steps, snap to the walls and partitions near them */
     var RG = cbRegion(c, lay, pl);   /* 361: the main room, or the wing (rooms may stand in it) */
-    if (pl.len != null) { var mx = pl.rot === 90 ? RG.y1 - RG.y0 : RG.x1 - RG.x0; pl.len = Math.max(1, Math.min(pl.len, mx)); if (mx - pl.len < 0.5) pl.len = mx; } d = cbDims(c, pl, lay);
+    if (pl.len != null) { var mx = pl.rot === 90 ? RG.y1 - RG.y0 : RG.x1 - RG.x0; pl.len = Math.max(1, Math.min(pl.len, mx)); if (!noJoin && mx - pl.len < 0.5) pl.len = mx; }   /* 394: sized by hand (−1″) it stays — no snap back to full */ d = cbDims(c, pl, lay);
     var fx = [I.l, L - I.r, RG.x0, RG.x1], fy = [I.b, W - I.f, RG.y0, RG.y1]; arr(lay.places).forEach(function (o) { if (o === pl || !(o.key in CB_FOOT || /part$/.test(o.key))) return; var e = cbDims(c, o, lay); fx.push(o.x, o.x + e[0]); fy.push(o.y, o.y + e[1]); });
     var mag = function (v, sz, fs) { var b = null; fs.forEach(function (f) { [f, f - sz].forEach(function (q) { if (Math.abs(q - v) < 0.6 && (b == null || Math.abs(q - v) < Math.abs(b - v))) b = q; }); }); return b == null ? sn(v) : b; };
     pl.x = Math.max(RG.x0, Math.min(mag(pl.x, d[0], fx), RG.x1 - d[0])); pl.y = Math.max(RG.y0, Math.min(mag(pl.y, d[1], fy), RG.y1 - d[1])); cbCutPush(c, lay, pl, d); cbFreeOfDoors(c, lay, pl);
@@ -1432,7 +1433,8 @@
       var tps = S.studio ? [] : arr(c.templates);   // studio: no ready layouts here — they would undo the glass / roof picked first
       if (tps.length) h += '<p class="wz-lbl" style="margin-top:0">Start from a ready layout <span style="font-weight:400;color:#6A6258">— or just change things below</span></p><div class="wz-tpl">' + tps.map(function (t) { var tt = wzTry(c, lay, function (l2) { var k; for (k in l2) delete l2[k]; var t2 = cbClone(t.layout); for (k in t2) l2[k] = t2[k]; cbDefaults(c, l2); });
         return '<button type="button" data-wztpl="' + esc(t.code) + '" class="wz-card' + (S.tpl === t.code ? ' on' : '') + '"><span class="wz-pic">' + wzIso(c, t.layout, true) + '</span><b>' + esc(t.name) + '</b><small>' + num(t.layout.L) + ' × ' + num(t.layout.W) + ' ft' + (tt != null ? ' · ' + rs(tt) : '') + '</small></button>'; }).join('') + '</div><p class="wz-lbl">Size</p>';
-      var stp = function (key, lbl, lo, hi2) { return '<div class="wz-row" style="cursor:default"><span><b>' + lbl + '</b><small>now ' + fi(lay[key]).replace("'-", '′ ').replace('"', '″') + '</small></span><span class="wz-stp"><button type="button" class="wz-pm" data-cstep="' + key + ':-1" aria-label="' + lbl + ' less"' + (num(lay[key]) <= lo ? ' disabled' : '') + '>−</button><input type="number" inputmode="numeric" min="' + lo + '" max="' + hi2 + '" step="1" data-cdim="' + key + '" value="' + num(lay[key]) + '" aria-label="' + lbl + ' in feet"><button type="button" class="wz-pm" data-cstep="' + key + ':1" aria-label="' + lbl + ' more"' + (num(lay[key]) >= hi2 ? ' disabled' : '') + '>+</button></span></div>'; };
+      var stp = function (key, lbl, lo, hi2) { var v0 = num(lay[key]), vt = fi(v0).replace("'-", '′ ').replace('"', '″'), bt = function (d, t) { var v = v0 + d / 12; return '<button type="button" class="wz-pm wz-pmi" data-cstep="' + key + ':' + d + '" aria-label="' + lbl + ' ' + t + '"' + (v < lo - 1e-6 || v > hi2 + 1e-6 ? ' disabled' : '') + '>' + t + '</button>'; };   /* 394 (owner): feet + inches */
+        return '<div class="wz-row" style="cursor:default"><span><b>' + lbl + '</b><small>now ' + vt + '</small></span><span class="wz-stp">' + bt(-12, '−1′') + bt(-1, '−1″') + '<input type="text" inputmode="decimal" class="wz-hin" data-cdimfi="' + key + '" value="' + vt + '" aria-label="' + lbl + ', feet and inches">' + bt(1, '+1″') + bt(12, '+1′') + '</span></div>'; };
       var Hc = cbH(lay), hb = function (d, t, lbl) { var v = Math.round((Hc + d / 12) * 12) / 12; return '<button type="button" class="wz-pm wz-pmi" data-cstep="H:' + d + '" aria-label="' + lbl + '"' + (v < 7 - 1e-6 || v > 11 + 1e-6 ? ' disabled' : '') + '>' + t + '</button>'; };   /* 355 (owner): L × W × clear height on one screen, no Small / Medium / Large */
       h += '<p class="wz-lbl wz-nb">Size · outside</p>' + stp('L', 'Length', lay.use ? 4 : Math.max(8, num(c.L && c.L.min) || 8), num(c.L && c.L.max) || 40) + stp('W', 'Width', lay.use ? 4 : Math.max(8, num(c.W && c.W.min) || 8), num(c.W && c.W.max) || 20);
       var hv2 = fi(Hc).replace("'-", '′ ').replace('"', '″');   /* 357 (owner): one − / + (1 inch) and a box you can type in, like Length / Width */
@@ -1610,7 +1612,7 @@
     if ((k = t.getAttribute('data-wzgo')) != null) { if (S.studio && +k > Math.max(w.max || 0, w.step)) return true; if (S.planLock && S.fromPlan != null && +k <= 1) { toast('Size and shape are set on your plan — change them on the 2D plan'); return true; } if (S.siteEd) { S.siteEd = false; S.siteDone = true; } w.step = +k; w.adv = false; S.psel = null; S.v3 = null; return true; }
     if ((k = t.getAttribute('data-wzv')) != null) { S.v3 = k; return true; }
     if ((k = t.getAttribute('data-wztpl')) != null) { var tp = arr(c.templates).filter(function (x) { return x.code === k; })[0]; if (tp) { var keep = { step: w.step }; S.o.layout = lay = cbClone(tp.layout); cbDefaults(c, lay); S.wz = wzRead(c, lay); S.wz.step = keep.step; S.wz.adv = false; S.tpl = k; S.v3 = '3d'; S.sel3 = null; S.psel = null; if (S.pdp) S.furn = furnGuess(PRODS[S.id]); } return true; }
-    if ((k = t.getAttribute('data-cstep')) != null) { var cs = k.split(':'); if (cs[0] === 'H') setDim('H', cbH(lay) + (+cs[1]) / 12); else setDim(cs[0], num(lay[cs[0]]) + (+cs[1])); return true; }
+    if ((k = t.getAttribute('data-cstep')) != null) { var cs = k.split(':'); if (cs[0] === 'H') setDim('H', cbH(lay) + (+cs[1]) / 12); else setDim(cs[0], num(lay[cs[0]]) + (+cs[1]) / 12);   /* 394: inches */ return true; }
     if ((k = t.getAttribute('data-wztrk')) != null) { lay.tracks = k; return true; }
     if ((k = t.getAttribute('data-wzpj')) != null) { var pj = Object.assign({}, lay.proj), sd0 = arr(pj.sides).slice(), ix = sd0.indexOf(k); if (ix >= 0) { if (sd0.length > 1 || !(c.proj && c.proj.required)) sd0.splice(ix, 1); } else sd0.push(k); pj.sides = SIDES.filter(function (x) { return sd0.indexOf(x) >= 0; }); lay.proj = pj; return true; }
     if ((k = t.getAttribute('data-wzpd')) != null || (k = t.getAttribute('data-wzpt')) != null || (k = t.getAttribute('data-wzpu')) != null) { var pk = t.hasAttribute('data-wzpd') ? 'design' : t.hasAttribute('data-wzpt') ? 'top' : 'under'; lay.proj = Object.assign({}, lay.proj); lay.proj[pk] = k; return true; }
@@ -1760,12 +1762,13 @@
   }
   function wzSyncRooms(c, lay) { var r = wzRead(c, lay); ['rooms', 'toilet', 'wc', 'pantry', 'exhaust', 'wash'].forEach(function (k) { S.wz[k] = r[k]; }); }
   function cbMvBar(c, lay, v) {   /* 363 (owner): like the planner — tap a thing inside, ✥ Move, then drag it; turning the view never moves it */
+    if (DS_SOLO && S.studio) return '';   /* 394 (owner): moving is on the 2D layout only — the 3D just shows */
     var p = S.psel != null && v === 'cut' ? arr(lay.places)[S.psel] : null; if (!p) return '';
     var it = arr(c.items).filter(function (x) { return x && x.key === p.key; })[0], nm = String((it && it.name) || p.key).replace(/ — .*$/, '').replace(/ \(.*\)$/, '').replace(/ \d.*$/, '');
     return '<div class="cb-mv3"><b>' + esc(nm) + '</b>' + (S.mv3c ? '<span>Drag it to where it goes</span>' : '<button type="button" data-cbmv="on">✥ Move</button>') + '<button type="button" data-cbmv="done" class="ok">✓ Done</button></div>'; }
   function on3d(ev) {   // taps and drags in the 3D model
     if (!S || !S.wz) return; var c = PRODS[S.id].cz.cabin, lay = S.o.layout;
-    if (DS_SOLO && S.studio && ev.t === 'selbay') return;   // 305: walls and doors change on the 2D layout
+    if (DS_SOLO && S.studio && (ev.t === 'selbay' || ev.t === 'selpl' || ev.t === 'movepl')) return;   // 305: walls and doors change on the 2D layout   /* 394: rooms / partitions too */
     if (DS_SOLO && S.studio && ev.t === 'none' && S.mv3c) return;   /* 363: a tap on the floor while moving keeps the pick */
     if (ev.t === 'selpl' && ev.i !== S.psel) S.mv3c = false;
     if (ev.t === 'none') S.mv3c = false;
@@ -2370,7 +2373,7 @@
   function setDim(key, v) {   // 159: size from − / + or typed, kept inside the limits
     var cz = PRODS[S.id].cz, c = cz.cabin, lay = S.o.layout, lim = c[key] || {}, lo = lay.use ? 4 : Math.max(8, num(lim.min) || 8), hi = num(lim.max) || (key === 'L' ? 40 : 20);
     if (key === 'H') { var hv = Math.max(7, Math.min(11, Math.round(num(v) * 12) / 12)), hs = arr(c.heights); lay.hclear = hv; if (hs.length) lay.height = ((hv > 8.5 + 1e-6 ? hs.filter(function (x) { return /^10/.test(x.name); })[0] : null) || hs[0] || {}).name || lay.height; return; }   /* 355: 7–11 ft; up to 8′ 6″ = standard rate, above = the 10 ft rate (rates for 10–11 ft later) */
-    lay[key] = Math.max(lo, Math.min(hi, Math.round(num(v) || lo)));
+    lay[key] = Math.max(lo, Math.min(hi, Math.round((num(v) || lo) * 12) / 12));   /* 394 (owner): feet + inches (the last bay takes the odd inches, like the planner) */
     if (S.wz && !S.wz.custom) wzBuild(c, lay, S.wz); else cbResize(c, lay); arr(lay.places).forEach(function (p) { cbClamp(c, lay, p); }); cbSync(c, lay); S.sel = { side: (S.sel || {}).side || 'front', i: 0 };
   }
   function onInput(e) { var k = e.target.getAttribute('data-k'); if (!k || !S) return; if (k === 'pin') e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); S.o[k] = e.target.value; paint(); if (document.getElementById('cu3d')) cu3dDraw(); }   // 199b: the 3D follows the size as it is typed
@@ -2386,6 +2389,7 @@
     if (k === 'install' || k === 'size_ok') { S.o[k] = t.checked; var mm = (PRODS[S.id] || {}).cz; if (k === 'install' && mm && mm.install && mm.install.required) S.o.install = true; return paint(); }
     if (t.hasAttribute('data-grp')) { S.o.groups = Object.assign({}, S.o.groups); S.o.groups[t.getAttribute('data-grp')] = t.value; return paint(); }
     if (t.hasAttribute('data-cdimh')) { var hs3 = String(t.value || '').replace(/[″"]/g, ' ').replace(/[′']/g, ' ').trim().split(/[^0-9.]+/).filter(Boolean).map(Number); if (hs3.length) setDim('H', hs3.length > 1 ? hs3[0] + hs3[1] / 12 : hs3[0]); return draw(); }   /* 357: 8' 6", 8 6 or 8.5 */
+    if (t.hasAttribute('data-cdimfi')) { var fz = String(t.value || '').replace(/[″"]/g, ' ').replace(/[′']/g, ' ').trim().split(/[^0-9.]+/).filter(Boolean).map(Number); if (fz.length) setDim(t.getAttribute('data-cdimfi'), fz.length > 1 ? fz[0] + fz[1] / 12 : fz[0]); return draw(); }   /* 394 */
     if (t.hasAttribute('data-cdim')) { setDim(t.getAttribute('data-cdim'), Math.round(+t.value || 0)); return draw(); }   // 156
     if (t.hasAttribute('data-wzfull')) { S.o.layout.full_doors = t.checked; return draw(); }   // 159
     if (t.hasAttribute('data-wzgon')) { S.o.layout.gutter = t.checked ? (S.o.layout.gutter && SIDES.indexOf(S.o.layout.gutter) >= 0 ? S.o.layout.gutter : 'back') : null; return draw(); }
@@ -3452,6 +3456,7 @@
       '.lk2{position:absolute;inset:0;z-index:6;background:#FAF8F4;overflow:hidden}.lk2-cv{position:absolute;inset:0;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}.lk2-cv svg{display:block}.lk2-pc{cursor:move}' +
       '.lk2-top{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;pointer-events:none}.lk2-top>*{pointer-events:auto}.lk2-top>button,.lk2-z{border:1px solid #E2D6C4;background:#fff;border-radius:999px;padding:7px 12px;font:600 12.5px Inter,sans-serif;cursor:pointer;color:#2E2E2E;box-shadow:0 1px 6px rgba(0,0,0,.08)}.lk2-top>button.on{background:#2E2E2E;color:#fff;border-color:#2E2E2E}.lk2-top>button[data-l2=add]{background:#C26445;border-color:#C26445;color:#fff}' +
       '.lk2-z{margin-left:auto;display:inline-flex;align-items:center;gap:2px;padding:3px}.lk2-z button{width:30px;height:30px;border:0;background:none;border-radius:50%;font:600 16px Inter,sans-serif;cursor:pointer}.lk2-z button:hover{background:#F2EDE5}.lk2-z b{min-width:42px;text-align:center;font-size:12px}' +
+      '.lk2-pick{margin:0 0 12px;padding:10px;border:1.5px solid #C26445;border-radius:14px;background:#FFF9F5;display:flex;flex-direction:column;gap:8px}.lk2-pick .lk2-pkh{margin:0;font:700 11px Inter,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:#9C4127}.lk2-pick .lk2-tr{background:none;color:#2E2E2E;box-shadow:none;padding:0;justify-content:flex-start;border-radius:0}.lk2-pick .lk2-tr button{border-color:#E2D6C4;background:#fff;color:#2E2E2E}.lk2-pick .lk2-tr button.on{background:#2E2E2E;color:#fff}.lk2-pick .lk2-tr .lk2-ok{background:#C26445;border-color:#C26445;color:#fff}.lk2-pick .lk2-nm{flex-basis:100%;max-width:none;font-size:14px;padding:0;text-align:left}.lk2-pick .lk2-sz{box-shadow:none;padding:6px 0 0;border:0;border-top:1px solid #EFE6DA;border-radius:0;background:none}.lk2-pick .lk2-sz div{flex-wrap:wrap}.lk2-pick .lk2-say0{color:#6A6258}' +
       '.lk2-tb{position:absolute;left:10px;right:10px;bottom:58px;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none}.lk2-tb>*{pointer-events:auto}.lk2-tb.hint{left:12px;right:auto;bottom:16px;max-width:calc(100% - 200px);align-items:flex-start}.lk2-tb.hint p{margin:0;background:rgba(255,255,255,.94);border-radius:10px;padding:7px 11px;font:500 12px Inter,sans-serif;color:#4A4641;box-shadow:0 1px 6px rgba(0,0,0,.08)}' +
       '.lk2-tr{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;background:#2E2E2E;color:#fff;border-radius:14px;padding:7px 8px;box-shadow:0 4px 18px rgba(0,0,0,.25);max-width:100%}.lk2-tr button{border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;border-radius:999px;padding:6px 11px;min-height:32px;font:600 12.5px Inter,sans-serif;cursor:pointer}.lk2-tr button.on{background:#fff;color:#2E2E2E}.lk2-tr button[disabled]{opacity:.4}.lk2-tr .lk2-ok{background:#C26445;border-color:#C26445}' +
       '.lk2-nm{font:600 12.5px Inter,sans-serif;max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}.lk2-nm small{font-weight:500;opacity:.75}.lk2-n{display:inline-flex;align-items:center;gap:4px}.lk2-n button{width:32px;padding:0}.lk2-n b{min-width:16px;text-align:center}' +
@@ -3683,7 +3688,13 @@
       if (LK2.sz && m) row = lk2SizeRows(e, m) + row;
       tb.innerHTML = row; tb.className = 'lk2-tb sel'; }
     var mg = ov.querySelector('.lk2-msg'); mg.textContent = LK2.msg; mg.classList.toggle('on', !!LK2.msg);
+    LK2.pick = /\bsel\b/.test(tb.className) ? tb.innerHTML : ''; if (lk2PickPut()) { tb.innerHTML = ''; tb.className = 'lk2-tb'; } setTimeout(lk2PickPut, 0);   /* 394 (owner): a picked thing's options sit in the right panel, not on the viewer */
   }
+  function lk2PickPut() { var old = document.getElementById('lk2Pick'), ov = document.querySelector('.lk2'), on2 = ov && ov.offsetParent && S && S.v2; if (!LK2.pick || !on2) { if (old) old.remove(); return false; }
+    var aq = document.querySelector('#mtoCfg .ds-aq') || document.querySelector('.pg3-ov .pg3-pn .ds-aq'); if (!aq || !aq.offsetParent) { if (old) old.remove(); return false; }
+    var el = old && aq.contains(old) ? old : null; if (!el) { if (old) old.remove(); el = document.createElement('div'); el.id = 'lk2Pick'; el.className = 'lk2-pick'; aq.insertBefore(el, aq.firstChild); }
+    if (el._h !== LK2.pick) { el.innerHTML = '<p class="lk2-pkh">On the 2D layout — picked</p>' + LK2.pick; el._h = LK2.pick; } return true; }
+  document.addEventListener('click', function (ev) { var b = ev.target.closest && ev.target.closest('#lk2Pick [data-l2]'); if (!b || b.disabled) return; ev.stopPropagation(); lk2Act(b.getAttribute('data-l2')); }, true);
   function lk2Cabin(ppf) {   // 305: the cabin on the 2D layout — every wall panel tappable (door, window, glass…), rooms / partitions / doors inside draggable
     var c = PRODS[S.id].cz.cabin, lay = S.o.layout, L = num(lay.L), W = num(lay.W), bay = num(c.bay) || 4, WT = cbWT(lay), TI = cbIT(lay), T = Math.max(WT, 3 / ppf), o = '', d0 = LK2.drag;   /* 327: walls drawn at their real 50 / 75 mm, inside the outer line */
     var CTc = cbCut(c, lay);   /* 361: the floor is cut on the slant */
@@ -3821,7 +3832,7 @@
     if (rft) { var PK = [['ppart', 'PUF'], ['gpart', 'Glass'], ['fpart', 'Frosted']].filter(function (q) { return cbItem(c, q[0]); });   /* 380 (owner): a partition wall — length in ft + in, kind, turn, a door in it */
       return '<div class="lk2-sz"><div><span>Length</span><button type="button" data-l2="cbp:less">−1′</button><button type="button" data-l2="cbp:li-">−1″</button><b>' + fiS(pl.len) + '</b><button type="button" data-l2="cbp:li+">+1″</button><button type="button" data-l2="cbp:more">+1′</button></div></div>' +
         (PK.length > 1 ? '<div class="lk2-sz lk2-cbk">' + PK.map(function (q) { return '<button type="button" data-l2="cbp:pk:' + q[0] + '" class="' + (pl.key === q[0] ? 'on' : '') + '">' + q[1] + '</button>'; }).join('') + '</div>' : '') +
-        '<div class="lk2-tr"><b class="lk2-nm">Partition wall <small>· ' + fiS(pl.len) + '</small></b>' + ((cbItem(c, 'pdoor') || cbItem(c, 'gdoorp')) ? '<button type="button" data-l2="cbp:door">+ Door</button>' : '') + '<button type="button" data-l2="cbp:rot">↻ Turn</button><button type="button" data-l2="cbp:del" aria-label="Remove">🗑</button><button type="button" data-l2="cbx" class="lk2-ok">✓ Done</button></div>'; }
+        '<div class="lk2-tr"><b class="lk2-nm">Partition wall <small>· ' + fiS(pl.len) + '</small></b>' + mvBtn() + ((cbItem(c, 'pdoor') || cbItem(c, 'gdoorp')) ? '<button type="button" data-l2="cbp:door">+ Door</button>' : '') + '<button type="button" data-l2="cbp:rot">↻ Turn</button><button type="button" data-l2="cbp:del" aria-label="Remove">🗑</button><button type="button" data-l2="cbx" class="lk2-ok">✓ Done</button></div>'; }
     if (cbIsPD(pl)) { var dt = cbDoorT(pl), swg = /swing|flush|double/.test(dt), gl = !/flush|barn/.test(dt);   /* 380: every kind of door; drag it along its wall */
       return '<div class="lk2-sz lk2-cbk">' + DOOR_T.filter(function (q) { return !/^g/.test(q[0]) || cbItem(c, 'gdoorp') || cbItem(c, 'pdoor'); }).map(function (q) { return '<button type="button" data-l2="cbp:dt:' + q[0] + '" class="' + (dt === q[0] ? 'on' : '') + '">' + esc(q[1]) + ' <small>' + fiS(DOOR_W[q[0]]) + '</small></button>'; }).join('') + '</div>' +
         '<div class="lk2-tr"><b class="lk2-nm">' + esc((DOOR_T.filter(function (q) { return q[0] === dt; })[0] || [0, 'Door'])[1]) + ' <small>· ' + fiS(pl.w || DOOR_W[dt]) + '</small></b>' + mvBtn() + (function () { var v9 = pl.rot === 90, sw9 = +pl.sw || 0, A = v9 ? ['Back', 'Front'] : ['Left', 'Right'], B = v9 ? ['Right', 'Left'] : ['Front', 'Back'], grp = function (lb, key, ls, cur) { return '<span class="lk2-szs" style="display:inline-flex;gap:4px;align-items:center"><small style="color:#6A6258">' + lb + '</small>' + ls.map(function (t, i) { return '<button type="button" data-l2="cbp:' + key + ':' + i + '"' + (cur === i ? ' class="on" aria-pressed="true"' : '') + '>' + t + '</button>'; }).join('') + '</span>'; };   /* 387 */
