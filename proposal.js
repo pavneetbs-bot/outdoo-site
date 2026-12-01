@@ -126,7 +126,15 @@ const FAB_FEAT = { modern: 1, fusion: 1 };   // fabricated feature walls (else c
 const PIPE_RATE = { cement: 550, jali: 850, louvre: 1100, wpc: 650 }, SHAFT_RATE = { poly: 550, glass: 1500, grill: 800, louvre: 950 }, MST_RATE = { ladder: 18000, ms: 80000, spiral: 110000 };
 const PR = () => (typeof window !== 'undefined' && window.PRODS) || (typeof PRODS !== 'undefined' ? PRODS : {}) || {};
 function storePrice(it) { const id = it.sku || it.cfgId || it.pick; const p = id && PR()[id]; if (!p || p.cz) return null; const v = typeof window !== 'undefined' && window.baseP ? window.baseP(id) : p.p; return +v > 0 ? +v : null; }
-function cabPrice(it) { try { const p = it.sku && PR()[it.sku], c = p && p.cz && p.cz.cabin; if (!c || !it.layout || typeof window === 'undefined' || !window.mtoCabin) return null; const q = window.mtoCabin(c, it.layout); return q && q.ok ? q.total : null; } catch (e) { return null; } }
+// 380 (owner): Luxury = the same cabin with upgraded parts — walls 75 mm, double glass (DGU), wooden planks instead of vinyl, PVC wooden instead of PVC grid ceiling, WPC 32 mm solid doors (never a downgrade)
+function cabLux(c, l0) { const l = JSON.parse(JSON.stringify(l0 || {})), A = a => Array.isArray(a) ? a : [], nm = (a, re) => (A(a).find(x => re.test(x.name)) || {}).name, up = [];
+  const p75 = nm(c.panels, /75/); if (p75 && !/75/.test(l.panel || '')) { l.panel = p75; up.push('walls 75 mm'); }
+  const g = l.glass || (A(c.glasses)[0] || {}).name || ''; if (!/dgu|double|frost/i.test(g)) { const d = /secur|lamin/i.test(g) ? nm(c.glasses, /dgu.*secur|dgu.*lamin/i) : nm(c.glasses, /dgu|double/i); if (d) { l.glass = d; up.push('double glass'); } }
+  const fl = l.floor || (A(c.floors)[0] || {}).name || ''; if (/vinyl/i.test(fl)) { const w = nm(c.floors, /plank|laminate|wood/i); if (w) { l.floor = w; up.push('wooden planks floor'); } }
+  if (/pvc grid/i.test(l.ceiling_type || '') || (!l.ceiling_type && ((l.items || {}).ceiling > 0))) { const w = nm(c.ceilings, /pvc wood/i); if (w) { l.ceiling_type = w; up.push('PVC wooden ceiling'); } }
+  const sd = nm(c.sdoors, /32/); if (sd && l.sdoor !== sd) { l.sdoor = sd; up.push('WPC 32 mm doors'); }
+  return { l, up }; }
+function cabPrice(it, T) { try { const p = it.sku && PR()[it.sku], c = p && p.cz && p.cz.cabin; if (!c || !it.layout || typeof window === 'undefined' || !window.mtoCabin) return null; const x = T === 'l' ? cabLux(c, it.layout) : { l: it.layout, up: [] }, q = window.mtoCabin(c, x.l); return q && q.ok ? { amt: q.total, spec: x.up.length ? 'Upgraded: ' + x.up.join(', ') : 'As designed' } : null; } catch (e) { return null; } }
 // lights counted from the plan (Flow rates per fitting)
 function lightCount(plan) { const t = plan.site || {}, lv = t.light || 'soft', full = lv === 'full', o = { lt_spike: 0, lt_strip: 0, lt_oneway: 0, lt_twoway: 0, lt_inflr: 0 }; if (lv === 'none') return o;
   (plan.items || []).forEach(it => { if (!it || it.old) return; const [w, d] = foot(it), L = Math.max(w, d), c = it.cat;
@@ -141,18 +149,18 @@ function lightCount(plan) { const t = plan.site || {}, lv = t.light || 'soft', f
   return o; }
 
 // the estimate for one tier
-export function calc(plan, R, tier, brandLW) { const t = plan.site || {}, f = t.floor || {}, T = tier === 'l' ? 'l' : 'p', lines = [], th = ((plan.su || {}).thm || '').replace('contemporary', 'fusion');
+export function calc(plan, R, tier, brandLW, dpFix) { const t = plan.site || {}, f = t.floor || {}, T = tier === 'l' ? 'l' : 'p', lines = [], th = ((plan.su || {}).thm || '').replace('contemporary', 'fusion');
   // add(key, qty, note, number, own rate, own spec): one line per key (numbered things keep their own line); a: 1 = as per actual
   const add = (k, q, note, num, rate0, spec0) => { const rt = R.items[k]; if (!rt || !(q > 0)) return; if (rt.lw && !brandLW) return; const act = !!rt.a, rate = act ? 0 : rate0 != null ? rate0 : +rt[T] || 0;
     const ex = lines.find(x => x.k === k && !num && !x.num && x.rate === rate); if (ex) { ex.q += q; ex.amt += q * rate; return; }
     lines.push({ k, g: rt.g, n: rt.n, u: rt.u, q, rate, amt: q * rate, spec: spec0 || rt[T + 's'], note, num, act }); };
-  const lump = (k, amt, note, num, n) => { const rt = R.items[k]; if (!rt || !(amt > 0)) return; if (rt.lw && !brandLW) return; lines.push({ k, g: rt.g, n: n || rt.n, u: 'lump', q: 1, rate: amt, amt, spec: rt[T + 's'], note, num }); };
+  const lump = (k, amt, note, num, n, sp) => { const rt = R.items[k]; if (!rt || !(amt > 0)) return; if (rt.lw && !brandLW) return; lines.push({ k, g: rt.g, n: n || rt.n, u: 'lump', q: 1, rate: amt, amt, spec: sp || rt[T + 's'], note, num }); };
   // terrace area (the outline less the roof's blocks)
   const pw = +t.pw || 0, pd = +t.pd || 0, out = Array.isArray(t.outline) && t.outline.length > 2 ? t.outline : [[0, 0], [pw, 0], [pw, pd], [0, pd]];
   const blocks = (t.blocks || []).filter(b => !(t.gone || []).includes(b.id)), A = Math.max(0, shoe(out) - blocks.reduce((a, b) => a + b.w * b.d, 0));
   const per = out.reduce((a, q, i) => { const n = out[(i + 1) % out.length]; return a + Math.hypot(n[0] - q[0], n[1] - q[1]); }, 0);
   things(plan).forEach(x => { const it = x.it, k = x.k, [w, d] = foot(it), L = Math.max(w, d);
-    if (k === 'cabin' || k === 'wroom' || k === 'staffr' || k === 'sroom' || k === 'proom') { const cp = cabPrice(it); if (cp != null) return lump(k, cp, x.size, x.n, x.label); return add(k, x.q, x.size, x.n); }
+    if (k === 'cabin' || k === 'wroom' || k === 'staffr' || k === 'sroom' || k === 'proom') { const cp = cabPrice(it, T); if (cp) return lump(k, cp.amt, x.size, x.n, x.label, cp.spec); return add(k, x.q, x.size, x.n); }
     if (k === 'pergola') { add(k, x.q, x.size, x.n, (+R.items.pergola[T] || 0) * (1 + 0.05 * Math.max(0, Math.ceil((+it.h || 9) - 9)))); if (FAB_FEAT[th]) add('pg_louvre', x.q, x.size); return; }
     if (k === 'feature') return add(k, x.q, x.size, x.n, FAB_FEAT[th] ? 1250 : 950, FAB_FEAT[th] ? 'Fabricated feature wall' : 'Civil with tile / stone');
     if (k === 'privacy') { const r = SCR_RATE[th] || 550; return add(k, x.q, x.size, x.n, r, ({ 550: 'WPC slats on an MS frame', 590: 'CNC-cut WPC on an MS frame', 750: 'HPL on an MS frame', 850: 'CNC-cut MS sheet' })[r] + ' — ₹' + r + ' / sq ft'); }
@@ -188,10 +196,10 @@ export function calc(plan, R, tier, brandLW) { const t = plan.site || {}, f = t.
   // electrical + plumbing = % of the work (Flow's average)
   const sum = g => lines.filter(x => x.g === g).reduce((a, x) => a + x.amt, 0), core = ['s', 'f', 'li', 'c'].reduce((a, g) => a + sum(g), 0);
   ['elec', 'plumb'].forEach(k => { const rt = R.items[k]; if (!rt || (rt.lw && !brandLW)) return; const pc = +rt[T] || 0; if (pc > 0 && core > 0) lines.push({ k, g: rt.g, n: rt.n, u: 'pct', q: pc, rate: pc, amt: Math.round(core * pc / 100), spec: rt[T + 's'] }); });
-  const main = ['s', 'f', 'li', 'c'].reduce((a, g) => a + sum(g), 0), dp = main >= (+R.design_hi_from || 2000000) ? +(R.design_pct_hi ?? R.design_pct) || 0 : +R.design_pct || 0, design = main * dp / 100;
+  const main = ['s', 'f', 'li', 'c'].reduce((a, g) => a + sum(g), 0), dp = dpFix != null ? dpFix : main >= (+R.design_hi_from || 2000000) ? +(R.design_pct_hi ?? R.design_pct) || 0 : +R.design_pct || 0, design = main * dp / 100;
   return { lines, sums: Object.fromEntries(G.map(([g]) => [g, sum(g)])), main, design, dpct: dp, total: main + design, A, per, actual: lines.filter(x => x.act).map(x => x.n) }; }
 
-export function estimate(plan, R) { const p0 = calc(plan, R, 'p', true), lw = p0.total >= (+R.lw_min || 1000000); return { lw, p: lw ? p0 : calc(plan, R, 'p', false), l: calc(plan, R, 'l', lw) }; }
+export function estimate(plan, R) { const p0 = calc(plan, R, 'p', true), lw = p0.total >= (+R.lw_min || 1000000); const p = lw ? p0 : calc(plan, R, 'p', false); return { lw, p, l: calc(plan, R, 'l', lw, p.dpct) }; }   /* 380: one design-fee % for both tiers, set by the Premium total */
 
 // the 3D labels: number · name · size, above each priced piece
 export function tags(plan) { return things(plan).filter(x => x.n).map(x => { const [w, d] = foot(x.it); return { x: +x.it.x + w / 2, z: +x.it.z + d / 2, y: x.k === 'pergola' || x.k === 'cabin' ? 11 : Math.max(+x.it.h || 3, 3) + 1.6, text: `${x.n} · ${x.label}${x.size ? ' · ' + x.size : ''}` }; }); }
