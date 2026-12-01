@@ -1055,14 +1055,14 @@ function suOld(keepNew) {   // 249: what is already built (and kept) placed once
   suEf(); su.oldPlaced = true; su.oldDirty = false; suGone(!befQ()); save(); }
 function efTxt(v) { v = Math.round(+v || 0); return (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + '″'; }
 function suEf() {   /* 347 (owner): an elevated / sunken floor that is already there — an old floor piece (cat deck, ef) at its height in inches; things on it stand on it */
-  const su = S.su, n = (su.have || {}).efloor || 0, L = su.efIn || (su.efIn = []), mine = S.items.filter(o => o.ef);
+  const su = S.su, L = su.efIn || (su.efIn = []), mine = S.items.filter(o => o.ef); su.have = su.have || {}; if (su.have.efloor == null && mine.length) su.have.efloor = mine.length;   /* 395: floors on the plan with no count answered (CAD / old plans) are kept */ const n = su.have.efloor || 0; mine.forEach((o, i) => { if (L[i] == null && o.lvl != null) L[i] = Math.round(o.lvl * 12); });
   mine.slice(n).forEach(o => S.items.splice(S.items.indexOf(o), 1));
   for (let k = mine.length; k < n; k++) { const lv = (S.site.layout && S.site.layout.levels || [])[k]; let r = null;
     if (lv) r = { x: lv.x, z: lv.z, w: lv.w, d: lv.d }; else try { r = (P2.freeRects(S.site, S.items, 6) || []).find(q => q.w >= 6 && q.d >= 6); } catch (e) {}
     if (lv && L[k] == null) L[k] = lv.in;
     S.items.push({ cat: 'deck', ef: true, old: true, x: r ? r.x : 1, z: r ? r.z : 1, w: r ? (lv ? r.w : Math.min(12, r.w)) : 10, d: r ? (lv ? r.d : Math.min(10, r.d)) : 8, rot: 0 }); }
   S.items.filter(o => o.ef).forEach((o, i) => { if (L[i] == null) L[i] = 6; o.lvl = L[i] / 12; o.label = 'Existing ' + (L[i] < 0 ? 'sunken' : 'elevated') + ' floor ' + efTxt(L[i]); }); }
-function oldMissing() { const su = S.su || {}, H = su.have || {}; return HAVE.some(([k]) => { if (k === 'troom' || k === 'efloor') return false; const n = +H[k] || 0; if (!n) return false; const gs = new Set(); S.items.concat((S.site || {}).goneIt || []).forEach(o => { if (o.old && o.cat === k && !o.ef && !(o.cat === 'deck' && /under the pergola/.test(o.label || ''))) gs.add(o.grp ? 'g' + o.grp : o); }); return gs.size < n; }); }
+function oldMissing() { const su = S.su || {}, H = su.have || {}, RM = su.rm || {}; return HAVE.some(([k]) => { if (k === 'troom' || k === 'efloor') return false; const n = +H[k] || 0; if (!n || !RM['old_' + k]) return false;   /* 395: only what was marked taken down is put back — a thing removed by hand stays removed */ const gs = new Set(); S.items.concat((S.site || {}).goneIt || []).forEach(o => { if (o.old && o.cat === k && !o.ef && !(o.cat === 'deck' && /under the pergola/.test(o.label || ''))) gs.add(o.grp ? 'g' + o.grp : o); }); return gs.size < n; }); }
 function suTroom() {   // 278 (owner): a temp room said in "Already built" = a roof block (moved on ✎ Roof: doors, AC, temp room)
   const t = S.site, su = S.su; if (t.kind !== 'terrace') return; t.blocks = t.blocks || []; const n = (su.have || {}).troom || 0, mine = t.blocks.filter(b => b.type === 'troom' && b.hv);
   mine.slice(n).forEach(b => t.blocks.splice(t.blocks.indexOf(b), 1));
@@ -1930,7 +1930,7 @@ function suClick0(e) { const b = e.target.closest('[data-su]'); if (!b || b.disa
     case 'mv': S.suMv = !S.suMv; if (S.suMv) S.suSz = false; break;
     case 'ssel': { const i = +a[1]; if (!S.items[i]) break; S.sel = i; S.suSz = false; S.suMv = false; break; }
     case 'ssz': { const i = +a[1]; if (!S.items[i]) break; S.sel = i; S.suSz = true; S.suMv = false; break; }   // 302
-    case 'sdel': { const i = +a[1]; if (!S.items[i]) break; const G = grpOf(i), it = S.items[i]; if (it.old && su.have && su.have[it.cat]) { su.have[it.cat]--; if (!su.have[it.cat]) delete su.have[it.cat]; } prefDrop(G); const gone = G.map(j => S.items[j]); S.items = S.items.filter((o, j) => !G.includes(j)); scrAfter(gone); S.sel = null; S.suSz = false; suSigNow(); cabFixAll(); draw(true); suToast('Removed'); break; }
+    case 'sdel': { const i = +a[1]; if (!S.items[i]) break; const G = grpOf(i); oldDrop(G); prefDrop(G); const gone = G.map(j => S.items[j]); S.items = S.items.filter((o, j) => !G.includes(j)); scrAfter(gone); S.sel = null; S.suSz = false; suSigNow(); cabFixAll(); draw(true); suToast('Removed'); break; }
     case 'sedit': case 'sedq': { const k = a[1], scr = a[0] === 'sedq' ? k : ADDQ[k]; if (!scr || !SUQ.includes(scr)) break; S.sel = null; su.edK = a[0] === 'sedq' ? '@' + k : k; su.edN = +a[2] || 0; su.edSnap = edSnap(); su.addRet = su.q; su.addD = [!!su.dirty, !!su.ddirty]; su.q = SUQ.indexOf(scr); if (scr === 'existing') { su.exq = 0; su.exK = a[2] || null; su.edN = 0; } break; }
     case 'cta': S.ctaOpen = !S.ctaOpen; break;   // 282
     case 'go2': { const i = SUQ.indexOf(a[1]); if (i < 0) break; S.ctaOpen = false; S.sel = null; if (su.done) su.rev = true; su.q = i; if (suRefresh(a[1])) return; break; }
@@ -1951,7 +1951,7 @@ function suClick0(e) { const b = e.target.closest('[data-su]'); if (!b || b.disa
       suMst(); S.sel = S.items.findIndex(o => o.cat === 'mstair'); S.suSz = true; draw(true); break; }
     case 'rs': case 'rot': case 'del': case 'flip': if (S.sel == null) break; if (a[0] === 'del' && S.items[S.sel] && S.items[S.sel].cat === 'mstair') { const it = S.items[S.sel]; if (it.old) (su.rm = su.rm || {}).mstair = true; else { su.wantX = su.wantX || {}; su.wantX.mst = false; exSync(); } S.sel = null; suMst(); draw(true); break; }   // 302: the stairs to the roof come off (an existing one = taken down)
     { const G = grpOf(S.sel), it = S.items[S.sel];   // 254: Remove takes the whole group; a deck under the pergola follows its turn / size
-      if (a[0] === 'del') { prefDrop(G); const gone = G.map(j => S.items[j]); S.items = S.items.filter((o, j) => !G.includes(j)); scrAfter(gone); suSigNow(); S.sel = null; S.suSz = false; draw(true); break; }
+      if (a[0] === 'del') { oldDrop(G); prefDrop(G); const gone = G.map(j => S.items[j]); S.items = S.items.filter((o, j) => !G.includes(j)); scrAfter(gone); suSigNow(); S.sel = null; S.suSz = false; draw(true); break; }
       if (a[0] === 'flip') {   // 258 (owner): mirror an L — the bar's return arm / the seating's short arm goes to the other end
         if (it.cat === 'bar') { it.flip = !it.flip; const br = rectI(it), had = S.items.filter(o => o.cat === 'stool' && rGap2(rectI(o), br) < 2.5); if (had.length) { S.items = S.items.filter(o => !had.includes(o)); S.sel = S.items.indexOf(it); barStools(it); } draw(true); break; }
         const R0 = G.map(j => rectI(S.items[j])), x0 = Math.min(...R0.map(r => r.x)), x1 = Math.max(...R0.map(r => r.x + r.w)), z0 = Math.min(...R0.map(r => r.z)), z1 = Math.max(...R0.map(r => r.z + r.d)), keep = G.map(j => JSON.stringify(S.items[j]));
@@ -2001,6 +2001,15 @@ let SUD = null;
 const sameR = (a, b) => Math.abs(a.x - b.x) < 0.6 && Math.abs(a.z - b.z) < 0.6 && Math.abs(a.w - b.w) < 0.6 && Math.abs(a.d - b.d) < 0.6;
 const touchR = (a, b) => a.x <= b.x + b.w + 0.15 && a.x + a.w >= b.x - 0.15 && a.z <= b.z + b.d + 0.15 && a.z + a.d >= b.z - 0.15;
 const PREFK = { cabin: ['cab'], bar: ['bars'], fbench: ['fbs', 'fbp'], water: ['wm'], feature: ['fd'], pergola: ['pgs'], sofa: ['sofa'], graffiti: ['gw'] };   // 266 (owner): removing a thing drops its answers too
+function oldDrop(G) { const su = S.su; if (!su) return; su.have = su.have || {}; const seen = new Set();   /* 395: an existing thing removed by hand = one less in 'Already built', so it is never put back on open */
+  G.map(j => S.items[j]).filter(o => o && o.old).forEach(o => { const k = o.ef ? 'efloor' : o.cat, key = o.grp ? 'g' + o.grp : o; if (seen.has(key)) return; seen.add(key);
+    if (o.ef) { const i = S.items.filter(x => x.ef).indexOf(o); if (i >= 0 && su.efIn) su.efIn.splice(i, 1); }
+    if (su.have[k]) { su.have[k]--; if (!su.have[k]) delete su.have[k]; } }); }
+function haveSync() { const su = S.su; if (!su || S._hvs === su) return; S._hvs = su; if (!su.oldPlaced || su.oldDirty || !su.have) return;   /* 395: on open the plan as saved is the truth — 'Already built' counts above what stands (and wasn't taken down) come down to it */
+  const RM = su.rm || {}, all = S.items.concat((S.site || {}).goneIt || []);
+  HAVE.forEach(([k]) => { if (k === 'troom' || k === 'efloor' || !su.have[k] || RM['old_' + k]) return; const gs = new Set(); all.forEach(o => { if (o && o.old && o.cat === k && !o.ef && !(o.cat === 'deck' && /under the pergola/.test(o.label || ''))) gs.add(o.grp ? 'g' + o.grp : o); });
+    if (gs.size < su.have[k]) { if (gs.size) su.have[k] = gs.size; else delete su.have[k]; } });
+  const ef = S.items.filter(o => o && o.ef).length; if (su.have.efloor == null && ef) su.have.efloor = ef; }
 function prefDrop(G) { const su = S.su; if (!su || !S.bsel) return; const seen = new Set();
   G.map(j => S.items[j]).filter(o => o && !o.old).forEach(it => { const k = it.cat, key = it.grp ? 'g' + it.grp : it; if (seen.has(key)) return; seen.add(key);
     const gs = []; S.items.forEach(o => { if (o && o.cat === k && !o.old) { const g = o.grp ? 'g' + o.grp : o; if (!gs.includes(g)) gs.push(g); } });
@@ -2699,7 +2708,7 @@ function suMig2() { const su = S.su; if (!su || su.fv === FLV) return; su.fv = F
 function suMig() { const su = S.su; if (!su || su.cv === SUV) return false; su.cv = SUV; if (!(su.q >= SUQ.indexOf('eplan') || su.done) || !S.items.some(o => !o.old)) return false;
   if (!S.bsel || !Object.keys(S.bsel).length) { const B = {}; S.items.forEach(o => { if (!o.old && CAT[o.cat] && !att(o) && o.cat !== 'pathway') B[o.cat] = (B[o.cat] || 0) + 1; }); if (S.items.some(o => o.cat === 'privacy' && o.mode === 'par')) B.privacy = 1; if (S.items.some(o => o.cat === 'accover')) B.accover = 1; S.bsel = B; }
   try { suCompose(su.decorDone ? 'all' : 'el'); } catch (e) { return false; } return true; }
-function draw(rec) { if (QUIET) return; try { rccSync(); } catch (e) {} podSyncAll(); try { deckLevels(); } catch (e) {}   /* 383 */ if (S.su && (S.items || []).some(o => o && o.cat === 'lights')) { S.items = S.items.filter(o => !o || o.cat !== 'lights'); if (S.bsel) delete S.bsel.lights; }   /* 373 (owner): no garden lamps / bollards — lights only in the pathway (site.floor.plights) */ if (S.su && (S.su.thm === 'minimal' || S.su.thm === 'contemporary')) { try { themeApply(S.su.thm === 'minimal' ? 'modern' : 'fusion', true); } catch (e) {} }   /* 300: Contemporary → Fusion */   /* 297: Minimal dropped */ if (suMig()) return; try { suMig2(); } catch (e) { console.warn(e); }
+function draw(rec) { if (QUIET) return; try { rccSync(); } catch (e) {} podSyncAll(); try { deckLevels(); } catch (e) {}   /* 383 */ if (S.su && (S.items || []).some(o => o && o.cat === 'lights')) { S.items = S.items.filter(o => !o || o.cat !== 'lights'); if (S.bsel) delete S.bsel.lights; }   /* 373 (owner): no garden lamps / bollards — lights only in the pathway (site.floor.plights) */ if (S.su && (S.su.thm === 'minimal' || S.su.thm === 'contemporary')) { try { themeApply(S.su.thm === 'minimal' ? 'modern' : 'fusion', true); } catch (e) {} }   /* 300: Contemporary → Fusion */   /* 297: Minimal dropped */ try { haveSync(); } catch (e) {} if (suMig()) return; try { suMig2(); } catch (e) { console.warn(e); }
   if (QUIET) return;
   if (S.items) { S.items.forEach((it, i) => { if (att(it)) attach(it, i); }); S.items = S.items.filter(it => it.mode !== 'ac' || it.box); S.items.forEach((it, i) => { if (it.cat === 'pergola') pergolaAttach(it, i); }); if (S.sel != null && !S.items[S.sel]) S.sel = null; }
   if (rec !== false) hist(); save();
@@ -2821,7 +2830,7 @@ function act(a) {   // one button's action on S; true = draw again
     case 'gfit': if (it && it.cat === 'graffiti') { it.fit = it.fit === false; if (!settle(it, S.sel)) S.msg = 'It doesn\'t fit there'; } break;
     case 'sel': S.sel = +a[1]; S.ask = null; break;
     case 'done': S.sel = null; break;
-    case 'del': if (it) { prefDrop([S.sel]); S.items.splice(S.sel, 1); S.sel = null; } break;
+    case 'del': if (it) { oldDrop([S.sel]); prefDrop([S.sel]); S.items.splice(S.sel, 1); S.sel = null; } break;
     case 'dup': if (it) { const c2 = JSON.parse(JSON.stringify(it)); c2.x += 1; c2.z += 1; S.items.push(c2); if (!settle(c2, S.items.length - 1, [it.x + it.w, it.z])) { S.items.pop(); S.msg = 'No free room for a copy'; } else S.sel = S.items.length - 1; } break;
     case 'rot': if (it && !it.lock && CAT[it.cat] && CAT[it.cat].kind === 'wall') { wallTurn(it, S.sel); break; } if (it && !it.lock) { const keep = JSON.stringify(it), f0 = foot(it), cx = it.x + f0[0] / 2, cz = it.z + f0[1] / 2; it.rot = ((+it.rot || 0) + 90) % 360; const f1 = foot(it); it.x = r2(cx - f1[0] / 2); it.z = r2(cz - f1[1] / 2); if (!settle(it, S.sel, [it.x, it.z])) { Object.assign(it, JSON.parse(keep)); S.msg = 'No room to turn it here'; } } break;
     case 'rs': if (it && !it.lock) { if (it.cat === 'pergola' && a[1] === 'h') it.hAuto = false; if (it.cat === 'graffiti' && a[1] === 'w') it.fit = false; resizeItem(it, a[1], +a[2]); } break;
