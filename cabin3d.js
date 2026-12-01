@@ -241,7 +241,7 @@ function lineIv(PS, ax, c) {   /* where the line (x = c, or z = c) runs inside t
   let iv = []; for (const P of PS) { const hit = []; for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length], a0 = ax ? p[1] : p[0], a1 = ax ? q[1] : q[0]; if ((a0 <= c && c < a1) || (a1 <= c && c < a0)) { const t = (c - a0) / (a1 - a0), b0 = ax ? p[0] : p[1], b1 = ax ? q[0] : q[1]; hit.push(b0 + (b1 - b0) * t); } } hit.sort((x, y) => x - y); for (let k = 0; k + 1 < hit.length; k += 2) iv.push([hit[k], hit[k + 1]]); }
   iv.sort((x, y) => x[0] - y[0]); const m = []; for (const v of iv) { const l = m[m.length - 1]; if (l && v[0] <= l[1] + 0.01) l[1] = Math.max(l[1], v[1]); else m.push(v.slice()); } return m; }
 function roofSheet(roof, lay, L, W, H, CG) {   /* 419 → 420: grey trapezoidal sheet over the whole cabin + its joined gaps as ONE roof — strips between the ribs, no overlaps (the overlap flickered as dark dashes) */
-  const SM = mat('roofSheet'), y = H + 0.45, P = 0.82, PS = cabShapes(lay, L, W, 0.3, 0.25, CG), ax = W <= L ? 0 : 1;   // ax 0: ribs run along z, stepping along x
+  const SM = mat('roofSheet'); SM.userData.keep = 1;   /* 421: no theme / palette recolours it */ const y = H + 0.45, P = 0.82, PS = cabShapes(lay, L, W, 0.3, 0.25, CG), ax = W <= L ? 0 : 1;   // ax 0: ribs run along z, stepping along x
   let lo = 1e9, hi = -1e9; for (const S of PS) for (const q of S) { const v = ax ? q[1] : q[0]; lo = Math.min(lo, v); hi = Math.max(hi, v); }
   const pt = (a, b) => ax ? [b, a] : [a, b];
   const quad = (Q) => { const sh = new THREE.Shape(Q.map(q => new THREE.Vector2(q[0], -q[1]))), gm = new THREE.ShapeGeometry(sh); gm.rotateX(-Math.PI / 2); const ms = new THREE.Mesh(gm, SM); ms.position.y = y + 0.03; ms.receiveShadow = true; ms.userData.noclip = 1; roof.add(ms); };
@@ -758,7 +758,7 @@ function drawPlot(tg, t) {
 // 193j: things around the cabin (sofa, planters, a pergola…) drawn by space3d's own models, loaded the first time they're needed
 let AROUND = null, AROUND_LOADING = false;
 function aroundOn(tg, t, y) {
-  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=296').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
+  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=297').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
   try { const r = AROUND(t.around, { sel: t.asel != null ? t.asel : null, labels: !t.nolab }); r.g.position.y = y; tg.add(r.g); } catch (e) { if (window.console) console.warn(e); }
 }
 function itemAt(hits) { const h = hits[0]; if (!h) return null; let o = h.object, hd = null; while (o) { if (hd == null && o.userData && o.userData.it != null) hd = o; if (o.name === 'planitems') return hd; o = o.parent; } return null; }

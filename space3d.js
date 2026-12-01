@@ -5,7 +5,7 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=283';
+import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=284';
 import { pergolaModel } from './pergola3d.js?v=270';
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick, snappy, panOne, eveOn, eveOff, eveSky as eveSky3, EVE_SUN } from './real3d.js?v=4';
 import { outline, sofaLayout } from './plan2d.js?v=56';
@@ -28,7 +28,26 @@ const LAYK = k => !!LSPEC[k];
 
 let R = null, HANDLER = null;
 const M = {};
-const mat = (k, c, o) => M[k] || (M[k] = new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.8 }, o || {})));
+/* 421 (owner): Modern colour palettes — every Modern element is drawn in the picked palette. Each default colour keeps its role (dark frame / wood / light / stone) and its shade, moved onto the palette's colour for that role */
+export const MPALS = { charcoal: { n: 'Charcoal + Teak', dark: 0x2A2A2A, wood: 0x86583A, light: 0xF1ECE3, stone: 0xB7B2AA, acc: 0x55634A },
+  oak: { n: 'Warm White + Oak', dark: 0x7A746C, wood: 0xC49A6C, light: 0xF8F5EF, stone: 0xDAD4CA, acc: 0xA9B39C },
+  olive: { n: 'Olive + Cream', dark: 0x4A5535, wood: 0xA9845A, light: 0xF1EBDD, stone: 0xA8AE92, acc: 0x8E9C72 },
+  maroon: { n: 'Maroon + Sand', dark: 0x5C1F25, wood: 0x9A6B47, light: 0xEFE4D2, stone: 0xCDBEA6, acc: 0x7C2E35 },
+  greige: { n: 'Greige + Black', dark: 0x1C1C1C, wood: 0xB2A08A, light: 0xDCD6CC, stone: 0xBEB7AC, acc: 0x8C857A },
+  navy: { n: 'Navy + Brass', dark: 0x1F2E45, wood: 0x8A6A48, light: 0xEFEAE1, stone: 0xC3BEB4, acc: 0xB08D57 } };
+let MPK = 'charcoal';
+const hx2 = h => [(h >> 16) & 255, (h >> 8) & 255, h & 255].map(v => v / 255), hsl = ([r, g, b]) => { const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn; if (!d) return [0, 0, l]; const s = d / (1 - Math.abs(2 * l - 1)); let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [(h * 60 + 360) % 360, s, l]; };
+const fromHsl = (h, s, l) => { const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = l - c / 2, [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x]; return (Math.round((r + m) * 255) << 16) | (Math.round((g + m) * 255) << 8) | Math.round((b + m) * 255); };
+function pc(c) { if (MPK === 'charcoal' || typeof c !== 'number') return c; const P = MPALS[MPK], D = MPALS.charcoal, [h, s, l] = hsl(hx2(c));
+  const role = (s < 0.22 && l < 0.3) ? 'dark' : (h >= 10 && h <= 48 && s >= 0.22 && l < 0.62) ? 'wood' : l > 0.72 ? 'light' : (s < 0.22) ? 'stone' : null; if (!role) return c;
+  const [H2, S2, L2] = hsl(hx2(P[role])), L0 = hsl(hx2(D[role]))[2]; return fromHsl(H2, S2, Math.max(0.03, Math.min(0.97, L2 + (l - L0) * (role === 'dark' ? 0.8 : 1)))); }
+const pcS = c => { if (MPK === 'charcoal') return c; const n = pc(parseInt(c.slice(1), 16)); return '#' + n.toString(16).padStart(6, '0'); };
+const mpOn = k => MPK !== 'charcoal' && THEME === 'modern' && typeof k === 'string' && (k.startsWith('c_m_') || k.indexOf('modern') >= 0 || k.startsWith('c_pgs'));
+const mat = (k, c, o) => { const on = mpOn(k); if (on) { k = k + '@' + MPK; c = pc(c); } if (!M[k]) { M[k] = new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.8 }, o || {})); if (on) M[k].userData.pal = MPK; } return M[k]; };
+function palDress(g) {   // 421: everything else in a Modern plan (designed pergolas, bars, furniture…) takes the palette too — plain colours only (no photos / textures, glass or lights)
+  if (MPK === 'charcoal') return; const sw = m => { if (!m || !m.color || m.map || m.transparent || (m.userData && (m.userData.pal || m.userData.keep)) || (m.emissive && m.emissiveIntensity > 0 && m.emissive.getHex() > 0)) return m; const k = '__pal' + m.uuid + MPK; if (!M[k]) { const c = m.clone(); c.color.setHex(pc(m.color.getHex())); c.userData = Object.assign({}, m.userData, { pal: MPK }); M[k] = c; } return M[k]; };
+  g.traverse(o => { if (!o.isMesh) return; o.material = Array.isArray(o.material) ? o.material.map(sw) : sw(o.material); }); }
+export function setPalette(k) { const n = MPALS[k] ? k : 'charcoal'; if (n === MPK) return; MPK = n; const t = THEMES.modern, B = THEMES_MOD0; Object.keys(B).forEach(q => { t[q] = typeof B[q] === 'number' ? pc(B[q]) : B[q]; }); }
 
 // 262 (owner): our water-feature library in 3D — walls (WW), cascades (WC), geyser tanks (TG); face finish + water as each design's drawing
 const WLIB = { 'WW-ARCH': ['zellige', 'arch'], 'WW-BUBB': ['wpc', 'bubb'], 'WW-DUO': ['glass', 'spill'], 'WW-GRAN': ['stack', 'weep'], 'WW-GRNF': ['green', 'rain'], 'WW-MIRR': ['mirror', 'rain'], 'WW-RUN': ['granite', 'runnel'], 'WW-SPIL': ['marble', 'spill'], 'WW-SPOUT': ['corten', 'spout'], 'WW-STEP': ['cement', 'step'], 'WW-TILT': ['mirror', 'tilt'],
@@ -537,19 +556,19 @@ function tropCabin(g) {   /* 292 → 346 (owner picked A 28 Nov): grey textured 
   ad.traverse(o => { if (o.isMesh) o.userData.thAdd = 1; }); g.add(ad); }
 const mLed = () => mat('c_m_led', 0xFFE2B8, { emissive: 0xFFB86B, emissiveIntensity: 1.6 }), mTeak = () => mat('c_m_teak', 0x86583A, { roughness: 0.7 }), mChar = () => mat('c_m_char', 0x2A2A2A, { roughness: 0.55, metalness: 0.25 });   // 298: Modern
 function ledgeMat() {   // 298: dark ledge stone — thin stacked strips in charcoal greys
-  if (M.c_m_ledge) return M.c_m_ledge; const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#2C2B29'; x.fillRect(0, 0, 256, 256); let sd = 7; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  if (M['c_m_ledge' + (MPK === 'charcoal' ? '' : '@' + MPK)]) return M['c_m_ledge' + (MPK === 'charcoal' ? '' : '@' + MPK)]; const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.fillStyle = pcS('#2C2B29'); x.fillRect(0, 0, 256, 256); let sd = 7; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   for (let y = 0; y < 256; y += 9 + Math.round(r() * 6)) { let xx = -r() * 60; const hh = 6 + Math.round(r() * 5); while (xx < 256) { const ww = 30 + r() * 70, v = 52 + Math.round(r() * 34); x.fillStyle = `rgb(${v},${v - 2},${v - 5})`; x.fillRect(xx, y, ww - 2, hh); x.fillStyle = 'rgba(255,255,255,0.06)'; x.fillRect(xx, y, ww - 2, 1); xx += ww; } }
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 2); if ('colorSpace' in t) t.colorSpace = THREE.SRGBColorSpace; return (M.c_m_ledge = new THREE.MeshStandardMaterial({ map: t, roughness: 1 })); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 2); if ('colorSpace' in t) t.colorSpace = THREE.SRGBColorSpace; return (M['c_m_ledge' + (MPK === 'charcoal' ? '' : '@' + MPK)] = new THREE.MeshStandardMaterial({ map: t, roughness: 1 })); }
 function teakSlatMat() {   // 298: warm teak vertical slats with dark gaps
-  if (M.c_m_slat) return M.c_m_slat; const c = document.createElement('canvas'); c.width = 128; c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#2A2A2A'; x.fillRect(0, 0, 128, 64); ['#86583A', '#7C5034', '#905F3E', '#805536'].forEach((col, i) => { x.fillStyle = col; x.fillRect(i * 32 + 3, 0, 26, 64); });
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 1); if ('colorSpace' in t) t.colorSpace = THREE.SRGBColorSpace; return (M.c_m_slat = new THREE.MeshStandardMaterial({ map: t, roughness: 0.7 })); }
+  if (M['c_m_slat' + (MPK === 'charcoal' ? '' : '@' + MPK)]) return M['c_m_slat' + (MPK === 'charcoal' ? '' : '@' + MPK)]; const c = document.createElement('canvas'); c.width = 128; c.height = 64; const x = c.getContext('2d'); x.fillStyle = pcS('#2A2A2A'); x.fillRect(0, 0, 128, 64); [pcS('#86583A'), pcS('#7C5034'), pcS('#905F3E'), pcS('#805536')].forEach((col, i) => { x.fillStyle = col; x.fillRect(i * 32 + 3, 0, 26, 64); });
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 1); if ('colorSpace' in t) t.colorSpace = THREE.SRGBColorSpace; return (M['c_m_slat' + (MPK === 'charcoal' ? '' : '@' + MPK)] = new THREE.MeshStandardMaterial({ map: t, roughness: 0.7 })); }
 const mWW = () => mat('c_m_ww3', 0xF1ECE3, { roughness: 0.85 });   // 319 (owner: Modern too dark → white + teak, black accents)
-function whiteFluteMat() { if (M.c_m_flw) return M.c_m_flw; const c = document.createElement('canvas'); c.width = 128; c.height = 16; const x = c.getContext('2d'); for (let i = 0; i < 4; i++) { const g0 = x.createLinearGradient(i * 32, 0, i * 32 + 32, 0); g0.addColorStop(0, '#DCD5CA'); g0.addColorStop(0.35, '#F6F2EA'); g0.addColorStop(0.7, '#EDE7DD'); g0.addColorStop(1, '#D6CFC4'); x.fillStyle = g0; x.fillRect(i * 32, 0, 32, 16); }
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(10, 1); if ('colorSpace' in t) t.colorSpace = THREE.SRGBColorSpace; return (M.c_m_flw = new THREE.MeshStandardMaterial({ map: t, roughness: 0.8 })); }
+function whiteFluteMat() { if (M['c_m_flw' + (MPK === 'charcoal' ? '' : '@' + MPK)]) return M['c_m_flw' + (MPK === 'charcoal' ? '' : '@' + MPK)]; const c = document.createElement('canvas'); c.width = 128; c.height = 16; const x = c.getContext('2d'); for (let i = 0; i < 4; i++) { const g0 = x.createLinearGradient(i * 32, 0, i * 32 + 32, 0); g0.addColorStop(0, pcS('#DCD5CA')); g0.addColorStop(0.35, pcS('#F6F2EA')); g0.addColorStop(0.7, pcS('#EDE7DD')); g0.addColorStop(1, pcS('#D6CFC4')); x.fillStyle = g0; x.fillRect(i * 32, 0, 32, 16); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(10, 1); if ('colorSpace' in t) t.colorSpace = THREE.SRGBColorSpace; return (M['c_m_flw' + (MPK === 'charcoal' ? '' : '@' + MPK)] = new THREE.MeshStandardMaterial({ map: t, roughness: 0.8 })); }
 function teakLouvMat() {   // 320 (owner: cabin dark + wooden louvres): horizontal teak louvres with dark shadow gaps
-  if (M.c_m_tlv) return M.c_m_tlv; const c = document.createElement('canvas'); c.width = 64; c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#1C1C1C'; x.fillRect(0, 0, 64, 128);
-  for (let i = 0; i < 4; i++) { const y = i * 32 + 4, g0 = x.createLinearGradient(0, y, 0, y + 24); g0.addColorStop(0, '#A06C46'); g0.addColorStop(0.45, '#86583A'); g0.addColorStop(1, '#5E3D27'); x.fillStyle = g0; x.fillRect(0, y, 64, 24); x.fillStyle = 'rgba(40,20,10,0.18)'; for (let k = 0; k < 6; k++) x.fillRect(Math.random() * 64, y + 2 + Math.random() * 20, 18 + Math.random() * 20, 1); }
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, 4.5); if ('colorSpace' in t) t.colorSpace = THREE.SRGBColorSpace; return (M.c_m_tlv = new THREE.MeshStandardMaterial({ map: t, roughness: 0.7 })); }
+  if (M['c_m_tlv' + (MPK === 'charcoal' ? '' : '@' + MPK)]) return M['c_m_tlv' + (MPK === 'charcoal' ? '' : '@' + MPK)]; const c = document.createElement('canvas'); c.width = 64; c.height = 128; const x = c.getContext('2d'); x.fillStyle = pcS('#1C1C1C'); x.fillRect(0, 0, 64, 128);
+  for (let i = 0; i < 4; i++) { const y = i * 32 + 4, g0 = x.createLinearGradient(0, y, 0, y + 24); g0.addColorStop(0, pcS('#A06C46')); g0.addColorStop(0.45, pcS('#86583A')); g0.addColorStop(1, pcS('#5E3D27')); x.fillStyle = g0; x.fillRect(0, y, 64, 24); x.fillStyle = 'rgba(40,20,10,0.18)'; for (let k = 0; k < 6; k++) x.fillRect(Math.random() * 64, y + 2 + Math.random() * 20, 18 + Math.random() * 20, 1); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, 4.5); if ('colorSpace' in t) t.colorSpace = THREE.SRGBColorSpace; return (M['c_m_tlv' + (MPK === 'charcoal' ? '' : '@' + MPK)] = new THREE.MeshStandardMaterial({ map: t, roughness: 0.7 })); }
 function teakDoorMat() {   /* 326: unused — the door is glass now */ // 325 (owner: "door dekho"): a real teak door — darker teak, vertical planks with grooves, wood grain
   if (M.c_m_tdr) return M.c_m_tdr; const c = document.createElement('canvas'); c.width = 128; c.height = 512; const x = c.getContext('2d'); let sd = 7; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   for (let p = 0; p < 4; p++) { const v = 0.9 + r() * 0.2; x.fillStyle = `rgb(${Math.round(112 * v)},${Math.round(72 * v)},${Math.round(44 * v)})`; x.fillRect(p * 32, 0, 32, 512);
@@ -561,13 +580,13 @@ function winGlassMat() {   // 324 (owner: solid cabin's windows looked solid): w
   x.globalAlpha = 0.55; x.fillStyle = '#FFFFFF'; x.beginPath(); x.moveTo(8, 128); x.lineTo(30, 128); x.lineTo(64, 40); x.lineTo(64, 14); x.closePath(); x.fill(); x.globalAlpha = 0.3; x.beginPath(); x.moveTo(36, 128); x.lineTo(44, 128); x.lineTo(64, 76); x.lineTo(64, 60); x.closePath(); x.fill();
   const t = new THREE.CanvasTexture(c); if ('colorSpace' in t) t.colorSpace = THREE.SRGBColorSpace; return (M.c_m_wgl = new THREE.MeshPhysicalMaterial({ map: t, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.78, side: THREE.DoubleSide, depthWrite: false })); }
 function charFluteMat() {   // 318: Modern cabin = charcoal fluted panels (black box)
-  if (M.c_m_flc) return M.c_m_flc; const c = document.createElement('canvas'); c.width = 128; c.height = 16; const x = c.getContext('2d'); for (let i = 0; i < 4; i++) { const g0 = x.createLinearGradient(i * 32, 0, i * 32 + 32, 0); g0.addColorStop(0, '#1E1E1E'); g0.addColorStop(0.35, '#3A3A3A'); g0.addColorStop(0.7, '#2C2C2C'); g0.addColorStop(1, '#181818'); x.fillStyle = g0; x.fillRect(i * 32, 0, 32, 16); }
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(10, 1); if ('colorSpace' in t) t.colorSpace = THREE.SRGBColorSpace; return (M.c_m_flc = new THREE.MeshStandardMaterial({ map: t, roughness: 0.5, metalness: 0.2 })); }
+  if (M['c_m_flc' + (MPK === 'charcoal' ? '' : '@' + MPK)]) return M['c_m_flc' + (MPK === 'charcoal' ? '' : '@' + MPK)]; const c = document.createElement('canvas'); c.width = 128; c.height = 16; const x = c.getContext('2d'); for (let i = 0; i < 4; i++) { const g0 = x.createLinearGradient(i * 32, 0, i * 32 + 32, 0); g0.addColorStop(0, pcS('#1E1E1E')); g0.addColorStop(0.35, pcS('#3A3A3A')); g0.addColorStop(0.7, pcS('#2C2C2C')); g0.addColorStop(1, pcS('#181818')); x.fillStyle = g0; x.fillRect(i * 32, 0, 32, 16); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(10, 1); if ('colorSpace' in t) t.colorSpace = THREE.SRGBColorSpace; return (M['c_m_flc' + (MPK === 'charcoal' ? '' : '@' + MPK)] = new THREE.MeshStandardMaterial({ map: t, roughness: 0.5, metalness: 0.2 })); }
 function upLight(g, x, z, zf, H) {   // 298: a black up-light at the foot of a wall / screen, a soft warm glow up it at night
   box(g, 0.22, 0.14, 0.22, x, 0.07, z, mChar(), false); const l = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.02, 10), mLed()); l.position.set(x, 0.15, z); g.add(l);
   const s = new THREE.Sprite(haloMat()); s.scale.set(1.2, Math.min(H, 4), 1); s.position.set(x, Math.min(H, 4) / 2 + 0.1, zf); nightOnly(s, g); }
 function mFinMat(k, bg, fg, cov, rp) {   // 322: vertical fins — bg panel with fg fins covering `cov` of the width (wood + black mixes)
-  if (M[k]) return M[k]; const c = document.createElement('canvas'); c.width = 128; c.height = 16; const x = c.getContext('2d'); x.fillStyle = bg; x.fillRect(0, 0, 128, 16); const w = 32 * cov;
+  if (MPK !== 'charcoal') { k = k + '@' + MPK; bg = pcS(bg); fg = fg.map(pcS); } if (M[k]) return M[k]; const c = document.createElement('canvas'); c.width = 128; c.height = 16; const x = c.getContext('2d'); x.fillStyle = bg; x.fillRect(0, 0, 128, 16); const w = 32 * cov;
   for (let i = 0; i < 4; i++) { const g0 = x.createLinearGradient(i * 32, 0, i * 32 + w, 0); g0.addColorStop(0, fg[0]); g0.addColorStop(0.5, fg[1]); g0.addColorStop(1, fg[2]); x.fillStyle = g0; x.fillRect(i * 32, 0, w, 16); x.fillStyle = 'rgba(0,0,0,0.35)'; x.fillRect(i * 32 + w, 0, 2, 16); }
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rp || 8, 1); if ('colorSpace' in t) t.colorSpace = THREE.SRGBColorSpace; return (M[k] = new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 })); }
 const TEAKF = ['#A06C46', '#8A5B3B', '#6A452C'], BLKF = ['#2E2E2E', '#3A3A3A', '#1C1C1C'];
@@ -796,6 +815,7 @@ const THEMES = { modern: { frame: 0x2E2E2E, wood: 0x8C8C8C, wood2: 0x5E5E5E, cus
   fusion: { frame: 0x2A2A2A, wood: 0x86583A, wood2: 0x6E4B2F, cush: 0xEDE6DA, cush2: 0xD9C6AC, stone: 0xD9CDB8, pot: 0x8C8A84, acc1: 0x1F7A72, acc2: 0xC9A86C, frp: 0x2A2A2A },   // 300 (owner): Fusion = the base every element sits on (greige, charcoal, teak); each element takes its own theme — FUSION / P.fmix
   boho: { frame: 0x8A6440, wood: 0x9A7450, wood2: 0x7A5A3C, cush: 0xEDE5D8, cush2: 0xD9C6AC, stone: 0xEFE8DD, pot: 0xB8734A, acc1: 0xC9A574, acc2: 0x6B7A4A, frp: 0xEFE8DD },   // 299 (owner's Ibiza refs, 27 Nov): warm white lime, arches with rubble stone, raw timber + reed roof, rattan, terracotta, olive
 };
+const THEMES_MOD0 = Object.assign({}, THEMES.modern);   // 421: the Modern defaults, palettes are worked out from them
 THEMES.modern0 = THEMES.modern;
 let THEME = 'natural';
 const C = () => { const T = THEMES[THEME] || THEMES.natural, k = '_' + THEME; return {
@@ -812,7 +832,7 @@ function art() {
   x.fillStyle = '#EADCC8'; x.fillRect(0, 0, 256, 128);
   for (let i = 0; i < 14; i++) { x.fillStyle = cs[i % cs.length]; x.beginPath(); x.arc((i * 47) % 256, (i * 29) % 128, 18 + (i * 7) % 26, 0, Math.PI * 2); x.fill(); }
   x.strokeStyle = '#2E2E2E'; x.lineWidth = 6; x.beginPath(); for (let i = 0; i < 256; i += 16) x.lineTo(i, 64 + Math.sin(i / 18) * 30); x.stroke();
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return (M.c_art = new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 }));
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return (M.c_art = new THREE.MeshStandardMaterial({ map: t, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
 }
 function rodA(g, a, b, m) { const v = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), L = v.length(), r = new THREE.Mesh(new THREE.BoxGeometry(0.2, L, 0.2), m); r.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); r.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize()); r.castShadow = true; g.add(r); return r; }
 const PL_HEX = { teak: 0x6E4524, walnut: 0x4A2E1A, 'ash grey': 0x8E8A84, charcoal: 0x3A3A3A, 'oak wood grain': 0x9A7448, 'white marble': 0xECEBE6, 'beige marble': 0xD8C8A8, 'black granite': 0x222222,
@@ -1548,8 +1568,8 @@ function generic0(cat, w, d, h, it) {   // centred on (0, 0), on the floor; w al
   } else if (cat === 'graffiti') {
     const H = h || 6, op = (it && it.open) || [], pcs = [];   // painted pieces round any door (u from the left end)
     let u = 0; op.slice().sort((a, b) => a.u0 - b.u0).forEach(o => { if (o.u0 > u) pcs.push([u, o.u0, 0, H]); if (H > o.h) pcs.push([o.u0, o.u1, o.h, H]); u = o.u1; }); if (u < w) pcs.push([u, w, 0, H]);
-    pcs.forEach(([a0, a1, y0, y1]) => { const pw = a1 - a0, ph = y1 - y0, cx = -w / 2 + (a0 + a1) / 2; if (pw < 0.05 || ph < 0.05) return; box(g, pw, ph, 0.3, cx, y0 + ph / 2, 0, K.white);
-      const a = new THREE.Mesh(new THREE.PlaneGeometry(Math.max(0.1, pw - (pcs.length > 1 ? 0.1 : 0.4)), Math.max(0.1, ph - (pcs.length > 1 ? 0.1 : 0.4))), art()); a.position.set(cx, y0 + ph / 2, 0.16); g.add(a); });
+    pcs.forEach(([a0, a1, y0, y1]) => { const pw = a1 - a0, ph = y1 - y0, cx = -w / 2 + (a0 + a1) / 2; if (pw < 0.05 || ph < 0.05) return;   /* 421 (owner): graffiti is paint — a thin layer right on the wall behind it, no panel */
+      const a = new THREE.Mesh(new THREE.PlaneGeometry(Math.max(0.1, pw - 0.04), Math.max(0.1, ph - 0.04)), art()); a.position.set(cx, y0 + ph / 2, -d / 2 + 0.025); a.renderOrder = 2; g.add(a); });
   } else if (cat === 'pathway') {   // 224: grey stone slabs on pebbles, along the long side
     const L = Math.max(w, d), W = Math.min(w, d), al = d >= w; if (!(it && it.onTurf)) box(g, w, 0.05, d, 0, 0.025, 0, mat('c_pebble', 0xCFC8BC), false);   // 241: on the grass = stepping stones only
     const n = Math.max(1, Math.floor(L / 2.2)); for (let k = 0; k < n; k++) { const u = -L / 2 + L * (k + 0.5) / n; box(g, al ? W - 0.5 : 1.8, 0.1, al ? 1.8 : W - 0.5, al ? 0 : u, 0.08, al ? u : 0, mat('c_slab', 0x8F8A82), false); }
@@ -1620,7 +1640,19 @@ function pgO(it) {   // 193g: the pergola as set up in its designer (finish, col
   const c = it.cfg || {}, g = c.groups || {}, gv = re => { const k = Object.keys(g).find(n => re.test(n)); return k ? g[k] : ''; };
   return { l: it.w, w: it.d, height: String(+it.h || 8), colour: c.colour || 'Black', material: c.material, cover: gv(/roof|cover/i), layout: gv(/layout/i) };
 }
-function model(it, P) {   // the inner model, footprint w × d from (0, 0) to (w, d)
+const WALLP = new Set(['feature', 'vgarden', 'graffiti']);
+function counterLow(it, P) {   // 421 (owner): a food / bar counter standing against a feature wall, vertical garden or graffiti → how high its top comes (0 = none)
+  if (!WALLP.has(it.cat)) return 0; const [fw, fd] = foot(it), r = (+it.rot || 0) * Math.PI / 180, nx = Math.round(-Math.sin(r)), nz = Math.round(Math.cos(r)), X0 = +it.x, Z0 = +it.z, X1 = X0 + fw, Z1 = Z0 + fd; let low = 0;
+  (P.items || []).forEach(o => { if (o === it || (o.cat !== 'counter' && o.cat !== 'bar')) return; const [ow, od] = foot(o), x0 = +o.x, z0 = +o.z, x1 = x0 + ow, z1 = z0 + od;
+    const along = nx ? Math.min(Z1, z1) - Math.max(Z0, z0) : Math.min(X1, x1) - Math.max(X0, x0); if (along < 1) return;
+    const gap = nx > 0 ? x0 - X1 : nx < 0 ? X0 - x1 : nz > 0 ? z0 - Z1 : Z0 - z1; if (gap < -0.6 || gap > 1.5) return; low = Math.max(low, (+o.h || 3)); });
+  return low; }
+function model(it, P) {   // 421: a wall panel with a counter in front keeps its design in the height above the counter (proportionally); below it a plain backsplash
+  const low = counterLow(it, P), H = +it.h || 6; if (!(low > 0.5) || H - low < 1.5) return model0(it, P);
+  const g = new THREE.Group(), m = model0(Object.assign({}, it, { h: H - low - 0.15 }), P); m.position.y += low + 0.15; g.add(m);
+  if (it.cat !== 'graffiti') { const bd = Math.min(+it.d || 0.3, 0.3); box(g, +it.w, low + 0.15, bd, +it.w / 2, (low + 0.15) / 2, bd / 2, mat('c_bksp', 0xE9E4DA, { roughness: 0.85 })); }
+  return g; }
+function model0(it, P) {   // the inner model, footprint w × d from (0, 0) to (w, d)
   if ((it.cat === 'cabin' || it.pod) && P.cabinCfg && P.cabinCfg(it)) { let c0 = P.cabinCfg(it), l0 = P.cabinLay(it); if (themeKey() === 'tropical') { c0 = Object.assign({}, c0, { shades: [{ name: 'TropGrey', hex: '#6E6C68' }].concat(c0.shades || []) }); { const sl = l0.sill || {}, wf = {}; [['front', { shade: 'TropGrey' }], ['back', { shade: 'TropGrey' }], ['right', { shade: 'TropGrey' }], ['left', { fin: 'wpc' }]].forEach(([k, v]) => { if (!(+sl[k] > 0)) wf[k] = v; else wf[k] = Object.assign({}, (P.cabinLay(it).wall_fin || {})[k] || {}, { shade: (((P.cabinLay(it).wall_fin || {})[k] || {}).shade) || ((P.cabinCfg(it).shades || [])[0] || {}).name || 'none' }); }); l0 = Object.assign({}, l0, { wall_fin: wf }); } }   /* 334: walls on the parapet keep their plain shade */   // 292: tropical cabin = grey textured walls + a dark-wood clad side
     if (+it.hcap > 6) l0 = Object.assign({}, l0, { hcap: +it.hcap });   /* 351 */
     const b = cabinModel(c0, l0); { const lb = b.g.getObjectByName('labels'); if (lb) lb.visible = false; } b.g.userData.lay = l0; { const tk = themeKey(), fn = { tropical: tropCabin, turkish: turCabin, santorini: santCabin, modern: modCabin, boho: bohoCabin, fusion: fusCabin }[tk]; if (fn) themeOut(b.g, fn); } if (it.vin) { ['roof', 'ceiling', 'lights'].forEach(n => { const o = b.g.getObjectByName(n); if (o) o.visible = false; }); try { const wl = b.g.getObjectByName('walls'), top = wl ? new THREE.Box3().setFromObject(wl).max.y : 9; b.g.children.forEach(ch => { if (['walls', 'site', 'furn', 'rfurn', 'places', 'labels', 'hits'].includes(ch.name) || !ch.visible) return; const bx = new THREE.Box3().setFromObject(ch); if (!bx.isEmpty() && bx.min.y >= top - 0.25) ch.visible = false; }); } catch (e) {} }   /* 400: viewer 'See inside' — roof, ceiling and what sits on top left out */ roofTag(b.g, l0, it); const h = new THREE.Group(); b.g.position.y = 0.6; { const wg = l0.wing; if (wg && wg.walls && ['front', 'back', 'left', 'right'].includes(wg.side)) { const bw = +(c0.bay || 4), d = +wg.d || 8; if (wg.side === 'left') b.g.position.x = d; if (wg.side === 'back') b.g.position.z = d; } } h.add(b.g); return h; }   /* 361: an L / T cabin — the main box moves over so the wing fits the footprint */   // 253: no "Wall / Swing door" tags in the plan
@@ -1629,10 +1661,13 @@ function model(it, P) {   // the inner model, footprint w × d from (0, 0) to (w
     if (it.deck && !deckUnder(it, P)) deckBoards(h, w, d, 0.6, w / 2, d / 2, mat('c_pdeck', 0x8B6A4A), mat('c_pdeck2', 0x7A5C40));
     const px = [0.2, w - 0.2].concat(w > 16 ? [w / 2] : []), pz = [0.2, d - 0.2].concat(d > 16 ? [d / 2] : []);
     const st = P.site || {}, sh = st.kind === 'terrace' ? (st.blocks || []).filter(b => b.type === 'shaft') : [], E = 0.75, par = +st.par || 3, f0 = foot(it), cx0 = +it.x + f0[0] / 2, cz0 = +it.z + f0[1] / 2, ph = -(+it.rot || 0) * Math.PI / 180, cs = Math.cos(ph), sn = Math.sin(ph);
+    const lvP = Math.max(0, ...(P.items || []).filter(o => o !== it && o.ef && +o.lvl > 0 && (q => cx0 > +o.x && cx0 < +o.x + q[0] && cz0 > +o.z && cz0 < +o.z + q[1])(foot(o))).map(o => +o.lvl));
     const toW = (x, z) => { const a = x - w / 2, b = z - d / 2; return [cx0 + a * cs + b * sn, cz0 - a * sn + b * cs]; }, toL = (X, Z) => { const a = X - cx0, b = Z - cz0; return [a * cs - b * sn + w / 2, a * sn + b * cs + d / 2]; };
     const post = (x, z) => { let [X, Z] = toW(x, z), base = y0; const s0 = sh.find(b => X > +b.x - 0.15 && X < +b.x + +b.w + 0.15 && Z > +b.z - 0.15 && Z < +b.z + +b.d + 0.15);   // 259 (owner): a post never stands in a shaft — it goes just outside it, or onto the parapet when the shaft is against it
       if (s0) { const c = [[+s0.x - 0.3, Z], [+s0.x + +s0.w + 0.3, Z], [X, +s0.z - 0.3], [X, +s0.z + +s0.d + 0.3]].map(([a, b]) => { const out = a < E || a > (+st.pw || 30) - E || b < E || b > (+st.pd || 60) - E; return [Math.max(E / 2, Math.min((+st.pw || 30) - E / 2, a)), Math.max(E / 2, Math.min((+st.pd || 60) - E / 2, b)), out]; }).sort((p, q) => Math.hypot(p[0] - X, p[1] - Z) - Math.hypot(q[0] - X, q[1] - Z))[0];
         X = c[0]; Z = c[1]; if (c[2]) base = par; }
+      else { const ok = (a, b) => onFlr(P, a, b, lvP); if (!ok(X, Z)) { let best = null; const cand = []; for (let k = 1; k <= 24; k++) { const st2 = k * 0.25, sx = Math.sign(w / 2 - x) * st2, sz = Math.sign(d / 2 - z) * st2; cand.push([sx, 0], [0, sz], [sx, sz]); }   /* 421 (owner): a post with no floor under it (off the raised floor / past the roof) slides in until it stands on the floor */
+        for (const [ax, az] of cand) { const q = toW(x + ax, z + az); if (ok(q[0], q[1])) { best = q; break; } } if (best) { X = best[0]; Z = best[1]; } } }
       const [lx, lz] = toL(X, Z), hh = Math.max(0.5, y0 + H - base); const BO = themeKey() === 'boho', TKP = themeKey() === 'turkish', ps = TW ? 0.5 : themeKey() === 'santorini' ? 0.55 : BO ? 0.7 : TKP ? 0.5 : 0.3, p0 = box(h, ps, hh, ps, lx, base + hh / 2, lz, themeKey() === 'santorini' ? sLime() : BO ? bLime() : TKP ? mat('c_tk_lime', 0xEDE6D8, { roughness: 0.92 }) : fm); if (TKP) { const tsd = mat('c_tk_sand', 0xC9AE84, { roughness: 0.8 }); box(h, 0.66, 0.22, 0.66, lx, base + 0.11, lz, tsd); box(h, 0.64, 0.2, 0.64, lx, y0 + H - 0.72, lz, tsd); } if (themeKey() === 'santorini') { p0.scale.set(1.45, 1, 1.45); box(h, 1.05, 0.55, 1.05, lx, base + 0.275, lz, sLime()); box(h, 0.98, 0.12, 0.98, lx, base + 0.61, lz, sLime()); box(h, 1.0, 0.22, 1.0, lx, y0 + H - 0.55, lz, sLime()); } p0.userData.post = 1; };   // 335: Santorini = chunky whitewashed masonry columns on a plinth with a cap   // 292: tropical = 6" timber posts
     px.forEach(x => pz.forEach(z => { if ((x === w / 2 && z !== 0.2 && z !== d - 0.2) || (z === d / 2 && x !== 0.2 && x !== w - 0.2)) return; post(x, z); }));
     if (themeKey() !== 'santorini') { box(h, w, 0.35, 0.18, w / 2, y0 + H - 0.18, 0.2, fm); box(h, w, 0.35, 0.18, w / 2, y0 + H - 0.18, d - 0.2, fm); box(h, 0.18, 0.35, d, 0.2, y0 + H - 0.18, d / 2, fm); box(h, 0.18, 0.35, d, w - 0.2, y0 + H - 0.18, d / 2, fm);
@@ -1793,6 +1828,11 @@ function tropical(g, w, d, it) { const sd = Math.abs(Math.round((+(it && it.x) |
   else { const n = 4 + Math.floor(rnd() * 3);   // a full round bush
     for (let i = 0; i < n; i++) { const rr = r * (0.55 + rnd() * 0.5) * sz, b = new THREE.Mesh(new THREE.IcosahedronGeometry(rr, 1), i % 2 ? L1 : L2); b.position.set((rnd() - 0.5) * r, y0 + rr * 0.8 + rnd() * r * 0.6 * sz, (rnd() - 0.5) * r); b.castShadow = true; g.add(b); } }
 }
+function inPoly(pts, x, z) { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const xi = +pts[i][0], zi = +pts[i][1], xj = +pts[j][0], zj = +pts[j][1]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; }
+function onFlr(P, X, Z, lv) {   // 421: is there floor under this point — the raised floor (lv > 0) or the roof inside its parapet
+  const st = P.site || {}; if (lv > 0) return (P.items || []).some(o => o.ef && +o.lvl >= lv - 0.01 && (Array.isArray(o.poly) && o.poly.length > 2 ? inPoly(o.poly, X, Z) : (q => X > +o.x && X < +o.x + q[0] && Z > +o.z && Z < +o.z + q[1])(foot(o))));
+  if (st.kind !== 'terrace') return true; const E = 0.75; if (Array.isArray(st.outline) && st.outline.length > 2) return inPoly(st.outline, X, Z) && [[E, 0], [-E, 0], [0, E], [0, -E]].every(([a, b]) => inPoly(st.outline, X + a * 0.6, Z + b * 0.6));
+  return X > E * 0.6 && X < (+st.pw || 30) - E * 0.6 && Z > E * 0.6 && Z < (+st.pd || 60) - E * 0.6; }
 // 239: flowering creepers climbing each pergola post (bougainvillea-like: leaves + magenta flowers)
 function creepers(hd, it) {   // 241: bougainvillea on one post (two on a big pergola, on two sides), from a planter at its foot — loose and uneven, not a wedding garland
   hd.updateMatrixWorld(true); const posts = []; hd.traverse(o => { if (o.isMesh && o.userData.post) posts.push(o); }); if (!posts.length) return;
@@ -2079,7 +2119,7 @@ function drawItems(items, H, P) {   // 193j: the plan's things as 3D holders (al
     }
     const [fw, fd] = foot(it), hd = new THREE.Group(), cxI = +it.x + fw / 2, czI = +it.z + fd / 2, lvI = (efB => (it.ef ? 0 : efB) + (['deck', 'pergola', 'cabin', 'turf', 'pathway', 'privacy'].includes(it.cat) ? 0 : (d0 => d0 ? deckTop(d0) : 0)((P.items || []).find(o => o !== it && o.cat === 'deck' && !o.ef && (q => cxI > +o.x && cxI < +o.x + q[0] && czI > +o.z && czI < +o.z + q[1])(foot(o))))))(Math.max(0, ...(P.items || []).filter(o => o !== it && o.ef && +o.lvl > 0 && (q => cxI > +o.x && cxI < +o.x + q[0] && czI > +o.z && czI < +o.z + q[1])(foot(o))).map(o => +o.lvl)));   /* 379 (owner): a deck / anything on an existing elevated floor stands on top of it */ hd.userData.it = i; hd.position.set(cxI, +lvI || 0, czI);   /* 259: things on a raised deck stand on it */ hd.rotation.y = -(+it.rot || 0) * Math.PI / 180; items.add(hd);
     try { itemLights(hd, it, P); } catch (e) {} if ((P.site || {}).light && (P.site || {}).light !== 'none') try { moreLights(hd, it, P); } catch (e) { if (window.console) console.warn('moreLights', e); }
-    const m = model(it, P), ex = (it.cat === 'cabin' || it.pod) && it.ex ? it.ex : null; m.position.set(-it.w / 2 + (ex ? ex.l : 0), 0, -it.d / 2 + (ex ? ex.b : 0)); hd.add(m); if ((it.cat === 'cabin' || it.pod) && (P.site || {}).light && (P.site || {}).light !== 'none') try { cabSconces(hd, m); } catch (e) {}   // a cabin's body sits inside its plinth / projections
+    const m = model(it, P), ex = (it.cat === 'cabin' || it.pod) && it.ex ? it.ex : null; if (THEME === 'modern' && !it.old) palDress(m); m.position.set(-it.w / 2 + (ex ? ex.l : 0), 0, -it.d / 2 + (ex ? ex.b : 0)); hd.add(m); if ((it.cat === 'cabin' || it.pod) && (P.site || {}).light && (P.site || {}).light !== 'none') try { cabSconces(hd, m); } catch (e) {}   // a cabin's body sits inside its plinth / projections
     const hit = new THREE.Mesh(new THREE.BoxGeometry(Math.max(it.w, 0.8), Math.max(+it.h || 3, 2), Math.max(it.d, 0.8)), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = Math.max(+it.h || 3, 2) / 2; hit.userData.hit = i; hd.add(hit);
     if (it.old && !(P.labels !== false && it.cat !== 'cabin' && !NOLABEL.has(it.cat))) { const tg = exTag(); tg.position.y = (it.cat === 'pergola' ? 10 : Math.max(+it.h || 1, it.ef ? 0.6 : 2.2)) + 0.9; hd.add(tg); }   /* 405 (owner): existing things say so in 3D too */
     if (P.labels !== false && it.cat !== 'cabin' && !NOLABEL.has(it.cat)) { const tg = tag(it.label || it.cat); tg.position.y = (it.cat === 'pergola' ? 10 : Math.max(+it.h || 3, 3)) + 1.4; hd.add(tg); }
@@ -2110,7 +2150,7 @@ function camHome(t, view) {
   C.update();
 }
 export function show(el, P, opts) {
-  opts = opts || {}; ensure(el); R.dirty = true; R.P = P; if (P.roofOff != null) R.roofOff = !!P.roofOff; R.place = !!opts.place; R.on = opts.on || null; THEME = P.theme || 'natural'; night(P.night === 'eve' ? 'eve' : !!P.night);   // 223: a screen may take the 3D's events for itself (the terrace wizard)
+  opts = opts || {}; ensure(el); R.dirty = true; R.P = P; if (P.roofOff != null) R.roofOff = !!P.roofOff; R.place = !!opts.place; R.on = opts.on || null; THEME = P.theme || 'natural'; setPalette(THEME === 'modern' ? (P.mpal || (P.site || {}).mpal) : 'charcoal'); night(P.night === 'eve' ? 'eve' : !!P.night);   // 223: a screen may take the 3D's events for itself (the terrace wizard)
   const t = P.site || {}, key = JSON.stringify([t, P.items, P.sel, P.bad, P.labels, P.measure, P.theme, P.fmix, P.ptags, !!P.creepers]), dims = [t.kind, t.pw, t.pd].join('x');
   if (key !== R.key) {
     let G = null; try { G = build(P); } catch (e) { console.error('[space3d] build failed', e && e.stack || e); }   /* 369: a failed build used to leave an empty (blank) view */
