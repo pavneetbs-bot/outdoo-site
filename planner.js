@@ -4,7 +4,7 @@
 // Rules: nothing goes over the parapet / boundary, nothing sits on another thing or on a block (decking is a floor: things
 // stand on it); railings / gates snap to the edge, wall-type things to the parapet or a block when near. Blocks on the roof
 // move only in step 1. Undo / redo. Saved in this browser (localStorage outrr_plan). Phase 2: pick the real design per item + cart.
-import * as S3 from './space3d.js?v=289';
+import * as S3 from './space3d.js?v=290';
 import { layUrl } from './floorlay.js?v=12';
 import * as P2 from './plan2d.js?v=53';
 import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=4';
@@ -3339,7 +3339,7 @@ function tabs3() { const el = document.getElementById('plT3'); if (!el) return; 
 function czSku(it) { if (!it || it.old || !window.mtoCanCz) return null; for (const k of [it.cfgId, it.pick, it.wsku]) if (k && window.mtoCanCz(k, it.cat)) return k; return window.mtoCzFor ? window.mtoCzFor(it.cat) : null; }
 function canCz(it) { if (!it || it.old || !window.mtoFromPlan) return false; return it.cat === 'cabin' || it.cat === 'pergola' || !!it.pod || !!czSku(it); }
 function openTab(i) { const it = S.items[i]; if (!it) return; S.ctabs = (S.ctabs || []).filter(j => j !== i).concat(i); S.sel = i; ev('plan_design', { ref: it.cat + '_tab' });
-  const c = JSON.parse(JSON.stringify(it)); if (it.cat === 'pergola' && !c.cfgId && !c.pick) c.pick = 'MTO-PG-TW'; if (it.cat !== 'pergola' && it.cat !== 'cabin' && !it.pod) { const k = czSku(it); if (!k) return; if (c.cfgId !== k) { delete c.cfg; c.cfgId = null; } c.pick = k; } if (it.cat === 'cabin' && !c.sku) { const d0 = designs(CAT.cabin)[0]; if (d0) c.sku = d0.id || d0.sku || d0; }
+  const c = JSON.parse(JSON.stringify(it)); if (it.cat === 'pergola' && !c.cfgId && !c.pick) c.pick = 'MTO-PG-TW'; if (it.cat !== 'pergola' && it.cat !== 'cabin' && !it.pod) { const k = czSku(it); if (!k) return; if (c.cfgId !== k) { delete c.cfg; c.cfgId = null; } c.pick = k; } if (it.cat === 'fbench') { const arms = it.grp ? S.items.filter(o => o && o.cat === 'fbench' && o.grp === it.grp) : [it]; c._run = arms.reduce((t, o) => t + Math.max(+o.w || 0, +o.d || 0), 0); c._shape = arms.length > 1 ? 'L' : it.shape === 'curve' ? 'curve' : 'straight'; }   /* 417: the whole L / run for the seating studio */ if (it.cat === 'cabin' && !c.sku) { const d0 = designs(CAT.cabin)[0]; if (d0) c.sku = d0.id || d0.sku || d0; }
   save(); const ok = window.mtoFromPlan && window.mtoFromPlan(i, c, JSON.parse(JSON.stringify(S.site))); if (ok) { close(); return; } S.msg = 'Couldn\'t open the designer — try again'; draw(); }
 function unlock() {
   if (EL) EL.style.display = 'none'; document.body.style.overflow = '';   // the sign-in sheet opens under the planner otherwise

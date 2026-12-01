@@ -22,7 +22,8 @@ import { graffitiStudio, graffitiSpec, vgStudio, vgSpec, deckStudio, deckSpec } 
 import { barStudio, barSpec } from './bar3d.js?v=11';   // 295: the bar studio
 import { fwStudio } from './fw3d.js?v=6';
 import { rtsHas, rtsModel, lampShade } from './rts3d.js?v=3';   // 311: fire pits / BBQ / cane lights
-import { benchStudio, benchModel, benchCode } from './bench3d.js?v=3';   // 307: the bench studio + bench models for Complete the look   // 296: the feature wall studio   // 295: the bar studio
+import { benchStudio, benchModel, benchCode } from './bench3d.js?v=3';
+import { fseatStudio, fseatModel, fseatSpec } from './fseat3d.js?v=2';   // 417: built-in fixed seating (MTO-BN-FS)   // 307: the bench studio + bench models for Complete the look   // 296: the feature wall studio   // 295: the bar studio
 const LAYK = k => !!LSPEC[k];
 
 let R = null, HANDLER = null;
@@ -1056,6 +1057,8 @@ function econLook(g, cat, w, d, h, it) { if (!it) return;
       else if (back) { box(g, bw - 0.08, H, 0.03, cx, bot + H / 2, z, wood); box(g, 0.04, 0.45, 0.04, cx + (k % 2 ? -1 : 1) * (bw / 2 - 0.2), bot + H * 0.62, z + sg * 0.03, st); } } } }
 function generic0(cat, w, d, h, it) {   // centred on (0, 0), on the floor; w along x, d along z (the back is -z)
   const g = new THREE.Group(), K = C();
+  if (cat === 'fbench' && it && it.cfgId === 'MTO-BN-FS' && it.cfg && it.cfg.groups && it.shape !== 'curve') {   // 417: a fixed seating designed in its studio — that design, the plan's length / depth (an L's arm = one straight run)
+    const B = fseatModel(fseatSpec(it.cfgId, null, it.cfg, { shape: 'straight', len: w })); B.g.scale.z = d / Math.max(0.5, B.D); g.add(B.g); return g; }
   if (it && it.sku && rtsHas(it.sku)) { const m = rtsModel(it.sku, w, d, h); if (m) { g.add(m); (m.userData.nl || []).forEach(o => { const p = o.parent; if (p) { p.remove(o); nightOnly(o, p); } }); return g; } }   // 311: the real ready-made piece
   if (cat === 'sofa') {   // 261 (owner): a sleek rope sofa set — slim charcoal frame, woven rope back and arms, off-white cushions; pieces as ticked (sofaLayout)
     const L = sofaLayout(it && it.sconf), sx = w / (L.w || w), sz = d / (L.d || d), root = new THREE.Group(); root.scale.set(sx, 1, sz); g.add(root); const SD = 2.6;
@@ -2301,6 +2304,14 @@ export function preview(el, items, opts) { try { lightTint(); } catch (e) {}
     const lw = lookOn(B.g, opts.look, -B.L / 2, -B.D / 2), bsp = Math.max(B.span, lw ? lw + 4 : 0);
     const nar = PV.cam.aspect < 1 ? Math.min(1.7, 1 / PV.cam.aspect) : 1, vk = 'fn' + it0.sku + Math.round(bsp) + (nar > 1 ? 'n' : ''); if (first || PV.vk !== vk) { PV.vk = vk; const sp = bsp * nar;
       PV.controls.target.set(0, Math.min(B.H * 0.45, 1.3), -0.4); PV.cam.position.set(sp * 0.42, sp * 0.5 + 1.5, sp * 0.95); PV.controls.update(); }
+    return;
+  }
+  if (opts && opts.studio === 'fs') {   // 417: built-in fixed seating from the customer's picks, against a 3 ft parapet
+    PV.fl.visible = PV.wall.visible = false; PV.scene.background = new THREE.Color(0xF4F2EE);
+    const it0 = items[0] || {}, B = fseatStudio(fseatSpec(it0.sku, it0.m || {}, it0.o || {})); if (PV.group) PV.scene.remove(PV.group); PV.group = B.g; PV.scene.add(B.g); PV.foot = { L: B.L, D: B.D };
+    const lw = lookOn(B.g, opts.look, -B.L / 2, -B.D / 2), bsp = Math.max(B.span, lw ? lw + 4 : 0);
+    const nar = PV.cam.aspect < 1 ? Math.min(1.7, 1 / PV.cam.aspect) : 1, vk = 'fs' + Math.round(bsp) + (nar > 1 ? 'n' : ''); if (first || PV.vk !== vk) { PV.vk = vk; const sp = bsp * nar;
+      PV.controls.target.set(0, 1.4, 0); PV.cam.position.set(sp * 0.45, sp * 0.42 + 2, sp * 0.95); PV.controls.update(); }
     return;
   }
   if (opts && opts.studio === 'bench') {   // 307: an outrr bench at the customer's seats, on the studio floor
