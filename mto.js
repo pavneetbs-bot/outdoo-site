@@ -5371,6 +5371,7 @@
       if (k.indexOf('own:') === 0) { st.own = k.slice(4); st.tab = ''; return paint(); }   /* 396 */
       if (k.indexOf('sho:') === 0) { close(); if (window.outrrPlan) window.outrrPlan({ shared: k.slice(4) }); return; }
       if (k === 'tsrc') { st.step = 'src'; st.lmsg = ''; lqLoad(); return paint(); }
+      if (k === 'src:sat') { roofMap({}); return; }   // 249b: map on the Your terrace screen too
       if (k === 'src:own') return d._go('k:terrace');
       if (k === 'src:pdf') return lPick();
       if (k === 'src:back') { st.step = 'kind'; return paint(); }
@@ -5394,7 +5395,8 @@
       return '<button type="button" class="sp-back" data-sp="src:back">← Back</button><h2>Your terrace</h2><p class="sp-sub">Have the architect\'s CAD layout of this terrace? Upload the PDF — we draw what is already built on it, you check it.</p>' +
         (st.lbusy ? '<div class="sp-busy"><i></i><b>Reading your drawing…</b><small>Usually under 2 minutes. Please keep this screen open.</small></div>' :
         '<div class="sp-list"><button type="button" data-sp="src:pdf"' + (none ? ' disabled' : '') + '><i>📄</i><span><b>Upload my CAD layout (PDF)</b><small>' + esc(none ? 'Both uploads on this account are used — set it up yourself, or ask our team' : 'Exported from AutoCAD / the architect · up to 15 MB' + (note ? ' · ' + note : '')) + '</small></span></button>' +
-        '<button type="button" data-sp="src:own"><i>✏️</i><span><b>Set it up myself</b><small>Size, stairs room, rooms — about a minute</small></span></button></div>') +
+        '<button type="button" data-sp="src:own"><i>✏️</i><span><b>Set it up myself</b><small>Size, stairs room, rooms — about a minute</small></span></button>' +
+        (window.OUTRR_GMK ? '<button type="button" data-sp="src:sat"><i>🛰</i><span><b>See my roof from above</b><small>Find your roof on the satellite map and measure it</small></span></button>' : '') + '</div>') +
         (st.lmsg ? '<p class="tw-msg" style="margin-top:12px">' + esc(st.lmsg) + '</p>' : ''); };
     var lPick = function () { var q = st.lq || {};
       if (!q.team && (!window.acToken || !localStorage.getItem('outrr_session'))) { if (window.acRequire) return window.acRequire(function () { lqLoad(); setTimeout(lPick, 400); }, 'Sign in to upload your terrace layout'); return; }
