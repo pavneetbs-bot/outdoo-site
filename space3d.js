@@ -5,8 +5,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=272';
-import { pergolaModel } from './pergola3d.js?v=259';
+import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=273';
+import { pergolaModel } from './pergola3d.js?v=260';
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick } from './real3d.js?v=2';
 import { outline, sofaLayout } from './plan2d.js?v=53';
 import { plantModel } from './plants3d.js?v=4';
@@ -1916,7 +1916,7 @@ function cozy(g, t, items) { const th = (t.floor || {}).theme; if (!th) return; 
   const pg = L.filter(o => o.cat === 'pergola').map(o => Object.assign(R(o), { h: +o.h || 9 })).find(q => c.x + c.w / 2 > q.x && c.x + c.w / 2 < q.x + q.w && c.z + c.d / 2 > q.z && c.z + c.d / 2 < q.z + q.d);
   // string lights
   const A = pg ? { x: pg.x + 0.4, z: pg.z + 0.4, w: pg.w - 0.8, d: pg.d - 0.8, y: pg.h - 0.7 } : { x: Math.max(E + 0.3, c.x - 1), z: Math.max(E + 0.3, c.z - 1), w: 0, d: 0, y: 8.2 }; if (!pg) { A.w = Math.min(pw - E - 0.3, c.x + c.w + 1) - A.x; A.d = Math.min(pd - E - 0.3, c.z + c.d + 1) - A.z; }
-  if (A.w > 3 && A.d > 3) { const blk = mat('c_pole', 0x1E1E1E, { metalness: 0.5, roughness: 0.5 }); if (!pg) [[A.x, A.z], [A.x + A.w, A.z], [A.x, A.z + A.d], [A.x + A.w, A.z + A.d]].forEach(([x, z]) => cyl(g, 0.05, 0.06, A.y + 0.3, x, (A.y + 0.3) / 2, z, blk, 6));
+  if (A.w > 3 && A.d > 3 && ['boho', 'santorini', 'tropical', 'fusion'].includes(th)) { const blk = mat('c_pole', 0x1E1E1E, { metalness: 0.5, roughness: 0.5 }); if (!pg) [[A.x, A.z], [A.x + A.w, A.z], [A.x, A.z + A.d], [A.x + A.w, A.z + A.d]].forEach(([x, z]) => cyl(g, 0.05, 0.06, A.y + 0.3, x, (A.y + 0.3) / 2, z, blk, 6));
     const alongX = A.w >= A.d, n = Math.max(2, Math.round((alongX ? A.w : A.d) / 4)), pts = []; for (let k = 0; k <= n; k++) { const u = k / n; pts.push(alongX ? [A.x + A.w * u, k % 2 ? A.z + A.d : A.z] : [k % 2 ? A.x + A.w : A.x, A.z + A.d * u]); }
     const wire = [], bulbs = []; for (let k = 0; k < n; k++) { const [x1, z1] = pts[k], [x2, z2] = pts[k + 1], len = Math.hypot(x2 - x1, z2 - z1), sag = Math.min(1.1, len * 0.08), m = Math.max(2, Math.round(len / 1.1)); for (let q = 0; q <= m; q++) { const u = q / m, y = A.y - sag * 4 * u * (1 - u); const p = new THREE.Vector3(x1 + (x2 - x1) * u, y, z1 + (z2 - z1) * u); wire.push(p); if (q && q < m) bulbs.push(p); } }
     g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(wire), new THREE.LineBasicMaterial({ color: 0x1E1E1E })));
