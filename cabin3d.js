@@ -20,7 +20,7 @@ function mat(name) {
     glass: new THREE.MeshPhysicalMaterial({ color: 0xBFDCE6, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false }),
     frost: new THREE.MeshPhysicalMaterial({ color: 0xE3ECEF, roughness: 0.6, transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false }),
     deck: S({ color: 0x5A564F, roughness: 0.9 }), floor: S({ color: 0xC9B79C, roughness: 0.7 }), ground: S({ color: 0xDCD5C6, roughness: 1 }),
-    roofPuf: S({ color: 0xE4E1DA, roughness: 0.8 }), roofMetal: S({ color: 0xA9AAA6, roughness: 0.5, metalness: 0.4 }),
+    roofPuf: S({ color: 0xE4E1DA, roughness: 0.8 }), roofSheet: S({ color: 0x8F908E, roughness: 0.5, metalness: 0.3 }), roofMetal: S({ color: 0xA9AAA6, roughness: 0.5, metalness: 0.4 }),
     roofGlass: new THREE.MeshPhysicalMaterial({ color: 0xBFDCE6, roughness: 0.05, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false }),
     poly: new THREE.MeshPhysicalMaterial({ color: 0xF4F6F2, roughness: 0.4, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false }),
     hpl: S({ color: 0x9C7650, roughness: 0.6 }), wood: S({ color: 0x8B5A2B, roughness: 0.6 }), gutter: S({ color: 0xC4C8CC, roughness: 0.35, metalness: 0.35 }),
@@ -234,6 +234,19 @@ function extDraw(g, roof, lay, L, W, H, T, WM, FLm, RM) { const runs = extRuns(l
     slab(-0.6, 0.58, mat('deck'), eg); slab(-0.02, 0.04, FLm, eg); slab(H, 0.45, RM, roof);
     const W2 = [sf.at(r.u0 + T / 2, 0)].concat(r.P.map((q, k) => sf.at(q[0] + (k === 0 ? T / 2 : k === r.P.length - 1 ? -T / 2 : 0), Math.max(0, q[1] - T / 2))), [sf.at(r.u1 - T / 2, 0)]);
     for (let k = 0; k < W2.length - 1; k++) { const a = W2[k], b = W2[k + 1], dx = b[0] - a[0], dz = b[1] - a[1], ln = Math.hypot(dx, dz); if (ln < 0.08) continue; const ms = box(eg, ln + (k > 0 && k < W2.length - 2 ? T : 0), H, T, (a[0] + b[0]) / 2, H / 2, (a[1] + b[1]) / 2, WM); ms.rotation.y = -Math.atan2(dz, dx); ms.userData.par = 1; } } }
+function roofSheet(roof, lay, L, W, H) {   /* 419: grey profile sheet on top — a flat sheet + ribs every ~10 in running across the short way; boxes, so the cut corner clips them too */
+  const SM = mat('roofSheet'), y = H + 0.45, P = 0.82, o = 0.3, alongZ = W <= L, runs = extRuns(lay, L, W);
+  box(roof, L + 2 * o, 0.03, W + 2 * o, L / 2, y + 0.015, W / 2, SM, false);
+  const rib = (x0, x1, z0, z1) => { if (x1 - x0 < 0.02 || z1 - z0 < 0.02) return; box(roof, x1 - x0, 0.085, z1 - z0, (x0 + x1) / 2, y + 0.03 + 0.0425, (z0 + z1) / 2, SM, false); };
+  const dep = (side, u) => { try { return Math.max(0, extDepth(runs, side, u) || 0); } catch (e) { return 0; } };
+  if (alongZ) { for (let x = -o + 0.2; x <= L + o - 0.1; x += P) { const u = Math.min(L, Math.max(0, x)), db = dep('back', u), df = dep('front', u); rib(x - 0.13, x + 0.13, -o - (db > 0.1 ? db - o + 0.05 : 0), W + o + (df > 0.1 ? df - o + 0.05 : 0)); }
+    for (const r of runs) { if (r.side !== 'left' && r.side !== 'right') continue; const md = Math.max(...r.P.map(q => q[1])), z0 = W - r.u1, z1 = W - r.u0; box(roof, md, 0.03, z1 - z0, r.side === 'left' ? -md / 2 : L + md / 2, y + 0.015, (z0 + z1) / 2, SM, false);
+      for (let k = 1; o + 0.2 + (k - 1) * P < md; k++) { const d = o + 0.2 + (k - 1) * P + (P - 0.4), x = r.side === 'left' ? -d : L + d; if (d > md - 0.05) break; rib(x - 0.13, x + 0.13, z0, z1); } }
+    for (const r of runs) { if (r.side !== 'back' && r.side !== 'front') continue; const md = Math.max(...r.P.map(q => q[1])); box(roof, r.u1 - r.u0, 0.03, md, (r.u0 + r.u1) / 2, y + 0.015, r.side === 'back' ? -md / 2 : W + md / 2, SM, false); } }
+  else { for (let z = -o + 0.2; z <= W + o - 0.1; z += P) { const uz = Math.min(W, Math.max(0, W - z)), dl = dep('left', uz), dr = dep('right', uz); rib(-o - (dl > 0.1 ? dl - o + 0.05 : 0), L + o + (dr > 0.1 ? dr - o + 0.05 : 0), z - 0.13, z + 0.13); }
+    for (const r of runs) { const md = Math.max(...r.P.map(q => q[1])); if (r.side === 'left' || r.side === 'right') { const z0 = W - r.u1, z1 = W - r.u0; box(roof, md, 0.03, z1 - z0, r.side === 'left' ? -md / 2 : L + md / 2, y + 0.015, (z0 + z1) / 2, SM, false); }
+      else { const zc = r.side === 'back' ? -md / 2 : W + md / 2; box(roof, r.u1 - r.u0, 0.03, md, (r.u0 + r.u1) / 2, y + 0.015, zc, SM, false); for (let d = o + 0.6; d < md - 0.05; d += P) { const z = r.side === 'back' ? -d : W + d; rib(r.u0, r.u1, z - 0.13, z + 0.13); } } } }
+}
 function sideFrame(side, L, W, cg) {
   if (side === 'cut' && cg) return { at: (u, o) => [cg.A[0] + cg.ux * u + cg.nx * o, cg.A[1] + cg.uz * u + cg.nz * o], along: 'd', ang: Math.atan2(cg.uz, cg.ux) };
   // front: z = W, x = u (left → right); back: z = 0, x = u; right: x = L, z = W - u (front → back); left: x = 0, z = W - u
@@ -358,6 +371,7 @@ function build(c, lay, opts) {
   const rm = /glass/i.test(lay.roof || '') ? mat('roofGlass') : /metal/i.test(lay.roof || '') ? mat('roofMetal') : mat('roofPuf');
   box(roof, L + 0.5, 0.45, W + 0.5, L / 2, H + 0.22, W / 2, rm);
   try { extDraw(g, roof, lay, L, W, H, T, mat('puf'), FL, rm); } catch (e) { console.warn(e); }   /* 418 */
+  if (!/glass/i.test(lay.roof || '')) { try { roofSheet(roof, lay, L, W, H); } catch (e) { console.warn(e); } }   /* 419 (owner): from above the roof is a grey trapezoidal metal sheet */
   if (/glass/i.test(lay.roof || '')) {   // a glass roof sits on MS members: purlins every ~2 ft across, a ridge beam along — never one big sheet of glass
     const n = Math.max(2, Math.round(L / 2)); for (let i = 1; i < n; i++) box(roof, 0.16, 0.32, W + 0.3, i * L / n, H + 0.02, W / 2, FM, false)
     const m = Math.max(1, Math.round(W / 5)); for (let j = 1; j <= m; j++) box(roof, L + 0.3, 0.2, 0.14, L / 2, H + 0.08, j * W / (m + 1), FM, false)
@@ -737,7 +751,7 @@ function drawPlot(tg, t) {
 // 193j: things around the cabin (sofa, planters, a pergola…) drawn by space3d's own models, loaded the first time they're needed
 let AROUND = null, AROUND_LOADING = false;
 function aroundOn(tg, t, y) {
-  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=292').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
+  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=293').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
   try { const r = AROUND(t.around, { sel: t.asel != null ? t.asel : null, labels: !t.nolab }); r.g.position.y = y; tg.add(r.g); } catch (e) { if (window.console) console.warn(e); }
 }
 function itemAt(hits) { const h = hits[0]; if (!h) return null; let o = h.object, hd = null; while (o) { if (hd == null && o.userData && o.userData.it != null) hd = o; if (o.name === 'planitems') return hd; o = o.parent; } return null; }
