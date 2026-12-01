@@ -66,7 +66,8 @@ function rod(g, a, b, w, d, m) {   // a square member from point a to point b
 function build(sku, o, bare) {   // 192: bare = the pergola alone (space planner)
   const r = D[sku] || {}, F = finish(o), X = S(), g = new THREE.Group();
   const L = Math.max(6, +o.l || 12), W = Math.max(6, +o.w || 10), H = Math.max(7, parseFloat(o.height) || 8);
-  const P = MM(r.post || 100), BH = MM((r.beam || [100, 200])[1]), BW = MM((r.beam || [100, 200])[0]), RW = MM((r.raf || [50, 150])[0]), RH = MM((r.raf || [50, 150])[1]);
+  const F4 = /4\s*(″|"|in|inch)/i.test(String(o.frame || '')) ? 4 / 3 : 1;   /* 400: 4″ frame upgrade = posts + main beams a third heavier */
+  const P = MM(r.post || 100) * F4, BH = MM((r.beam || [100, 200])[1]) * F4, BW = MM((r.beam || [100, 200])[0]) * F4, RW = MM((r.raf || [50, 150])[0]), RH = MM((r.raf || [50, 150])[1]);
   const over = MM(r.over ?? 450), bover = MM(r.bover ?? 300), inset = MM(r.inset || 0), gap = MM(r.gap || 450);
   const lay = String(o.layout || '').toLowerCase(), wall = /wall/.test(lay), dbl = /double/.test(lay), lsh = /l-shape/.test(lay);
   // ground, a terrace floor, a back wall when wall-mounted
@@ -206,6 +207,11 @@ function build(sku, o, bare) {   // 192: bare = the pergola alone (space planner
     ph.forEach(sd => { const e = EDGE[sd]; for (let k = 0; k < per; k++) { const u = e.a0 + (e.a1 - e.a0) * (k + 0.5) / per, p0 = e.ax === 'x' ? [u, e.at - e.out * BW / 2] : [e.at - e.out * BW / 2, u];
       box(g, MM(12), 1.4, MM(12), p0[0], y0 - 0.7, p0[1], metal); const pt = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.3, 0.55, 16), pot); pt.position.set(p0[0], y0 - 1.65, p0[1]); pt.castShadow = true; g.add(pt);
       const lf = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 10), leaf); lf.scale.set(1, 0.75, 1); lf.position.set(p0[0], y0 - 1.15, p0[1]); g.add(lf); } }); }
+  // 400: louvre ceiling under the roof — aluminium slats along the length, every 6″, tilted, in a perimeter channel, inside the frame
+  if (/louvre/i.test(String(o.ceil || ''))) { const lm = mat('louv', { color: 0xD9D6D0, roughness: 0.45, metalness: 0.35 }), cm2 = F.frame, z0 = wall ? MM(20) : rows[0] + BW / 2, z1 = rows[rows.length - 1] - BW / 2, x0 = cols[0] + P / 2, x1 = cols[cols.length - 1] - P / 2, yc = y0 - MM(90);
+    if (/teak|wood/i.test(String(o.ceil))) lm.color.setHex(0x8A5A36);
+    for (let z = z0 + 0.3; z < z1 - 0.2; z += 0.5) { const m = box(g, x1 - x0, MM(150), MM(12), (x0 + x1) / 2, yc, z, lm); m.rotation.x = -0.5; }
+    [z0 + MM(30), z1 - MM(30)].forEach(z => box(g, x1 - x0, MM(80), MM(50), (x0 + x1) / 2, yc, z, cm2)); [x0 + MM(25), x1 - MM(25)].forEach(x => box(g, MM(50), MM(80), z1 - z0, x, yc, (z0 + z1) / 2, cm2)); }
   // base plates
   g.children.filter(m => m.isMesh && m.material === F.frame && m.rotation.x === 0 && m.rotation.z === 0 && Math.abs(m.position.y - m.geometry.parameters.height / 2) < 0.01 && m.geometry.parameters.height >= top - 1)
     .forEach(m => { box(g, m.geometry.parameters.width + 0.25, 0.04, m.geometry.parameters.depth + 0.25, m.position.x, 0.14, m.position.z, F.frame).userData.plate = 1; });
