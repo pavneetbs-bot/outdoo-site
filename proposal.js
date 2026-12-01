@@ -5,51 +5,69 @@
 // electrical, plumbing, paint, waterproofing, dismantling or stone work.
 // g: s structures · f floor · li lighting · c civil & services · fu furniture (add-on) · pl plants (add-on); u: sqft / rft / nos / area (per sq ft of terrace)
 // lw: LifeWall scope only (left out of an outrr proposal). p / l = Premium / Luxury rate; ps / ls = what each tier is.
-export const RATES = { v: 1, design_pct: 5, lw_min: 1000000, valid_days: 7, early_hours: 48, early_pct: 5, early_max: 25000, items: {
-  cabin: { n: 'Cabin', g: 's', u: 'sqft', p: 2800, l: 4200, ps: 'Hybrid cabin — MS frame, PUF panels, glass front, standard fit-out', ls: 'All-glass cabin — toughened glass, premium fit-out, false ceiling, AC point' },
-  pergola: { n: 'Pergola', g: 's', u: 'sqft', p: 1400, l: 2800, ps: 'MS frame, powder coated, slatted / polycarbonate roof', ls: 'Aluminium frame, motorised louvres or glass roof, profile lights' },
-  deck: { n: 'WPC deck', g: 's', u: 'sqft', p: 450, l: 700, ps: 'WPC boards on a fabricated frame (5″)', ls: 'Capped WPC boards, hidden clips, aluminium frame' },
-  bar: { n: 'Bar counter', g: 's', u: 'rft', p: 18000, l: 32000, ps: 'MS frame, granite top, laminate front', ls: 'Stone / fluted front, quartz top, cove light, sink point' },
-  counter: { n: 'Food counter', g: 's', u: 'rft', p: 15000, l: 26000, ps: 'MS frame, granite top', ls: 'Stone cladding, quartz top, storage' },
-  fbench: { n: 'Fixed seating', g: 's', u: 'rft', p: 9000, l: 16000, ps: 'MS / masonry base, outdoor cushions', ls: 'Stone / WPC clad base, quick-dry premium cushions, cove light' },
-  water: { n: 'Water feature', g: 's', u: 'rft', p: 15000, l: 30000, ps: 'Cascade / sheet wall, tiled basin, pump', ls: 'Stone / metal face, rain curtain or geyser jets, lights, auto top-up' },
-  feature: { n: 'Feature wall', g: 's', u: 'sqft', p: 650, l: 1400, ps: 'Cladding / slats on a frame', ls: 'Natural stone / fluted panels, backlighting' },
-  graffiti: { n: 'Graffiti wall', g: 's', u: 'sqft', p: 250, l: 450, ps: 'Hand-painted mural', ls: 'Artist mural, weather coat' },
-  vgarden: { n: 'Vertical garden', g: 's', u: 'sqft', p: 900, l: 1500, ps: 'Modular pots, drip line', ls: 'Felt / module system, auto drip + timer, plants' },
-  jacuzzi: { n: 'Jacuzzi', g: 's', u: 'nos', p: 350000, l: 700000, ps: 'Outdoor spa, 4–5 seater, WPC skirt', ls: 'Branded spa, 6 seater, lights, heater, cover' },
-  privacy: { n: 'Privacy screens', g: 's', u: 'sqft', p: 1100, l: 2200, ps: 'MS / WPC slat screens on posts', ls: 'CNC jaali / aluminium louvres, one-way lights' },
-  shaftcover: { n: 'Shaft cover', g: 's', u: 'sqft', p: 900, l: 1800, ps: 'MS frame, polycarbonate', ls: 'Walk-on toughened glass / grating' },
-  pipecover: { n: 'Pipe cover', g: 's', u: 'nos', p: 25000, l: 45000, ps: 'Cement board / MS jali, opening door', ls: 'Aluminium louvres / WPC slats' },
-  mstair: { n: 'Stairs to the stairs-room roof', g: 's', u: 'nos', p: 60000, l: 120000, ps: 'MS staircase / ladder', ls: 'MS spiral / designer staircase' },
-  rack: { n: 'Bottle rack', g: 's', u: 'nos', p: 35000, l: 70000, ps: 'MS rack', ls: 'Designer rack with lights' },
-  accover: { n: 'AC unit cover', g: 's', u: 'nos', p: 18000, l: 35000, ps: 'MS + louvres', ls: 'Aluminium / WPC louvres' },
-  turf: { n: 'Artificial grass', g: 'f', u: 'sqft', p: 90, l: 150, ps: '25–30 mm grass', ls: '40 mm dense grass, drainage mat' },
-  floor_base: { n: 'Main floor', g: 'f', u: 'sqft', p: 180, l: 320, lw: 1, ps: 'Porcelain / paver tiles, laid', ls: 'Natural stone / premium porcelain, laid' },
-  floor_feat: { n: 'Feature floor (paths, rugs, borders)', g: 'f', u: 'sqft', p: 280, l: 550, lw: 1, ps: 'Patterned / encaustic tiles', ls: 'Handmade encaustic, zellige, travertine' },
-  gravel: { n: 'Pebble / gravel bed', g: 'f', u: 'sqft', p: 60, l: 110, lw: 1, ps: 'Pebbles on a membrane', ls: 'Polished river pebbles, edging' },
+// 264 (owner, 30 Nov – 1 Dec): rates from LifeWall's Flow estimates + the owner's answers (doc "planner-rates-decisions"). a: 1 = as per actual (no rate; the BOQ after design + drawings), u 'pct' = % of the project's structures + floor + lights + civil.
+export const RATES = { v: 2, design_pct: 10, design_pct_hi: 8, design_hi_from: 2000000, lw_min: 1000000, valid_days: 7, early_hours: 48, early_pct: 5, early_max: 25000, items: {
+  cabin: { n: 'Cabin', g: 's', u: 'sqft', p: 2000, l: 2000, ps: 'Priced part by part from the cabin design: MS base, 18 mm cement fibre board, Aerocon walls, glass, doors, PUF roof, projection — installed', ls: 'Same parts — upgrades as chosen in the cabin studio' },
+  pergola: { n: 'Pergola', g: 's', u: 'sqft', p: 900, l: 1400, ps: 'MS frame (3″ posts + frame, 2″ rafters), powder coated, polycarbonate roof — installed', ls: 'MS frame, powder coated, 10.38 laminated glass roof' },
+  pg_louvre: { n: 'Louvre ceiling under the pergola', g: 's', u: 'sqft', p: 550, l: 550, ps: 'Aluminium louvres under the roof', ls: 'Aluminium louvres under the roof' },
+  deck: { n: 'WPC deck', g: 's', u: 'sqft', p: 700, l: 700, ps: 'WPC boards on a fabricated MS frame', ls: 'WPC boards on a fabricated MS frame' },
+  bar: { n: 'Bar counter', g: 's', u: 'rft', p: 9975, l: 12425, ps: 'Without storage — ₹2,850 / sq ft of front (3′ 6″ high)', ls: 'With storage — ₹3,550 / sq ft of front' },
+  counter: { n: 'Food counter', g: 's', u: 'rft', p: 7350, l: 9450, ps: 'Without storage — ₹2,450 / sq ft of front (3 ft high)', ls: 'With storage — ₹3,150 / sq ft of front' },
+  fbench: { n: 'Fixed seating', g: 's', u: 'rft', p: 5250, l: 5250, ps: 'Built-in seat with backrest — ₹10,500 per seat (2 ft)', ls: 'Built-in seat with backrest — ₹10,500 per seat (2 ft)' },
+  w_wall: { n: 'Water wall (wall fall)', g: 's', u: 'rft', p: 10500, l: 10500, ps: 'Wall fall mechanism', ls: 'Wall fall mechanism' },
+  w_cascade: { n: 'Cascade', g: 's', u: 'nos', p: 23000, l: 23000, ps: 'Cascade mechanism', ls: 'Cascade mechanism' },
+  w_geyser: { n: 'Pop-up / geyser jets', g: 's', u: 'nos', p: 18500, l: 18500, ps: 'Per nozzle', ls: 'Per nozzle' },
+  w_rain: { n: 'Rain curtain', g: 's', u: 'rft', p: 24000, l: 24000, ps: 'Rain curtain mechanism', ls: 'Rain curtain mechanism' },
+  w_frame: { n: 'Rain curtain top frame (U shape)', g: 's', u: 'rft', p: 1500, l: 3500, ps: 'MS, powder coated', ls: 'Stainless steel' },
+  w_tank: { n: 'Water tank (basin)', g: 's', u: 'sqft', p: 1634, l: 1634, ps: 'Civil tank, waterproofed, tiles / stone', ls: 'Civil tank, waterproofed, tiles / stone' },
+  w_back: { n: 'Wall behind the water feature', g: 's', u: 'sqft', p: 950, l: 950, ps: 'Civil wall with tile / stone', ls: 'Civil wall with tile / stone' },
+  w_pump: { n: 'Fountain pump', g: 's', u: 'nos', p: 18500, l: 18500, ps: 'One per water feature', ls: 'One per water feature' },
+  w_light: { n: 'Underwater lights', g: 's', u: 'nos', p: 5500, l: 5500, ps: 'One per 3 ft', ls: 'One per 3 ft' },
+  feature: { n: 'Feature wall', g: 's', u: 'sqft', p: 950, l: 950, ps: 'Civil with tile / stone (₹1,250 fabricated, by theme)', ls: 'Civil with tile / stone (₹1,250 fabricated, by theme)' },
+  graffiti: { n: 'Graffiti wall', g: 's', u: 'sqft', p: 550, l: 550, ps: 'Hand-painted mural', ls: 'Hand-painted mural' },
+  vgarden: { n: 'Vertical garden', g: 's', u: 'sqft', p: 900, l: 900, ps: 'Frame, planters, drip line and plants', ls: 'Frame, planters, drip line and plants' },
+  jacuzzi: { n: 'Jacuzzi', g: 's', u: 'nos', p: 0, l: 0, a: 1, ps: 'Outdoor spa — by brand', ls: 'Outdoor spa — by brand' },
+  privacy: { n: 'Privacy screens', g: 's', u: 'sqft', p: 550, l: 550, ps: 'By the design: WPC ₹550 · CNC WPC ₹590 · HPL ₹750 · CNC MS ₹850', ls: 'By the design: WPC ₹550 · CNC WPC ₹590 · HPL ₹750 · CNC MS ₹850' },
+  shaftcover: { n: 'Shaft cover', g: 's', u: 'sqft', p: 550, l: 550, ps: 'With MS frame: polycarbonate ₹550 · walk-on glass ₹1,500 · MS grating ₹800 · louvres ₹950', ls: 'Same' },
+  pipecover: { n: 'Pipe cover', g: 's', u: 'sqft', p: 550, l: 550, ps: 'Opening cover: cement board ₹550 · MS jali ₹850 · aluminium louvres ₹1,100 · WPC ₹650', ls: 'Same' },
+  mstair: { n: 'Stairs to the stairs-room roof', g: 's', u: 'nos', p: 80000, l: 80000, ps: 'Ladder ₹18,000 · MS stair ₹80,000 · spiral ₹1,10,000', ls: 'Same' },
+  stair_ref: { n: 'Old stairs refurbished', g: 'c', u: 'nos', p: 8000, l: 8000, ps: 'Rust removed, repaired, painted', ls: 'Same' },
+  rack: { n: 'Bottle rack', g: 's', u: 'sqft', p: 1250, l: 1250, ps: 'Bottle rack with lights', ls: 'Bottle rack with lights' },
+  accover: { n: 'AC unit cover', g: 's', u: 'nos', p: 18000, l: 18000, ps: 'outrr AC cover', ls: 'outrr AC cover' },
+  wroom: { n: 'Washroom (porta cabin)', g: 's', u: 'sqft', p: 2000, l: 2000, ps: 'Priced part by part from the cabin design', ls: 'Same' },
+  staffr: { n: 'Staff room (porta cabin)', g: 's', u: 'sqft', p: 2000, l: 2000, ps: 'Priced part by part from the cabin design', ls: 'Same' },
+  sroom: { n: 'Storage room (porta cabin)', g: 's', u: 'sqft', p: 2000, l: 2000, ps: 'Priced part by part from the cabin design', ls: 'Same' },
+  proom: { n: 'Pantry room (porta cabin)', g: 's', u: 'sqft', p: 2000, l: 2000, ps: 'Priced part by part from the cabin design', ls: 'Same' },
+  cab_fill: { n: 'Cabin site filler', g: 's', u: 'sqft', p: 0, l: 0, a: 1, ps: 'Closing the gap to a slanted / stepped wall', ls: 'Same' },
+  cab_ext: { n: 'Cabin extended into the gap (site-built)', g: 's', u: 'sqft', p: 0, l: 0, a: 1, ps: 'Gap joined into the cabin', ls: 'Same' },
+  chajja_cut: { n: 'Chajja cutting (for the cabin)', g: 'c', u: 'rft', p: 0, l: 0, a: 1, ps: 'RCC chajja cut back, edge plastered + waterproofed', ls: 'Same' },
+  turf: { n: 'Grass', g: 'f', u: 'sqft', p: 55, l: 165, ps: 'Artificial grass', ls: 'Natural grass' },
+  floor_base: { n: 'Main floor', g: 'f', u: 'sqft', p: 95, l: 120, lw: 1, ps: 'Tiles laid with fixing material + grout (tiles by you)', ls: 'Stone / granite laid (stone by you); marble as per BOQ' },
+  floor_feat: { n: 'Pattern floor (paths, borders, rugs)', g: 'f', u: 'sqft', p: 124, l: 156, lw: 1, ps: 'Main floor + 30% for the pattern', ls: 'Main floor + 30% for the pattern' },
+  pcc: { n: 'PCC / screed under the new floor', g: 'f', u: 'sqft', p: 68, l: 68, lw: 1, ps: 'Levelled PCC base', ls: 'Levelled PCC base' },
+  gravel: { n: 'Pebble bed', g: 'f', u: 'sqft', p: 100, l: 100, lw: 1, ps: 'Pebbles on a membrane', ls: 'Pebbles on a membrane' },
+  peb_border: { n: 'Pebble border', g: 'f', u: 'sqft', p: 929, l: 929, lw: 1, ps: 'Civil border filled with pebbles', ls: 'Same' },
   stone: { n: 'Stepping stones', g: 'f', u: 'nos', p: 1800, l: 3000, lw: 1, ps: 'Sandstone / slate', ls: 'Natural stone, cut and set' },
-  bed: { n: 'Built planter beds', g: 'f', u: 'rft', p: 2500, l: 4500, lw: 1, ps: 'Masonry, waterproofed, soil + plants', ls: 'Stone / tile clad, drip irrigation' },
-  light_soft: { n: 'Lighting (soft & warm)', g: 'li', u: 'area', p: 90, l: 160, lw: 1, ps: 'Profile + spike + cove lights, wiring', ls: 'Branded fittings, warm dim-to-warm, smart switch' },
-  light_full: { n: 'Lighting (all lit up)', g: 'li', u: 'area', p: 160, l: 280, lw: 1, ps: 'Profile, spike, cove, wall + screen lights, wiring', ls: 'Branded fittings, scenes on an app, dimmers' },
-  waterproof: { n: 'Waterproofing', g: 'c', u: 'area', p: 65, l: 110, lw: 1, ps: 'Cementitious, 2 coats', ls: 'PU / membrane system, warranty' },
-  elec: { n: 'Electrical & plumbing points', g: 'c', u: 'area', p: 40, l: 70, lw: 1, ps: 'Points for lights, water, power', ls: 'Concealed, DB, outdoor sockets' },
-  paint: { n: 'Painting (parapet & walls)', g: 'c', u: 'sqft', p: 45, l: 80, lw: 1, ps: 'Exterior emulsion', ls: 'Textured / premium exterior' },
-  wroom: { n: 'Washroom (porta cabin)', g: 's', u: 'sqft', p: 3200, l: 4600, ps: 'PUF porta cabin, WC + basin + shower points, exhaust fan, frosted window', ls: 'Same, 75 mm PUF, full-height tiles, concealed cistern points' },
-  proom: { n: 'Pantry (porta cabin)', g: 's', u: 'sqft', p: 2800, l: 3800, ps: 'PUF porta cabin, door, window, sink + power points, exhaust fan', ls: 'Same, 75 mm PUF, backsplash tiles, chimney point' },
-  staffr: { n: 'Staff room (porta cabin)', g: 's', u: 'sqft', p: 2400, l: 3400, ps: 'PUF porta cabin, door, window, lights + fan points', ls: 'Same, 75 mm PUF, false ceiling, AC point' },
-  sroom: { n: 'Storage room (porta cabin)', g: 's', u: 'sqft', p: 2000, l: 2800, ps: 'PUF porta cabin, door, light point', ls: 'Same, 75 mm PUF, slotted-angle racks' },
-  pod_wp: { n: 'Waterproofing + floor drain (washrooms)', g: 'c', u: 'sqft', p: 180, l: 260, ps: 'Membrane under the washroom floor, floor drain, sealed joints', ls: 'PU membrane, floor drain, warranty' },
-  cab_fill: { n: 'Cabin site filler', g: 's', u: 'sqft', p: 650, l: 950, ps: 'MS frame + PUF panel closing the gap between the cabin and a slanted / stepped wall, flashing on top', ls: 'Same in the cabin\'s outer finish, sealed, powder-coated flashing' },
-  cab_ext: { n: 'Cabin extended into the gap (site-built)', g: 's', u: 'sqft', p: 2400, l: 3200, ps: 'MS frame, PUF wall along the parapet, plinth floor + roof joined to the cabin, flashing', ls: 'Same in the cabin\'s finish and glazing, sealed joints' },
-  chajja_cut: { n: 'Chajja cutting (for the cabin)', g: 'c', u: 'rft', p: 1200, l: 1200, ps: 'RCC chajja cut back, edge plastered + waterproofed', ls: 'Same' },
-  coping: { n: 'Parapet coping', g: 'c', u: 'rft', p: 450, l: 900, lw: 1, ps: 'Granite / kota', ls: 'Marble / sandstone, nosing' },
-  dismantle: { n: 'Dismantling & debris', g: 'c', u: 'area', p: 30, l: 30, lw: 1, ps: 'Old floor out, debris removed', ls: 'Same' },
-  seep_grout: { n: 'Seepage: grouting the floor joints', g: 'c', u: 'area', p: 25, l: 40, lw: 1, ps: 'Open joints cleaned, epoxy / polymer grout', ls: 'Epoxy grout, joint sealant' },
+  bed: { n: 'Built planter beds', g: 'f', u: 'rft', p: 4086, l: 4086, lw: 1, ps: 'Civil planter — ₹2,043 / sq ft of face (2 ft)', ls: 'Same' },
+  lt_spike: { n: 'Spike lights', g: 'li', u: 'nos', p: 1450, l: 1450, lw: 1, ps: 'Warm white spike lights', ls: 'Same' },
+  lt_strip: { n: 'Strip / profile lights', g: 'li', u: 'rft', p: 168, l: 168, lw: 1, ps: '₹550 per running metre', ls: 'Same' },
+  lt_oneway: { n: 'One-way lights', g: 'li', u: 'nos', p: 650, l: 650, lw: 1, ps: 'Screen / up-lights', ls: 'Same' },
+  lt_twoway: { n: 'Up-down wall lights', g: 'li', u: 'nos', p: 750, l: 750, lw: 1, ps: 'Two-way wall lights', ls: 'Same' },
+  lt_inflr: { n: 'In-floor path lights', g: 'li', u: 'nos', p: 1450, l: 1450, lw: 1, ps: 'Flush in-ground lights along the path', ls: 'Same' },
+  waterproof: { n: 'Waterproofing', g: 'c', u: 'area', p: 90, l: 120, lw: 1, ps: 'Chemical waterproofing', ls: 'APP membrane waterproofing' },
+  elec: { n: 'Electrical works', g: 'c', u: 'pct', p: 6, l: 6, lw: 1, ps: 'Wiring, points, DB — % of the project, changes with the design', ls: 'Same' },
+  plumb: { n: 'Plumbing works', g: 'c', u: 'pct', p: 2, l: 2, lw: 1, ps: 'Water + drain points — % of the project, changes with the design', ls: 'Same' },
+  paint: { n: 'Painting (parapet & walls)', g: 'c', u: 'sqft', p: 45, l: 80, lw: 1, ps: 'Exterior emulsion', ls: 'Texture / premium exterior' },
+  walltiles: { n: 'Old wall tiles off + plaster', g: 'c', u: 'sqft', p: 60, l: 60, lw: 1, ps: 'Tiles removed, wall plastered', ls: 'Same' },
+  coping: { n: 'Parapet coping (aluminium)', g: 'c', u: 'rft', p: 720, l: 920, lw: 1, ps: 'Factory-made aluminium coping 9″, powder coated, installed', ls: 'Same with a fitted profile light' },
+  dismantle: { n: 'Old floor taken out + debris', g: 'c', u: 'area', p: 0, l: 0, lw: 1, a: 1, ps: 'Old floor out, debris removed', ls: 'Same' },
+  takedown: { n: 'Taking down old things', g: 'c', u: 'nos', p: 0, l: 0, lw: 1, a: 1, ps: 'Old structures taken down, debris removed', ls: 'Same' },
+  seep_grout: { n: 'Seepage: grouting the floor joints', g: 'c', u: 'area', p: 35, l: 35, lw: 1, ps: 'Open joints cleaned, epoxy / polymer grout', ls: 'Same' },
   seep_redo: { n: 'Seepage: floor out, waterproofing, floor relaid', g: 'c', u: 'area', p: 180, l: 280, lw: 1, ps: 'Old floor removed, cementitious waterproofing, screed', ls: 'PU / membrane system, screed, warranty' },
   seep_slab: { n: 'Seepage: dug to the slab, waterproofed from there', g: 'c', u: 'area', p: 260, l: 380, lw: 1, ps: 'Down to the slab, treatment, new screed', ls: 'Membrane on the slab, protection screed, warranty' },
-  heat: { n: 'Heatproofing', g: 'c', u: 'area', p: 55, l: 90, lw: 1, ps: 'Heat-reflective coating / tiles', ls: 'Insulation boards under the floor' },
-  refurb: { n: 'Floor refurbishing', g: 'c', u: 'area', p: 35, l: 60, lw: 1, ps: 'Repair, polish', ls: 'Repair, polish, sealant' },
-  works: { n: 'Site works', g: 'c', u: 'nos', p: 25000, l: 40000, lw: 1, ps: 'As listed', ls: 'As listed' },
+  heat: { n: 'Heatproofing', g: 'c', u: 'area', p: 0, l: 0, lw: 1, a: 1, ps: 'Heat-reflective coating / insulation', ls: 'Same' },
+  refurb: { n: 'Floor refurbishing', g: 'c', u: 'area', p: 0, l: 0, lw: 1, a: 1, ps: 'Repair, polish', ls: 'Same' },
+  works: { n: 'Site works', g: 'c', u: 'nos', p: 0, l: 0, lw: 1, a: 1, ps: 'As listed', ls: 'As listed' },
   sofa: { n: 'Sofa set', g: 'fu', u: 'nos', p: 120000, l: 250000, ps: 'Rope / MS frame, outdoor fabric', ls: 'Aluminium / teak, quick-dry premium fabric' },
   dining: { n: 'Dining set', g: 'fu', u: 'nos', p: 90000, l: 180000, ps: '6 seater, MS / rope', ls: '6 seater, teak / aluminium' },
   chair: { n: 'Chairs', g: 'fu', u: 'nos', p: 12000, l: 25000, ps: 'Outdoor chair', ls: 'Designer outdoor chair' },
@@ -62,7 +80,7 @@ export const RATES = { v: 1, design_pct: 5, lw_min: 1000000, valid_days: 7, earl
   bench: { n: 'Bench', g: 'fu', u: 'rft', p: 8000, l: 16000, ps: 'Outdoor bench', ls: 'Teak / stone bench' },
   rug: { n: 'Outdoor rugs', g: 'fu', u: 'nos', p: 15000, l: 35000, ps: 'Outdoor rug', ls: 'Handwoven outdoor rug' },
   decor: { n: 'Lanterns, poufs & decor', g: 'fu', u: 'nos', p: 15000, l: 35000, ps: 'Lanterns, string lights, cushions', ls: 'Designer lanterns, poufs, throws' },
-  plant: { n: 'Plants', g: 'pl', u: 'nos', p: 2500, l: 5000, ps: '3–5 ft plants, pot + soil', ls: '5–8 ft specimen plants, designer pots' },
+  plant: { n: 'Plants', g: 'pl', u: 'nos', p: 2500, l: 5000, ps: 'outrr store price of the picked plant', ls: 'outrr store price of the picked plant' },
   planter_frp: { n: 'FRP planter troughs', g: 'pl', u: 'nos', p: 12000, l: 22000, ps: 'FRP trough with plants', ls: 'Premium FRP / corten trough with plants' },
   planter: { n: 'Planters', g: 'pl', u: 'nos', p: 4000, l: 9000, ps: 'Planter with plant', ls: 'Designer planter with plant' } } };
 
@@ -72,7 +90,7 @@ const r0 = v => Math.round(v), inr = n => '₹' + Math.round(n).toLocaleString('
 const fi = v => { const t = Math.round(v * 12), f = Math.floor(t / 12), i = t % 12; return i ? `${f}′ ${i}″` : `${f}′`; };
 const foot = it => { const r = (+it.rot || 0) % 180; return r ? [+it.d, +it.w] : [+it.w, +it.d]; };
 const shoe = p => Math.abs(p.reduce((a, q, i) => { const n = p[(i + 1) % p.length]; return a + q[0] * n[1] - n[0] * q[1]; }, 0) / 2);
-export function mergeRates(db) { const R = JSON.parse(JSON.stringify(RATES)); if (db && typeof db === 'object') { Object.keys(db).forEach(k => { if (k !== 'items') R[k] = db[k]; }); Object.entries(db.items || {}).forEach(([k, v]) => { R.items[k] = Object.assign({}, R.items[k] || {}, v); }); } return R; }
+export function mergeRates(db) { const R = JSON.parse(JSON.stringify(RATES)); if (db && typeof db === 'object' && (+db.v || 1) >= RATES.v) {   /* 264: a rate card saved before v2 (old estimates) is ignored */ Object.keys(db).forEach(k => { if (k !== 'items') R[k] = db[k]; }); Object.entries(db.items || {}).forEach(([k, v]) => { R.items[k] = Object.assign({}, R.items[k] || {}, v); }); } return R; }
 
 // the things on the plan, numbered (what the 3D labels and the list show)
 export function things(plan) { const out = []; let n = 0;
@@ -83,6 +101,7 @@ export function things(plan) { const out = []; let n = 0;
 function key(it) { const c = it.cat;
   if (c === 'privacy') return it.pipe ? 'pipecover' : 'privacy';
   if (c === 'planter') return it.frp ? 'planter_frp' : 'planter';
+  if (c === 'water') return 'w_' + ({ rain: 'rain', geyser: 'geyser', cascade: 'cascade' }[it.mech] || 'wall');   // 264: the water mechanism is the numbered line; tank / wall / pump / lights follow it
   if (c === 'lights') return null; if (c === 'turf') return 'turf'; if (c === 'pathway') return null;
   if (c === 'works') return 'works';
   return RATES.items[c] ? c : null; }
@@ -91,43 +110,86 @@ function qty(it, k) { const [w, d] = foot(it), L = Math.max(w, d), h = +it.h || 
     case 'cabin': case 'pergola': case 'deck': case 'shaftcover': case 'turf': case 'wroom': case 'staffr': case 'sroom': case 'proom': return w * d;
     case 'bar': return it.shape === 'L' ? w + d : it.shape === 'curve' ? L * 1.3 : L;
     case 'fbench': return it.shape === 'curve' ? L * 1.57 : L;
-    case 'counter': case 'water': case 'bench': return L;
+    case 'counter': case 'bench': case 'w_wall': case 'w_rain': return L;
+    case 'w_cascade': return 1;
+    case 'w_geyser': return Math.max(1, Math.round(L / 2));
+    case 'rack': return L * (h || 6);
     case 'feature': case 'graffiti': case 'vgarden': return L * (h || 8);
+    case 'pipecover': return L * (h || 9);
     case 'privacy': return (it.zone ? Math.abs(it.zone[1] - it.zone[0]) : L) * (h || (it.mode === 'tank' ? 6 : 3));
     case 'sofa': return Math.min(1.8, Math.max(0.6, (w * d) / 60));
     case 'dining': return Math.min(1.8, Math.max(0.6, L / 8));
     default: return 1; } }
+// 264 (owner): rates that depend on what the thing is made of
+const SCR_RATE = { tropical: 550, boho: 550, fusion: 550, santorini: 590, modern: 750, turkish: 850 };   // WPC / CNC WPC / HPL / CNC MS by the theme's screen
+const FAB_FEAT = { modern: 1, fusion: 1 };   // fabricated feature walls (else civil + tile / stone)
+const PIPE_RATE = { cement: 550, jali: 850, louvre: 1100, wpc: 650 }, SHAFT_RATE = { poly: 550, glass: 1500, grill: 800, louvre: 950 }, MST_RATE = { ladder: 18000, ms: 80000, spiral: 110000 };
+const PR = () => (typeof window !== 'undefined' && window.PRODS) || (typeof PRODS !== 'undefined' ? PRODS : {}) || {};
+function storePrice(it) { const id = it.sku || it.cfgId || it.pick; const p = id && PR()[id]; if (!p || p.cz) return null; const v = typeof window !== 'undefined' && window.baseP ? window.baseP(id) : p.p; return +v > 0 ? +v : null; }
+function cabPrice(it) { try { const p = it.sku && PR()[it.sku], c = p && p.cz && p.cz.cabin; if (!c || !it.layout || typeof window === 'undefined' || !window.mtoCabin) return null; const q = window.mtoCabin(c, it.layout); return q && q.ok ? q.total : null; } catch (e) { return null; } }
+// lights counted from the plan (Flow rates per fitting)
+function lightCount(plan) { const t = plan.site || {}, lv = t.light || 'soft', full = lv === 'full', o = { lt_spike: 0, lt_strip: 0, lt_oneway: 0, lt_twoway: 0, lt_inflr: 0 }; if (lv === 'none') return o;
+  (plan.items || []).forEach(it => { if (!it || it.old) return; const [w, d] = foot(it), L = Math.max(w, d), c = it.cat;
+    if (c === 'pergola' || c === 'deck') o.lt_strip += 2 * (w + d);
+    else if (c === 'bar' || c === 'counter' || c === 'fbench') o.lt_strip += it.shape === 'L' ? w + d : L;
+    else if (c === 'feature' || c === 'vgarden' || c === 'graffiti') { o.lt_strip += L; o.lt_oneway += Math.ceil(L / 3); }
+    else if (c === 'privacy' && !it.pipe) { const zl = it.zone ? Math.abs(it.zone[1] - it.zone[0]) : L; if (t.scrLite === 'profile') o.lt_strip += zl; else if (t.scrLite !== 'none') o.lt_oneway += Math.ceil(zl / 4); }
+    else if (full && (c === 'plant' || c === 'planter')) o.lt_spike += it.frp ? 2 : 1;
+    else if (c === 'cabin' || c === 'wroom' || c === 'staffr' || c === 'sroom' || c === 'proom') o.lt_twoway += 2; });
+  (t.blocks || []).filter(b => b.type === 'mumty' || b.type === 'room' || b.type === 'lift').filter(b => !(t.gone || []).includes(b.id)).forEach(b => { o.lt_twoway += full ? Math.max(2, Math.round(2 * (b.w + b.d) / 8)) : 2; });
+  const f = t.floor || {}; if (f.plights !== false) { const pl = (f.zones || []).filter(z => z.run && !z.eonly).reduce((a, z) => a + Math.max(+z.w || 0, +z.d || 0), 0); o.lt_inflr += Math.floor(pl / 5); }
+  return o; }
 
 // the estimate for one tier
-export function calc(plan, R, tier, brandLW) { const t = plan.site || {}, f = t.floor || {}, T = tier === 'l' ? 'l' : 'p', lines = [];
-  const add = (k, q, note, num) => { const rt = R.items[k]; if (!rt || !(q > 0)) return; if (rt.lw && !brandLW) return; const rate = +rt[T] || 0; const ex = lines.find(x => x.k === k && !num && !x.num); if (ex) { ex.q += q; ex.amt += q * rate; return; } lines.push({ k, g: rt.g, n: rt.n, u: rt.u, q, rate, amt: q * rate, spec: rt[T + 's'], note, num }); };
+export function calc(plan, R, tier, brandLW) { const t = plan.site || {}, f = t.floor || {}, T = tier === 'l' ? 'l' : 'p', lines = [], th = ((plan.su || {}).thm || '').replace('contemporary', 'fusion');
+  // add(key, qty, note, number, own rate, own spec): one line per key (numbered things keep their own line); a: 1 = as per actual
+  const add = (k, q, note, num, rate0, spec0) => { const rt = R.items[k]; if (!rt || !(q > 0)) return; if (rt.lw && !brandLW) return; const act = !!rt.a, rate = act ? 0 : rate0 != null ? rate0 : +rt[T] || 0;
+    const ex = lines.find(x => x.k === k && !num && !x.num && x.rate === rate); if (ex) { ex.q += q; ex.amt += q * rate; return; }
+    lines.push({ k, g: rt.g, n: rt.n, u: rt.u, q, rate, amt: q * rate, spec: spec0 || rt[T + 's'], note, num, act }); };
+  const lump = (k, amt, note, num, n) => { const rt = R.items[k]; if (!rt || !(amt > 0)) return; if (rt.lw && !brandLW) return; lines.push({ k, g: rt.g, n: n || rt.n, u: 'lump', q: 1, rate: amt, amt, spec: rt[T + 's'], note, num }); };
   // terrace area (the outline less the roof's blocks)
   const pw = +t.pw || 0, pd = +t.pd || 0, out = Array.isArray(t.outline) && t.outline.length > 2 ? t.outline : [[0, 0], [pw, 0], [pw, pd], [0, pd]];
   const blocks = (t.blocks || []).filter(b => !(t.gone || []).includes(b.id)), A = Math.max(0, shoe(out) - blocks.reduce((a, b) => a + b.w * b.d, 0));
   const per = out.reduce((a, q, i) => { const n = out[(i + 1) % out.length]; return a + Math.hypot(n[0] - q[0], n[1] - q[1]); }, 0);
-  things(plan).forEach(x => add(x.k, x.q, x.size, x.n));
-  // floor from the floor layout
+  things(plan).forEach(x => { const it = x.it, k = x.k, [w, d] = foot(it), L = Math.max(w, d);
+    if (k === 'cabin' || k === 'wroom' || k === 'staffr' || k === 'sroom' || k === 'proom') { const cp = cabPrice(it); if (cp != null) return lump(k, cp, x.size, x.n, x.label); return add(k, x.q, x.size, x.n); }
+    if (k === 'pergola') { add(k, x.q, x.size, x.n, (+R.items.pergola[T] || 0) * (1 + 0.05 * Math.max(0, Math.ceil((+it.h || 9) - 9)))); if (FAB_FEAT[th]) add('pg_louvre', x.q, x.size); return; }
+    if (k === 'feature') return add(k, x.q, x.size, x.n, FAB_FEAT[th] ? 1250 : 950, FAB_FEAT[th] ? 'Fabricated feature wall' : 'Civil with tile / stone');
+    if (k === 'privacy') { const r = SCR_RATE[th] || 550; return add(k, x.q, x.size, x.n, r, ({ 550: 'WPC slats on an MS frame', 590: 'CNC-cut WPC on an MS frame', 750: 'HPL on an MS frame', 850: 'CNC-cut MS sheet' })[r] + ' — ₹' + r + ' / sq ft'); }
+    if (k === 'pipecover') return add(k, x.q, x.size, x.n, PIPE_RATE[it.pmat] || 550);
+    if (k === 'shaftcover') return add(k, x.q, x.size, x.n, (SHAFT_RATE[it.smat] || 550) - ((plan.su || {}).shaftMS === false ? 250 : 0));
+    if (k === 'mstair') { const m = t.mstair || {}; return m.state === 'refurb' ? add('stair_ref', 1, x.label, x.n) : add(k, 1, x.label, x.n, MST_RATE[m.type] || 80000); }
+    if (/^w_/.test(k)) { add(k, x.q, x.size, x.n); const H = +it.h || 7;   // the water feature's other parts
+      if (k !== 'w_geyser') add('w_back', L * H, 'behind ' + x.label); add('w_tank', L * Math.max(2, Math.min(d || 2.5, 4)), x.label); add('w_pump', 1, x.label); add('w_light', Math.max(1, Math.ceil(L / 3)), x.label); if (k === 'w_rain') add('w_frame', L + 2 * H, x.label); return; }
+    if (['fu', 'pl'].includes((R.items[k] || {}).g)) { const sp = storePrice(it); if (sp != null) return add(k, 1, x.size, x.n, sp, 'outrr store price'); }
+    add(k, x.q, x.size, x.n); });
+  // floor from the floor layout (laying only — tiles / stone by you), PCC under every new floor
   let feat = 0, deck = 0, turf = 0, grav = 0, stones = 0, bed = 0, rugs = 0;
   (f.zones || []).forEach(z => { if (z.eonly || z.s === '#edge') return; const a = z.k === 'prug' ? z.w * z.d : z.k === 'circ' ? Math.PI * z.r * z.r : z.k === 'poly' ? shoe(z.pts) : z.k === 'inlay' ? Math.PI * (z.w / 2) * (z.w / 2) : 0;
     if (z.k === 'stone') stones++; else if (z.k === 'bed') bed += Math.max(z.w, z.d); else if (z.k === 'rug') rugs++; else if (z.k === 'poly' && z.s === 'turf') turf += a; else if (z.k === 'poly' && z.s === 'peb') grav += a; else if (z.wpc) deck += a; else if (z.k !== 'inlay') feat += a; });
   if (f.border && f.border.w) feat += per * f.border.w;
   const base = Math.max(0, A - feat - deck - turf - grav - (things(plan).filter(x => x.k === 'deck').reduce((a, x) => a + x.q, 0)));
-  if (f.lay) { add('floor_base', base); add('floor_feat', feat); }
+  if (f.lay) { add('floor_base', base); add('floor_feat', feat); add('pcc', base + feat); }
   add('deck', deck); add('turf', turf); add('gravel', grav); add('stone', stones); add('bed', bed);
   if (rugs) add('rug', rugs); if (f.theme) add('decor', 1);
-  // lighting, civil & services
-  if (t.light === 'soft') add('light_soft', A); else if (t.light === 'full') add('light_full', A);
+  // lighting: every fitting counted
+  Object.entries(lightCount(plan)).forEach(([k, q]) => add(k, q));
+  // civil & services
   const su0 = plan.su || {}, sp = su0.seep || {}, sA = sp.has ? A * ({ little: 0.15, some: 0.4, whole: 1 }[sp.amt || 'some'] || 0.4) : 0;   // 278 (owner): seepage + heatproofing
   if (sA) add('seep_' + (['grout', 'redo', 'slab'].includes(sp.fix) ? sp.fix : 'redo'), sA);
   if (su0.heat === 'want') add('heat', A);
-  add('waterproof', sp.has && sp.fix !== 'grout' ? Math.max(0, A - sA) : A); add('elec', A);
+  add('waterproof', sp.has && sp.fix !== 'grout' ? Math.max(0, A - sA) : A);
   const wallA = per * (+t.par || 3) + blocks.filter(b => b.type !== 'shaft').reduce((a, b) => a + 2 * (b.w + b.d) * (+b.h || 9), 0); add('paint', wallA);
+  if ((su0.rm || {}).walltiles) add('walltiles', wallA);
   { const fq = (plan.items || []).reduce((q, o) => q + (o && o.cat === 'cabin' && !o.old && o.fillOff ? +o.fillSq || 0 : 0), 0); if (fq) add('cab_fill', fq); const fx = (plan.items || []).reduce((q, o) => q + (o && o.cat === 'cabin' && !o.old && !o.fillOff ? Math.ceil(+o.fillArea || 0) : 0), 0); if (fx) add('cab_ext', fx); const cc = (t.cjCut || []).reduce((q, c) => q + (+c.len || 0), 0); if (cc) add('chajja_cut', cc); }   /* 351 */
-  { const wq = (plan.items || []).reduce((q, o) => q + (o && !o.old && o.cat === 'wroom' ? foot(o)[0] * foot(o)[1] : o && !o.old && o.cat === 'staffr' && o.layout && (o.layout.inside || {}).swc ? 24 : 0), 0); if (wq) add('pod_wp', wq); }   // 367 (owner): every washroom is waterproofed
   if (t.coping && t.coping.state && t.coping.state !== 'old') add('coping', per);
-  const fa = (plan.su || {}).flAct; if (fa === 'change' || ((plan.su || {}).rm || {}).floor0) add('dismantle', A); else if (fa === 'refurb') add('refurb', A);
-  const sum = g => lines.filter(x => x.g === g).reduce((a, x) => a + x.amt, 0), main = ['s', 'f', 'li', 'c'].reduce((a, g) => a + sum(g), 0), design = main * (+R.design_pct || 0) / 100;
-  return { lines, sums: Object.fromEntries(G.map(([g]) => [g, sum(g)])), main, design, total: main + design, A, per }; }
+  const fa = su0.flAct; if (fa === 'change' || (su0.rm || {}).floor0) add('dismantle', A); else if (fa === 'refurb') add('refurb', A);
+  if ((t.goneIt || []).length || (t.gone || []).length) add('takedown', (t.goneIt || []).length + (t.gone || []).length);
+  // electrical + plumbing = % of the work (Flow's average)
+  const sum = g => lines.filter(x => x.g === g).reduce((a, x) => a + x.amt, 0), core = ['s', 'f', 'li', 'c'].reduce((a, g) => a + sum(g), 0);
+  ['elec', 'plumb'].forEach(k => { const rt = R.items[k]; if (!rt || (rt.lw && !brandLW)) return; const pc = +rt[T] || 0; if (pc > 0 && core > 0) lines.push({ k, g: rt.g, n: rt.n, u: 'pct', q: pc, rate: pc, amt: Math.round(core * pc / 100), spec: rt[T + 's'] }); });
+  const main = ['s', 'f', 'li', 'c'].reduce((a, g) => a + sum(g), 0), dp = main >= (+R.design_hi_from || 2000000) ? +(R.design_pct_hi ?? R.design_pct) || 0 : +R.design_pct || 0, design = main * dp / 100;
+  return { lines, sums: Object.fromEntries(G.map(([g]) => [g, sum(g)])), main, design, dpct: dp, total: main + design, A, per, actual: lines.filter(x => x.act).map(x => x.n) }; }
 
 export function estimate(plan, R) { const p0 = calc(plan, R, 'p', true), lw = p0.total >= (+R.lw_min || 1000000); return { lw, p: lw ? p0 : calc(plan, R, 'p', false), l: calc(plan, R, 'l', lw) }; }
 
@@ -141,22 +203,22 @@ export function page(plan, R, E, opt) { opt = opt || {}; const brand = E.lw ? 'L
   const head = `<div class="pp-h"><div class="pp-logo ${E.lw ? 'lw' : 'or'}">${E.lw ? 'LifeWall<small>Design &amp; build · 300+ outdoor projects</small>' : 'outrr<small>Every outdoor possibility</small>'}</div><div class="pp-meta"><b>Proposal${who ? ' for ' + e(who) : ''}</b><span>${e(plan.name || ((plan.site || {}).kind === 'ground' ? 'Lawn plan' : 'Terrace plan'))} · ${dt(today)}</span><span>${e(TH)} theme · ${e(LY)} floor layout</span><span>Valid till ${dt(till)}</span></div></div>`;
   const tierBox = (T, nm, sub) => `<div class="pp-tier ${T}"><small>${nm}</small><b>${inr(tot(T))}</b><span>+ GST as applicable</span><em>${sub}</em></div>`;
   const offer = `<div class="pp-offer">Book within ${+R.early_hours || 48} hours: extra ${+R.early_pct || 5}% off, up to ${inr(+R.early_max || 25000)}.</div>`;
-  const brk = `<table class="pp-t"><thead><tr><th></th><th>Premium</th><th>Luxury</th></tr></thead><tbody>${G.filter(([g]) => g !== 'fu' && g !== 'pl').map(([g, nm]) => E.p.sums[g] || E.l.sums[g] ? `<tr><td>${nm}</td><td>${inr(E.p.sums[g])}</td><td>${inr(E.l.sums[g])}</td></tr>` : '').join('')}<tr><td>Design &amp; drawings (${+R.design_pct || 0}%)</td><td>${inr(E.p.design)}</td><td>${inr(E.l.design)}</td></tr>${['fu', 'pl'].map(g => `<tr class="pp-add${add[g] ? ' on' : ''}"><td><label><input type="checkbox" data-pp="add:${g}"${add[g] ? ' checked' : ''}${opt.print ? ' disabled' : ''}> ${g === 'fu' ? 'Furniture &amp; decor' : 'Plants &amp; planters'} <i>add-on</i></label></td><td>${inr(E.p.sums[g])}</td><td>${inr(E.l.sums[g])}</td></tr>`).join('')}<tr class="pp-tot"><td>Total</td><td>${inr(tot('p'))}</td><td>${inr(tot('l'))}</td></tr></tbody></table>`;
+  const brk = `<table class="pp-t"><thead><tr><th></th><th>Premium</th><th>Luxury</th></tr></thead><tbody>${G.filter(([g]) => g !== 'fu' && g !== 'pl').map(([g, nm]) => E.p.sums[g] || E.l.sums[g] ? `<tr><td>${nm}</td><td>${inr(E.p.sums[g])}</td><td>${inr(E.l.sums[g])}</td></tr>` : '').join('')}<tr><td>Design &amp; drawings (${E.p.dpct}%)</td><td>${inr(E.p.design)}</td><td>${inr(E.l.design)}</td></tr>${['fu', 'pl'].map(g => `<tr class="pp-add${add[g] ? ' on' : ''}"><td><label><input type="checkbox" data-pp="add:${g}"${add[g] ? ' checked' : ''}${opt.print ? ' disabled' : ''}> ${g === 'fu' ? 'Furniture &amp; decor' : 'Plants &amp; planters'} <i>add-on</i></label></td><td>${inr(E.p.sums[g])}</td><td>${inr(E.l.sums[g])}</td></tr>`).join('')}<tr class="pp-tot"><td>Total</td><td>${inr(tot('p'))}</td><td>${inr(tot('l'))}</td></tr></tbody></table>`;
   const scope = E.lw ? `<p>Full design &amp; build by LifeWall: structures, flooring, lighting, civil work, waterproofing, electrical and plumbing points, painting, delivery and installation.</p>` : `<p>Made, delivered and installed by outrr. <b>Not included:</b> ${OUT_SCOPE}. Projects of ${inr(+R.lw_min || 1000000)} and more are done end-to-end by LifeWall.</p>`;
-  const notes = `<ul class="pp-n"><li>Prices include delivery and installation. GST extra as applicable.</li><li>This is an estimate from your plan. Final price after the site visit and exact measurements — it changes if the sizes or your requirements change.</li><li>Furniture, decor and plants are optional add-ons.</li><li>Valid for ${+R.valid_days || 7} days.</li></ul>`;
+  const notes = `<ul class="pp-n"><li>Prices include delivery and installation. GST extra as applicable.</li><li>This is an estimate from your plan. Final price after the site visit and exact measurements — it changes if the sizes or your requirements change.</li><li>Furniture, decor and plants are optional add-ons, at outrr store prices.</li><li>Tiles / stone for the floors are by you — the price covers laying, fixing material and grout.</li><li>Electrical and plumbing works are a % of the project and change with the final design.</li>${E.p.actual.length ? `<li><b>As per actual</b> — given in the BOQ after design and drawings: ${e(E.p.actual.join(', '))}.</li>` : ''}<li>Valid for ${+R.valid_days || 7} days.</li></ul>`;
   const terms = `<ol class="pp-pay"><li><b>10%</b> to book (adjusted in the final price)</li><li><b>40%</b> after the site visit, measurements and drawings are approved</li><li><b>40%</b> before material goes to site</li><li><b>10%</b> on handover</li></ol>`;
   const summary = `<section class="pp-sec" data-t="sum"><div class="pp-tiers">${tierBox('p', 'Premium', 'Great materials, smart finishes')}${tierBox('l', 'Luxury', 'Top-end materials, finishes and fittings')}</div>${offer}
     ${opt.img ? `<img class="pp-img" src="${opt.img}" alt="Your terrace, bird's-eye view">` : '<div id="ppv" class="pp-v"></div>'}
     ${opt.before ? `<h3>Before → after</h3><div class="pp-ba"><figure>${opt.before}<figcaption>Your roof today</figcaption></figure>${opt.base ? `<figure>${opt.base}<figcaption>After the take-down — the base</figcaption></figure>` : ''}${opt.after ? `<figure>${opt.after}<figcaption>Your new design</figcaption></figure>` : ''}</div>` : ''}
     <h3>What's in your design</h3><ol class="pp-list">${list.map(x => `<li><b>${e(x.label)}</b>${x.size ? ` <span>${x.size}</span>` : ''}</li>`).join('')}</ol>
     <h3>Estimate</h3>${brk}<h3>Scope</h3>${scope}<h3>Payment</h3>${terms}<h3>Notes</h3>${notes}</section>`;
-  const row = (x, y) => `<tr><td>${x.num ? x.num + '. ' : ''}${e(x.n)}${x.note ? `<small>${e(x.note)}</small>` : ''}</td><td class="pp-q">${x.u === 'nos' ? (['sofa', 'dining', 'decor'].includes(x.k) || !Number.isInteger(x.q) ? '1 set' : x.q + ' nos') : r0(x.q).toLocaleString('en-IN') + ' ' + (x.u === 'area' ? 'sq ft' : x.u === 'rft' ? 'running ft' : 'sq ft')}</td><td><small>${e(x.spec || '')}</small>${inr(x.amt)}</td><td><small>${e((y || {}).spec || '')}</small>${y ? inr(y.amt) : '—'}</td></tr>`;
+  const row = (x, y) => `<tr><td>${x.num ? x.num + '. ' : ''}${e(x.n)}${x.note ? `<small>${e(x.note)}</small>` : ''}</td><td class="pp-q">${x.u === 'lump' ? '1' : x.u === 'pct' ? x.q + '% of the work' : x.u === 'nos' ? (['sofa', 'dining', 'decor'].includes(x.k) || !Number.isInteger(x.q) ? '1 set' : x.q + ' nos') : r0(x.q).toLocaleString('en-IN') + ' ' + (x.u === 'area' ? 'sq ft' : x.u === 'rft' ? 'running ft' : 'sq ft')}</td><td><small>${e(x.spec || '')}</small>${x.act ? 'As per actual' : inr(x.amt)}</td><td><small>${e((y || {}).spec || '')}</small>${y ? (y.act ? 'As per actual' : inr(y.amt)) : '—'}</td></tr>`;
   const grp = g => { const P = E.p.lines.filter(x => x.g === g), L = E.l.lines.filter(x => x.g === g); if (!P.length && !L.length) return ''; const keys = [...new Set(P.concat(L).map(x => x.k + ':' + (x.num || 0)))];
     return `<h3>${G.find(z => z[0] === g)[1]}${g === 'fu' || g === 'pl' ? ' <i>(add-on)</i>' : ''}</h3><table class="pp-t pp-d"><thead><tr><th>Item</th><th>Qty</th><th>Premium</th><th>Luxury</th></tr></thead><tbody>${keys.map(k => { const [kk, nn] = k.split(':'), a = P.find(x => x.k === kk && (x.num || 0) == nn), b = L.find(x => x.k === kk && (x.num || 0) == nn); return a ? row(a, b) : b ? row(Object.assign({}, b, { amt: 0, spec: '' }), b) : ''; }).join('')}</tbody></table>`; };
   const fl = plan.floorDesc || [];
   const detailed = `<section class="pp-sec" data-t="det"><div class="pp-tiers">${tierBox('p', 'Premium', '')}${tierBox('l', 'Luxury', '')}</div>
     ${fl.length ? `<h3>Floor schedule</h3><table class="pp-t"><tbody>${fl.map(([a, b]) => `<tr><td>${e(a)}</td><td>${e(b)}</td></tr>`).join('')}</tbody></table>` : ''}
-    ${G.map(([g]) => grp(g)).join('')}<h3>Design &amp; drawings</h3><p>${+R.design_pct || 0}% of the work: ${inr(E.p.design)} (Premium) / ${inr(E.l.design)} (Luxury) — 2D plan, 3D views, working drawings, site supervision.</p>
+    ${G.map(([g]) => grp(g)).join('')}<h3>Design &amp; drawings</h3><p>${E.p.dpct}% of the work: ${inr(E.p.design)} (Premium) / ${inr(E.l.design)} (Luxury) — 2D plan, 3D views, working drawings, site supervision.</p>
     <h3>Scope</h3>${scope}<h3>Payment</h3>${terms}<h3>Notes</h3>${notes}</section>`;
   if (opt.print) return `${head}${summary}<div class="pp-br"></div>${detailed}`;
   return `${head}<div class="pp-tabs"><button type="button" data-pp="tab:sum" class="${opt.tab !== 'det' ? 'on' : ''}">Summary</button><button type="button" data-pp="tab:det" class="${opt.tab === 'det' ? 'on' : ''}">Detailed with specs</button><button type="button" data-pp="pdf" class="pp-pdf">Download PDF</button><button type="button" data-pp="pack" class="pp-pdf pp-pack">Free design package</button></div>${opt.tab === 'det' ? detailed : summary}`; }

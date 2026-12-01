@@ -90,7 +90,7 @@
     if (W == null || !in12(W) || W < Wmin || W > Wmax) return { ok: false, error: 'Width must be ' + Wmin + ' to ' + Wmax + ' ft' };
     if (!((num(c.shell) || 0) > 0) || !arr(c.bays).length) return { ok: false, error: 'This design is not ready to order yet' };
     var fl = L * W, pick = function (list, name) { return arr(list).filter(function (x) { return x && x.name === name; })[0] || arr(list)[0] || null; };
-    var roof = pick(c.roofs, lay.roof), hgt = pick(c.heights, lay.height), pnl = pick(c.panels, lay.panel), gls = pick(c.glasses, lay.glass), frm = pick(c.frames, lay.frame);
+    var roof = pick(c.roofs, lay.roof), hgt = pick(c.heights, lay.height), pnl = pick(c.panels, lay.panel), gls = pick(c.glasses, lay.glass), frm = pick(c.frames, lay.frame), sdr = pick(c.sdoors, lay.sdoor);   /* 264: solid door material, per leaf */
     var ws = 0, nb = 0, nsl = 0, ndr = 0, cnt = {}, walls = {}, si, err = null, sub = lay._sub === '1', cut = null, nopen = 0, ncx = 0;
     if (!sub && lay.cut && ['fl', 'fr', 'bl', 'br'].indexOf(lay.cut.corner) >= 0) {   /* 256 / 362: slant corner cut (= _mto_cabin) — ax / bz in ft (1″), old saves a / b panels */
       var cco = lay.cut.corner, lf9 = /l$/.test(cco), fr9 = /^f/.test(cco), nL = Math.ceil(L / bay), nW = Math.ceil(W / bay), cax, cbz;
@@ -112,7 +112,7 @@
         var sp = Math.max(Math.floor(dv(b.span, 1)), 1);
         if (i + sp > n) return { ok: false, error: b.name + ' does not fit at the end of the ' + side + ' wall' };
         for (var j = 1; j < sp; j++) if (ks[i + j] !== '-') return { ok: false, error: b.name + ' needs ' + sp + ' bays on the ' + side + ' wall' };
-        ws += (num(b.price) || 0) + (b.solid ? num(pnl && pnl.extra) || 0 : 0) + (b.glass ? num(gls && gls.extra) || 0 : 0) + (b.glass || b.door ? num(frm && frm.extra) || 0 : 0);
+        ws += (num(b.price) || 0) + (b.solid ? num(pnl && pnl.extra) || 0 : 0) + (b.glass ? num(gls && gls.extra) || 0 : 0) + (b.glass || b.door ? num(frm && frm.extra) || 0 : 0) + (k === 'door' ? 1 : k === 'pdouble' ? 2 : 0) * (num(sdr && sdr.extra) || 0);
         cnt[k] = (cnt[k] || 0) + 1; nb += sp; i += sp; if (/^slide/.test(k)) nsl++; if (b.door) ndr++; if (k === 'open') nopen++; if (k === 'cutx') ncx++;
       }
       walls[side] = ks;
@@ -123,7 +123,7 @@
     var summ = arr(c.bays).filter(function (x) { return cnt[x.key]; }).map(function (x) { return x.name + ' × ' + cnt[x.key]; }).join(', ');
     var nm = function (x) { return x ? x.name : null; };
     var lines = [{ name: (c.kind || 'Cabin') + ' shell · ' + L + ' × ' + W + ' ft (' + fl + ' sq ft) · ' + ((roof && roof.name) || 'roof'), amount: samt },
-      { name: 'Walls · ' + nb + ' bays: ' + summ, amount: wamt }, { name: 'Spec: ' + [nm(hgt), nm(pnl), nm(gls), nm(frm)].filter(function (x) { return x != null; }).join(', '), amount: 0 }];
+      { name: 'Walls · ' + nb + ' bays: ' + summ, amount: wamt }, { name: 'Spec: ' + [nm(hgt), nm(pnl), nm(gls), nm(frm), cnt.door || cnt.pdouble ? nm(sdr) : null].filter(function (x) { return x != null; }).join(', '), amount: 0 }];
     var total = samt + wamt, items = {}, its = arr(c.items), a2;
     // 159: sliding door tracks, full-height doors, rain gutter, pergola projection
     var trk = pick(c.tracks, lay.tracks);
@@ -194,13 +194,13 @@
     if (rx > 0) { a2 = rnd(rx); lines.push({ name: 'Bigger rooms · ' + rxs.join(', '), amount: a2 }); total += a2; }
     var wout = null, wg = lay.wing;   /* 255: an L / T cabin — the wing is priced like a cabin of its own (= _mto_cabin) */
     if (lay._sub !== '1' && wg && typeof wg === 'object' && SIDES.indexOf(wg.side) >= 0) {
-      var cb2 = cabin(c, { L: wg.L, W: wg.W, walls: wg.walls, roof: lay.roof, height: lay.height, panel: lay.panel, glass: lay.glass, frame: lay.frame, floor: lay.floor, ceiling_type: lay.ceiling_type, wall_fin: lay.wall_fin, tracks: lay.tracks, full_doors: lay.full_doors, items: (num((lay.items || {}).ceiling) || 0) > 0 ? { ceiling: 1 } : {}, _sub: '1' });
+      var cb2 = cabin(c, { L: wg.L, W: wg.W, walls: wg.walls, roof: lay.roof, height: lay.height, panel: lay.panel, glass: lay.glass, frame: lay.frame, floor: lay.floor, ceiling_type: lay.ceiling_type, wall_fin: lay.wall_fin, tracks: lay.tracks, full_doors: lay.full_doors, sdoor: lay.sdoor, items: (num((lay.items || {}).ceiling) || 0) > 0 ? { ceiling: 1 } : {}, _sub: '1' });
       if (!cb2.ok) return { ok: false, error: 'Wing: ' + (cb2.error || 'check it') };
       cb2.lines.forEach(function (x) { if ((num(x.amount) || 0) !== 0 || !/^Spec/.test(x.name)) lines.push({ name: 'Wing · ' + x.name, amount: x.amount }); });
       total += cb2.total; fl += cb2.floor; wout = { side: wg.side, at: Math.max(Math.floor(num(wg.at) || 0), 0), n: Math.floor(num(wg.n) || 2), d: Math.floor(num(wg.d) || 8), shape: wg.shape, L: cb2.L, W: cb2.W, walls: cb2.layout.walls };
     }
     return { ok: true, L: L, W: W, floor: fl, size: L === Math.floor(L) && W === Math.floor(W) ? L + ' × ' + W + ' ft' : fi(L).replace("'-", '′ ').replace('"', '″') + ' × ' + fi(W).replace("'-", '′ ').replace('"', '″'), total: total, lines: lines,
-      layout: { L: L, W: W, roof: nm(roof), height: nm(hgt), panel: nm(pnl), glass: nm(gls), frame: nm(frm), walls: walls, items: items, places: places,
+      layout: { L: L, W: W, roof: nm(roof), height: nm(hgt), panel: nm(pnl), glass: nm(gls), frame: nm(frm), sdoor: nm(sdr), walls: walls, items: items, places: places,
         tracks: nm(trk), full_doors: lay.full_doors === true, gutter: gsd, proj: pj,
         floor: nm(flo), wall_fin: wfin, deck_lights: dls, ceiling_type: nm(ceilT), wing: wout, cut: cut ? { corner: cut.corner, ax: cut.ax, bz: cut.bz } : null } };
   }
@@ -628,7 +628,7 @@
     return '<label class="wz-row"><span><b>Partition walls</b><small>split it into rooms — size, move and add doors on the 2D layout</small></span><span class="wz-pr"></span><input type="checkbox" class="wz-sw" data-wztog="ipart"' + (on ? ' checked' : '') + '></label>'; }
   function cbPartSec(c, lay) {
     if (!cbItem(c, 'ppart') && !cbItem(c, 'gpart') && !cbItem(c, 'fpart')) return ''; var PS = cbParts(lay); if (!PS.length) return '';
-    var NM = { ppart: 'PUF', gpart: 'Glass', fpart: 'Frosted glass' }, AD = cbIns(lay).adds || {};
+    var NM = { ppart: 'Aerocon', gpart: 'Glass', fpart: 'Frosted glass' }, AD = cbIns(lay).adds || {};
     var h = '<p class="wz-lbl wz-nb" style="margin-top:14px">Partition walls</p><p class="wz-sub">Tap a wall on the <b>2D layout</b> to move it, turn it, change it to glass or add a door. Two walls meeting in an L join like one wall.</p>';
     PS.forEach(function (q, n) { var p = q[0], ds = arr(lay.places).filter(function (d) { return cbIsPD(d) && d.hp === p.pid; });
       var ox = S.cbPx === q[1] || S.psel === q[1]; h += '<div class="wz-row" style="flex-wrap:wrap;cursor:pointer" data-cbpt="px:' + q[1] + '"><span><b>' + (ox ? '▾ ' : '▸ ') + 'Wall ' + (n + 1) + ' · ' + NM[p.key] + '</b><small>' + (ds.length ? ds.map(function (d) { return (DOOR_T.filter(function (t) { return t[0] === cbDoorT(d); })[0] || [0, 'Door'])[1]; }).join(', ') : 'no door') + '</small></span><span style="display:flex;gap:6px"><button type="button" class="ts-back" data-cbpt="pick:' + q[1] + '">✎ On 2D</button><button type="button" class="ts-back" data-cbpt="del:' + q[1] + '" aria-label="Remove">🗑</button></span>' +
@@ -1426,7 +1426,7 @@
     }
     if (sc === 7) {   /* 391: its own first step */
       var US = !S.planLock && cbItem(c, 'toilet');   /* 367 (owner): first — what the cabin is for */
-      if (US) h += '<div class="wz-cards" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;overflow:visible">' + CB_USE.map(function (x) { var on = cbUse(lay) === x[0]; return '<button type="button" data-cbuse="' + x[0] + '" class="wz-card' + (on ? ' on' : '') + '" aria-pressed="' + on + '"><span class="wz-pic">' + inPic('use_' + x[0]) + '</span><b>' + esc(x[1]) + '</b><small>' + esc(x[2]) + '</small></button>'; }).join('') + '</div>' + (cbUse(lay) === 'multi' ? '' : '<p class="wz-sub" style="margin-top:6px">Solid PUF walls and one door to start with — change the walls, size and fittings on the next steps</p>');
+      if (US) h += '<div class="wz-cards" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;overflow:visible">' + CB_USE.map(function (x) { var on = cbUse(lay) === x[0]; return '<button type="button" data-cbuse="' + x[0] + '" class="wz-card' + (on ? ' on' : '') + '" aria-pressed="' + on + '"><span class="wz-pic">' + inPic('use_' + x[0]) + '</span><b>' + esc(x[1]) + '</b><small>' + esc(x[2]) + '</small></button>'; }).join('') + '</div>' + (cbUse(lay) === 'multi' ? '' : '<p class="wz-sub" style="margin-top:6px">Solid Aerocon walls and one door to start with — change the walls, size and fittings on the next steps</p>');
       if (!US) h += '<div class="wz-note">' + (S.planLock ? 'Set on your plan: ' : '') + esc((CB_USE.filter(function (x) { return x[0] === cbUse(lay); })[0] || ['', 'Multipurpose'])[1]) + '</div>';
     } else if (sc === 0) {
       if (DS_SOLO && S.studio && !S.site) h += '<p class="wz-lbl wz-nb">Where it stands</p><div class="wz-tabs"><button type="button" data-cbpar="1" class="' + (o.cpar ? 'on' : '') + '">Against the parapet</button><button type="button" data-cbpar="0" class="' + (o.cpar ? '' : 'on') + '">Away from the parapet</button></div><p class="wz-sub" style="margin-top:4px">' + (o.cpar ? 'Back and left walls stand on the 3 ft parapet — glass and walls start at its top, no door on those sides, no projection there' : 'A walkway is left between the cabin and the parapet') + '</p>';   /* 314; 327: first thing asked (owner couldn't find it on the Size step) */
@@ -1452,7 +1452,7 @@
       OD.forEach(function (sd) { if (TB && sd !== TB) return;
         var s0 = sd.replace(/^w_/, ''), O = s0 === sd ? lay : lay.wing, p = ps[sd] || { wall: 'solid' }, n = cbN(c, O, s0), par = pk && O === lay && (s0 === 'back' || s0 === 'left'), ks = (O.walls || {})[s0] || [];
         h += '<p class="wz-lbl' + (TB ? ' wz-nb' : '') + '">' + wzSN(sd) + ' · ' + fi(cbLen(c, O, s0)).replace("'-", '′ ').replace('"', '″') + ' long' + (par ? ' · on the parapet' : '') + '</p>';
-        h += '<p class="wz-lbl wz-nb">Wall</p>' + wzCards(WALLS.map(function (x) { return [x[0], par && x[0] === 'glass' ? 'Glass above the parapet' : x[1], x[0] === 'win' ? 'windows in the wall' : x[0] === 'glass' ? 'full glass panels' : x[0] === 'fold' ? 'glass that folds away · opens 100%' : 'PUF wall']; }).filter(function (x) { return x[0] !== 'fold' || (!par && n >= 3); }), p.wall, 'data-wzw="' + sd + '" data-v',
+        h += '<p class="wz-lbl wz-nb">Wall</p>' + wzCards(WALLS.map(function (x) { return [x[0], par && x[0] === 'glass' ? 'Glass above the parapet' : x[1], x[0] === 'win' ? 'windows in the wall' : x[0] === 'glass' ? 'full glass panels' : x[0] === 'fold' ? 'glass that folds away · opens 100%' : 'Aerocon wall']; }).filter(function (x) { return x[0] !== 'fold' || (!par && n >= 3); }), p.wall, 'data-wzw="' + sd + '" data-v',
           function (x) { return wzTry(c, lay, function (l2) { wzBuild(c, l2, psW(wzPsWith(ps, sd, { wall: x[0] }))); }); });
         if (p.wall === 'win' && cbBay(c, 'window')) {   /* 356: how many windows, where, and their size */
           var wl = arr(p.win), fr2 = ks.filter(function (k, i) { var b = cbBay(c, k); return !(b && b.door) && k !== '-' && !(b && b.glass) && Math.min((i + 1) * bayW, cbLen(c, O, s0)) - i * bayW >= 2.4; }).length, Hc2 = cbH(lay);
@@ -1470,6 +1470,7 @@
         var gl = p.wall === 'glass', DT = lay.use ? [['single', 'Aluminium glass door', '3 ft · single swing' + (lay.use === 'wash' ? ' · frosted glass' : '')]] : WZ_DOORS.filter(function (d) { return cbSpan(c, wzDoorKey(c, d[0], gl)) <= n; });
         if (p.wall !== 'fold') h += '<p class="wz-lbl wz-nb">Door type</p>' + wzCards(DT, p.door, 'data-wzdt="' + sd + '" data-v', function (d) { return wzTry(c, lay, function (l2) { wzBuild(c, l2, psW(wzPsWith(ps, sd, { door: d[0] }))); }); },
           function (d) { var l2 = cbClone(lay); l2.L = 12; l2.W = 10; wzBuild(c, l2, withW({ ps: { front: { wall: gl ? 'glass' : 'solid', door: d[0], pos: 'm' }, right: { wall: 'solid' }, back: { wall: 'solid' }, left: { wall: 'solid' } }, windows: 0, rooms: false, toilet: false, wc: false, pantry: false })); return mini(l2); });
+        if (!gl && !lay.use && (p.door === 'single' || p.door === 'double') && arr(c.sdoors).length > 1) h += '<p class="wz-lbl wz-nb">Door material</p>' + wzCards(arr(c.sdoors).map(function (x) { return [x.name, x.name, /wpc/i.test(x.name) ? 'waterproof, termite-proof' + (/32/.test(x.name) ? ' · thicker, solid feel' : '') : 'standard']; }), lay.sdoor || arr(c.sdoors)[0].name, 'data-cchk="sdoor" data-v', function (x) { return wzTry(c, lay, function (l2) { l2.sdoor = x[0]; }); });   /* 264 (owner): flush / WPC 24 / WPC 32 */
         if (WZ_SPAN[p.door]) h += wzLeavesUI(c, lay, sd, p, n);
         var sc9 = 300 / Math.max(1, n), at = +p.pos || 0, sp = 1, o2 = '';
         ks.forEach(function (k, i) { var b = cbBay(c, k); if (b && b.door) { if (cbSpan(c, k) > 1 && at === i) sp = cbSpan(c, k); } });
@@ -1556,8 +1557,8 @@
       var up = function (key, list, name, sub) { list = arr(list); if (list.length < 2) return ''; var on = lay[key] && lay[key] !== list[0].name, t1 = wzTry(c, lay, function (l2) { l2[key] = list[1].name; }), t0 = wzTry(c, lay, function (l2) { l2[key] = list[0].name; });
         return '<label class="wz-row"><span><b>' + esc(name) + '</b><small>' + esc(sub) + '</small></span><span class="wz-pr">' + (t1 != null && t0 != null ? '+' + rs(t1 - t0) : '') + '</span><input type="checkbox" class="wz-sw" data-wzup="' + key + '"' + (on ? ' checked' : '') + '></label>'; };
       var hasG = cbRoofK(c, lay) === 'glass' || SIDES.some(function (sd) { return arr((lay.walls || {})[sd]).some(function (k) { var b = cbBay(c, k); return b && b.glass; }); });   /* 368 (owner): glass type on proper cabins — clear toughened / DGU / security (laminated) / DGU + security; none on a cabin without glass */
-      if (hasG && arr(c.glasses).length > 1 && !lay.use) h += '<p class="wz-lbl wz-nb">Glass</p>' + wzCards(arr(c.glasses).map(function (g) { return [g.name, g.name.replace(/ — .*$/, ''), /dgu|double/i.test(g.name) && /secur|lamin/i.test(g.name) ? 'cooler + safer' : /dgu|double/i.test(g.name) ? 'cooler, quieter inside' : /secur|lamin/i.test(g.name) ? 'holds together if broken' : /tint|reflect/i.test(g.name) ? 'less glare from outside' : 'standard']; }), lay.glass || arr(c.glasses)[0].name, 'data-cchk="glass" data-v', function (g) { return wzTry(c, lay, function (l2) { l2.glass = g[0]; }); });
-      h += '<p class="wz-lbl wz-nb">Upgrades</p>' + up('panel', c.panels, 'Outer walls 75 mm', 'instead of 50 mm PUF — better insulation');
+      if (hasG && arr(c.glasses).length > 1 && !lay.use) h += '<p class="wz-lbl wz-nb">Glass</p>' + wzCards(arr(c.glasses).map(function (g) { return [g.name, g.name.replace(/ — .*$/, ''), /dgu|double/i.test(g.name) && /secur|lamin/i.test(g.name) ? 'cooler + safer' : /dgu|double/i.test(g.name) ? 'cooler, quieter inside' : /secur|lamin/i.test(g.name) ? 'holds together if broken' : /tint|reflect/i.test(g.name) ? 'less glare from outside' : /frost/i.test(g.name) ? 'light in, no view in' : 'standard']; }), lay.glass || arr(c.glasses)[0].name, 'data-cchk="glass" data-v', function (g) { return wzTry(c, lay, function (l2) { l2.glass = g[0]; }); });
+      h += '<p class="wz-lbl wz-nb">Upgrades</p>' + up('panel', c.panels, 'Outer walls 75 mm', 'instead of 50 mm Aerocon — better insulation');
       if (cbItem(c, 'ipanel75')) { var ia = cbInArea(c, lay); if (ia) { var ip = cbItem(c, 'ipanel75');   /* 327 (owner): inside walls 50 mm, 75 mm as an upgrade */
         h += '<label class="wz-row"><span><b>Inside walls 75 mm</b><small>partitions and toilet walls · ' + ia + ' sq ft · instead of 50 mm</small></span><span class="wz-pr">+' + rs(Math.round(ia * num(ip.price))) + '</span><input type="checkbox" class="wz-sw" data-wzip="1"' + (lay.ip75 ? ' checked' : '') + '></label>'; } }
       var ceilOn = num((lay.items || {}).ceiling) > 0;
@@ -2039,7 +2040,7 @@
     if (!(isPg(S.id) || isCab(S.id))) return trustGen(m);
     var ic = function (d) { return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; };
     var C = cab ? [
-      [ic('<path d="M3 21h18M5 21V9l7-5 7 5v12"/><path d="M9 21v-6h6v6"/>'), 'Made in the factory', 'Steel frame, insulated PUF wall panels and glass units are made in the factory to your approved drawing.'],
+      [ic('<path d="M3 21h18M5 21V9l7-5 7 5v12"/><path d="M9 21v-6h6v6"/>'), 'Made in the factory', 'Steel frame, Aerocon wall panels and glass units are made in the factory to your approved drawing.'],
       [ic('<path d="M4 4h16v16H4z"/><path d="M4 12h16M12 4v16"/>'), 'Factory finish', 'Powder-coated frame and ready-finished panels; doors, windows and glass come fitted in their frames.'],
       [ic('<path d="M3 7l9-4 9 4-9 4z"/><path d="M3 7v10l9 4 9-4V7"/>'), 'Delivered as a kit', 'Frame, panels, glass and doors are packed, numbered and delivered together on one truck.'],
       [ic('<path d="M14 7l3-3 3 3-3 3M17 4v7"/><path d="M4 20l8-8M9 13l2 2"/>'), 'Assembled in 2–5 days', 'Male–female panels lock into each other and are screwed tight to the frame. No welding, no civil work by us.']] : [
@@ -2629,7 +2630,7 @@
   };
   // 193j: things around the cabin / pergola in the designers — the planner's own things and rules (planner.js api) on a plan { site, items }; the design itself is the item marked _me
   var AR = { m: null, st: 0 };
-  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=358').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
+  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=359').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
   function arRe() { try { if (S && isPg(S.id)) p3Draw(); else mount3d(); } catch (e) {} }
   function arOn() { return !!(S && S.site && S.site.kind === 'terrace' && S.o && (isPg(S.id) || (S.studio && PRODS[S.id] && PRODS[S.id].cz.unit === 'cabin'))); }
   function arPlan() {
@@ -3860,7 +3861,7 @@
         '<div class="lk2-tr"><b class="lk2-nm">' + esc(S.sel3.side.charAt(0).toUpperCase() + S.sel3.side.slice(1)) + ' wall · panel ' + (hi + 1) + (bcur ? ' <small>· ' + esc(sh(bcur.name)) + '</small>' : '') + '</b><button type="button" data-l2="cbx" class="lk2-ok">✓ Done</button></div>'; }
     var pl = arr(lay.places)[S.psel]; if (!pl) return '';
     var it = cbItem(c, pl.key) || {}, rft = it.unit === 'rft', rm = c.rooms && c.rooms[pl.key], dd = cbDims(c, Object.assign({}, pl, { rot: 0 }));
-    if (rft) { var PK = [['ppart', 'PUF'], ['gpart', 'Glass'], ['fpart', 'Frosted']].filter(function (q) { return cbItem(c, q[0]); });   /* 380 (owner): a partition wall — length in ft + in, kind, turn, a door in it */
+    if (rft) { var PK = [['ppart', 'Aerocon'], ['gpart', 'Glass'], ['fpart', 'Frosted']].filter(function (q) { return cbItem(c, q[0]); });   /* 380 (owner): a partition wall — length in ft + in, kind, turn, a door in it */
       return '<div class="lk2-sz"><div><span>Length</span><button type="button" data-l2="cbp:less">−1′</button><button type="button" data-l2="cbp:li-">−1″</button><b>' + fiS(pl.len) + '</b><button type="button" data-l2="cbp:li+">+1″</button><button type="button" data-l2="cbp:more">+1′</button></div></div>' +
         (PK.length > 1 ? '<div class="lk2-sz lk2-cbk">' + PK.map(function (q) { return '<button type="button" data-l2="cbp:pk:' + q[0] + '" class="' + (pl.key === q[0] ? 'on' : '') + '">' + q[1] + '</button>'; }).join('') + '</div>' : '') +
         '<div class="lk2-tr"><b class="lk2-nm">Partition wall <small>· ' + fiS(pl.len) + '</small></b>' + mvBtn() + ((cbItem(c, 'pdoor') || cbItem(c, 'gdoorp')) ? '<button type="button" data-l2="cbp:door">+ Door</button>' : '') + '<button type="button" data-l2="cbp:rot">↻ Turn</button><button type="button" data-l2="cbp:del" aria-label="Remove">🗑</button><button type="button" data-l2="cbx" class="lk2-ok">✓ Done</button></div>'; }
