@@ -135,7 +135,18 @@ function cabLux(c, l0) { const l = JSON.parse(JSON.stringify(l0 || {})), A = a =
   if (/pvc grid/i.test(l.ceiling_type || '') || (!l.ceiling_type && ((l.items || {}).ceiling > 0))) { const w = nm(c.ceilings, /pvc wood/i); if (w) { l.ceiling_type = w; up.push('PVC wooden ceiling'); } }
   const sd = nm(c.sdoors, /32/); if (sd && l.sdoor !== sd) { l.sdoor = sd; up.push('WPC 32 mm doors'); }
   return { l, up }; }
-function cabPrice(it, T) { try { const p = it.sku && PR()[it.sku], c = p && p.cz && p.cz.cabin; if (!c || !it.layout || typeof window === 'undefined' || !window.mtoCabin) return null; const x = T === 'l' ? cabLux(c, it.layout) : { l: it.layout, up: [] }, q = window.mtoCabin(c, x.l); return q && q.ok ? { amt: q.total, spec: x.up.length ? 'Upgraded: ' + x.up.join(', ') : 'As designed', parts: (q.lines || []).filter(l => +l.amount && !/^Spec/.test(l.name)) } : null; } catch (e) { return null; } }
+function cabGlassArea(c, l) { const A = a => Array.isArray(a) ? a : [], B = k => A(c.bays).find(b => b.key === k), H = +l.hclear > 6 ? +l.hclear : /^10/.test(l.height || '') ? 10 : 8.5, o = { all: 0, glass: 0 };   /* 271: door / window / glass area of a cabin layout */
+  ['front', 'right', 'back', 'left', 'cut'].forEach(sd => { const ks = A((l.walls || {})[sd]); if (!ks.length) return; const len = sd === 'front' || sd === 'back' ? +l.L : sd === 'cut' ? 0 : +l.W, bw = len ? len / ks.length : +c.bay || 4;
+    ks.forEach((k, i) => { const b = B(k); if (!b) return; if (k === 'window') { const z = (l.winsz || {})[sd + ':' + i] || [2.5, 3.5], a = Math.min(+z[0] || 2.5, bw - 0.3) * Math.min(+z[1] || 3.5, 7); o.all += a; o.glass += a; }
+      else if (b.glass || b.door) { const a = bw * (+b.sp || 1) * Math.min(H, 7.5); o.all += a; if (b.glass) o.glass += a; } }); });
+  return o; }
+function cabPrice(it, T) { try { const p = it.sku && PR()[it.sku], c = p && p.cz && p.cz.cabin; if (!c || !it.layout || typeof window === 'undefined' || !window.mtoCabin) return null; const x = T === 'l' ? cabLux(c, it.layout) : { l: it.layout, up: [] }, q = window.mtoCabin(c, x.l); if (!q || !q.ok) return null;
+    const parts = (q.lines || []).filter(l => +l.amount && !/^Spec/.test(l.name)); let amt = q.total;
+    if (T === 'l') { const g = cabGlassArea(c, x.l), ex = [];   /* 271 (owner): Luxury = Vitco premium aluminium doors / windows +₹250 / sq ft, 8 mm toughened +₹60 / sq ft where the glass stays single */
+      if (g.all > 0) ex.push({ name: 'Vitco premium aluminium doors & windows · ' + Math.ceil(g.all) + ' sq ft at ₹250', amount: Math.round(g.all * 250) });
+      if (g.glass > 0 && !/dgu|double/i.test(x.l.glass || (c.glasses || [])[0]?.name || '')) ex.push({ name: '8 mm toughened glass · ' + Math.ceil(g.glass) + ' sq ft at ₹60', amount: Math.round(g.glass * 60) });
+      ex.forEach(e => { parts.push(e); amt += e.amount; }); if (g.all > 0) x.up.push('Vitco doors & windows'); if (ex.length > 1) x.up.push('8 mm glass'); }
+    return { amt, spec: x.up.length ? 'Upgraded: ' + x.up.join(', ') : 'As designed', parts }; } catch (e) { return null; } }
 // lights counted from the plan (Flow rates per fitting)
 function lightCount(plan) { const t = plan.site || {}, lv = t.light || 'soft', full = lv === 'full', o = { lt_spike: 0, lt_strip: 0, lt_oneway: 0, lt_twoway: 0, lt_inflr: 0 }; if (lv === 'none') return o;
   (plan.items || []).forEach(it => { if (!it || it.old) return; const [w, d] = foot(it), L = Math.max(w, d), c = it.cat;
