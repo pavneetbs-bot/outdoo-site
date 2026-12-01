@@ -407,7 +407,7 @@ function build(c, lay, opts) {
       const m = p.key === 'gpart' ? mat('glass') : p.key === 'fpart' ? mat('frost') : mat('pufIn'), len = +p.len || 1;
       const DOH = Math.min(7, H - 0.3), cuts = (lay.places || []).filter(o => (o.key === 'pdoor' || o.key === 'gdoorp') && (o.rot === 90) === (p.rot === 90)).map(o => { const dw = +o.w || 3; return p.rot === 90 ? (Math.abs(o.x + 0.3 - (p.x + TI / 2)) < 0.2 ? [o.y - p.y, o.y - p.y + dw] : null) : (Math.abs(o.y + 0.3 - (p.y + TI / 2)) < 0.2 ? [o.x - p.x, o.x - p.x + dw] : null); }).filter(Boolean).sort((a, b) => a[0] - b[0]);
       const seg = (a, b, y0, y1) => { if (b - a < 0.02 || y1 - y0 < 0.02) return; if (p.rot === 90) box(g, TI, y1 - y0, b - a, p.x + TI / 2, (y0 + y1) / 2, p.y + (a + b) / 2, m); else box(g, b - a, y1 - y0, TI, p.x + (a + b) / 2, (y0 + y1) / 2, p.y + TI / 2, m); };
-      let u = 0; for (const cu of cuts) { seg(u, Math.max(u, cu[0]), 0, H); seg(Math.max(u, cu[0]), Math.min(len, cu[1]), DOH, H); u = Math.max(u, cu[1]); } seg(u, len, 0, H);   /* 358 (owner): the door's opening is cut out of its partition, wall above it */
+      const HT = H - 0.1; let u = 0; for (const cu of cuts) { seg(u, Math.max(u, cu[0]), 0, HT); seg(Math.max(u, cu[0]), Math.min(len, cu[1]), DOH, HT); u = Math.max(u, cu[1]); } seg(u, len, 0, HT);   /* 399 (owner): the wall stops under its MS cap — their tops were the same plane and flickered */   /* 358 (owner): the door's opening is cut out of its partition, wall above it */
       if (p.rot === 90) box(g, TI + 0.02, 0.1, len, p.x + TI / 2, H - 0.05, p.y + len / 2, FM); else box(g, len, 0.1, TI + 0.02, p.x + len / 2, H - 0.05, p.y + TI / 2, FM);
       return;
     }

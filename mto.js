@@ -544,6 +544,7 @@
     if (best) { pl.x = best[0]; pl.y = best[1]; }
   }
   function cbSync(c, lay) {   // quantities follow what is placed
+    arr(lay.places).forEach(function (p) { if (/part$/.test(p.key)) cbJoin(c, lay, p); });   /* 399: partition corners always flush (old plans too) */
     var items = {}, k; for (k in (lay.items || {})) items[k] = lay.items[k];
     arr(c.items).forEach(function (it) { if (!cbPlaceable(it)) return; var v = 0; arr(lay.places).forEach(function (p) { if (p.key === it.key) v += it.unit === 'rft' ? (num(p.len) || 0) : 1; }); if (it.unit === 'rft') v = Math.ceil(v - 0.01); if (v || it.key in items) items[it.key] = v; });
     if (cbItem(c, 'ipanel75')) { if (lay.ip75 == null && num(items.ipanel75) > 0) lay.ip75 = true; items.ipanel75 = lay.ip75 ? cbInArea(c, Object.assign({}, lay, { items: items })) : 0; }   /* 327 */
@@ -651,9 +652,10 @@
     var TI = cbIT(lay), P = arr(lay.places).filter(function (o) { return /part$/.test(o.key); }); if (P.length < 2) return;
     var ext = function (a, b) { if ((a.rot === 90) === (b.rot === 90)) return; var av = a.rot === 90, al = num(a.len) || 1, aP = av ? a.x : a.y, a0 = av ? a.y : a.x, bP = av ? b.y : b.x, b0 = av ? b.x : b.y, bl = num(b.len) || 1, a1 = a0 + al, ch = false;
       if (aP + TI < b0 - 1 || aP > b0 + bl + 1) return;
-      if (a1 <= bP + TI + 0.01 && a1 > bP - 1 && a0 < bP) { al = bP + TI - a0; ch = true; }
-      else if (a0 >= bP - 0.01 && a0 < bP + TI + 1 && a1 > bP + TI) { al = a1 - bP; a0 = bP; ch = true; }
-      if (!ch || al < 1) return; if (av) a.y = a0; else a.x = a0; a.len = Math.round(al * 12) / 12; };
+      var inB = aP >= b0 - 0.05 && aP + TI <= b0 + bl + 0.05;   /* 399 (owner): an end that runs past the other wall by a little (≤ 7 in — e.g. after 75 mm → 50 mm) is trimmed flush, no stub sticking out */
+      if (a0 < bP && a1 > bP - 1 && (a1 <= bP + TI + 0.01 || (inB && a1 <= bP + TI + 0.6)) && Math.abs(a1 - (bP + TI)) > 0.004) { al = bP + TI - a0; ch = true; }
+      else if (a1 > bP + TI && a0 < bP + TI + 1 && (a0 >= bP - 0.01 || (inB && a0 >= bP - 0.6)) && Math.abs(a0 - bP) > 0.004) { al = a1 - bP; a0 = bP; ch = true; }
+      if (!ch || al < 1) return; if (av) a.y = a0; else a.x = a0; a.len = Math.round(al * 1000) / 1000; };   /* 399: exact, so the corner is flush (1/12 rounding left a stub) */
     P.forEach(function (o) { if (o === pl) return; ext(pl, o); ext(o, pl); }); }
   var CB_FIX = { wc: [1.3, 2.2, 'WC'], sink: [1.8, 1.5, 'Basin'] };   /* 358: what stands in a toilet / WC room — width along its wall, depth out of it */
   function cbFixes(pl, lay) {   /* 358: the WC and basin of a toilet: centre (from the room's corner) + the wall its back is on; moved by hand on the 2D (pl.fx) */
@@ -1095,6 +1097,7 @@
     var el = document.getElementById('cb3d'); if (!el || !S || !S.wz) return;
     var hd = S.pdp && document.querySelector('header'), box = el.parentNode; if (box && box.classList.contains('wz-3d')) box.style.top = (hd ? Math.max(0, Math.round(hd.getBoundingClientRect().height)) : 52) + 'px';   // stay under the store header
     if (C3.st === 2) { try { if (!C3.ev) { C3.ev = 1; window.Cabin3D.onEvent(on3d); }
+      arr(S.o.layout.places).forEach(function (p) { if (/part$/.test(p.key)) cbJoin(PRODS[S.id].cz.cabin, S.o.layout, p); });   /* 399: corners flush before every draw (old plans too) */
       window.Cabin3D.show(el, PRODS[S.id].cz.cabin, S.o.layout, S.view3, { sel: S.sel3 ? { bay: S.sel3 } : S.psel != null ? { pl: S.psel } : null, furn: DS_SOLO && S.studio ? (S.o.layout.inside && ((S.o.layout.inside.furn && S.o.layout.inside.furn.on) || S.o.layout.inside.staff) ? 'custom' : 'none') : S.furn || 'none', mvGate: !!(DS_SOLO && S.studio), mv: !!S.mv3c, night: !!S.night, site: S.studio ? tsOpts() : null, studio: !!(DS_SOLO && S.studio && !S.site), look: DS_SOLO && S.studio && !S.site && lookArr().length ? lookNow() : null }); cbMissPaint(); } catch (er) { C3.st = -1; if (window.console) console.warn(er); } return; }
     if (C3.st !== 0) return;
     try { var cv = document.createElement('canvas'); if (!(cv.getContext('webgl2') || cv.getContext('webgl'))) { C3.st = -1; return; } } catch (er) { C3.st = -1; return; }
