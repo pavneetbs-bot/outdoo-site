@@ -1684,7 +1684,7 @@ function propPlan() { const t = S.site, f = t.floor || {}, k = (S.su || {}).thm,
   return { site: t, items: S.items, su: S.su, name: S.pname, themeName: (THEMES6.find(z => z[0] === k) || [0, ''])[1], layoutName: flMat(k)[1] + ((S.su || {}).path === false ? '' : f.layout === 'curve' ? ', curved path' : ', straight path'), floorDesc: rows, who: (window.ACC && window.ACC.name) || '', ref: S.pid ? 'OP-' + String(S.pid).replace(/-/g, '').slice(0, 6).toUpperCase() : '' }; }
 async function propPaint() { const el = document.getElementById('ppRoot'); if (!el) return;
   if (!S._ppOk && window.acRequire && !window.ASSIST && !window.outrrPropTest && (window.OUTRR_SUPA || {}).url) return window.acRequire(() => { S._ppOk = 1; propPaint(); }, 'Sign in to see your proposal');
-  S._ppOk = 1; PPM = PPM || await import('./proposal.js?v=25'); const R = await propRates(), plan = propPlan(), E = PPM.estimate(plan, R); S.padd = S.padd || {};
+  S._ppOk = 1; PPM = PPM || await import('./proposal.js?v=26'); const R = await propRates(), plan = propPlan(), E = PPM.estimate(plan, R); S.padd = S.padd || {};
   const su = S.su || (S.su = {}), PS = su.prop || (su.prop = { t: {}, s: {} }); PS.t = PS.t || {}; PS.s = PS.s || {};   // 411 (owner): mix & match, client scope, removed — kept with the plan
   const snapSvg = sn => { try { return sn ? P2.svg(Object.assign({}, S.site, { blocks: sn.blocks, floor: null }), { items: sn.items, road: ['front'] }) : ''; } catch (e) { return ''; } }, bef = snapSvg(liveSnap(false)), bas = rmAny() ? snapSvg(liveSnap(true)) : '';   // 284 (owner): before → base → after
   const hiT = S.phi ? PPM.things(plan).find(x => x.n === S.phi) : null, hiIdx = hiT ? hiT.idx : null;
@@ -1694,6 +1694,8 @@ async function propPaint() { const el = document.getElementById('ppRoot'); if (!
   if (S._team == null) { S._team = !!(window.ASSIST || window.outrrTeamTest); if (!S._team) rpc('is_admin').then(v => { if (v === true) { S._team = true; propPaint(); } }).catch(() => {}); }   /* 415: team notes per element */
   opt.team = !!S._team; opt.tnEdit = S.tnEdit; opt.co = S._co; opt.ecoOpen = !!S.ecoOpen; opt.dscOpen = !!S.dscOpen;
   if (S._team && S._super == null && !window.outrrTeamTest) { S._super = false; rpc('am_super').then(v => { if (v === true) { S._super = true; propPaint(); } }).catch(() => {}); }
+  opt.bk = S._bk || null; opt.assist = !!assistTok(); opt.booking = !!S._bking; opt.nobook = !!S.sh;   /* 275: Book now */
+  if (S.pid && S._bkFor !== S.pid && !S.sh) { S._bkFor = S.pid; bkLoad().then(() => { if (S._bk) propPaint(); }); }
   opt.dmax = S._super || window.outrrSuperTest ? 15 : 8;   /* 417 (owner): discount — 8 % staff / Sales mode, 15 % super admin */
   let Q = null; try { Q = PPM.econ(plan, R, E, PS, S.padd); Q.later = PPM.laterOf(plan); opt.eco = PPM.econHtml(Q, { undo: (S.ecoH || []).length }); opt.ecoUp = Q.upto; } catch (e) { console.warn('[econ]', e); } S._eco = Q;   /* 413: make it economical */
   S._ppArgs = { plan, R, E, opt, aft };
@@ -1717,6 +1719,7 @@ async function propPaint() { const el = document.getElementById('ppRoot'); if (!
     else if (a[0] === 'tn') { if (!S._team) return; S.tnEdit = +a[1]; propPaint(); setTimeout(() => { const t = el.querySelector(`[data-tnv="${a[1]}"]`); if (t) t.focus(); }, 30); }
     else if (a[0] === 'tnx') { S.tnEdit = null; propPaint(); }
     else if (a[0] === 'tns') { if (!S._team) return; const t = el.querySelector(`[data-tnv="${a[1]}"]`), it = S.items[+a[1]]; if (it && t) { const v = t.value.trim().slice(0, 400); if (v) it.tnote = v; else delete it.tnote; ev_('plan_tnote', it.cat); } S.tnEdit = null; keep(); }
+    else if (a[0] === 'book') propBook(plan, E);
     else if (a[0] === 'ecogo') { S.ecoOpen = !S.ecoOpen; propPaint(); if (S.ecoOpen) { ev_('plan_eco_open', ''); setTimeout(() => { const x = el.querySelector('#pxEco'); if (x) x.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); } }   /* 417 (owner): the ways to save open only on "Want it lower?" */
     else if (a[0] === 'dsco') { if (!S._team) return; S.dscOpen = true; propPaint(); setTimeout(() => { const t = el.querySelector('[data-pp="dsc"]'); if (t) t.focus(); }, 30); } };
   el.oninput = ev => { const b = ev.target.closest('[data-pp^="ecs:"]'); if (!b) return; const i = +b.getAttribute('data-pp').slice(4); if (!S._ecs0 || S._ecs0.i !== i) { ecoSnap(); S._ecs0 = { i, it: JSON.stringify(S.items[i]), tw: JSON.stringify(S.items.filter((o, j) => j !== i && o.cat === 'deck' && S.items[i] && Math.abs(o.x - S.items[i].x) < 0.3 && Math.abs(o.z - S.items[i].z) < 0.3).map(o => S.items.indexOf(o))), tot: S._eco ? S._eco.total : 0 }; }
@@ -1753,6 +1756,27 @@ function propThumbs(plan) { const key = JSON.stringify([S.items, (S.su || {}).th
     if (S._ppArgs) { S._ppArgs.opt.thumbs = th; S._ppArgs.opt.big = bg; } if (S.ppv) propPv(S.ppv); }, 500); }
 function markProp() { if (!S || !S._ppEv || !S.pid || S._ppSt === S.pid || S.sh) return; S._ppSt = S.pid;   // 250: proposal opened → the plan moves to the Proposal tab (only up from Conceptualisation)
   (assistTok() ? anonRpc('plan_mark_proposal', { p_id: S.pid, p_token: assistTok() }) : rpc('plan_mark_proposal', { p_id: S.pid })).catch(() => { S._ppSt = null; }); }
+// 275 (owner): Book now → the booking amount paid online (charges function → Razorpay Checkout). Sales mode: a payment link to send.
+async function bkLoad() { if (!S.pid) return null; try { const t = assistTok(), v = t ? await anonRpc('my_plan_booking', { p_plan: S.pid, p_token: t }) : await rpc('my_plan_booking', { p_plan: S.pid }); S._bk = v || null; } catch (e) {} return S._bk; }
+async function propBook(plan, E) { if (S._bking || (S._bk && S._bk.status === 'paid')) return;
+  if (S._bk && S._bk.status === 'pending' && assistTok()) return bkLinkBox(S._bk);
+  S._bking = true; propPaint();
+  const done = m => { S._bking = false; if (m && window.toast) window.toast(m); propPaint(); };
+  try { await saveFirst(); const t = assistTok(), b = PPM.bookSnap(plan, E, (S.su || {}).prop, S.padd);
+    const v = t ? await anonRpc('plan_book', { p_plan: S.pid, p: b, p_token: t }) : await rpc('plan_book', { p_plan: S.pid, p: b });
+    S._bk = v; ev_('plan_book', String(b.amount));
+    if (v.status === 'paid') return done('This plan is already booked');
+    if (t) { done(); return bkLinkBox(v); }
+    if (!window.outrrPayBook) return done('Payment is not available right now — try again in a minute');
+    window.outrrPayBook(v.id, async () => { await bkLoad(); ev_('plan_booked', String(b.amount)); done('Thank you! Your booking is confirmed — our team will call you to fix the site visit.'); }, w => done(w));
+  } catch (e) { done(e.message || 'Could not book — try again'); } }
+function bkLinkBox(v) { const u = location.origin + '/#paybook=' + v.id, old = document.getElementById('plExit'); if (old) old.remove();
+  const d = document.createElement('div'); d.id = 'plExit'; d.className = 'pl-exit'; const msg = `Your outrr booking ${v.booking_no}: pay the booking amount of Rs ${Math.round(v.amount).toLocaleString('en-IN')} here — ${u}`;
+  d.innerHTML = `<div><b>Booking payment link · ${v.booking_no}</b><p>Send this to the customer. It opens a secure Razorpay payment of ₹${Math.round(v.amount).toLocaleString('en-IN')}. Once paid, the plan moves to Design and the CRM lead to Won.</p><input readonly value="${u}" style="width:100%;box-sizing:border-box;padding:8px;border:1px solid #D9CDBB;border-radius:8px;font:13px Inter,sans-serif"><div style="flex-wrap:wrap"><button type="button" class="pl-go" data-x="copy">Copy link</button><button type="button" data-x="wa">WhatsApp</button><button type="button" data-x="0">Close</button></div></div>`;
+  d.addEventListener('click', async e => { const b = e.target.closest('[data-x]'); if (e.target !== d && !b) return; const x = b && b.dataset.x;
+    if (x === 'copy') { try { await navigator.clipboard.writeText(u); if (window.toast) window.toast('Link copied'); } catch (e2) { window.prompt('Copy this link', u); } return; }
+    if (x === 'wa') { window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank'); return; } d.remove(); });
+  document.body.appendChild(d); }
 function ev_(k, r) { try { ev(k, { ref: r }); } catch (e) {} }
 function propPdf(plan, R, E) { let img = null; try { if (S3.ptagsShow) S3.ptagsShow(false); img = S3.snapshot(); if (S3.ptagsShow) S3.ptagsShow(true); } catch (e) {} const w = window.open('', '_blank'); if (!w) { if (window.toast) window.toast('Allow pop-ups to download the proposal'); return; }   /* 411 (owner): the PDF = a booklet — cover, summary, one page per item, scope / payment / notes */
   const A = S._ppArgs || { opt: {} }, opt = Object.assign({}, A.opt, { img, thumbs: S._pth || {}, big: S._pbig || {}, plan: A.aft || '' });
