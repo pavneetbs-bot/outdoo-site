@@ -5,9 +5,9 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=269';
-import { pergolaModel } from './pergola3d.js?v=256';
-import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick } from './real3d.js?v=1';
+import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=270';
+import { pergolaModel } from './pergola3d.js?v=257';
+import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick } from './real3d.js?v=2';
 import { outline, sofaLayout } from './plan2d.js?v=51';
 import { plantModel } from './plants3d.js?v=4';
 import { layCanvas, layPeriod, layRot, SPECS as LSPEC } from './floorlay.js?v=12';
@@ -170,10 +170,10 @@ function waterLib(g, w, d, code, K, wo) {
 }
 
 let BEAM = null; function beamMat() { if (BEAM) return BEAM; const c = document.createElement('canvas'); c.width = 8; c.height = 64; const x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, 'rgba(255,210,150,.45)'); gr.addColorStop(0.45, 'rgba(255,200,130,.18)'); gr.addColorStop(1, 'rgba(255,200,130,0)'); x.fillStyle = gr; x.fillRect(0, 0, 8, 64);
-  const t = new THREE.CanvasTexture(c); return (BEAM = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); }   // 263: a soft up-light through the plant, no lamp
+  const t = new THREE.CanvasTexture(c); return (BEAM = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })); }   /* 410: no z-fighting with the wall it lights */   // 263: a soft up-light through the plant, no lamp
 let WASH = null; function washMat() { if (WASH) return WASH; const c = document.createElement('canvas'); c.width = 128; c.height = 256; const x = c.getContext('2d'), im = x.createImageData(128, 256);   // 370 (owner: "patle lambe"): a real downlight scallop — a soft arched top, opens out fast (~40° beam), fades within the plane; white, tinted by the light colour (lightTint)
   for (let yy = 0; yy < 256; yy++) { const v = yy / 255, hw = 0.22 + 0.78 * Math.sqrt(Math.min(1, v * 1.6)), fade = Math.pow(1 - v, 1.5) * (0.55 + 0.45 * Math.exp(-Math.pow((v - 0.14) / 0.12, 2))); for (let xx = 0; xx < 128; xx++) { const u = (xx - 63.5) / 63.5, top = 0.015 + 0.28 * u * u, arc = v < top ? 0 : Math.min(1, (v - top) / 0.05), a = Math.exp(-Math.pow(u / hw, 2) * 2.2) * fade * arc * 0.9, o2 = (yy * 128 + xx) * 4; im.data[o2] = 255; im.data[o2 + 1] = 255; im.data[o2 + 2] = 255; im.data[o2 + 3] = Math.round(Math.max(0, Math.min(1, a)) * 255); } } x.putImageData(im, 0, 0);
-  const t = new THREE.CanvasTexture(c); if ('colorSpace' in t) t.colorSpace = THREE.SRGBColorSpace; return (WASH = new THREE.MeshBasicMaterial({ map: t, color: curK(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); }
+  const t = new THREE.CanvasTexture(c); if ('colorSpace' in t) t.colorSpace = THREE.SRGBColorSpace; return (WASH = new THREE.MeshBasicMaterial({ map: t, color: curK(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })); }   /* 410: no z-fighting with the wall it lights */
 let HALO = null; function haloMat(col) { const k = col || 'w'; HALO = HALO || {}; if (HALO[k]) return HALO[k]; const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), gr = x.createRadialGradient(64, 64, 0, 64, 64, 64);   // 266: a soft round glow (plant lit by its spike, water lit from under)
   const rgb = k === 'b' ? '170,215,255' : '255,255,255';   /* 370: white, tinted by the light colour */ gr.addColorStop(0, `rgba(${rgb},.55)`); gr.addColorStop(0.35, `rgba(${rgb},.25)`); gr.addColorStop(1, `rgba(${rgb},0)`); x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
   const t = new THREE.CanvasTexture(c); return (HALO[k] = new THREE.SpriteMaterial({ map: t, color: k === 'b' ? 0xffffff : curK(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); }
@@ -756,7 +756,7 @@ function ensure(el) {
   const cv = renderer.domElement; cv.style.touchAction = 'none';
   cv.addEventListener('pointerdown', pDown); window.addEventListener('pointermove', pMove); window.addEventListener('pointerup', pUp);
   controls.addEventListener('change', () => { R.dirty = true; if (cam.position.y < 1.4) cam.position.y = 1.4; });   // 266: never under the floor R.dirty = true; R.t0 = 0;
-  size(); fxInit(); const loop = t => { R.raf = requestAnimationFrame(loop); const moved = controls.update(); if (moved || R.dirty || (t || 0) - R.t0 > 700 || R.aoDue) { R.dirty = false; R.t0 = t || 0; if (R.fx) { R.fx.ao.enabled = !moved; R.aoDue = !!moved; } rend(); } }; loop();   /* 374: AO is left out while the view moves and drawn once it stops */
+  size(); fxInit(); const loop = t => { R.raf = requestAnimationFrame(loop); const moved = controls.update(); if (moved || R.dirty || (t || 0) - R.t0 > 700 || R.aoDue) { R.dirty = false; R.t0 = t || 0; if (R.fx) { R.fx.ao.enabled = !moved && !R.night; R.aoDue = !!moved && !R.night; }   /* 410: no AO at night (flicker on every move / stop, glow sprites drawn as solid ovals) */ rend(); } }; loop();   /* 374: AO is left out while the view moves and drawn once it stops */
   window.addEventListener('resize', size);
 }
 /* 374 phase 3 — real sky reflections, soft contact shadows (GTAO) + a little bloom on lamps at night (desktop only), and surface detail (normal + roughness maps, CC0 Poly Haven) on plain materials */
@@ -1860,8 +1860,8 @@ function itemLights(hd, it, P) { const lv = (P.site || {}).light; if (!lv) retur
     const sy = it.frp ? 2.05 : it.cat === 'vgarden' ? 0.3 : potR ? potR * 1.5 - 0.06 : 1.1, sx = it.cat === 'vgarden' ? 0 : potR ? potR * 0.5 : w * 0.22, sz = it.cat === 'vgarden' ? d / 2 + 0.3 : potR ? potR * 0.25 : d * 0.15, blk = new THREE.MeshStandardMaterial({ color: 0x1E1E1E, roughness: 0.5, metalness: 0.4 });   // 266 (owner): a real spike — stake in the soil, black head tilted up at the plant, warm lens
     const stk = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.015, 0.5, 6), blk); stk.position.set(sx, sy + 0.1, sz); hd.add(stk);
     const hdm = new THREE.Group(); hdm.position.set(sx, sy + 0.38, sz); hdm.rotation.x = it.cat === 'vgarden' ? -0.35 : 0.35; const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.32, 12), blk); hdm.add(cyl); const lens = new THREE.Mesh(new THREE.CircleGeometry(0.095, 12), gm); lens.rotation.x = -Math.PI / 2; lens.position.y = 0.165; hdm.add(lens); hd.add(hdm);
-    const bh = it.cat === 'vgarden' ? Math.max(4, h) : Math.max(2.5, h * 0.9), sp = new THREE.Sprite(haloMat()), R0 = Math.max(1.6, Math.min(Math.max(w, d), 6) * 0.9); sp.scale.set(R0, bh * 1.1, 1); sp.position.set(sx * 0.4, sy + bh * 0.5, sz * 0.4); nightOnly(sp, hd);
-    const sp2 = new THREE.Sprite(haloMat()); sp2.scale.set(0.9, 0.9, 1); sp2.position.set(sx, sy + 0.5, sz); nightOnly(sp2, hd); }
+    const bh = it.cat === 'vgarden' ? Math.max(4, h) : Math.max(2.5, h * 0.9), ul = new THREE.PointLight(LT.k27, 1.2, Math.max(4, bh + 2), 2); ul.position.set(sx * 0.6, sy + Math.min(1.2, bh * 0.35), sz * 0.6); hd.add(ul);   /* 410 (owner: odd ovals): the plant is lit by a real light from its spike — no big oval glow sprite */
+    const sp2 = new THREE.Sprite(haloMat()); sp2.scale.set(0.45, 0.45, 1); sp2.position.set(sx, sy + 0.55, sz); nightOnly(sp2, hd); }
 }
 // 234: floor finishes — tiles (plain / Moroccan) over the whole roof, a pebble border along the parapet
 const TEX = {};
@@ -2160,7 +2160,7 @@ function lookOn(g, look, ox, oz) {   // 299: Complete the look pieces round a st
   try { const gi = itemsGroup(look.items, { labels: false, site: { kind: 'lawn', light: '' } }).g; gi.position.set(ox, 0, oz); g.add(gi); const b = new THREE.Box3().setFromObject(gi); return isFinite(b.max.x) ? Math.max(b.max.x - b.min.x, (b.max.z - b.min.z) * 1.4) : 0; } catch (e) { if (window.console) console.warn(e); return 0; }
 }
 // 300: the customiser's night view — no sky light, only what glows (LED strips, backlit jaali, lamps)
-function pvNight(on) { if (!PV || PV.isNight === on) return; PV.isNight = on; PV.scene.environment = on ? null : PV.env; nightLights(PV.hemi, PV.sun, on, { hemi: 0.8, sun: 1.7 }); nightTone(PV.renderer, on, 1); if (PV.fx) PV.fx.bl.enabled = on; PV.night = on; PV.dirty = true; }/* 375: the planner's night (moon, dim blue sky, Neutral tone mapping, bloom on desktop) */
+function pvNight(on) { if (!PV || PV.isNight === on) return; PV.isNight = on; PV.scene.environment = on ? null : PV.env; nightLights(PV.hemi, PV.sun, on, { hemi: 0.8, sun: 1.7 }); nightTone(PV.renderer, on, 1); if (PV.fx) { PV.fx.bl.enabled = on; PV.fx.night = on; } PV.night = on; PV.dirty = true; }/* 375: the planner's night (moon, dim blue sky, Neutral tone mapping, bloom on desktop) */
 function pvGlow(g) { g.traverse(o => { if (o.userData && o.userData.nightOnly) o.visible = true; }); }
 // 301: a water feature in its usual setting. Its footprint is centred on 0, the face at the back (-z), the basin in front.
 function wtrStudio(it, o) {

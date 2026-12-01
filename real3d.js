@@ -63,9 +63,9 @@ export function fxRender(host, scene, cam, moved) {
   fxCam(host, cam); const now = performance.now();
   if (moved) { F.ao.enabled = false; F.still = 0; F.comp.render(); return; }
   if (F.still && now - F.last < 80 && !host.dirty) return;
-  F.ao.enabled = true; F.still = 1; F.last = now; host.dirty = false; F.comp.render();
+  F.ao.enabled = !F.night; F.still = 1; F.last = now; host.dirty = false; F.comp.render();
 }
-export function fxNight(host, on) { if (host && host.fx) host.fx.bl.enabled = !!on; }
+export function fxNight(host, on) { if (host && host.fx) { host.fx.bl.enabled = !!on; host.fx.night = !!on; } }   /* 410 (owner: night flicker + odd ovals): no AO at night — it switched on / off as the view moved and drew the glow sprites as solid shapes */
 
 // the night look shared by every viewer: Neutral tone mapping keeps a warm lamp warm, a cool moon, a dim blue sky light
 export function nightTone(renderer, on, dayExp) {
