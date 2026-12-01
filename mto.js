@@ -1975,7 +1975,7 @@
     var el = document.getElementById('cbStudio');
     if (on) {
       if (!el) { el = document.createElement('div'); el.id = 'cbStudio'; el.className = 'cbs-ov'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); document.body.appendChild(el); }
-      el.innerHTML = '<div class="cbs-hd"><button type="button" class="cbs-x" onclick="cbStudioX()" aria-label="Back to the product">←</button><div class="cbs-tt"><b>' + esc(String(PRODS[S.id].n).replace(/ — .*$/, '')) + '</b><small id="cbsStep">Step 1 of 7</small></div><div class="cbs-st" id="cbsSteps"></div>' + (S.lkChild ? '' : '<button type="button" class="ds-hsv" data-dsmy="1" aria-label="Save this design"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-6-4-6 4z"/></svg><span>Save</span></button>') + (S.fromPlan != null ? '' : '<button type="button" class="cbs-sp" onclick="cbSpace()">📍 <span>See it in my space</span><span class="ds-hsm">My space</span></button>') + '<button type="button" class="cbs-x" onclick="cbStudioX()" aria-label="Close">✕</button></div>';
+      el.innerHTML = '<div class="cbs-hd"><button type="button" class="cbs-x" onclick="cbStudioX()" aria-label="Back to the product">←</button><div class="cbs-tt"><b>' + esc(String(PRODS[S.id].n).replace(/ — .*$/, '')) + '</b><small id="cbsStep">Step 1 of 7</small></div><div class="cbs-st" id="cbsSteps"></div>' + (S.lkChild ? '' : uBtnHtml()) + (S.lkChild ? '' : '<button type="button" class="ds-hsv" data-dsmy="1" aria-label="Save this design"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-6-4-6 4z"/></svg><span>Save</span></button>') + (S.fromPlan != null ? '' : '<button type="button" class="cbs-sp" onclick="cbSpace()">📍 <span>See it in my space</span><span class="ds-hsm">My space</span></button>') + '<button type="button" class="cbs-x" onclick="cbStudioX()" aria-label="Close">✕</button></div>';
       if (!el.dataset.w) { el.dataset.w = 1; el.addEventListener('click', function (e) { var t = e.target.closest('[data-wzgo],[data-ts],[data-cq]'); if (!t || t.disabled || !S || !S.studio) return; if (t.hasAttribute('data-cq')) { S.cq = Math.max(0, (S.cq || 0) + (+t.getAttribute('data-cq') || 0)); draw(); return; } if (t.hasAttribute('data-ts')) { tsClick(t); draw(); return; } if (wzClick(t)) { draw(); var cf = document.getElementById('mtoCfg'); if (cf) cf.scrollTop = 0; } }); }
       if (!S.cbsInit || fresh) { cbCheap(); S.cbsInit = true; }
       var pz = window.__cbsSize; if (pz) { window.__cbsSize = null; var c0 = PRODS[S.id].cz.cabin;   // home "Design it yourself": the size picked there
@@ -2634,7 +2634,7 @@
   };
   // 193j: things around the cabin / pergola in the designers — the planner's own things and rules (planner.js api) on a plan { site, items }; the design itself is the item marked _me
   var AR = { m: null, st: 0 };
-  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=377').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
+  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=378').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
   function arRe() { try { if (S && isPg(S.id)) p3Draw(); else mount3d(); } catch (e) {} }
   function arOn() { return !!(S && S.site && S.site.kind === 'terrace' && S.o && (isPg(S.id) || (S.studio && PRODS[S.id] && PRODS[S.id].cz.unit === 'cabin'))); }
   function arPlan() {
@@ -3046,6 +3046,7 @@
       '.cu-szr{grid-column:1/-1;display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid #E6DFD6;border-radius:12px;background:#fff}.cu-szr>span{flex:1;font:500 13px Inter,sans-serif;color:#2E2E2E}.cu-szr button{width:32px;height:32px;border-radius:50%;border:1px solid #E6DFD6;background:#fff;font:500 16px Inter,sans-serif;color:#2E2E2E;padding:0;cursor:pointer;flex:none}.cu-szr button[disabled]{opacity:.35}.cu-szr input{width:58px;text-align:center;font:600 14px Inter,sans-serif;padding:6px 4px;border:1px solid #E6DFD6;border-radius:8px;margin:0}.cu-szr em{font-style:normal;font-size:12px;color:#8a857c;margin-left:-4px}.cu-szr b{font:600 14px Inter,sans-serif;min-width:30px;text-align:center}' +
       '@media(max-width:900px){.pg3-ov .pg3-hd.ds-hd{height:auto;min-height:52px;padding:6px 10px!important;gap:8px}.pg3-ov .ds-hd .ds-hsp{padding:7px 10px;font-size:12px}.pg3-ov .ds-hd .ds-hx{width:36px;height:36px}.ds-z button{width:36px;height:36px;font-size:17px}.ds-z{top:10px;right:10px}.ds-vt{top:10px;left:10px}}' +
       '.ds-hsv{flex:none;height:38px;padding:0 13px;border-radius:999px;border:1px solid #E6DFD6;background:#fff;color:#2E2E2E;font:600 13px Inter,sans-serif;display:flex;align-items:center;gap:6px;cursor:pointer}.wz-sidepick{display:flex;align-items:center;gap:10px;margin:2px 0 8px}.wz-sidepick small{font-size:12px;color:#6B6660;line-height:1.4}.wz-sidetabs{flex-wrap:wrap}.wz-sidetabs i{color:#C26445;font-style:normal}' +
+      '.ds-ub{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid #E6DFD6;background:#fff;color:#2E2E2E;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}.ds-ub:disabled{opacity:.35;cursor:default}@media(max-width:420px){.ds-ub{width:30px;height:30px;font-size:14px}}' +
       '.ds-hsm{display:none}@media(max-width:420px){.ds-hsv span{display:none}.ds-hsv{width:36px;padding:0;justify-content:center}.cbs-sp span{display:none}.cbs-sp .ds-hsm{display:inline}.pg3-ov .ds-hd .ds-hsp span{display:none}.pg3-ov .ds-hd .ds-hsp .ds-hsm{display:inline}}' +
       '.ds-sgs{display:flex;flex-direction:column;gap:6px}.ds-sg{border:1px solid #EAE3D9;border-radius:12px;background:#fff}.ds-sg.cur0{border:1.5px solid #2E2E2E}' +
       '.ds-sgh{display:flex;gap:10px;align-items:center;width:100%;border:0;background:none;padding:9px 12px;text-align:left;font:inherit;cursor:pointer;color:inherit;min-height:0;margin:0}' +
@@ -3129,7 +3130,7 @@
   function dsFit(ov) { if (!ov || innerWidth > 900) return; var mx = dsMax(ov); if (DS_ULH > mx) DS_ULH = mx; ov.style.setProperty('--ulh', DS_ULH + 'dvh'); }
   function czKey() { return 'outrr_cz_' + (S && S.id); }
   function czSave() { if (!S || !S.id || S.lkChild) return; try { localStorage.setItem(czKey(), JSON.stringify({ t: Date.now(), o: S.o, pgS: S.pgS, pq: S.pq, look: S.look, stg: CU && CU.open ? CU.stg : undefined,
-    did: S.did, dname: S.dname, dstage: S.dstage, wz: S.wz && PRODS[S.id] && PRODS[S.id].cz.unit === 'cabin' && S.cbsInit ? S.wz : undefined })); } catch (e) {} dsSave(); }
+    did: S.did, dname: S.dname, dstage: S.dstage, wz: S.wz && PRODS[S.id] && PRODS[S.id].cz.unit === 'cabin' && S.cbsInit ? S.wz : undefined })); } catch (e) {} if (!S.dsHold) { try { uTrack(); } catch (e) {} } dsSave(); }
   function czLoad() { try { var v = JSON.parse(localStorage.getItem(czKey()) || 'null'); if (!v || !v.o || Date.now() - v.t > 14 * 864e5) return;
     Object.keys(v.o).forEach(function (k) { if (v.o[k] != null && v.o[k] !== '') S.o[k] = v.o[k]; }); if (v.pgS) S.pgS = v.pgS; if (v.pq != null) S.pq = v.pq; if (v.look) S.look = v.look; if (v.stg != null) S.czStg = v.stg; if (v.did) { S.did = v.did; S.dname = v.dname; S.dstage = v.dstage; } else if (v.dname) S.dname = v.dname; if (v.wz && v.o.layout) { S.wz = v.wz; S.cbsInit = true; } } catch (e) {} }
   // 246 (owner): My designs in every customiser, like the planner's plans — saved while you customise (design_save, one file per
@@ -3145,6 +3146,35 @@
     DSV.t = setTimeout(async function () { var id0 = S && S.id; try { var r = await authRpc('design_save', { p_id: S.did || null, p: b });
       if (r && r.id && S && S.id === id0) { DSV.key = key; var nw = !S.did; S.did = r.id; S.dname = r.name; S.dstage = r.stage || S.dstage || 'concept'; DSV.list = null; czSaveQuiet(); dsHead(); if (nw && typed) { authRpc('design_rename', { p_id: r.id, p_name: typed }).catch(function () {}); S.dname = typed; dsHead(); } if (nw) toast('Saved to My designs'); } } catch (e) {} }, now ? 0 : 2200);
   }
+  // 269 (owner): undo / redo in every customiser + every change logged (design_log → admin History, CRM lead, My designs → History)
+  var UH = { k: '', u: [], r: [], last: null, lb: null, at: 0, q: [], t: null, rest: false };
+  var USESS = Math.random().toString(36).slice(2, 10);
+  function uKey() { return JSON.stringify([S.o, S.look || [], S.wz || null]); }
+  function uTrack() { if (!S || !S.id || S.lkChild || UH.rest) return; var id = S.id + '|' + (S.did || ''), k; try { k = uKey(); } catch (e) { return; }
+    if (UH.k !== id) { if (UH.k.split('|')[0] === S.id && !UH.k.split('|')[1] && S.did) { UH.k = id; } else { UH.k = id; UH.u = []; UH.r = []; UH.last = UH.lb = k; UH.q = []; uBtns(); return; } }
+    if (UH.last == null) { UH.last = UH.lb = k; return; } if (k === UH.last) return;
+    if (Date.now() - UH.at > 700) { UH.u.push(UH.last); if (UH.u.length > 40) UH.u.shift(); UH.at = Date.now(); } UH.r = []; UH.last = k; uBtns(); clearTimeout(UH.t); UH.t = setTimeout(uFlush, 4000); }
+  function uGo(d) { var from = d < 0 ? UH.u : UH.r, to = d < 0 ? UH.r : UH.u; if (!from.length || !S) return; to.push(uKey()); var v = JSON.parse(from.pop());
+    UH.rest = true; try { S.o = v[0]; S.look = v[1]; if (v[2]) S.wz = v[2]; dsRedraw(); } finally { UH.rest = false; } UH.last = uKey(); UH.at = 0; UH.q.push({ a: d < 0 ? 'undo' : 'redo', d: {} }); czSave(); uBtns(); toast(d < 0 ? 'Undone ↶' : 'Redone ↷'); clearTimeout(UH.t); UH.t = setTimeout(uFlush, 4000); }
+  function uBtns() { [].slice.call(document.querySelectorAll('[data-dsx="undo"],[data-dsx="redo"]')).forEach(function (b) { b.disabled = !(b.getAttribute('data-dsx') === 'undo' ? UH.u.length : UH.r.length); }); }
+  function uBtnHtml() { return '<button type="button" class="ds-ub" data-dsx="undo" aria-label="Undo" title="Undo (Ctrl+Z)"' + (UH.u.length ? '' : ' disabled') + '>↶</button><button type="button" class="ds-ub" data-dsx="redo" aria-label="Redo" title="Redo (Ctrl+Y)"' + (UH.r.length ? '' : ' disabled') + '>↷</button>'; }
+  var UN = { material: 'finish', colour: 'colour', l: 'length', w: 'width', h: 'height', n: 'seats', pcs: 'pieces', addons: 'extras', groups: 'options', layout: 'layout', install: 'installation', pin: 'pincode', floor: 'floor' };
+  function uDiff(a, b) { var E = [], J = function (v) { return JSON.stringify(v == null ? null : v); }, oa = a[0] || {}, ob = b[0] || {}, ch = [];
+    Object.keys(Object.assign({}, oa, ob)).forEach(function (k) { if (k[0] === '_' || J(oa[k]) === J(ob[k])) return; ch.push(UN[k] || k); });
+    if (J(a[2]) !== J(b[2]) && ch.indexOf('layout') < 0) ch.push('walls & rooms');
+    if (ch.length) E.push({ a: 'option', d: { what: ch.slice(0, 6).join(', '), v: ob.l && ob.w ? (Math.round(ob.l * 100) / 100) + ' × ' + (Math.round(ob.w * 100) / 100) + ' ft' : '' } });
+    var la = arr(a[1]).length, lb = arr(b[1]).length; if (la !== lb || J(a[1]) !== J(b[1])) E.push({ a: 'look', d: { n: lb, what: la < lb ? 'added a piece' : la > lb ? 'removed a piece' : 'changed a piece' } });
+    return E; }
+  async function uFlush() { if (!S || UH.lb == null) return; var k; try { k = uKey(); } catch (e) { return; } if (k !== UH.lb) { try { uDiff(JSON.parse(UH.lb), JSON.parse(k)).forEach(function (e) { UH.q.push(e); }); } catch (e) {} UH.lb = k; }
+    if (UH.q.length > 60) UH.q = UH.q.slice(-60); if (!UH.q.length || !S.did || !dsIn()) return; var q0 = UH.q, id = S.did; UH.q = [];
+    try { await authRpc('design_log', { p_kind: 'proposal', p_id: id, p_events: q0, p_sess: USESS }); } catch (e) { UH.q = q0.concat(UH.q).slice(-60); } }
+  addEventListener('pagehide', function () { try { uFlush(); } catch (e) {} });
+  setInterval(function () { try { if (dsOn() && !S.dsHold) uTrack(); } catch (e) {} }, 900);   /* typed sizes / picks that don't redraw the panel */
+  document.addEventListener('keydown', function (e) { if (!(e.ctrlKey || e.metaKey) || !dsOn() || (S && S.lkChild) || /input|textarea|select/i.test((e.target && e.target.tagName) || '')) return; var k = String(e.key).toLowerCase(); if (k !== 'z' && k !== 'y') return; if (document.querySelector('#plOv') && document.querySelector('#plOv').style.display !== 'none' && !document.getElementById('mtoPT')) return; e.preventDefault(); uGo(k === 'y' || e.shiftKey ? 1 : -1); });
+  async function dsHist() { var ov = document.getElementById('dsMy'); if (!ov) return; var bx = ov.querySelector('.ds-myb'); bx.innerHTML = '<div class="ds-myh"><b>History · ' + esc(S.dname || 'this design') + '</b><button type="button" data-dsx="close" aria-label="Close">✕</button></div><button type="button" class="ds-new" data-dsx="back">← My designs</button><p class="ds-mys">Loading…</p>';
+    await uFlush(); var R = []; try { R = arr(await authRpc('my_design_log', { p_kind: 'proposal', p_id: S.did, p_limit: 300 })); } catch (e) {}
+    var AN = { option: 'Changed', look: 'Complete the look —', undo: 'Undo', redo: 'Redo', restore: 'outrr team put back an older version', rename: 'Renamed' }, RL = { shared: ' (shared)', team: ' · outrr team', sales: ' · outrr sales' };
+    bx.querySelector('.ds-mys').outerHTML = R.length ? R.map(function (r) { var d = r.detail || {}; return '<div class="ds-row"><div class="ds-ro"><small>' + esc(new Date(r.at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })) + ' · ' + esc(r.who || '') + (RL[r.role] || '') + '</small><b style="font-weight:500">' + esc((AN[r.action] || r.action) + ' ' + [d.what, d.v].filter(Boolean).join(' · ')) + '</b></div></div>'; }).join('') : '<p class="ds-mys">No changes saved yet.</p>'; }
   function czSaveQuiet() { var h = S.dsHold; S.dsHold = true; czSave(); S.dsHold = h; }
   function dsLife() {   // the design's name (opens My designs) + where it stands
     if (S && S.lkChild) return '<div class="ds-life" hidden></div>';   // 299: a Complete the look piece is part of the design it is set up for
@@ -3173,7 +3203,7 @@
     var L = []; try { L = (await dsList(true)).filter(function (z) { return z.sku === S.id; }); } catch (e) {}
     var nm = short(PRODS[S.id].n);
     ov.querySelector('.ds-myb').innerHTML = '<div class="ds-myh"><b>My designs · ' + esc(nm) + '</b><button type="button" data-dsx="close" aria-label="Close">✕</button></div>' +
-      '<button type="button" class="ds-new" data-dsx="new">+ New design</button>' +
+      '<button type="button" class="ds-new" data-dsx="new">+ New design</button>' + (S.did ? '<button type="button" class="ds-new" data-dsx="hist">🕘 History of this design</button>' : '') +
       (L.length ? L.map(function (z) { var on = z.id === S.did, st = STG3.filter(function (y) { return y[0] === (z.stage || 'proposal'); })[0] || STG3[1], pr = z.price && z.price.total ? rs(z.price.total) + ' · ' : '';
         return '<div class="ds-row' + (on ? ' on' : '') + '"><button type="button" class="ds-ro" data-dsx="open:' + z.id + '"><b>' + esc(z.name) + '</b><small>' + pr + 'saved ' + dsAgo(z.updated_at) + (on ? ' · open now' : '') + '</small><span class="ds-st ' + st[0] + '">' + st[1] + '</span></button>' +
           '<div class="ds-ra"><button type="button" data-dsx="ren:' + z.id + '">Rename</button><button type="button" data-dsx="dup:' + z.id + '">Duplicate</button><button type="button" data-dsx="del:' + z.id + '">Delete</button></div></div>'; }).join('')
@@ -3183,6 +3213,9 @@
   async function dsAct(a) {
     var ov = document.getElementById('dsMy'), cl = function () { if (ov) ov.classList.remove('open'); };
     if (a === 'close') return cl();
+    if (a === 'undo' || a === 'redo') return uGo(a === 'undo' ? -1 : 1);   /* 269 */
+    if (a === 'hist') return dsHist();
+    if (a === 'back') return dsMy();
     if (a === 'new') { cl(); return dsAskNew(function () { if (S.studio && PRODS[S.id].cz.unit === 'cabin') { window.cbStudio(true, true); } else dsRedraw(); }); }
     var p = a.split(':'), id = p[1], z = (DSV.list || []).filter(function (y) { return y.id === id; })[0];
     if (p[0] === 'open') { if (!z) return; cl(); dsApply(z); dsRedraw(); toast('Opened ' + z.name); return; }
@@ -3272,7 +3305,7 @@
   function dsHsSet() { document.querySelectorAll('.ds-hd .ds-hs').forEach(function (e) { e.textContent = DS_HS; }); }
   function dsHeadBar(nm, k, space, lp) {   /* 390 (owner): ← · name + step · See it in my space · ✕ — the cabin studio's header for every designer */
     dsCss(); var a = 'data-' + k + '="close"';
-    return '<div class="pg3-hd ds-hd"><button type="button" class="ds-hx" ' + a + ' aria-label="' + (lp ? 'Back without saving' : 'Back to the product') + '">←</button><div class="ds-ht"><b>' + esc(nm) + '</b><small class="ds-hs">' + esc(DS_HS) + '</small></div>' + (lp ? '' : '<button type="button" class="ds-hsv" data-dsmy="1" aria-label="Save this design"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-6-4-6 4z"/></svg><span>Save</span></button>') +
+    return '<div class="pg3-hd ds-hd"><button type="button" class="ds-hx" ' + a + ' aria-label="' + (lp ? 'Back without saving' : 'Back to the product') + '">←</button><div class="ds-ht"><b>' + esc(nm) + '</b><small class="ds-hs">' + esc(DS_HS) + '</small></div>' + (lp ? '' : uBtnHtml()) + (lp ? '' : '<button type="button" class="ds-hsv" data-dsmy="1" aria-label="Save this design"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-6-4-6 4z"/></svg><span>Save</span></button>') +
       (space ? '<button type="button" class="ds-hsp" data-' + k + '="space">📍 <span>See it in my space</span><span class="ds-hsm">My space</span></button>' : '') + (lp ? '' : '<button type="button" class="ds-hx" ' + a + ' aria-label="Close">✕</button>') + '</div>'; }
   function dsTools(k) { return '<div class="ds-z"><button type="button" data-' + k + 'z="in" aria-label="Zoom in">+</button><button type="button" data-' + k + 'z="out" aria-label="Zoom out">−</button><button type="button" data-' + k + 'z="home" aria-label="Back to the start view">⌖</button></div>'; }
   function dsStages(stages, cur, body, go) {
