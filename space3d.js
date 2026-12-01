@@ -5,14 +5,15 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=261';
-import { pergolaModel } from './pergola3d.js?v=248';
+import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=263';
+import { pergolaModel } from './pergola3d.js?v=250';
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick } from './real3d.js?v=1';
 import { outline, sofaLayout } from './plan2d.js?v=47';
 import { plantModel } from './plants3d.js?v=4';
 import { layCanvas, layPeriod, layRot, SPECS as LSPEC } from './floorlay.js?v=12';
 import { studioFloor, wall as sWall, person as sPerson } from './studio3d.js?v=9';   // 294: the design studio setting (planters)
 import { railStudio, railSpec } from './rail3d.js?v=3';   // 309
+import { copingStudio, copingSpec } from './coping3d.js?v=1';   // 400: aluminium parapet coping
 import { gateStudio, gateSpec } from './gate3d.js?v=3';   // 309
 import { acStudio, acSpec } from './ac3d.js?v=3';   // 309
 import { scStudio, scSpec } from './sculpt3d.js?v=3';   // 309b
@@ -2084,6 +2085,7 @@ export function resize() { size(); }
 export function azimuth() { try { return R && R.controls ? R.controls.getAzimuthalAngle() : 0; } catch (e) { return 0; } }   // 278: for the planner's compass
 export function pvZoom(f) { if (!PV) return; const C = PV.controls, v = PV.cam.position.clone().sub(C.target); PV.cam.position.copy(C.target).add(v.multiplyScalar(f)); C.update(); PV.dirty = true; }   // 390: the customisers' view tools
 export function pvHome() { if (!PV) return; PV.vk = ''; PV.span = 0; PV.key = ''; PV.dirty = true; }   // the next preview() frames it again
+export function _pvCam() { return PV ? [PV.cam.position.toArray().map(v => +v.toFixed(1)), PV.controls.target.toArray().map(v => +v.toFixed(1)), PV.vk, PV.cam.aspect] : null; }
 export function pvFoot() { return PV && PV.foot ? PV.foot : null; }   // 378: the studio design's real footprint (Complete the look)
 export function snapshot() { if (R) { if (R.fx) R.fx.ao.enabled = true; rend(); } return R ? R.renderer.domElement.toDataURL('image/jpeg', 0.85) : null; }
 
@@ -2319,6 +2321,15 @@ export function preview(el, items, opts) { try { lightTint(); } catch (e) {}
     PV.foot = { L: B.L, D: B.D }; const lw = lookOn(B.g, opts.look, -B.L / 2, -B.D), rsp = Math.max(B.span, lw ? lw + 4 : 0);   /* 378 */
     const nar = PV.cam.aspect < 1 ? Math.min(1.7, 1 / PV.cam.aspect) : 1, vk = 'rl' + Math.round(rsp) + (nar > 1 ? 'n' : ''); if (first || PV.vk !== vk) { PV.vk = vk; const sp = Math.min(rsp, 24) * nar;
       PV.controls.target.set(0, B.H * 0.45, -1); PV.cam.position.set(-sp * 0.3, B.H + sp * 0.32, sp * 0.95); PV.controls.update(); }
+    return;
+  }
+  if (opts && opts.studio === 'cp') {   // 400: aluminium coping on a terrace parapet (+ returns for its corners), light at night
+    PV.fl.visible = PV.wall.visible = false; PV.scene.background = new THREE.Color(opts.night ? 0x1B2230 : 0xF4F2EE);
+    const it0 = items[0] || {}, B = copingStudio(copingSpec(it0.sku, it0.m || {}, it0.o || {})); if (PV.group) PV.scene.remove(PV.group); PV.group = B.g; PV.scene.add(B.g);
+    pvNight(!!opts.night); if (opts.night) pvGlow(B.g);
+    PV.foot = { L: B.L, D: 0.8 }; const lw = lookOn(B.g, opts.look, -B.L / 2, -0.4), csp = Math.max(B.span, lw ? lw + 4 : 0);
+    const nar = PV.cam.aspect < 1 ? Math.min(1.7, 1 / PV.cam.aspect) : 1, vk = 'cp' + Math.round(csp) + (nar > 1 ? 'n' : ''); if (first || PV.vk !== vk) { PV.vk = vk; const sp = Math.max(Math.min(B.L, 30), (B.ret || 0) * 1.6) * 0.95 * nar + 5 + (B.ret ? 4 : 0), tx = B.ret ? 0 : Math.min(B.L, 30) * 0.18, up = B.ret ? 0.55 : 0.3;   /* looking along the run from its right end: the profile + drip edge show */
+      PV.controls.target.set(tx, 2.2, B.ret ? B.ret * 0.35 : 0.5); PV.cam.position.set(tx + sp * 0.3, 2.2 + sp * up, (B.ret ? B.ret * 0.35 : 0.5) + sp * 0.92); PV.controls.update(); }
     return;
   }
   if (opts && opts.studio === 'bar') {   // 295: one bar frame with the design's look + the customer's picks, a 9 ft wall 3 ft behind it

@@ -1103,8 +1103,8 @@
     try { var cv = document.createElement('canvas'); if (!(cv.getContext('webgl2') || cv.getContext('webgl'))) { C3.st = -1; return; } } catch (er) { C3.st = -1; return; }
     C3.st = 1;
     var ready = function () { C3.st = window.Cabin3D ? 2 : -1; if (S && S.pdp && document.getElementById('cbStage')) cbStage(); mount3d(); };   // 3D ready: show its views, furniture and edit bar
-    try { new Function('u', 'return import(u)')('/cabin3d.js?v=261').then(ready, function () { C3.st = -1; }); }   // dynamic import: not touched by the page's <head> changes
-    catch (er) { var sc = document.createElement('script'); sc.type = 'module'; sc.src = '/cabin3d.js?v=261'; sc.onload = ready; sc.onerror = function () { C3.st = -1; }; document.body.appendChild(sc); }
+    try { new Function('u', 'return import(u)')('/cabin3d.js?v=263').then(ready, function () { C3.st = -1; }); }   // dynamic import: not touched by the page's <head> changes
+    catch (er) { var sc = document.createElement('script'); sc.type = 'module'; sc.src = '/cabin3d.js?v=263'; sc.onload = ready; sc.onerror = function () { C3.st = -1; }; document.body.appendChild(sc); }
   }
   function wzIso(c, lay, small) {   // a 3D-looking sketch of the layout (front + right side), like the drawings
     var L = num(lay.L), W = num(lay.W), H = cbH(lay), bay = num(c.bay) || 4, C = 0.866, Sn = 0.5;
@@ -2634,7 +2634,7 @@
   };
   // 193j: things around the cabin / pergola in the designers — the planner's own things and rules (planner.js api) on a plan { site, items }; the design itself is the item marked _me
   var AR = { m: null, st: 0 };
-  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=373').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
+  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=375').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
   function arRe() { try { if (S && isPg(S.id)) p3Draw(); else mount3d(); } catch (e) {} }
   function arOn() { return !!(S && S.site && S.site.kind === 'terrace' && S.o && (isPg(S.id) || (S.studio && PRODS[S.id] && PRODS[S.id].cz.unit === 'cabin'))); }
   function arPlan() {
@@ -3330,9 +3330,9 @@
   // which categories each studio offers, and where a piece goes first [side, how many]
   var LOOKSET = { furn: ['planters', 'plants', 'lights'], pergola: ['planters', 'furniture', 'plants', 'lights', 'firepit', 'bbq', 'feature', 'partition', 'bar', 'food', 'swing'], fw: ['plants', 'planters', 'sculptures', 'firepit', 'lights'],
     cabin: ['furniture', 'planters', 'plants', 'lights', 'firepit', 'bbq', 'feature', 'bar', 'swing'], bar: ['furniture', 'plants', 'planters', 'lights', 'bbq', 'food'], planter: ['plants', 'sculptures', 'furniture', 'lights', 'firepit'], screen: ['plants', 'planters', 'geyser', 'bench', 'firepit', 'lights'], water: ['plants', 'planters', 'bench', 'sculptures', 'lights'],
-    deck: ['furniture', 'planters', 'plants', 'lights', 'firepit', 'swing'], vg: ['plants', 'planters', 'bench', 'sculptures', 'lights'], gf: ['furniture', 'plants', 'planters', 'lights'], sc: ['plants', 'planters', 'bench', 'lights'], bench: ['plants', 'planters', 'lights', 'firepit'], gate: ['plants', 'planters', 'lights'], rail: ['planters', 'plants', 'furniture', 'lights'], ac: ['plants', 'planters'] };
+    deck: ['furniture', 'planters', 'plants', 'lights', 'firepit', 'swing'], vg: ['plants', 'planters', 'bench', 'sculptures', 'lights'], gf: ['furniture', 'plants', 'planters', 'lights'], sc: ['plants', 'planters', 'bench', 'lights'], bench: ['plants', 'planters', 'lights', 'firepit'], gate: ['plants', 'planters', 'lights'], rail: ['planters', 'plants', 'furniture', 'lights'], ac: ['plants', 'planters'], cp: ['planters', 'plants', 'furniture', 'lights'] };
   var LK_SIDES = { furn: ['sides', 'left', 'right', 'front'], pergola: ['under', 'sides', 'left', 'right', 'front', 'back'], fw: ['sides', 'left', 'right', 'front'], cabin: ['under', 'front', 'right'], bar: ['sides', 'left', 'right', 'front'], planter: ['front', 'right'], screen: ['sides', 'left', 'right', 'front'], water: ['sides', 'left', 'right', 'front'],
-    deck: ['under', 'sides', 'left', 'right', 'front'], vg: ['sides', 'left', 'right', 'front'], gf: ['sides', 'left', 'right', 'front'], sc: ['sides', 'left', 'right', 'front'], bench: ['sides', 'left', 'right', 'front'], gate: ['sides', 'left', 'right'], rail: ['under'], ac: ['sides', 'left', 'right', 'front'] };
+    deck: ['under', 'sides', 'left', 'right', 'front'], vg: ['sides', 'left', 'right', 'front'], gf: ['sides', 'left', 'right', 'front'], sc: ['sides', 'left', 'right', 'front'], bench: ['sides', 'left', 'right', 'front'], gate: ['sides', 'left', 'right'], rail: ['under'], ac: ['sides', 'left', 'right', 'front'], cp: ['front', 'sides', 'left', 'right'] };
   var LK_SN = { inside: 'Inside', under: 'Under it', sides: 'Both sides', left: 'Left', right: 'Right', front: 'In front', back: 'Behind' };
   var LK_DEF = {
     furn: { planters: ['sides', 2], plants: ['right', 1], lights: ['sides', 2] },
@@ -3349,7 +3349,8 @@
     sc: { plants: ['sides', 2], planters: ['sides', 2], bench: ['left', 1], lights: ['sides', 2] },
     bench: { plants: ['sides', 2], planters: ['sides', 2], lights: ['sides', 2], firepit: ['front', 1] },
     gate: { plants: ['sides', 2], planters: ['sides', 2], lights: ['sides', 2] },   /* never in front of the opening */
-    rail: { planters: ['under', 1], plants: ['under', 2], furniture: ['under', 1], lights: ['under', 2] },   /* on the balcony slab, behind the railing */
+    rail: { planters: ['under', 1], plants: ['under', 2], furniture: ['under', 1], lights: ['under', 2] },
+    cp: { planters: ['front', 2], plants: ['front', 2], furniture: ['front', 1], lights: ['front', 2] },   /* 400: along the parapet, on the terrace side */   /* on the balcony slab, behind the railing */
     ac: { plants: ['sides', 2], planters: ['sides', 2] } };
   var LK_SZ = { sofa: [8, 6, 3], dining: [7, 6, 3.2], chair: [2.5, 2.5, 3], bench: [5, 2, 1.6], table: [3, 3, 2.5], stool: [1.5, 1.5, 2.6], swing: [6, 4.5, 7], planter: [2, 2, 3.5], plant: [2, 2, 5], feature: [10, 0.6, 8], privacy: [8, 0.5, 6], bar: [8, 2.5, 3.6], counter: [8, 2.5, 3], lights: [1.4, 2.2, 7.5], firepit: [2.4, 2.4, 1.6], bbq: [2.6, 1.4, 3], sculpture: [2, 2, 4], water: [3.5, 3.5, 2] };
   var RTS_DIM = {'S9-BBQ10': [2.2, 1.3, 2], 'S9-BBQ20': [1.5, 1.5, 1.6], 'S9-BBQ30': [2.6, 2.6, 1.3], 'S9-BP1000': [1.8, 1.8, 3.2], 'S9-BP100D': [2.6, 2.6, 1.7], 'S9-BP1100': [2.8, 2.8, 1.2], 'S9-BP1100-HD': [2.4, 2.4, 1.3], 'S9-BP1200': [2.6, 2.6, 1.4], 'S9-BP1300': [1.8, 1.8, 2.8], 'S9-BP1400': [1.4, 1.4, 2.5], 'S9-BP1500': [2.2, 2.2, 2.4], 'S9-BP1600': [2.6, 2.6, 1.4], 'S9-BP1700': [1.4, 1.4, 2.5], 'S9-BP1800': [3, 3, 1.3], 'S9-BP1900': [1.4, 1.2, 2.6], 'S9-BP200': [2.2, 2.2, 1.3], 'S9-BP2000': [1.8, 1.8, 3.4], 'S9-BP2200': [1.9, 1.9, 2.8], 'S9-BP2300': [1.5, 0.9, 3.6], 'S9-BP300': [2.6, 2.6, 1.8], 'S9-BP400': [2.2, 2.2, 2.4], 'S9-BP500': [2.6, 2.6, 1], 'S9-BP700': [1.9, 1.9, 2.7], 'S9-BP800': [2.8, 2.8, 1.2], 'S9-BP900': [1.8, 1.8, 3.1], 'S9-BPA1': [2.2, 1.1, 1], 'S9-BBQ120-KABAB': [2.8, 1.3, 2.9], 'S9-BBQ120-PRO': [2.6, 1.6, 3.2], 'S9-BBQ130': [2.2, 1.6, 1.1], 'S9-BBQ140': [2.6, 1.6, 3.3], 'S9-BBQ150': [3, 1.6, 3.3], 'S9-BBQ40': [2.2, 1.4, 1.4], 'S9-BBQ50': [2.2, 1.3, 1.3], 'S9-BBQ60': [2.4, 1.1, 1.7], 'S9-BBQ70': [2.2, 1.2, 1.2], 'S9-BBQ80': [3.2, 1.7, 1.8], 'S9-BP600': [2.6, 2.6, 1.8], 'S9-RS1': [1.5, 1, 2.5]};   /* 311: = rts3d.js DIM (keep the same) — ready-made fire pits / BBQs */
@@ -3362,7 +3363,7 @@
     HM: function (n) { var k = Math.max(0.8, n / 5); return [9.8 * k + 0.2, 5.8 * k, 3.2]; }, RT: BN_FIX(6.94, 6.94, 1.5), TS: BN_FIX(6.96, 6.96, 1.5) };
   var LK_PL = ['OLIVE', 'BLACKFICUS', 'PACHIRA', 'ARECA', 'RHAPIS', 'FISHTAIL', 'BAMBOO', 'PHOENIX', 'LIVISTONA', 'CYCAS', 'FOXTAIL', 'TRAVELLER', 'BANANA', 'HIBISCUS', 'IXORA', 'MOGRA', 'CHANDNI', 'RAATKIRANI', 'TECOMA', 'KANER', 'ADENIUM', 'BIRDPARADISE', 'CROTON', 'CORDYLINE', 'SCHEFFLERA', 'SONGOFINDIA', 'KAMINI', 'DURANTA', 'FICUSPANDA', 'MORPANKHI', 'FOUNTAINGRASS', 'AGAVE', 'SNAKEPLANT', 'BOUGAINVILLEA', 'MADHUMALTI', 'CHAMPA'];
   function lookC(k) { return LOOKC.filter(function (c) { return c.k === k; })[0]; }
-  function lookHost(id) { id = id || (S && S.id); var x = PRODS[id] || {}; return isPg(id) ? 'pergola' : isFn(id) ? 'furn' : isFw(id) ? 'fw' : x.cz && x.cz.unit === 'cabin' ? 'cabin' : isBar(id) ? 'bar' : /^MTO-PL-[A-Z]/.test(String(id || '')) ? 'planter' : isScr(id) ? 'screen' : isWtr(id) ? 'water' : /^MTO-DK-/.test(String(id || '')) ? 'deck' : /^MTO-VG-/.test(String(id || '')) ? 'vg' : /^MTO-GF-/.test(String(id || '')) ? 'gf' : /^MTO-SC-/.test(String(id || '')) ? 'sc' : isBn(id) ? 'bench' : isGt(id) ? 'gate' : isRl(id) ? 'rail' : isAc(id) ? 'ac' : ''; }   /* 378: Complete the look in 8 more designers */
+  function lookHost(id) { id = id || (S && S.id); var x = PRODS[id] || {}; return isPg(id) ? 'pergola' : isFn(id) ? 'furn' : isFw(id) ? 'fw' : x.cz && x.cz.unit === 'cabin' ? 'cabin' : isBar(id) ? 'bar' : /^MTO-PL-[A-Z]/.test(String(id || '')) ? 'planter' : isScr(id) ? 'screen' : isWtr(id) ? 'water' : /^MTO-DK-/.test(String(id || '')) ? 'deck' : /^MTO-VG-/.test(String(id || '')) ? 'vg' : /^MTO-GF-/.test(String(id || '')) ? 'gf' : /^MTO-SC-/.test(String(id || '')) ? 'sc' : isBn(id) ? 'bench' : isGt(id) ? 'gate' : isRl(id) ? 'rail' : isCp(id) ? 'cp' : isAc(id) ? 'ac' : ''; }   /* 378: Complete the look in 8 more designers */
   function lookCats() { return (LOOKSET[lookHost()] || []).map(lookC).filter(Boolean); }
   function lookList(c) {   // the listed products of a category, one per variant group; orderable ones and the preferred ones first
     var seen = {}, L = Object.keys(PRODS).filter(function (id) { var x = PRODS[id]; if (!x || x.bun || x.bundle || x.col !== c.col || !x.n || id === (S && S.id)) return false; if (c.re && !c.re.test(id)) return false;
@@ -3588,10 +3589,10 @@
       its.forEach(function (it, i) { if (i < nb) { sol.push({ x: bx, z: IN, w: it.w, d: it.d }); bx += it.w + GAP; } else { if (!sz) sz = IN + D0 + GAP; sol.push({ x: IN, z: sz, w: it.d, d: it.w }); sz += it.w + GAP; } });
       var L7 = Math.max(bx, 4), W7 = Math.max(D0 + IN, sz, 3);
       G = { kind: 'corner', L: L7, W: W7, o2: {}, solid: sol, walls: [{ x: -0.5, z: -0.5, w: L7 + 12.5, d: 0.5 }, { x: -0.5, z: -0.5, w: 0.5, d: W7 + 12.5 }], zmin: 0, xmin: 0 }; }
-    else if (/^(deck|vg|gf|sc|bench|gate|rail|ac)$/.test(h)) {   /* 378: the 8 newer studios — the footprint the 3D drew (space3d pvFoot), else an estimate */
+    else if (/^(deck|vg|gf|sc|bench|gate|rail|ac|cp)$/.test(h)) {   /* 378: the 8 newer studios — the footprint the 3D drew (space3d pvFoot), else an estimate */
       var pf = CU3.m && CU3.m.pvFoot && CU3.fk === S.id ? CU3.m.pvFoot() : null, cf = cuFoot(x, m, o, cuCat(x, S.id)) || {}, C9 = CSZ[cuCat(x, S.id)] || {}, L9 = num(pf && pf.L) || cf.w || C9.w || 6, W9 = num(pf && pf.D) || cf.d || C9.d || 1, back = [{ x: -12, z: -0.4, w: L9 + 24, d: 0.4 }];
       G = h === 'deck' ? { kind: 'pergola', L: L9, W: W9, o2: {}, solid: [], soft: { x: 0, z: 0, w: L9, d: W9 }, walls: [] }
-        : h === 'vg' || h === 'gf' || h === 'ac' ? { kind: 'wall', L: L9, W: W9, o2: { wall: true, thin: h !== 'ac' }, solid: [{ x: 0, z: 0, w: L9, d: W9 }], walls: back, zmin: 0 }
+        : h === 'vg' || h === 'gf' || h === 'ac' || h === 'cp' ? { kind: 'wall', L: L9, W: W9, o2: { wall: true, thin: h !== 'ac' && h !== 'cp' }, solid: [{ x: 0, z: 0, w: L9, d: W9 }], walls: back, zmin: 0 }
         : h === 'rail' ? { kind: 'pergola', L: L9, W: W9, o2: {}, solid: [{ x: 0, z: W9 - 0.5, w: L9, d: 0.5 }, { x: -14, z: W9, w: L9 + 28, d: 14 }, { x: -14, z: -14, w: 13.9, d: W9 + 28 }, { x: L9 + 0.1, z: -14, w: 14, d: W9 + 28 }, { x: -14, z: -14.1, w: L9 + 28, d: 14 }], walls: [{ x: -14, z: W9, w: L9 + 28, d: 14, lab: 'Drop' }] }   /* pieces stay on the slab */
         : h === 'gate' ? { kind: 'wall', L: L9, W: W9, o2: { thin: true }, solid: [{ x: 0, z: 0, w: L9, d: W9 }], walls: h === 'gate' ? [{ x: -14, z: 0, w: 14, d: W9 }, { x: L9, z: 0, w: 14, d: W9 }] : [{ x: -14, z: W9, w: L9 + 28, d: 14, lab: 'Drop' }], zmin: h === 'gate' ? W9 : null }
         : { kind: 'free', L: L9, W: W9, o2: {}, solid: [{ x: 0, z: 0, w: L9, d: W9 }], walls: [] }; }
@@ -4106,7 +4107,7 @@
       window.Pergola3D.show(document.getElementById('pg3St'), S.id, q, { night: P3.night, site: tsOpts(), deck: S.o.deck ? deckSize() : false, studio: DS_SOLO && !S.site, look: DS_SOLO && !S.site && lookArr().length ? lookNow() : null, furn: DS_SOLO || (S.site && S.site.kind === 'terrace') ? '' : S.o.furn === 'lounge' ? 'sofa' : S.o.furn || '' }); window.Pergola3D.resize(); } catch (e) { if (window.console) console.warn(e); } lk2Sync(); return; }
     if (P3.st !== 0) return; P3.st = 1;
     var ready = function () { P3.st = window.Pergola3D ? 2 : -1; p3Draw(); };
-    try { new Function('u', 'return import(u)')('/pergola3d.js?v=248').then(ready, function () { P3.st = -1; }); } catch (e) { P3.st = -1; }
+    try { new Function('u', 'return import(u)')('/pergola3d.js?v=250').then(ready, function () { P3.st = -1; }); } catch (e) { P3.st = -1; }
   }
   window.pg3Open = function (on) {
     if (!S || !isPg(S.id)) return; p3Css(); var ov = document.getElementById('pg3');
@@ -4482,19 +4483,20 @@
     arr(m0.groups).forEach(function (g) { if (g.name && !(o0.groups || {})[g.name] && arr(g.options)[0]) { o0.groups = Object.assign({}, o0.groups); o0.groups[g.name] = g.options[0].name; } });   // 199: first choice of each option group (e.g. No light)
     var lp = S.lkChild && LKP ? PRODS[LKP.S.id] : null; ov.classList.toggle('lk-top', !!(lp && LKP.kind !== 'cu')); if (lp) lookCss();
     ov.innerHTML = dsHeadBar(short(x.n), 'cu', !lp && cuCat(x, S.id), lp) + (lp ? '<div class="lk-chd">For your <b>' + esc(short(lp.n)) + '</b> — set it up, then <b>Save to my design</b>.</div>' : '') +
-      '<div class="pg3-bd"><div class="pg3-st cu-st' + (cuHas3d(x, S.id) ? '' : ' photo nog') + '"><img id="cuImg" alt="">' + (cuHas3d(x, S.id) ? '' : '<button type="button" class="cu-gn" data-cugi="-1" aria-label="Previous picture">‹</button><button type="button" class="cu-gn r" data-cugi="1" aria-label="Next picture">›</button><span class="cu-gc" id="cuGc"></span>') + (cuHas3d(x, S.id) ? '<div id="cu3d" class="cu3d"></div><div class="cu-vw"><button type="button" data-cuv="3d" class="on">3D</button>' + (isBar(S.id) ? '<button type="button" data-cuside="back">Back side</button>' : '') + (isWtr(S.id) || isScr(S.id) && (arr(x.cz.addons).some(function (a) { return /LED/i.test(a.name || ''); }) || /BACKLIT|STAGGER/.test(S.id)) ? '<button type="button" data-cunt>🌙 Night</button>' : '') + '<button type="button" data-cuv="photo">Photo</button></div>' + dsTools('cu') : '') + '<div class="pg3-cap" id="cuCap"></div></div><div class="pg3-pn" id="cuPn"></div></div>' +
+      '<div class="pg3-bd"><div class="pg3-st cu-st' + (cuHas3d(x, S.id) ? '' : ' photo nog') + '"><img id="cuImg" alt="">' + (cuHas3d(x, S.id) ? '' : '<button type="button" class="cu-gn" data-cugi="-1" aria-label="Previous picture">‹</button><button type="button" class="cu-gn r" data-cugi="1" aria-label="Next picture">›</button><span class="cu-gc" id="cuGc"></span>') + (cuHas3d(x, S.id) ? '<div id="cu3d" class="cu3d"></div><div class="cu-vw"><button type="button" data-cuv="3d" class="on">3D</button>' + (isBar(S.id) ? '<button type="button" data-cuside="back">Back side</button>' : '') + (isWtr(S.id) || isCp(S.id) || isScr(S.id) && (arr(x.cz.addons).some(function (a) { return /LED/i.test(a.name || ''); }) || /BACKLIT|STAGGER/.test(S.id)) ? '<button type="button" data-cunt>🌙 Night</button>' : '') + '<button type="button" data-cuv="photo">Photo</button></div>' + dsTools('cu') : '') + '<div class="pg3-cap" id="cuCap"></div></div><div class="pg3-pn" id="cuPn"></div></div>' +
       '<div class="pg3-ft"><button type="button" data-cu="done">Done — see my proposal</button></div>';
     if (isWtr(S.id) && !S.lkChild && !S.o._wtr && x.cz.unit === 'face') { S.o._wtr = 1; if (!num(S.o.w) || num(S.o.w) <= Math.ceil(Math.sqrt(num(x.cz.min_size) || 0))) S.o.w = 8; if (!num(S.o.h) || num(S.o.h) <= 4) S.o.h = 7; }   // 301: 8 × 7 ft to start
     if (isGt(S.id) && /^MTO-GT-(MS|WD)/.test(S.id) && !S.lkChild && !S.o._gt) { S.o._gt = 1; if (!num(S.o.w) || num(S.o.w) <= 8) S.o.w = 12; if (!num(S.o.h) || num(S.o.h) <= 5) S.o.h = 6; }   // 309: a usual main gate to start with (12 × 6 ft)
     if (/^MTO-(GF|VG|DK)-/.test(S.id) && !S.lkChild && !S.o._m9) { S.o._m9 = 1; var dk9 = /^MTO-DK-/.test(S.id); if (dk9) { if (!num(S.o.l) || num(S.o.l) <= 4) S.o.l = 12; if (!num(S.o.w) || num(S.o.w) <= 3) S.o.w = 10; } else { if (!num(S.o.w) || num(S.o.w) <= 4) S.o.w = /^MTO-GF-/.test(S.id) ? 14 : 8; if (!num(S.o.h) || num(S.o.h) <= 4) S.o.h = /^MTO-GF-/.test(S.id) ? 9 : 7; } }   // 309: a usual size to start with
-    if (isRl(S.id) && !S.lkChild && !S.o._rl) { S.o._rl = 1; if (!num(S.o.l) || num(S.o.l) <= 4) S.o.l = 12; }   // 309: a usable start for a railing (12 running ft)
+    if (isRl(S.id) && !S.lkChild && !S.o._rl) { S.o._rl = 1; if (!num(S.o.l) || num(S.o.l) <= 4) S.o.l = 12; }
+    if (isCp(S.id) && !S.lkChild && !S.o._cp) { S.o._cp = 1; if (!num(S.o.l) || num(S.o.l) <= 10) S.o.l = 20; }   // 400: a usable start for coping (20 running ft)   // 309: a usable start for a railing (12 running ft)
     if (isScr(S.id) && !S.lkChild && !S.o._scr) { S.o._scr = 1; var hs9 = arr(x.cz.h && x.cz.h.options).map(num).filter(Boolean); if (!num(S.o.w) || num(S.o.w) <= Math.ceil(Math.sqrt(num(x.cz.min_size) || 0))) S.o.w = 12; if (hs9.length && !num(S.o.h)) S.o.h = hs9[hs9.length - 1]; if (hs9.length && num(S.o.h) <= hs9[0]) S.o.h = hs9[hs9.length - 1]; }   // 300: a usable start (12 ft run, the design's tallest height)
     CU.stg = S.czStg || 0; CU.sq = 0; S.czStg = 0; CU.side = 'front'; CU.hc = false; CU.night = false; ov.classList.add('open'); document.body.classList.add('pg3-on'); CU.open = true; cuDraw();
     try { if (window.otrack) otrack('customise_start', { sku: S.id, ref: 'form' }); } catch (e) {}
   };
   // 294: the general customiser on the studio base — Size → Look → Extras (a stage with nothing to ask is left out) → Your proposal
   // 296: option groups by stage — "Finish · …" = the look, "Lights" = lights, the rest (incl. "Extra · …") = extras
-  function gStage(g) { var n = String((g && g.name) || ''); return /^Finish · /.test(n) ? 'look' : /^lights?$/i.test(n) || (/^controls?$/i.test(n) && isWtr(S && S.id)) ? 'light' : 'extras'; }   // 301: water features — Lights & controls together
+  function gStage(g) { var n = String((g && g.name) || ''); if (isCp(S && S.id)) { if (/^width/i.test(n)) return 'size'; if (/light/i.test(n)) return 'light'; }   /* 400 */ return /^Finish · /.test(n) ? 'look' : /^lights?$/i.test(n) || (/^controls?$/i.test(n) && isWtr(S && S.id)) ? 'light' : 'extras'; }   // 301: water features — Lights & controls together
   function gLabel(n) { return String(n || '').replace(/^(Finish|Extra) · /, ''); }
   function isFw(sku) { return /^MTO-FW-/.test(sku || ''); }
   function cuStages(x, m, o) {
@@ -4582,12 +4584,13 @@
   // 199: designs that sit in the planner as one of its things (planters…): "See it in my space" puts the pieces on a plan — the one on this device, a saved one, or a new space
   var PCAT = { planters: 'planter', 'privacy-screens': 'privacy' };
   function isBar(sku) { return /^MTO-BR-/.test(sku || ''); }   // 295: bars get the bar studio
-  function cuHas3d(x, sku) { return !!PCAT[x.col] || isBar(sku) || /^MTO-FW-/.test(sku || '') || isWtr(sku) || isBn(sku) || isRl(sku) || isGt(sku) || isAc(sku) || isFn(sku) || /^MTO-(GF|VG|DK|SC)-/.test(sku || ''); }
+  function cuHas3d(x, sku) { return !!PCAT[x.col] || isBar(sku) || /^MTO-FW-/.test(sku || '') || isWtr(sku) || isBn(sku) || isRl(sku) || isCp(sku) || isGt(sku) || isAc(sku) || isFn(sku) || /^MTO-(GF|VG|DK|SC)-/.test(sku || ''); }
   function isAc(id) { return /^MTO-AC-/.test(String(id || '')); }   /* 309: AC covers (ac3d.js) */
   function isGt(id) { return /^MTO-GT-/.test(String(id || '')); }   /* 309: gates (gate3d.js) */
   function isFn(id) { var x = PRODS[id]; return /^S7-WP[CS]-/.test(String(id || '')) && !!(x && x.cz); }   /* 310: Made to Order furniture (furn3d.js) */
   function fnSize(m) { var n = String(((arr(m && m.sizes)[0]) || {}).label || '').match(/[\d.]+/g) || [], f = function (v) { return Math.round(num(v) / 30.48 * 4) / 4; }; return /dia/i.test(String(((arr(m && m.sizes)[0]) || {}).label)) ? { L: f(n[0]), W: f(n[0]) } : { L: f(n[0]) || 2, W: f(n[1]) || 2 }; }
-  function isRl(id) { return /^MTO-RL-/.test(String(id || '')); }   /* 309: railings (rail3d.js) */
+  function isRl(id) { return /^MTO-RL-/.test(String(id || '')); }
+  function isCp(id) { return /^MTO-CP-/.test(String(id || '')); }   /* 400: aluminium parapet coping (coping3d.js) */   /* 309: railings (rail3d.js) */
   function isBn(id) { return /^MTO-BN-[A-Z]{2}$/.test(String(id || '')); }   /* 307: benches have their own 3D (bench3d.js) */
   function fwPlace(sku, x) { var t = String((x && x.sb) || ''); return /-FS$/.test(sku) || /garden|lawn/i.test(t) ? 'garden' : /entrance/i.test(t) ? 'entrance' : /caf|commercial/i.test(t) ? 'commercial' : /cabin|mumty/i.test(t) ? 'cabin' : 'terrace'; }
   function cuSpace() {
@@ -4652,7 +4655,7 @@
   function cu3dDraw0() {   // 199b: the design in 3D at the customer's size, finish colour, pieces and light (space3d preview)
     var el = document.getElementById('cu3d'); if (!el || !S) return; var x = PRODS[S.id], m = x.cz, o = S.o, cp = document.getElementById('cuCap');
     if (cp) cp.textContent = [sizeTxt(m, o), o.colour, o.material && arr(m.materials).length > 1 ? o.material : ''].filter(Boolean).join(' · ') || short(x.n);   // the caption follows typing too
-    if (!CU3.m) { if (!CU3.st) { CU3.st = 1; new Function('u', 'return import(u)')('/space3d.js?v=274').then(function (mm) { CU3.m = mm; cu3dDraw(); }, function () { CU3.st = -1; var st3 = document.querySelector('#cuOv .cu-st'); if (st3) st3.classList.add('photo'); }); } return; }
+    if (!CU3.m) { if (!CU3.st) { CU3.st = 1; new Function('u', 'return import(u)')('/space3d.js?v=276').then(function (mm) { CU3.m = mm; cu3dDraw(); }, function () { CU3.st = -1; var st3 = document.querySelector('#cuOv .cu-st'); if (st3) st3.classList.add('photo'); }); } return; }
     if (isBn(S.id)) { try { CU3.m.preview(el, [{ code: S.id.slice(7), n: num(o.n) || seatLo(m) || 3 }], { studio: 'bench', look: lookNow() }); } catch (e) { if (window.console) console.warn(e); } cuFootSeen(); return; }   // 307
     if (isFw(S.id)) { try { CU3.m.preview(el, [{ code: S.id.replace(/^MTO-/, ''), W: num(o.w) || 8, H: num(o.h) || 9, groups: o.groups || {}, place: fwPlace(S.id, x) }], { studio: 'fw', look: lookNow() }); } catch (e) { if (window.console) console.warn(e); } return; }   // 296
     var mk9 = /^MTO-(GF|VG|DK)-/.exec(S.id); if (mk9) { try { CU3.m.preview(el, [{ sku: S.id, img: refPhoto(x), m: { materials: m.materials, groups: m.groups }, o: { l: o.l, w: o.w, h: o.h, material: o.material, colour: o.colour, groups: o.groups, addons: o.addons } }], { studio: mk9[1].toLowerCase(), look: lookNow() }); } catch (e) { if (window.console) console.warn(e); } cuFootSeen(); return; }   // 309: graffiti / vertical gardens / decks (misc3d.js)
@@ -4660,6 +4663,7 @@
     if (isFn(S.id)) { try { CU3.m.preview(el, [{ sku: S.id, m: { materials: m.materials, sizes: m.sizes, specs: m.specs }, o: { material: o.material, colour: o.colour, groups: o.groups } }], { studio: 'fn', look: lookNow() }); } catch (e) { if (window.console) console.warn(e); } return; }   // 310: furniture (furn3d.js)
     if (isAc(S.id)) { try { CU3.m.preview(el, [{ sku: S.id, m: { materials: m.materials, sizes: m.sizes, pieces: m.pieces }, o: { size: o.size, material: o.material, colour: o.colour } }], { studio: 'ac', look: lookNow() }); } catch (e) { if (window.console) console.warn(e); } cuFootSeen(); return; }   // 309
     if (isGt(S.id)) { try { CU3.m.preview(el, [{ sku: S.id, m: { materials: m.materials, groups: m.groups }, o: { w: o.w, h: o.h, material: o.material, colour: o.colour, groups: o.groups } }], { studio: 'gate', look: lookNow() }); } catch (e) { if (window.console) console.warn(e); } cuFootSeen(); return; }   // 309
+    if (isCp(S.id)) { try { CU3.m.preview(el, [{ sku: S.id, m: { materials: m.materials, groups: m.groups }, o: { l: o.l, material: o.material, colour: o.colour, groups: o.groups } }], { studio: 'cp', night: !!CU.night, look: lookNow() }); CU3.fk = S.id; } catch (e) { if (window.console) console.warn(e); } return; }   // 400
     if (isRl(S.id)) { try { CU3.m.preview(el, [{ sku: S.id, m: { materials: m.materials, groups: m.groups }, o: { l: o.l, material: o.material, colour: o.colour, groups: o.groups, addons: o.addons } }], { studio: 'rail', look: lookNow() }); } catch (e) { if (window.console) console.warn(e); } cuFootSeen(); return; }   // 309
     if (isBar(S.id)) { try { CU3.m.preview(el, [{ sku: S.id, m: { materials: m.materials, groups: m.groups, min_size: m.min_size }, o: { l: o.l, material: o.material, groups: o.groups, addons: o.addons }, view: CU.side }], { studio: 'bar', view: CU.side, look: lookNow() /* 6 ft deep: the bar + its stools in front */ }); } catch (e) { if (window.console) console.warn(e); } return; }   // 295
     var l = num(o.l) || num(m.l && m.l.min) || 2, w = m.round ? l : num(o.w) || num(m.w && m.w.min) || 1.5, n = Math.max(1, Math.min(20, num(o.pcs) || 1)), cfg = JSON.parse(JSON.stringify(o)), its = [];
@@ -4942,7 +4946,7 @@
       return t;
     };
     var tw3d = function () { var el = d.querySelector('#tw3d'); if (!el) return; var go = function (mm) { try { if (!st.site) st.site = twSite(); var first = el.dataset.on !== '1'; el.dataset.on = '1'; mm.show(el, { site: st.site, items: [], measure: !!st.meas }, { view: st.meas ? 'top' : '3d', place: false, on: twEv }); setTimeout(function () { try { mm.resize(); if (first) mm.home(); } catch (e) {} }, 60); } catch (e) {} };
-      if (d._s3) return go(d._s3); new Function('u', 'return import(u)')('/space3d.js?v=274').then(function (mm) { d._s3 = mm; go(mm); }, function () {}); };
+      if (d._s3) return go(d._s3); new Function('u', 'return import(u)')('/space3d.js?v=276').then(function (mm) { d._s3 = mm; go(mm); }, function () {}); };
     var twSum = function () {   // 222: every answer under the 3D, each with Change
       var a = st.a, S0 = st.site, tc = function (ty) { if (!S0) return ty === 'lift' ? (a.lift ? a.lw + ' × ' + a.ld + ' ft' : '') : ty === 'room' ? (a.room ? (a.rn || 1) + ' × (' + a.rw + ' × ' + a.rd + ' ft)' : '') : (a.shaft ? (a.sn || 1) + ' × (' + a.sw + ' × ' + a.sd + ' ft)' : '');
         return S0.blocks.filter(function (o) { return o.type === ty; }).map(function (o) { return o.w + ' × ' + o.d + ' ft'; }).join(', '); };
