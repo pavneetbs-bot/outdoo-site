@@ -56,7 +56,7 @@ export const RATES = { v: 2, design_pct: 10, design_pct_hi: 8, design_hi_from: 2
   lt_inflr: { n: 'In-floor path lights', g: 'li', u: 'nos', p: 1450, l: 1450, lw: 1, ps: 'Flush in-ground lights along the path', ls: 'Same' },
   waterproof: { n: 'Waterproofing', g: 'c', u: 'area', p: 90, l: 120, lw: 1, ps: 'Chemical waterproofing', ls: 'APP membrane waterproofing' },
   elec: { n: 'Electrical works', g: 'c', u: 'pct', p: 6, l: 6, lw: 1, ps: 'Wiring, points, DB — % of the project, changes with the design', ls: 'Same' },
-  plumb: { n: 'Plumbing works', g: 'c', u: 'pct', p: 2, l: 2, lw: 1, ps: 'Water + drain points — % of the project, changes with the design', ls: 'Same' },
+  plumb: { n: 'Plumbing works', g: 'c', u: 'pct', p: 3, l: 3, lw: 1, ps: 'Water + drain points — % of the project, changes with the design', ls: 'Same' },
   paint: { n: 'Painting (parapet & walls)', g: 'c', u: 'sqft', p: 45, l: 80, lw: 1, ps: 'Exterior emulsion', ls: 'Texture / premium exterior' },
   walltiles: { n: 'Old wall tiles off + plaster', g: 'c', u: 'sqft', p: 60, l: 60, lw: 1, ps: 'Tiles removed, wall plastered', ls: 'Same' },
   coping: { n: 'Parapet coping (aluminium)', g: 'c', u: 'rft', p: 720, l: 920, lw: 1, ps: 'Factory-made aluminium coping 9″, powder coated, installed', ls: 'Same with a fitted profile light' },
