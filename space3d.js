@@ -5,8 +5,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=280';
-import { pergolaModel } from './pergola3d.js?v=267';
+import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=281';
+import { pergolaModel } from './pergola3d.js?v=268';
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick } from './real3d.js?v=3';
 import { outline, sofaLayout } from './plan2d.js?v=56';
 import { plantModel } from './plants3d.js?v=4';
@@ -754,7 +754,7 @@ function ensure(el) {
   const hemi = new THREE.HemisphereLight(0xffffff, 0xb8ad98, 0.75), sun = new THREE.DirectionalLight(0xffffff, 1.8);
   sun.castShadow = true; sun.shadow.mapSize.set(LITE ? 1024 : 2048, LITE ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -80, right: 80, top: 80, bottom: -80, far: 400 });
   scene.add(hemi, sun, sun.target);
-  R = { renderer, scene, cam, controls, sun, hemi, el, group: null, key: '', view: '3d', ray: new THREE.Raycaster(), floor: new THREE.Plane(new THREE.Vector3(0, 1, 0), 0) };
+  R = { renderer, scene, cam, controls, sun, hemi, el, pm, group: null, key: '', view: '3d', ray: new THREE.Raycaster(), floor: new THREE.Plane(new THREE.Vector3(0, 1, 0), 0) };
   const cv = renderer.domElement; cv.style.touchAction = 'none';
   cv.addEventListener('pointerdown', pDown); window.addEventListener('pointermove', pMove); window.addEventListener('pointerup', pUp);
   controls.addEventListener('change', () => { R.dirty = true; if (cam.position.y < 1.4) cam.position.y = 1.4; });   // 266: never under the floor R.dirty = true; R.t0 = 0;
@@ -1712,7 +1712,7 @@ function model(it, P) {   // the inner model, footprint w × d from (0, 0) to (w
 const foot = it => (+it.rot || 0) % 180 ? [it.d, it.w] : [it.w, it.d];
 
 function build(P) {
-  if (R) R.nl = []; lightTint(); const g = new THREE.Group(), t = P.site || {}, terr = t.kind === 'terrace';
+  if (R) { R.nl = []; R.leaf = []; } lightTint(); const g = new THREE.Group(), t = P.site || {}, terr = t.kind === 'terrace';
   if (terr) { const pg = plotModel(t); pg.position.y = 0.6; g.add(pg); R.plot = pg; if (P.labels !== false) (t.blocks || []).forEach(b => { const nm = b.type === 'mumty' ? 'Stairs' : b.type === 'shaft' ? 'Shaft' : b.type === 'lift' ? 'Lift' : ''; if (!nm) return; const tg = tag(nm); tg.position.set(+b.x + b.w / 2, (b.type === 'shaft' ? Math.max(+b.h || 0, 1) : (+b.h || 9)) + 2, +b.z + b.d / 2); g.add(tg); }); /* 253: what the roof's own blocks are */ if (t.floor) try { floorFin(g, t, P.items || []); cozy(g, t, P.items || []); } catch (e) { console.warn(e); } (P.ptags || []).forEach(q => { const tg = tag(q.text); tg.scale.set(8.5, 1.85, 1); tg.position.set(q.x, q.y, q.z); tg.userData.ptag = 1; g.add(tg); }); /* 277: the proposal's numbered labels */ } else { lawn(g, t); R.plot = null; }
   if (!terr && t.kind === 'ground' && t.floor) try { floorFin(g, t, P.items || []); cozy(g, t, P.items || []); } catch (e) { console.warn(e); }   /* 376: a lawn's floor step (grass, paths, paving under the seating) was never drawn */
   const items = new THREE.Group(); items.name = 'items'; g.add(items); R.holders = [];
@@ -1721,7 +1721,8 @@ function build(P) {
   if (terr && t.light === 'full') try { wallLights(g, t); } catch (e) {}
   if (terr && t.light && t.light !== 'none') try { mumtyLights(g, t); } catch (e) {}
   if (terr && t.light && t.light !== 'none') try { doorSconces(g, t); } catch (e) { if (window.console) console.warn('doorSconces', e); }
-  { const L = []; g.traverse(o => { if (o.isLight && !o.isDirectionalLight && !o.isHemisphereLight && !o.isAmbientLight) L.push(o); });   // 259 (owner: heavy, keeps moving): lamps only at night, and only so many on a phone
+  { const L = []; const SP = []; g.traverse(o => { if (o.isLight && !o.isDirectionalLight && !o.isHemisphereLight && !o.isAmbientLight) (o.isSpotLight && o.userData.spot ? SP : L).push(o); });
+    { SP.sort((a, b) => b.userData.pri - a.userData.pri); const sm = LITE ? 6 : 16; SP.forEach((o, i) => { if (i >= sm) { if (o.parent) o.parent.remove(o); if (o.target && o.target.parent) o.target.parent.remove(o.target); return; } o.intensity *= LITE ? 1.2 : 1; o.visible = !!R.night; o.userData.nightOnly = 1; (R.nl || (R.nl = [])).push(o); }); }   /* 420: pergola down-lights first, then the tallest plants */   // 259 (owner: heavy, keeps moving): lamps only at night, and only so many on a phone
     /* 370 (owner: "kahi bohot bright kahi dark"): lamps are merged by area (one real light per 6 ft cell, at their middle, with their summed power, reach grown to cover them) instead of dropping every other one anywhere; the fixtures' lenses / washes still show at each lamp */
     const mx = LITE ? 12 : 24, C = new Map(), wp = new THREE.Vector3(); g.updateMatrixWorld(true);
     L.forEach(o => { o.getWorldPosition(wp); const key = Math.floor(wp.x / 6) + ':' + Math.floor(wp.z / 6) + ':' + (wp.y > 5 ? 1 : 0); let c = C.get(key); if (!c) C.set(key, c = { l: [], x: 0, y: 0, z: 0, p: 0 }); const pw = Math.max(0.05, o.intensity); c.l.push(o); c.x += wp.x * pw; c.y += wp.y * pw; c.z += wp.z * pw; c.p += pw; });
@@ -1758,10 +1759,36 @@ function measures(P) {
 }
 
 // 235: night view — the lights show
-function night(on) { if (!R || R.night === on) return; R.night = on; R.dirty = true; (R.nl || []).forEach(m => { m.visible = on; }); R.scene.background = new THREE.Color(on ? 0x141B2B : 0xeef0ea);
+function night(on) { const m = on === 'eve' ? 'eve' : on ? 'night' : 'day'; if (!R || R.tod === m) return; const prev = R.tod; R.tod = m; if (m === 'eve' && prev && prev !== 'eve' && R.view !== 'top') eveCam(); const lit = m !== 'day'; R.night = lit; R.eve = m === 'eve'; R.dirty = true;
+  /* 420 (owner): three looks — day, evening (sunset sky with clouds, low warm sun, the lights already on) and night */
+  (R.nl || []).forEach(o => { o.visible = lit; if (o.isLight) { if (o.userData.i0 == null) o.userData.i0 = o.intensity; o.intensity = o.userData.i0 * (m === 'eve' ? 0.7 : 1); } });
+  (R.leaf || []).forEach(x => { x.o.material = lit ? x.n : x.d; });
+  const t = (R.P && R.P.site) || {}, pw = +t.pw || 30, pd = +t.pd || 60;
+  if (m === 'eve') { const sk = eveSky(); R.scene.background = sk.bg; if (R.pm && !R.envEve) R.envEve = R.pm.fromEquirectangular(sk.bg).texture; R.scene.environment = R.envEve || R.envDay || R.scene.environment;
+    R.sun.position.set(pw / 2 + EVE_SUN[0] * 120, EVE_SUN[1] * 120, pd / 2 + EVE_SUN[2] * 120); R.scene.fog = new THREE.Fog(0xC8968F, 60, 210); R.sun.color.setHex(0xFFB27A); R.sun.intensity = 1.5; R.hemi.intensity = 0.62; R.hemi.color.setHex(0x9497C4); R.hemi.groundColor.setHex(0x4A3B3A);
+    if ('environmentIntensity' in R.scene) R.scene.environmentIntensity = 0.45; R.renderer.toneMapping = THREE.NeutralToneMapping != null ? THREE.NeutralToneMapping : THREE.ACESFilmicToneMapping; R.renderer.toneMappingExposure = 1.05; if (R.fx) R.fx.bl.enabled = false; return; }
+  R.scene.fog = null; R.sun.position.set(pw / 2 + 40, 80, pd / 2 + 30); if (R.envDay) R.scene.environment = R.envDay;
+  R.scene.background = new THREE.Color(lit ? 0x141B2B : 0xeef0ea);
   /* 370: night = a cool moon + dim blue sky (dark corners read blue-grey, not black) and Neutral tone mapping, which keeps a warm light warm whether it is bright or dim (ACES turned bright ones white, dim ones orange) */
-  R.sun.intensity = on ? 0.16 : 1.8; R.sun.color.setHex(on ? 0x9DB4FF : 0xffffff); R.hemi.intensity = on ? 0.27 : 0.75; R.hemi.color.setHex(on ? 0x4A5A7C : 0xffffff); R.hemi.groundColor.setHex(on ? 0x1E1C1A : 0xb8ad98);
-  if ('environmentIntensity' in R.scene) R.scene.environmentIntensity = on ? 0.12 : 0.85; R.renderer.toneMapping = on && THREE.NeutralToneMapping != null ? THREE.NeutralToneMapping : THREE.ACESFilmicToneMapping; R.renderer.toneMappingExposure = on ? 0.95 : 1; if (R.fx) R.fx.bl.enabled = false; }
+  R.sun.intensity = lit ? 0.16 : 1.8; R.sun.color.setHex(lit ? 0x9DB4FF : 0xffffff); R.hemi.intensity = lit ? 0.27 : 0.75; R.hemi.color.setHex(lit ? 0x4A5A7C : 0xffffff); R.hemi.groundColor.setHex(lit ? 0x1E1C1A : 0xb8ad98);
+  if ('environmentIntensity' in R.scene) R.scene.environmentIntensity = lit ? 0.12 : 0.85; R.renderer.toneMapping = lit && THREE.NeutralToneMapping != null ? THREE.NeutralToneMapping : THREE.ACESFilmicToneMapping; R.renderer.toneMappingExposure = lit ? 0.95 : 1; if (R.fx) R.fx.bl.enabled = false; }
+// 420: switching to evening brings the camera down so the sunset sky shows behind the space (looking towards the sun, a little to the side)
+function eveCam() { const C = R.controls, st = (R.P && R.P.site) || {}, pw = +st.pw || 30, pd = +st.pd || 40, dist = Math.min(Math.max(Math.max(pw, pd) * 1.5, 38), 100), a = Math.atan2(EVE_SUN[2], EVE_SUN[0]) + 0.7, el = 0.48, look = 0.25;
+  const T = new THREE.Vector3(pw / 2, 0, pd / 2), h = dist * Math.sin(el), r = dist * Math.cos(el); R.cam.position.set(T.x - Math.cos(a) * r, h, T.z - Math.sin(a) * r);   /* camera opposite the sun, high enough to see the whole space */
+  C.target.set(T.x, Math.max(0, h - r * Math.tan(look)), T.z); C.update(); R.dirty = true; }   /* aimed only a little down, so the sunset sky fills the top of the view */
+// 420: the evening sky — painted once: deep blue overhead, warm peach-orange at the horizon (warmest towards the sun), a low sun, clouds lit from below
+const EVE_SUN = (() => { const v = [-0.93, 0.19, 0.31], l = Math.hypot(...v); return v.map(x => x / l); })();
+let EVE = null; function eveSky() { if (EVE) return EVE; const W = 2048, H = 1024, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  const su = Math.atan2(EVE_SUN[2], EVE_SUN[0]) / (2 * Math.PI) + 0.5, sv = Math.asin(EVE_SUN[1]) / Math.PI + 0.5, sx = su * W, sy = (1 - sv) * H, hz = H / 2;
+  const g = x.createLinearGradient(0, 0, 0, H); [[0, '#1C2A55'], [0.22, '#33467C'], [0.36, '#6A5E93'], [0.44, '#C9849A'], [0.485, '#F2A27A'], [0.5, '#FFC489'], [0.505, '#C8968F'], [0.8, '#C8968F'], [1, '#B08583']].forEach(([o, k]) => g.addColorStop(o, k)); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  for (const ox of [-W, 0, W]) { const r = x.createRadialGradient(sx + ox, sy, 0, sx + ox, sy, W * 0.42); r.addColorStop(0, 'rgba(255,214,150,0.95)'); r.addColorStop(0.08, 'rgba(255,170,100,0.75)'); r.addColorStop(0.35, 'rgba(255,130,90,0.28)'); r.addColorStop(1, 'rgba(255,120,90,0)'); x.fillStyle = r; x.fillRect(0, 0, W, hz + 12); }
+  x.fillStyle = '#FFF1CF'; x.beginPath(); x.arc(sx, sy, 15, 0, Math.PI * 2); x.fill();
+  let k = 7; const rnd = () => (k = (k * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 70; i++) { const y = hz - 40 - Math.pow(rnd(), 1.6) * hz * 0.55, cx = rnd() * W, len = 140 + rnd() * 420, th = 8 + rnd() * 22, near = Math.max(0, 1 - Math.min(Math.abs(cx - sx), W - Math.abs(cx - sx)) / (W * 0.45)), up = (hz - y) / hz;
+    for (let q = 0; q < 6; q++) { const px = cx + (rnd() - 0.5) * len * 0.8, py = y + (rnd() - 0.5) * th, rx = len * (0.25 + rnd() * 0.35), ry = th * (0.5 + rnd() * 0.6), cg = x.createRadialGradient(px, py, 0, px, py, rx);
+      const lr = Math.round(150 + 105 * near - 60 * up), lg = Math.round(110 + 70 * near - 30 * up), lb = Math.round(120 + 40 * (1 - near)); cg.addColorStop(0, `rgba(${lr},${lg},${lb},${0.42 - up * 0.2})`); cg.addColorStop(1, `rgba(${lr},${lg},${lb},0)`);
+      x.save(); x.translate(px, py); x.scale(1, ry / rx); x.translate(-px, -py); x.fillStyle = cg; x.beginPath(); x.arc(px, py, rx, 0, Math.PI * 2); x.fill(); x.restore(); } }
+  const tx = new THREE.CanvasTexture(c); tx.mapping = THREE.EquirectangularReflectionMapping; tx.colorSpace = THREE.SRGBColorSpace; return (EVE = { bg: tx }); }
 // 241: tropical planting in a pot — areca palm / big-leaf (monstera, bird of paradise) / round bush, size varies from pot to pot
 function tropical(g, w, d, it) { const sd = Math.abs(Math.round((+(it && it.x) || 1) * 13 + (+(it && it.z) || 1) * 7)), rnd = (k => () => (k = (k * 16807) % 2147483647) / 2147483647)(sd + 11), r = Math.min(w, d) / 2, sz = 0.8 + rnd() * 0.9, ty = sd % 3;
   const KT = C(), pot = (themeKey() === 'tropical' && sd % 4 === 0 ? mat('c_pott', 0xB06A47, { roughness: 0.9 }) : KT.tpot) || (sd % 2 ? mat('c_potc', 0x3A3836, { roughness: 0.7 }) : mat('c_pott', 0xB06A47, { roughness: 0.9 })); cyl(g, r * 0.92, r * 0.72, r * 1.7, 0, r * 0.85, 0, pot, 20); const y0 = r * 1.7;
@@ -1817,6 +1844,10 @@ function mumtyLights(g, t) { const gm = glow(LENS); (t.blocks || []).filter(b =>
       const wl = Math.min(h - 0.4, 6), wsh = new THREE.Mesh(new THREE.PlaneGeometry(4.2, wl), washMat()); wsh.position.set(x + nx * 0.06, h - 0.2 - wl / 2, z + nz * 0.06);   /* 370: a ~40° scallop, gone in 6 ft */ wsh.rotation.y = Math.atan2(nx, nz); wsh.visible = !!(R && R.night); if (R) (R.nl || (R.nl = [])).push(wsh); g.add(wsh); } };
   run('left', b.x, b.z, b.d, false, -1, 0); run('right', b.x + b.w, b.z, b.d, false, 1, 0); run('back', b.x, b.z, b.w, true, 0, -1); run('front', b.x, b.z + b.d, b.w, true, 0, 1); }); }
 /* 372 lighting phase 2 — the theme's own wall light, and the lights each element was missing (no bollards anywhere) */
+// 420: real spot lights for plants (up into the leaves) and pergola profiles (down onto the floor) — kept out of the area merge, own budget (build)
+function upSpot(g, x, y, z, tx, ty, tz, reach, pri) { const l = new THREE.SpotLight(LT.k27, 9, reach + 2.5, 0.62, 0.85, 1.6); l.position.set(x, y, z); l.target.position.set(tx, ty, tz); g.add(l, l.target); l.userData.spot = 1; l.userData.pri = pri || 1; return l; }
+function downSpot(g, x, y, z, fl, span, pri) { const l = new THREE.SpotLight(curK(), 26, (y - fl) * 2.4 + span, 1.05, 1, 1.5); l.position.set(x, y, z); l.target.position.set(x, fl, z); g.add(l, l.target); l.userData.spot = 1; l.userData.pri = pri || 4; return l; }
+const LEAFN = new Map(); function leafGlow(g) { g.traverse(o => { if (!o.isMesh || !o.material || Array.isArray(o.material)) return; const c = o.material.color; if (!c || !(c.g > c.r * 1.05 && c.g > c.b)) return; let n = LEAFN.get(o.material.uuid); if (!n) { n = o.material.clone(); n.emissive = new THREE.Color(LT.k27); n.emissiveIntensity = 0.09; LEAFN.set(o.material.uuid, n); } if (R) (R.leaf || (R.leaf = [])).push({ o, d: o.material, n }); }); }
 function lampLight(g, x, y, z, col, pw, dist) { const l = new THREE.PointLight(col || curK(), pw || 1, dist || 7, 2); l.position.set(x, y, z); g.add(l); return l; }
 function halo(g, x, y, z, sx, sy) { const s = new THREE.Sprite(haloMat()); s.scale.set(sx, sy || sx, 1); s.position.set(x, y, z); nightOnly(s, g); return s; }
 function sconce(g, x, y, z, nx, nz) {   /* a wall light in the theme's style, its back on the wall, facing (nx, nz) */
@@ -1868,14 +1899,16 @@ function itemLights(hd, it, P) { const lv = (P.site || {}).light; if (!lv) retur
     coveStrip(hd, w, d, 0, 0, 0.06); if (it.cat === 'deck' && !it.ef) deckCove(hd, w, d, deckTop(it), gm); const l = new THREE.PointLight(W, it.cat === 'deck' ? 1.6 : 1.1, Math.max(w, d) * 0.9 + 3, 2); l.position.set(0, 0.35, 0); hd.add(l); }
   if (it.cat === 'pergola' && it.deck && !(P.items || []).some(o => o.cat === 'deck' && Math.abs(+o.x - +it.x) < 0.5 && Math.abs(+o.z - +it.z) < 0.5)) { coveStrip(hd, w, d, 0, 0, 0.06); deckCove(hd, w, d, 0.6, gm); }   /* 370: the pergola's own deck gets its cove too */
   if (it.cat === 'pergola') { const y = (it.deck ? 0.6 : 0) + (+it.h || 8) - 0.45;   /* 259 (owner): on the beams, not in the air */ [[w, 0.12, 0, -d / 2 + 0.3], [w, 0.12, 0, d / 2 - 0.3]].forEach(([a, b, x, z]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(a - 0.6, 0.08, b), gm); m.position.set(x, y, z); hd.add(m); });
-    [-w / 2 + 0.3, w / 2 - 0.3].forEach(x => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, d - 0.6), gm); m.position.set(x, y, 0); hd.add(m); }); const l = new THREE.PointLight(W, 4, Math.max(w, d) * 1.2, 2); l.position.set(0, y - 0.5, 0); hd.add(l); }
+    [-w / 2 + 0.3, w / 2 - 0.3].forEach(x => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, d - 0.6), gm); m.position.set(x, y, 0); hd.add(m); });
+    /* 420 (owner: "pergola ke niche profile light ki roshni nahi dikhti"): the profile throws light down — soft wide down-lights along it, a pool of warm light on the floor under the pergola */
+    const nx = Math.max(1, Math.round(w / 9)), nz = Math.max(1, Math.round(d / 9)), fl = it.deck ? 0.6 : 0; for (let a = 0; a < nx; a++) for (let b = 0; b < nz; b++) { const x = -w / 2 + w * (a + 0.5) / nx, z = -d / 2 + d * (b + 0.5) / nz; downSpot(hd, x, y - 0.1, z, fl, Math.max(w / nx, d / nz), 3.2 + 6 / (nx * nz)); } }
   else if (it.cat === 'feature' || it.cat === 'bar') { const bL = it.cat === 'bar' && it.shape === 'L', zf = it.cat !== 'bar' ? d / 2 + 0.08 : bL ? d / 2 + 0.18 : -d * 0.15 + d * 0.35 + 0.18; const m = new THREE.Mesh(new THREE.BoxGeometry(w - 0.3, 0.06, 0.1), gm); m.position.set(0, it.cat === 'bar' ? 3.38 : 0.35, zf); hd.add(m);   /* 268 (owner): tucked under the counter top's lip, not in the air */ if (bL) { const fl = it.flip ? -1 : 1, rl = d - 2.2, m2 = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.06, rl - 0.3), gm); m2.position.set(fl * (w / 2 + 0.06), 3.38, -2.2 / 2); hd.add(m2); const w2 = new THREE.Mesh(new THREE.PlaneGeometry(rl - 0.4, 3.1), washMat()); w2.position.set(fl * (w / 2 + 0.03), 1.65, -1.1); w2.rotation.y = fl * Math.PI / 2; w2.visible = !!(R && R.night); if (R) (R.nl || (R.nl = [])).push(w2); hd.add(w2); }   /* 263 (owner): the L's return arm lit too */ const l = new THREE.PointLight(W, 2.2, 7, 2); l.position.set(0, it.cat === 'bar' ? 3 : 0.8, d / 2 + 0.8); hd.add(l); }
   else if (it.cat === 'planter' || it.cat === 'vgarden' || it.cat === 'plant') {   // 263 (owner): the spike stands in the planter's soil and the plant glows a little
     const potR = (() => { if (it.frp || it.cat === 'vgarden' || /^MTO-PL-[A-Z]{2}$/.test(it.cfgId || it.pick || '')) return 0; const sdp = Math.abs(Math.round((+it.x || 1) * 13 + (+it.z || 1) * 7)), H = it.cat === 'plant' ? (+it.h || 4) : 3 + (sdp % 2) * 1.5, inch = H <= 3 ? 10 : H <= 5 ? 12 : H <= 7 ? 16 : 18; return inch / 24; })();   // 268 (owner): the pot's own size — the spike stands in its soil
     const sy = it.frp ? 2.05 : it.cat === 'vgarden' ? 0.3 : potR ? potR * 1.5 - 0.06 : 1.1, sx = it.cat === 'vgarden' ? 0 : potR ? potR * 0.5 : w * 0.22, sz = it.cat === 'vgarden' ? d / 2 + 0.3 : potR ? potR * 0.25 : d * 0.15, blk = new THREE.MeshStandardMaterial({ color: 0x1E1E1E, roughness: 0.5, metalness: 0.4 });   // 266 (owner): a real spike — stake in the soil, black head tilted up at the plant, warm lens
     const stk = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.015, 0.5, 6), blk); stk.position.set(sx, sy + 0.1, sz); hd.add(stk);
     const hdm = new THREE.Group(); hdm.position.set(sx, sy + 0.38, sz); hdm.rotation.x = it.cat === 'vgarden' ? -0.35 : 0.35; const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.32, 12), blk); hdm.add(cyl); const lens = new THREE.Mesh(new THREE.CircleGeometry(0.095, 12), gm); lens.rotation.x = -Math.PI / 2; lens.position.y = 0.165; hdm.add(lens); hd.add(hdm);
-    const bh = it.cat === 'vgarden' ? Math.max(4, h) : Math.max(2.5, h * 0.9), ul = new THREE.PointLight(LT.k27, 1.2, Math.max(4, bh + 2), 2); ul.position.set(sx * 0.6, sy + Math.min(1.2, bh * 0.35), sz * 0.6); hd.add(ul);   /* 410 (owner: odd ovals): the plant is lit by a real light from its spike — no big oval glow sprite */
+    const bh = it.cat === 'vgarden' ? Math.max(4, h) : Math.max(2.5, h * 0.9); upSpot(hd, sx, sy + 0.42, sz, it.cat === 'vgarden' ? 0 : -sx * 0.4, sy + bh, it.cat === 'vgarden' ? sz - 0.6 : -sz * 0.4, bh, 1 + bh / 6); leafGlow(hd);   /* 420 (owner: "ambience khatam"): a real narrow up-light from the spike into the leaves + the leaves warm a little at night — no oval sprite */
     const sp2 = new THREE.Sprite(haloMat()); sp2.scale.set(0.45, 0.45, 1); sp2.position.set(sx, sy + 0.55, sz); nightOnly(sp2, hd); }
 }
 // 234: floor finishes — tiles (plain / Moroccan) over the whole roof, a pebble border along the parapet
@@ -2088,12 +2121,13 @@ function camHome(t, view) {
   C.update();
 }
 export function show(el, P, opts) {
-  opts = opts || {}; ensure(el); R.dirty = true; R.P = P; if (P.roofOff != null) R.roofOff = !!P.roofOff; R.place = !!opts.place; R.on = opts.on || null; THEME = P.theme || 'natural'; night(!!P.night);   // 223: a screen may take the 3D's events for itself (the terrace wizard)
+  opts = opts || {}; ensure(el); R.dirty = true; R.P = P; if (P.roofOff != null) R.roofOff = !!P.roofOff; R.place = !!opts.place; R.on = opts.on || null; THEME = P.theme || 'natural'; night(P.night === 'eve' ? 'eve' : !!P.night);   // 223: a screen may take the 3D's events for itself (the terrace wizard)
   const t = P.site || {}, key = JSON.stringify([t, P.items, P.sel, P.bad, P.labels, P.measure, P.theme, P.fmix, P.ptags, !!P.creepers]), dims = [t.kind, t.pw, t.pd].join('x');
   if (key !== R.key) {
     let G = null; try { G = build(P); } catch (e) { console.error('[space3d] build failed', e && e.stack || e); }   /* 369: a failed build used to leave an empty (blank) view */
     if (G) { pbrDress(G); if (R.group) { R.scene.remove(R.group); R.group.traverse(o => { if (o.geometry) o.geometry.dispose(); }); } R.group = G; R.scene.add(R.group); R.key = key; }
     const pw = +t.pw || 30, pd = +t.pd || 60; R.sun.position.set(pw / 2 + 40, 80, pd / 2 + 30); R.sun.target.position.set(pw / 2, 0, pd / 2);
+    { const md = R.tod; R.tod = null; night(md === 'eve' ? 'eve' : md === 'night'); }   /* 420: the new build's lamps / leaves / sun follow the look */
   }
   roofApply();
   if (dims !== R.dims || (opts.view || '3d') !== R.view) { R.dims = dims; R.view = opts.view || '3d'; camHome(t, R.view); }
@@ -2101,7 +2135,7 @@ export function show(el, P, opts) {
 export function onEvent(f) { HANDLER = f; }
 export function zoom(f) { if (!R) return; R.dirty = true; const C = R.controls, v = R.cam.position.clone().sub(C.target); R.cam.position.copy(C.target).add(v.multiplyScalar(f)); C.update(); }
 export function panMode(on) { if (!R) return R; R.pan = !!on; const C = R.controls; C.touches.ONE = on ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE; C.mouseButtons.LEFT = on ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE; return R.pan; }   // 259: ✋ move the view instead of turning it
-export function nightMode(on) { night(!!on); }
+export function nightMode(on) { night(on === 'eve' ? 'eve' : !!on); }   // 420: true = night, 'eve' = evening
 export function busy(fn, msgs) {   // 268 (owner): switching the lights takes a moment — say what is happening on the viewer meanwhile
   const el = R && R.el; if (!el) { fn(); return; } let ov = el.querySelector('.s3-busy'); if (!ov) { ov = document.createElement('div'); ov.className = 's3-busy'; ov.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;background:rgba(20,24,34,.82);color:#FFE7C7;padding:12px 18px;border-radius:12px;font:600 14px Inter,system-ui,sans-serif;pointer-events:none;box-shadow:0 6px 24px rgba(0,0,0,.3)'; if (getComputedStyle(el).position === 'static') el.style.position = 'relative'; el.appendChild(ov); }
   const L = msgs || ['Switching on the lights…', 'Setting the mood…', 'Creating the ambience…'], k0 = Date.now(); let k = 0; ov.textContent = L[0]; ov.style.display = ''; const iv = setInterval(() => { k = (k + 1) % L.length; ov.textContent = L[k]; }, 650);
