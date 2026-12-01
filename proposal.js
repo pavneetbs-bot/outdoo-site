@@ -161,7 +161,10 @@ export function calc(plan, R, tier, brandLW, dpFix) { const t = plan.site || {},
   const per = out.reduce((a, q, i) => { const n = out[(i + 1) % out.length]; return a + Math.hypot(n[0] - q[0], n[1] - q[1]); }, 0);
   things(plan).forEach(x => { const it = x.it, k = x.k, [w, d] = foot(it), L = Math.max(w, d);
     if (k === 'cabin' || k === 'wroom' || k === 'staffr' || k === 'sroom' || k === 'proom') { const cp = cabPrice(it, T); if (cp) return lump(k, cp.amt, x.size, x.n, x.label, cp.spec); return add(k, x.q, x.size, x.n); }
-    if (k === 'pergola') { add(k, x.q, x.size, x.n, (+R.items.pergola[T] || 0) * (1 + 0.05 * Math.max(0, Math.ceil((+it.h || 9) - 9)))); if (FAB_FEAT[th]) add('pg_louvre', x.q, x.size); return; }
+    if (k === 'pergola') {   /* 380 (owner): Premium = the roof the customer picked (none picked = polycarbonate); Luxury = one step up on top of it — poly → glass, + 4″ frame, an open roof gets the louvre ceiling */
+      const rf = String(((it.cfg || {}).groups || {})['Roof covering'] || ''), r0 = /open/i.test(rf) ? 'open' : /glass/i.test(rf) ? 'glass' : 'poly', r = T === 'l' && r0 === 'poly' ? 'glass' : r0, f4 = T === 'l', up = 1 + 0.05 * Math.max(0, Math.ceil((+it.h || 9) - 9));
+      const rate = (750 + (f4 ? 100 : 0) + ({ open: 0, poly: 150, glass: 650 })[r]) * up, sp = (f4 ? 'MS frame 4″ posts + frame' : 'MS frame 3″ posts + frame, 2″ rafters') + ', powder coated, ' + ({ open: 'open roof', poly: 'polycarbonate roof', glass: '10.38 laminated glass roof' })[r] + ' — installed';
+      add(k, x.q, x.size, x.n, rate, sp); if (FAB_FEAT[th] || (T === 'l' && r === 'open')) add('pg_louvre', x.q, x.size); return; }
     if (k === 'feature') return add(k, x.q, x.size, x.n, FAB_FEAT[th] ? 1250 : 950, FAB_FEAT[th] ? 'Fabricated feature wall' : 'Civil with tile / stone');
     if (k === 'privacy') { const r = SCR_RATE[th] || 550; return add(k, x.q, x.size, x.n, r, ({ 550: 'WPC slats on an MS frame', 590: 'CNC-cut WPC on an MS frame', 750: 'HPL on an MS frame', 850: 'CNC-cut MS sheet' })[r] + ' — ₹' + r + ' / sq ft'); }
     if (k === 'pipecover') return add(k, x.q, x.size, x.n, PIPE_RATE[it.pmat] || 550);
