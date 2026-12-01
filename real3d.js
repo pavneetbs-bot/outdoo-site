@@ -50,7 +50,7 @@ export function fxInit(host, ready) {
     const w = host.el.clientWidth || 600, h = host.el.clientHeight || 400, comp = new E.EffectComposer(host.renderer), rp = new Rp.RenderPass(host.scene, host.cam); comp.addPass(rp);
     const ao = new G.GTAOPass(host.scene, host.cam, w, h); ao.blendIntensity = 0.8;
     ao.updateGtaoMaterial({ radius: 1.6, distanceExponent: 1.5, thickness: 1.5, scale: 1, samples: 12, distanceFallOff: 1 }); ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, rings: 2, samples: 12 }); comp.addPass(ao);
-    const bl = new U.UnrealBloomPass(new THREE.Vector2(w, h), 0.32, 0.5, 0.9); bl.enabled = !!host.night; comp.addPass(bl); comp.addPass(new O.OutputPass());
+    const bl = new U.UnrealBloomPass(new THREE.Vector2(w, h), 0.32, 0.5, 0.9); bl.enabled = false;   /* 416: no bloom — NaN pixels spread into black boxes at night */ comp.addPass(bl); comp.addPass(new O.OutputPass());
     host.fx = { comp, rp, ao, bl, on: true }; comp.setSize(w, h); window.__fx3 = (window.__fx3 || 0) + 1; if (ready) ready();
   }).catch(e => { if (window.console) console.warn('fx', e); });
 }
@@ -65,7 +65,7 @@ export function fxRender(host, scene, cam, moved) {
   if (F.still && now - F.last < 80 && !host.dirty) return;
   F.ao.enabled = !F.night; F.still = 1; F.last = now; host.dirty = false; F.comp.render();
 }
-export function fxNight(host, on) { if (host && host.fx) { host.fx.bl.enabled = !!on; host.fx.night = !!on; } }   /* 410 (owner: night flicker + odd ovals): no AO at night — it switched on / off as the view moved and drew the glow sprites as solid shapes */
+export function fxNight(host, on) { if (host && host.fx) { host.fx.bl.enabled = false; host.fx.night = !!on; } }   /* 410 (owner: night flicker + odd ovals): no AO at night — it switched on / off as the view moved and drew the glow sprites as solid shapes */
 
 // the night look shared by every viewer: Neutral tone mapping keeps a warm lamp warm, a cool moon, a dim blue sky light
 export function nightTone(renderer, on, dayExp) {

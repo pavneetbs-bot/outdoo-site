@@ -5,9 +5,9 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=274';
-import { pergolaModel } from './pergola3d.js?v=261';
-import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick } from './real3d.js?v=2';
+import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=276';
+import { pergolaModel } from './pergola3d.js?v=263';
+import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick } from './real3d.js?v=3';
 import { outline, sofaLayout } from './plan2d.js?v=53';
 import { plantModel } from './plants3d.js?v=4';
 import { layCanvas, layPeriod, layRot, SPECS as LSPEC } from './floorlay.js?v=12';
@@ -765,7 +765,7 @@ function rend() { if (R.fx && R.fx.on) R.fx.comp.render(); else R.renderer.rende
 function fxInit() { if (LITE || R.fxp || !window.Promise) return; R.fxp = Promise.all(['EffectComposer', 'RenderPass', 'GTAOPass', 'UnrealBloomPass', 'OutputPass'].map(n => import('./vendor/three/pp/' + n + '.js'))).then(([E, Rp, G, U, O]) => {
     const w = R.el.clientWidth || 600, h = R.el.clientHeight || 400, comp = new E.EffectComposer(R.renderer); comp.addPass(new Rp.RenderPass(R.scene, R.cam));
     const ao = new G.GTAOPass(R.scene, R.cam, w, h); ao.blendIntensity = 0.8; ao.updateGtaoMaterial({ radius: 1.6, distanceExponent: 1.5, thickness: 1.5, scale: 1, samples: 12, distanceFallOff: 1 }); ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, rings: 2, samples: 12 }); comp.addPass(ao);
-    const bl = new U.UnrealBloomPass(new THREE.Vector2(w, h), 0.32, 0.5, 0.9); bl.enabled = !!R.night; comp.addPass(bl); comp.addPass(new O.OutputPass());
+    const bl = new U.UnrealBloomPass(new THREE.Vector2(w, h), 0.32, 0.5, 0.9); bl.enabled = false;   /* 416 (owner: night flicker / black boxes): bloom spread a NaN pixel into black rectangles — off */ comp.addPass(bl); comp.addPass(new O.OutputPass());
     R.fx = { comp, ao, bl, on: true }; size(); R.dirty = true; }).catch(e => { if (window.console) console.warn('fx', e); }); }
 onTex(() => { if (R) R.dirty = true; if (PV) PV.dirty = true; });/* 375: surface detail now lives in real3d.js (shared with the studios) */
 function size() { if (!R || !R.el) return; R.dirty = true; const w = R.el.clientWidth || 600, h = R.el.clientHeight || 400; R.renderer.setSize(w, h, false); if (R.fx) R.fx.comp.setSize(w, h); R.renderer.domElement.style.width = '100%'; R.renderer.domElement.style.height = '100%'; R.cam.aspect = w / h; R.cam.updateProjectionMatrix(); }
@@ -1757,7 +1757,7 @@ function measures(P) {
 function night(on) { if (!R || R.night === on) return; R.night = on; R.dirty = true; (R.nl || []).forEach(m => { m.visible = on; }); R.scene.background = new THREE.Color(on ? 0x141B2B : 0xeef0ea);
   /* 370: night = a cool moon + dim blue sky (dark corners read blue-grey, not black) and Neutral tone mapping, which keeps a warm light warm whether it is bright or dim (ACES turned bright ones white, dim ones orange) */
   R.sun.intensity = on ? 0.16 : 1.8; R.sun.color.setHex(on ? 0x9DB4FF : 0xffffff); R.hemi.intensity = on ? 0.27 : 0.75; R.hemi.color.setHex(on ? 0x4A5A7C : 0xffffff); R.hemi.groundColor.setHex(on ? 0x1E1C1A : 0xb8ad98);
-  if ('environmentIntensity' in R.scene) R.scene.environmentIntensity = on ? 0.12 : 0.85; R.renderer.toneMapping = on && THREE.NeutralToneMapping != null ? THREE.NeutralToneMapping : THREE.ACESFilmicToneMapping; R.renderer.toneMappingExposure = on ? 0.95 : 1; if (R.fx) R.fx.bl.enabled = on; }
+  if ('environmentIntensity' in R.scene) R.scene.environmentIntensity = on ? 0.12 : 0.85; R.renderer.toneMapping = on && THREE.NeutralToneMapping != null ? THREE.NeutralToneMapping : THREE.ACESFilmicToneMapping; R.renderer.toneMappingExposure = on ? 0.95 : 1; if (R.fx) R.fx.bl.enabled = false; }
 // 241: tropical planting in a pot — areca palm / big-leaf (monstera, bird of paradise) / round bush, size varies from pot to pot
 function tropical(g, w, d, it) { const sd = Math.abs(Math.round((+(it && it.x) || 1) * 13 + (+(it && it.z) || 1) * 7)), rnd = (k => () => (k = (k * 16807) % 2147483647) / 2147483647)(sd + 11), r = Math.min(w, d) / 2, sz = 0.8 + rnd() * 0.9, ty = sd % 3;
   const KT = C(), pot = (themeKey() === 'tropical' && sd % 4 === 0 ? mat('c_pott', 0xB06A47, { roughness: 0.9 }) : KT.tpot) || (sd % 2 ? mat('c_potc', 0x3A3836, { roughness: 0.7 }) : mat('c_pott', 0xB06A47, { roughness: 0.9 })); cyl(g, r * 0.92, r * 0.72, r * 1.7, 0, r * 0.85, 0, pot, 20); const y0 = r * 1.7;
@@ -2172,7 +2172,7 @@ function lookOn(g, look, ox, oz) {   // 299: Complete the look pieces round a st
   try { const gi = itemsGroup(look.items, { labels: false, site: { kind: 'lawn', light: '' } }).g; gi.position.set(ox, 0, oz); g.add(gi); const b = new THREE.Box3().setFromObject(gi); return isFinite(b.max.x) ? Math.max(b.max.x - b.min.x, (b.max.z - b.min.z) * 1.4) : 0; } catch (e) { if (window.console) console.warn(e); return 0; }
 }
 // 300: the customiser's night view — no sky light, only what glows (LED strips, backlit jaali, lamps)
-function pvNight(on) { if (!PV || PV.isNight === on) return; PV.isNight = on; PV.scene.environment = on ? null : PV.env; nightLights(PV.hemi, PV.sun, on, { hemi: 0.8, sun: 1.7 }); nightTone(PV.renderer, on, 1); if (PV.fx) { PV.fx.bl.enabled = on; PV.fx.night = on; } PV.night = on; PV.dirty = true; }/* 375: the planner's night (moon, dim blue sky, Neutral tone mapping, bloom on desktop) */
+function pvNight(on) { if (!PV || PV.isNight === on) return; PV.isNight = on; PV.scene.environment = on ? null : PV.env; nightLights(PV.hemi, PV.sun, on, { hemi: 0.8, sun: 1.7 }); nightTone(PV.renderer, on, 1); if (PV.fx) { PV.fx.bl.enabled = false; PV.fx.night = on; } PV.night = on; PV.dirty = true; }/* 375: the planner's night (moon, dim blue sky, Neutral tone mapping, bloom on desktop) */
 function pvGlow(g) { g.traverse(o => { if (o.userData && o.userData.nightOnly) o.visible = true; }); }
 // 301: a water feature in its usual setting. Its footprint is centred on 0, the face at the back (-z), the basin in front.
 function wtrStudio(it, o) {
