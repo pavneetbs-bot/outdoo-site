@@ -5,8 +5,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=291';
-import { pergolaModel } from './pergola3d.js?v=276';
+import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=292';
+import { pergolaModel } from './pergola3d.js?v=277';
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick, snappy, panOne, eveOn, eveOff, eveSky as eveSky3, EVE_SUN } from './real3d.js?v=4';
 import { outline, sofaLayout } from './plan2d.js?v=57';
 import { plantModel } from './plants3d.js?v=4';
@@ -1937,7 +1937,8 @@ function moreLights(hd, it, P) {   /* what each element was missing */
   else if (it.cat === 'firepit') { if (COVT || coveStrip) { const r = Math.max(w, d) * 0.5 + 3.2; if (!COVT) coveStrip(new THREE.Group(), 1, 1, 0, 0, 0); const fl = new THREE.Mesh(new THREE.CircleGeometry(r, 28), COVT.c); fl.rotation.x = -Math.PI / 2; fl.position.y = 0.04; fl.material = COVT.c.clone(); fl.material.color.setHex(LT.k22); nightOnly(fl, hd); } lampLight(hd, 0, 1.4, 0, LT.k22, 2.2, 12); halo(hd, 0, 1.4, 0, Math.max(w, d) * 0.9, 1.6); }
   else if (it.cat === 'dining' && pg && pH > 6) { const n = w > 6.5 ? 2 : 1; for (let k = 0; k < n; k++) pendantAt(hd, n > 1 ? (k ? 1 : -1) * w * 0.2 : 0, pH - 1.6 - (+hd.position.y || 0), 0); lampLight(hd, 0, pH - 2.6, 0, curK(), 1.6, 9); }
   else if (it.cat === 'bar' && it.shape !== 'curve') { const gm = glow(LT.lens), zf = it.shape === 'L' ? d / 2 - 0.05 : d * 0.2 + 0.05; const m = new THREE.Mesh(new THREE.BoxGeometry(w - 0.5, 0.04, 0.05), gm); m.position.set(0, 0.14, zf); nightOnly(m, hd);   /* LED at the foot of the bar front */
-    if (pg && pH > 6 && !['turkish'].includes(themeKey())) { const n = Math.max(2, Math.min(3, Math.round(w / 3))); for (let k = 0; k < n; k++) pendantAt(hd, -w / 2 + w * (k + 0.5) / n, pH - 1.4 - (+hd.position.y || 0), -d * 0.15, 0.8); } }
+    const [bw9, bd9] = foot(it), wallB = (P.items || []).some(o => o !== it && ['feature', 'vgarden', 'graffiti'].includes(o.cat) && (([ow, od]) => +o.x < +it.x + bw9 + 1.5 && +o.x + ow > +it.x - 1.5 && +o.z < +it.z + bd9 + 1.5 && +o.z + od > +it.z - 1.5)(foot(o)));   /* 432 (owner: 'feature wall ajib si with lamps'): a bar backed by a feature wall / vertical garden gets no pendants — they hung in front of the wall's design */
+    if (pg && pH > 6 && !wallB && !['turkish'].includes(themeKey())) { const n = Math.max(2, Math.min(3, Math.round(w / 3))); for (let k = 0; k < n; k++) pendantAt(hd, -w / 2 + w * (k + 0.5) / n, pH - 1.4 - (+hd.position.y || 0), -d * 0.15, 0.8); } }
   else if (it.cat === 'swing') { const sx = w / 2 + 0.7; lantern(hd, sx, 0.45, d * 0.2, 0.6); halo(hd, sx, 0.6, d * 0.2, 1.6); lampLight(hd, sx, 0.8, d * 0.2, LT.k22, 0.8, 6); }
   else if (it.cat === 'umbrella') { const H = +it.h || 8, y = H - 1.55, rg = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.05, 8, 24), glow(LT.lens)); rg.rotation.x = Math.PI / 2; rg.position.set(0, y, 0); hd.add(rg); halo(hd, 0, y - 0.6, 0, Math.max(w, d) * 0.55, 2.2); lampLight(hd, 0, y - 0.3, 0, curK(), 1.2, 10); }   /* an LED ring under the canopy, clamped on the pole */
   else if (it.cat === 'feature' && !themeKey()) { const n = Math.max(2, Math.round(w / 3.5)); for (let k = 0; k < n; k++) { const x = -w / 2 + w * (k + 0.5) / n; upLight(hd, x, d / 2 + 0.45, d / 2 + 0.06, Math.max(4, h)); const wm = new THREE.Mesh(new THREE.PlaneGeometry(2.4, Math.min(h, 6)), washMat()); wm.rotation.z = Math.PI; wm.position.set(x, Math.min(h, 6) / 2 + 0.1, d / 2 + 0.05); nightOnly(wm, hd); } }   /* grazing up the plain feature wall */
