@@ -608,9 +608,10 @@
         if (cbItem(c, 'wtile') && th && per) items.wtile = (num(items.wtile) || 0) + Math.max(0, Math.ceil(per * th - (wr ? 3 * Math.min(th, 7) : 0) - 0.01));
         if (cbItem(c, 'exhaust') && wr) items.exhaust = Math.max(num(items.exhaust) || 0, 1); }
       if (cbItem(c, 'pcab')) { var pc = 0; for (j = 1; j <= n('fcab'); j++) pc += Math.floor((num(az['A_fcab-' + j]) || 6) / 2) * 2 * 2.3; if (pc) items.pcab = (num(items.pcab) || 0) + Math.ceil(pc - 0.01); }
-      if (cbItem(c, 'pctr')) { var ct = 0, AD9 = IS.adim || {}; ['food', 'fcab', 'fchim'].forEach(function (k) { for (j = 1; j <= n(k); j++) { var ky = 'A_' + k + '-' + j; ct += (num(AD9[ky] && AD9[ky].w) || num(az[ky]) || 6) * 3; } }); items.pctr = ct ? Math.ceil(ct - 0.01) : 0; }   /* 447 (owner): pantry counter ₹2,450 / sq ft of front (length × 3 ft) */
+      if (cbItem(c, 'pctr')) { var ct = 0, AD9 = IS.adim || {}; ['food', 'fcab', 'fchim'].forEach(function (k) { for (j = 1; j <= n(k); j++) { var ky = 'A_' + k + '-' + j; ct += (num(AD9[ky] && AD9[ky].w) || num(az[ky]) || 6) * 3; } }); items.pctr = ct ? Math.ceil(ct - 0.01) : 0; }
+      [['bctr', 'bar', 6, 3.5], ['brk', 'brack', 4, 6]].forEach(function (q) { if (!cbItem(c, q[0])) return; var t9 = 0, AD8 = IS.adim || {}; for (j = 1; j <= n(q[1]); j++) { var ky8 = 'A_' + q[1] + '-' + j; t9 += (num(AD8[ky8] && AD8[ky8].w) || num(az[ky8]) || q[2]) * q[3]; } items[q[0]] = t9 ? Math.ceil(t9 - 0.01) : 0; });   /* 447b (owner): bar counter ₹2,850 / sq ft of front (length × 3′ 6″), bottle rack ₹1,250 / sq ft (length × 6 ft) */   /* 447 (owner): pantry counter ₹2,450 / sq ft of front (length × 3 ft) */
     })();
-    ['sglass', 'chim', 'pctr', 'rackfix', 'iwpaper', 'ifeat_fl', 'ifeat_sl', 'ifeat_st', 'ifeat_wp', 'ifeat_mr'].forEach(function (k) { var it = cbItem(c, k); if (it && num(it.max) && items[k] > num(it.max)) items[k] = num(it.max); });
+    ['sglass', 'chim', 'pctr', 'bctr', 'brk', 'rackfix', 'iwpaper', 'ifeat_fl', 'ifeat_sl', 'ifeat_st', 'ifeat_wp', 'ifeat_mr'].forEach(function (k) { var it = cbItem(c, k); if (it && num(it.max) && items[k] > num(it.max)) items[k] = num(it.max); });
     if (cbItem(c, 'solar') && /glass/i.test(lay.roof || '')) items.solar = 0;   /* 367: no solar panels on a glass roof */
     lay.items = items; try { cbRackFix(c, lay); } catch (e) {}
   }
