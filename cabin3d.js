@@ -138,10 +138,16 @@ function racks3(g, x0, z0, x1, z1, sd, TI, wh, dg) {   /* 366: slotted-angle rac
 function curtains(wg, sf, runs, lay, H, T) {   /* 365 (owner): curtains / blinds on the glass, inside — drawn open, gathered at both ends of each glass run */
   const cu = lay.inside && lay.inside.curt; if (!cu || !cu.on || !runs.length) return;
   const col = { white: 0xF4F1EA, beige: 0xD9C7A8, grey: 0x9A9A96 }[cu.col] || 0xF4F1EA, kind = cu.kind || 'sheer', top = H - 0.35;
-  const SH = M['sh_' + col] || (M['sh_' + col] = new THREE.MeshStandardMaterial({ color: col, roughness: 0.9, transparent: true, opacity: 0.55, side: THREE.DoubleSide }));
+  const SH = M['sh_' + col] || (M['sh_' + col] = new THREE.MeshStandardMaterial({ color: col, roughness: 0.95, transparent: true, opacity: 0.78, side: THREE.DoubleSide, depthWrite: false }));
   const BO = M['bo_' + col] || (M['bo_' + col] = new THREE.MeshStandardMaterial({ color: col === 0xF4F1EA ? 0xE6DCCB : col, roughness: 0.95, side: THREE.DoubleSide }));
   const ROD = mat(0x2B2B2B), o0 = -(T + 0.32);
-  const gather = (a, e, m, off) => { const n = Math.max(3, Math.round((e - a) / 0.22)); for (let j = 0; j < n; j++) { const u0 = a + (e - a) * j / n, u1 = a + (e - a) * (j + 1) / n; piece(wg, sf, u0, u1, 0.12, top - 0.06, m, 0.05, off + (j % 2 ? 0.09 : 0)); } };
+  const gather = (a, e, m, off) => {   /* 444 (owner: looked like louvres): one soft fabric sheet in deep round folds, a little fuller at the hem — not slats */
+    const nf = Math.max(3, Math.round((e - a) / 0.3)), SU = nf * 10, SV = 10, y0 = 0.15, y1 = top - 0.06, pos = [], idx = [];
+    for (let j = 0; j <= SV; j++) { const t = j / SV, y = y0 + (y1 - y0) * t, amp = 0.1 + 0.06 * (1 - t); for (let i = 0; i <= SU; i++) { const f = i / SU, u = a + (e - a) * f, o = off + amp * Math.sin(f * nf * Math.PI * 2) + 0.012 * Math.sin(f * nf * 7 + t * 3), [x, z] = sf.at(u, o); pos.push(x, y, z); } }
+    for (let j = 0; j < SV; j++) for (let i = 0; i < SU; i++) { const k = j * (SU + 1) + i; idx.push(k, k + 1, k + SU + 1, k + 1, k + SU + 2, k + SU + 1); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+    m.userData.pbrNo = 1; m.userData.keep = 1; const ms = new THREE.Mesh(geo, m); ms.userData.keep = 1; ms.castShadow = false; ms.receiveShadow = true; ms.name = 'curtain'; wg.add(ms);
+    for (let i = 0; i < nf; i++) { const u = a + (e - a) * (i + 0.5) / nf, [x, z] = sf.at(u, off); const r = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.012, 6, 12), ROD); r.position.set(x, top + 0.03, z); r.rotation.y = sf.along === 'x' ? 0 : Math.PI / 2; wg.add(r); } };
   for (const [a, e] of runs) { const L = e - a; if (L < 1) continue;
     if (kind === 'roller') { piece(wg, sf, a + 0.05, e - 0.05, top - 0.25, top, ROD, 0.25, o0 + 0.15); piece(wg, sf, a + 0.08, e - 0.08, top * 0.45, top - 0.25, BO, 0.03, o0 + 0.15); continue; }
     piece(wg, sf, a - 0.25, e + 0.25, top, top + 0.06, ROD, 0.06, o0);
@@ -331,10 +337,15 @@ function build(c, lay, opts) {
     const S0 = Math.max(0, +((lay.sill || {})[side]) || 0);   // 302 (owner): a side on the parapet rests on it — frame, glass and wall start at the parapet top
     let prevSolid = false, prevGl = false, endU = null, endSolid = true; const runs = [], wide = Array.isArray(lay.wide) && lay.wide.includes(side), gRuns = [], cRuns = [];   // 269 (owner): a wide side = one long glass run with MS posts every ~10 ft
     const OPN = ((lay.open || {})[side] || []).map(q => [Math.max(0, +q[0]), Math.min(len, +q[1])]).filter(q => q[1] - q[0] > 0.5);   /* 352: where a joined gap opens the wall */
+    const BWR = ((lay.bw || {})[side] || []).map(q => [Math.max(0, +q[0]), Math.min(len, +q[1]), +q[2] || 0]).filter(q => q[1] - q[0] > 0.3);   /* 444 (owner): flush on a stairs room / room / lift — that wall is the cabin's wall there; above a lower one an Aerocon infill to the roof */
     for (let i = 0; i < ks.length;) {
       const k = ks[i], b = bayOf(c, k), sp = spanOf(c, k), [a, e] = cutU(CG, side, i * bay, Math.min((i + sp) * bay, len)), solid = !b || (!b.glass && !b.door);
       if (k === 'open' || k === 'cutx' || e - a < 0.05) { prevSolid = false; prevGl = false; i += sp; continue; }   /* 360: open into the wing / 361: cut off — no wall */
       const post = (u) => piece(wg, sf, u - 0.06, u + 0.06, S0, H, FM, T + 0.04);
+      { const bw = BWR.filter(q => q[0] < e - 0.05 && q[1] > a + 0.05); if (bw.length) { const AE = M.aero || (M.aero = new THREE.MeshStandardMaterial({ color: 0xD3CFC6, roughness: 0.92 })); AE.userData.keep = 1;
+          for (const [p0, p1] of uMinus(a, e, bw)) if (p1 - p0 > 0.04) piece(wg, sf, p0, p1, 0, H, WM, T);
+          for (const q of bw) { const p0 = Math.max(a, q[0]), p1 = Math.min(e, q[1]); if (q[2] < H - 0.05 && p1 - p0 > 0.04) { const m = piece(wg, sf, p0, p1, Math.max(0, q[2]), H, AE, T); m.userData.keep = 1; m.userData.par = 1; m.name = 'aerocon'; } }
+          prevSolid = true; prevGl = false; endU = e; endSolid = true; i += sp; continue; } }
       { const ov = OPN.find(q => q[0] < e - 0.2 && q[1] > a + 0.2); if (ov) { const p0 = Math.max(a, ov[0]), p1 = Math.min(e, ov[1]); if (p0 > a + 0.05) piece(wg, sf, a, p0, 0, H, WM, T); if (p1 < e - 0.05) piece(wg, sf, p1, e, 0, H, WM, T); /* 420 (owner: one unit): no post / header where the gap opens — the cabin and its gap are one room */ prevSolid = false; prevGl = false; i += sp; continue; } }   // 332 (owner: "pattiyan kyu"): on a parapet side the post starts at the sill — below it the knee wall hides it   // 329 (owner): MS posts run from the floor on every side, parapet sides too — the glass starts after the frame
       const hb = piece(hits, sf, a + 0.05, e - 0.05, 0, H, mat('hit'), 0.8); hb.userData = { bay: { side, i } }; hb.castShadow = false;
       const gl = !!(b && b.glass && !b.door); if (gl || k === 'window') { const c9 = cRuns[cRuns.length - 1]; if (c9 && Math.abs(c9[1] - a) < 0.05) c9[1] = e; else cRuns.push([a, e]); }   /* 365: glass to curtain */
@@ -372,7 +383,7 @@ function build(c, lay, opts) {
       i += sp;
     }
     if (endU != null && !endSolid) piece(wg, sf, endU - 0.06, endU + 0.06, S0, H, FM, T + 0.04);   /* 380 (owner: "alag se khamba"): the end post goes where the last drawn panel ends — a cut corner / wing at the end left a lone post at the old corner */   // 333: end post only when the last bay is glass / a door
-    if (S0) { let i2 = 0; while (i2 < ks.length) { const k2 = ks[i2], b2 = bayOf(c, k2), sp2 = spanOf(c, k2), [a2, e2] = cutU(CG, side, i2 * bay, Math.min((i2 + sp2) * bay, len)); if (b2 && (b2.glass || b2.door) && k2 !== 'cutx' && k2 !== 'open' && e2 - a2 > 0.05) for (const [a3, e3] of uMinus(a2, e2, OPN)) { piece(wg, sf, a3, e3, 0, S0, WM, T); piece(wg, sf, a3, e3, S0 - 0.06, S0 + 0.04, FM, T * 0.4, T * 0.3);   /* 332: the glass profile sits on the outer half only — inside the knee wall runs up clean */ } i2 += sp2; } }   // 329 / 330: under a glass bay on a parapet side a PUF knee wall + the MS profile the glass sits on (only there — solid walls stay seamless)
+    if (S0) { let i2 = 0; while (i2 < ks.length) { const k2 = ks[i2], b2 = bayOf(c, k2), sp2 = spanOf(c, k2), [a2, e2] = cutU(CG, side, i2 * bay, Math.min((i2 + sp2) * bay, len)); if (b2 && (b2.glass || b2.door) && k2 !== 'cutx' && k2 !== 'open' && e2 - a2 > 0.05) for (const [a3, e3] of uMinus(a2, e2, OPN.concat(BWR))) { piece(wg, sf, a3, e3, 0, S0, WM, T); piece(wg, sf, a3, e3, S0 - 0.06, S0 + 0.04, FM, T * 0.4, T * 0.3);   /* 332: the glass profile sits on the outer half only — inside the knee wall runs up clean */ } i2 += sp2; } }   // 329 / 330: under a glass bay on a parapet side a PUF knee wall + the MS profile the glass sits on (only there — solid walls stay seamless)
     for (const [ga, ge] of gRuns) { const n = Math.ceil((ge - ga) / 10 - 0.01); for (let j = 1; j < n; j++) { const u = ga + (ge - ga) * j / n; piece(wg, sf, u - 0.08, u + 0.08, 0, H, FM, T + 0.06); } }
     for (const r of runs) { const lb = label(r.t, Math.min(3.8, Math.max(2.8, r.e - r.a - 0.4))), [lx, lz] = sf.at((r.a + r.e) / 2, T / 2 + 0.16); lb.position.set(lx, 4.4, lz);
       lb.rotation.y = side === 'cut' ? Math.atan2(CG.nx, CG.nz) : side === 'front' ? 0 : side === 'back' ? Math.PI : side === 'right' ? Math.PI / 2 : -Math.PI / 2; labels.add(lb); }
@@ -765,7 +776,7 @@ function drawPlot(tg, t) {
 // 193j: things around the cabin (sofa, planters, a pergola…) drawn by space3d's own models, loaded the first time they're needed
 let AROUND = null, AROUND_LOADING = false;
 function aroundOn(tg, t, y) {
-  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=312').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
+  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=313').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
   try { const r = AROUND(t.around, { sel: t.asel != null ? t.asel : null, labels: !t.nolab }); r.g.position.y = y; tg.add(r.g); } catch (e) { if (window.console) console.warn(e); }
 }
 function itemAt(hits) { const h = hits[0]; if (!h) return null; let o = h.object, hd = null; while (o) { if (hd == null && o.userData && o.userData.it != null) hd = o; if (o.name === 'planitems') return hd; o = o.parent; } return null; }
@@ -834,10 +845,11 @@ function acUnits(g, c, lay, L, W, H, T) {   /* 370 (owner): split AC indoor unit
   const ok = (side, u0, u1) => { const ks = (lay.walls || {})[side] || []; for (let i = Math.max(0, Math.floor(u0 / bay)); i < Math.min(ks.length, Math.ceil(u1 / bay)); i++) { let j = i; while (j > 0 && ks[j] === '-') j--; const k = ks[j], b = bayOf(c, k); if (!b || b.glass || b.door || /window|vent|open|cutx/.test(k)) return false; }
     const sf = sideFrame(side, L, W); for (const u of [u0, (u0 + u1) / 2, u1]) { const [x, z] = sf.at(u, -1); if (rooms.some(r => x > r[0] && x < r[2] && z > r[1] && z < r[3])) return false; } return u0 >= 0.3 && u1 <= ((side === 'front' || side === 'back') ? L : W) - 0.3; };
   const spots = []; for (const side of ['back', 'left', 'right', 'front']) { const len = side === 'front' || side === 'back' ? L : W; for (let u = AW / 2 + 0.4; u <= len - AW / 2 - 0.4; u += 0.5) if (ok(side, u - AW / 2, u + AW / 2)) spots.push([side, u, Math.abs(u - len / 2)]); }
-  const M = mat(0xF4F4F2), K = mat(0x9A9A9A), got = [];
+  if (!M.acW) { M.acW = new THREE.MeshStandardMaterial({ color: 0xF4F4F2, roughness: 0.4 }); M.acK = new THREE.MeshStandardMaterial({ color: 0x9A9A9A, roughness: 0.6 }); M.acW.userData = { keep: 1, pbrNo: 1 }; M.acK.userData = { keep: 1, pbrNo: 1 }; }   /* 444 (owner: AC looked wood): own materials, never themed / paletted / textured */
+  const AM = M.acW, K = M.acK, got = [];
   for (const sd of ['back', 'left', 'right', 'front']) { const c2 = spots.filter(q => q[0] === sd).sort((a, b) => a[2] - b[2]); for (const q of c2) { if (got.length >= n) break; if (got.some(o => o[0] === q[0] && Math.abs(o[1] - q[1]) < AW + 1.5)) continue; got.push(q); } if (got.length >= n) break; }
   for (const [side, u] of got) { const sf = sideFrame(side, L, W), ax = sf.along === 'x', [x, z] = sf.at(u, -(T + 0.4)), y = H - 1.25, [kx, kz] = sf.at(u, -(T + 0.78));
-    box(g, ax ? AW : 0.75, 0.95, ax ? 0.75 : AW, x, y, z, M).name = 'ac'; ACS.push({ x, z, w: ax ? AW : 0.75, d: ax ? 0.75 : AW }); box(g, ax ? AW - 0.3 : 0.04, 0.06, ax ? 0.04 : AW - 0.3, kx, y - 0.32, kz, K, false); }
+    { const m0 = box(g, ax ? AW : 0.75, 0.95, ax ? 0.75 : AW, x, y, z, AM); m0.name = 'ac'; m0.userData.keep = 1; } ACS.push({ x, z, w: ax ? AW : 0.75, d: ax ? 0.75 : AW }); { const m1 = box(g, ax ? AW - 0.3 : 0.04, 0.06, ax ? 0.04 : AW - 0.3, kx, y - 0.32, kz, K, false); if (m1) m1.userData.keep = 1; } }
 }
 /* 380 (owner): the rooms the partition walls make (same grid as mto.js cbRooms) — the main room keeps the main furniture, each other room what it is for */
 function roomsOf(c, lay, L, W) {

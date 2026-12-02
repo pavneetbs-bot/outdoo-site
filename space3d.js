@@ -5,7 +5,7 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=300';
+import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=301';
 import { pergolaModel } from './pergola3d.js?v=283';
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick, snappy, panOne, eveOn, eveOff, eveSky as eveSky3, EVE_SUN } from './real3d.js?v=4';
 import { outline, sofaLayout } from './plan2d.js?v=58';
@@ -601,7 +601,7 @@ function roofTag(g, l0, it) {   /* 400 (owner): "Roof off" in the plan — the c
 function roofApply() { if (!R || !R.group) return; const off = !!R.roofOff; R.group.traverse(o => { if (o.userData && o.userData.roofPart) o.visible = !off; }); R.dirty = true; }
 export function roofOff(on) { if (!R) return false; R.roofOff = !!on; roofApply(); return R.roofOff; }
 function themeOut(g, fn) {
-  const orig = new Map(); g.traverse(o => { if (o.isMesh && o.userData.par) orig.set(o, o.material); });   /* 334 (owner): a wall against the parapet stays plain — the theme dresses only the open sides */
+  const orig = new Map(); g.traverse(o => { if (o.isMesh && (o.userData.par || o.userData.keep)) orig.set(o, o.material); });   /* 334 (owner): a wall against the parapet stays plain — the theme dresses only the open sides */
   const was = new Map(), pre = new Set(), inF = new Map(); g.updateMatrixWorld(true); g.traverse(o => { pre.add(o); if (!o.isMesh) return; if (o.userData.inF != null) { inF.set(o, o.userData.inF); if (Array.isArray(o.material)) { const a = o.material; o.material = a[o.userData.inF ^ 1]; was.set(o, a[o.userData.inF]); return; } } was.set(o, o.material); });   /* cabin3d marks each wall's inside face (inF); a finished wall comes as [6 materials] — the theme sees its outside one */
   const PLG = []; g.traverse(o => { if (o.name === 'places' && o.parent) PLG.push([o, o.parent]); }); PLG.forEach(([o, pa]) => pa.remove(o));   /* 418 (owner: partitions turned to glass in Modern): what stands inside the cabin is never themed */
   try { fn(g); } finally { PLG.forEach(([o, pa]) => pa.add(o)); } g.updateMatrixWorld(true);

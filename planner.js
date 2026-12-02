@@ -4,11 +4,11 @@
 // Rules: nothing goes over the parapet / boundary, nothing sits on another thing or on a block (decking is a floor: things
 // stand on it); railings / gates snap to the edge, wall-type things to the parapet or a block when near. Blocks on the roof
 // move only in step 1. Undo / redo. Saved in this browser (localStorage outrr_plan). Phase 2: pick the real design per item + cart.
-import * as S3 from './space3d.js?v=312';
+import * as S3 from './space3d.js?v=313';
 import { layUrl } from './floorlay.js?v=12';
 import * as P2 from './plan2d.js?v=58';
 import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=4';
-import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=300';
+import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=301';
 import * as TM from './terrace-match.js?v=5';
 
 const KEY = 'outrr_plan', PAR = 0.75;
@@ -877,10 +877,22 @@ function cabWalls(it) {
     /* 421 (owner: "cabin mumty se chipak nahi raha"): any side within 9″ of the parapet or a stairs room / room / lift sits flush on it too (one wall per direction, the nearer one) — refused if that runs into something */
     const G = {}, GC = {}; Object.keys(LSN).forEach(sd => { const [ws, g, c] = gapOf(sd); G[ws] = g; GC[ws] = c; });
     [['left', 'right', 'x'], ['back', 'front', 'z']].forEach(([s1, s2, ax]) => { if (done[ax]) return; const ws = G[s1] <= G[s2] ? s1 : s2, g = G[ws]; if (!(g > 0.01 && g < (GC[ws] ? 2.5 : 0.75)) || held(ws)) return;   /* 426: another cabin pulls from up to 2′ 6″ — two cabins put side by side are meant to join */ const k0 = it[ax]; mv(ws, g); let bad = false; try { const c = ix >= 0 ? clashes(it, ix) : null; bad = !!c && c !== 'door'; } catch (e) {} if (bad) it[ax] = k0; }); }
+  try { cabBw(it); } catch (e9) {}
   const R2 = rectI(it); Object.values(pgTouch).forEach(arr => arr.forEach(([o, ws]) => { const q = rectI(o), grp = S.items.filter(d => d !== o && d.cat === 'deck' && sameR(rectI(d), q)), nq = Object.assign({}, q);   // the pergola (and the deck under it) runs up to the cabin
     if (ws === 'left') nq.w = R2.x - q.x; else if (ws === 'right') { nq.x = R2.x + R2.w; nq.w = q.x + q.w - nq.x; } else if (ws === 'back') nq.d = R2.z - q.z; else { nq.z = R2.z + R2.d; nq.d = q.z + q.d - nq.z; }
     if (nq.w < 4 || nq.d < 4) return; const r3 = v => Math.round(v * 1000) / 1000; [o].concat(grp).forEach(d => { const tw = (+d.rot || 0) % 180 === 0; d.x = r3(nq.x); d.z = r3(nq.z); d.w = r3(tw ? nq.w : nq.d); d.d = r3(tw ? nq.d : nq.w); }); }));
 }
+/* 444 (owner: "wall se sata rahe ho to cabin ki wall gayab, choti ho to bachi hui aerocon se bhar do"): a cabin side flush on a stairs room / room / lift / penthouse — no cabin wall where that wall stands; above it (when it is lower than the cabin) an Aerocon infill to the roof. layout.bw {side: [[u0, u1, h]]} (h = the wall's top above the cabin floor), drawn by cabin3d */
+function cabBw(it) { const lay = it && it.layout; if (!lay || S.site.kind !== 'terrace') return; delete lay.bw; const L = +lay.L || 12, W = +lay.W || 10, e = it.ex || { l: 0.3, r: 0.3, b: 0.3, f: 0.3 }, rot = it.rot || 0, R = rectI(it), B = cabBodyR(it);
+  const Cw = [R.x + R.w / 2, R.z + R.d / 2], Lc = [(L + (+e.r || 0) - (+e.l || 0)) / 2, (W + (+e.f || 0) - (+e.b || 0)) / 2], loc = p => { const v = rotV([p[0] - Cw[0], p[1] - Cw[1]], -rot); return [Lc[0] + v[0], Lc[1] + v[1]]; };
+  const BL = (S.site.blocks || []).filter(b => ['mumty', 'room', 'lift'].includes(b.type) && !(S.site.gone || []).includes(b) && !/tank|counter|column/i.test(b.name || '')), out = {};
+  Object.keys(LSN).forEach(sd => { const ws = cabWorld(sd, rot), xs = ws === 'left' || ws === 'right', edge = ws === 'left' ? B.x : ws === 'right' ? B.x + B.w : ws === 'back' ? B.z : B.z + B.d, u0 = xs ? B.z : B.x, u1 = xs ? B.z + B.d : B.x + B.w, iv = [];
+    BL.forEach(o => { const gap = ws === 'left' ? edge - (o.x + o.w) : ws === 'right' ? o.x - edge : ws === 'back' ? edge - (o.z + o.d) : o.z - edge; if (gap < -0.35 || gap > 0.35) return;
+      const a = Math.max(u0, xs ? o.z : o.x), b = Math.min(u1, xs ? o.z + o.d : o.x + o.w); if (b - a < 0.5) return;
+      const pa = xs ? [edge, a] : [a, edge], pb = xs ? [edge, b] : [b, edge], f = q => sd === 'front' || sd === 'back' ? q[0] : W - q[1], v = [f(loc(pa)), f(loc(pb))].sort((m, n) => m - n), sl = sd === 'front' || sd === 'back' ? L : W;
+      iv.push([Math.round(Math.max(0, v[0]) * 100) / 100, Math.round(Math.min(sl, v[1]) * 100) / 100, Math.round(((+o.h || (o.type === 'lift' ? 11 : 9)) - 0.6) * 100) / 100]); });
+    if (iv.length) out[sd] = iv; });
+  if (Object.keys(out).length) lay.bw = out; }
 function resizeItem(it, key, d, abs) {
   if (abs != null) { const cur = key === 'w' ? it.w : key === 'd' ? it.d : it.h; d = abs - cur; }
   const c = CAT[it.cat], [lo, hi] = szLim(it, c), keep = JSON.stringify(it), i = S.items.indexOf(it);
@@ -2687,6 +2699,7 @@ function editApply(k, n) {   // the new answers on that one thing — kept where
     if (!suDoors(suCab()[n] || {}).length && o0.rot != null) { it.rot = o0.rot; it.ldoors = []; }   // 267: Auto entrance keeps the cabin's turn
     cabinFoot(it); it.exB = null; const f0 = foot(o0), f1 = foot(it); it.x = Math.round((x + (f0[0] - f1[0]) / 2) * 1000) / 1000; it.z = Math.round((z + (f0[1] - f1[1]) / 2) * 1000) / 1000; if (clashes(it, i)) { S._igDec = true; const ok2 = !clashes(it, i) || settle(it, i, [it.x, it.z]); S._igDec = false; if (!ok2) settle(it, i, [it.x, it.z]); else decorFit(); } }
   if (add.length === 1 && k !== 'fbench' && k !== 'cabin') { const px = it.x, pz = it.z; it.x = x; it.z = z; if (clashes(it, i)) { it.x = px; it.z = pz; } }
+  ['ofin', 'joinDoor', 'fillOff', 'hcap', 'tnote', 'later', 'hand', 'nost', 'noback', 'civil', 'wpc', 'nolv'].forEach(q => { if (o0[q] !== undefined && it[q] === undefined) it[q] = JSON.parse(JSON.stringify(o0[q])); });   /* 444 (owner: outside walls reset): what was set on the thing itself stays when its answers are applied again */
   if (k === 'cabin') try { cabWalls(it); } catch (e) {}
   S.sel = i; S.suMv = false; return true; }
 function suAddHtml(q) { return '';   /* 349 (owner): no 'Add more' under the plans — add from the right panel */ if (S.sel != null || (q !== 'eplan' && q !== 'plan')) return ''; const L = CATS.filter(c => !NOADD.has(c.k) && (!c.lawn || S.site.kind !== 'terrace') && (designs(c).length || c.always) && (q === 'plan' || !DECOR.has(c.k)));
@@ -3492,6 +3505,7 @@ function move3d(i, x, z) { if (!S.mv3 || !mv3Ok(i)) return false; const it = S.i
 window.outrrSuDo = code => suDo(code);   /* test hook */ window.outrrDraw = () => draw(false);
 window.outrrSuDo = code => suDo(code);   /* test hook */
 window.outrrClash = i => { const it = S.items[i]; return { c: clashes(it, i), why: whyNot(it, i), r: rectI(it), b: it.cat === 'cabin' ? cabBodyR(it) : null, ex: it.ex }; };   /* 437 test hook */
+window.outrrCabBw = (i, z) => { const it = S.items[i]; if (z != null) it.z = z; cabWalls(it); return { bw: it.layout.bw, b: cabBodyR(it), z: it.z }; };   /* 444 test hook */
 window.outrrDrop = (i, x, z) => { const it = S.items[i], G = grpOf(i); S.sel = i; SUD = { mv: true, drag: true, G, xs: G.map(j => [S.items[j].x, S.items[j].z]), dx: r2(x - it.x), dz: r2(z - it.z) }; S._noPaint = true; try { suUp0(); } finally { S._noPaint = false; } const o = S.items[i]; return [S.msg, o && [o.x, o.z, o.rot, o.w, o.d, JSON.stringify(o.ex)]]; };   /* 385 test hook: a 2D drop */
 window.outrrMv3 = (i, x, z) => { S.mv3 = true; S.sel = i; const r = move3d(i, x, z); draw(true); return [r, S.msg, S.items[S.sel] && [S.items[S.sel].x, S.items[S.sel].z, S.items[S.sel].rot]]; };   /* test hook */
 function moveItem(i, x, z) { const it = S.items[i]; if (!it || it.lock || att(it)) return false; const keep = JSON.stringify(it); it.x = x; it.z = z; if (!settle(it, i, [x, z])) { Object.assign(it, JSON.parse(keep)); S.msg = 'It doesn\'t fit there'; }
