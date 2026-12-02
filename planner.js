@@ -4,11 +4,11 @@
 // Rules: nothing goes over the parapet / boundary, nothing sits on another thing or on a block (decking is a floor: things
 // stand on it); railings / gates snap to the edge, wall-type things to the parapet or a block when near. Blocks on the roof
 // move only in step 1. Undo / redo. Saved in this browser (localStorage outrr_plan). Phase 2: pick the real design per item + cart.
-import * as S3 from './space3d.js?v=300';
+import * as S3 from './space3d.js?v=301';
 import { layUrl } from './floorlay.js?v=12';
 import * as P2 from './plan2d.js?v=56';
 import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=4';
-import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=286';
+import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=287';
 import * as TM from './terrace-match.js?v=5';
 
 const KEY = 'outrr_plan', PAR = 0.75;
@@ -667,6 +667,10 @@ function flushWalls(R, it) {   // 304: the faces round a thing — the parapet, 
     const oz = Math.min(R.z + R.d, b.z + b.d) - Math.max(R.z, b.z), ox = Math.min(R.x + R.w, b.x + b.w) - Math.max(R.x, b.x);
     if (oz > 0.5 && ox < Math.min(R.w, b.w) - 0.5) { if (b.x + b.w / 2 < cx) W.left = Math.max(W.left, b.x + b.w); else W.right = Math.min(W.right, b.x); }
     if (ox > 0.5 && oz < Math.min(R.d, b.d) - 0.5) { if (b.z + b.d / 2 < cz) W.back = Math.max(W.back, b.z + b.d); else W.front = Math.min(W.front, b.z); } });
+  if (it && /^(bar|counter|fbench)$/.test(it.cat) && !it.old) S.items.forEach(o => { if (o === it || !o || !CAT[o.cat] || CAT[o.cat].kind !== 'wall' || o.cat === 'graffiti') return; const b = rectI(o);   /* 427 (owner): a feature wall / vertical garden is a wall too — a bar / food counter / seating sticks to it (under a pergola) */
+    const oz = Math.min(R.z + R.d, b.z + b.d) - Math.max(R.z, b.z), ox = Math.min(R.x + R.w, b.x + b.w) - Math.max(R.x, b.x);
+    if (oz > 0.5 && ox < Math.min(R.w, b.w) - 0.05 && (b.x + b.w <= R.x + 0.05 || b.x >= R.x + R.w - 0.05)) { if (b.x + b.w / 2 < cx) W.left = Math.max(W.left, b.x + b.w); else W.right = Math.min(W.right, b.x); }
+    if (ox > 0.5 && oz < Math.min(R.d, b.d) - 0.05 && (b.z + b.d <= R.z + 0.05 || b.z >= R.z + R.d - 0.05)) { if (b.z + b.d / 2 < cz) W.back = Math.max(W.back, b.z + b.d); else W.front = Math.min(W.front, b.z); } });
   if (t.kind === 'terrace' && olAny()) {   /* 351 (owner): a roof with cuts / turns / a slanted or curved wall — the wall is found by walking out from the middle along every row, the nearest point of it wins */
     const smp = (a0, a1) => { const n = Math.max(2, Math.ceil((a1 - a0) / 0.5)); return Array.from({ length: n + 1 }, (_, k) => a0 + 0.3 + Math.max(0, a1 - a0 - 0.6) * k / n); };
     smp(R.z, R.z + R.d).forEach(z => { if (!floorPt(cx, z)) return; const dl = wallDist(cx, z, -1, 0, cx + 1), dr = wallDist(cx, z, 1, 0, +t.pw - cx + 1); if (dl != null) W.left = Math.max(W.left, cx - dl); if (dr != null) W.right = Math.min(W.right, cx + dr); });
@@ -739,7 +743,7 @@ function cabFlush(it, i) { const R3 = v => Math.round(v * 1000) / 1000;   // 302
   const c = clashes(it, i); if (c && c !== 'door') { it.x = ox; it.z = oz; it.ex = ex0; it.w = w0; it.d = d0; } }
 const ROT_OF = { back: 0, right: 90, front: 180, left: 270 };
 function wallStick(G) {   // 352 (owner): fixed seating always sits against a wall (back to it); a food counter may stand free but within 1 ft of a wall it sticks to it (drag it away = free again)
-  const its = G.map(j => S.items[j]).filter(Boolean); if (!its.length) return; const k = its[0].cat; if (k !== 'counter' && k !== 'fbench' && !(k === 'planter' && (its[0].old || its[0].frp || its[0].pm))) return;   /* 405: existing seating / built-in planters stick too */
+  const its = G.map(j => S.items[j]).filter(Boolean); if (!its.length) return; const k = its[0].cat; if (k !== 'counter' && k !== 'bar' && k !== 'fbench' && !(k === 'planter' && (its[0].old || its[0].frp || its[0].pm))) return;   /* 405: existing seating / built-in planters stick too */
   const uni = () => { const R = its.map(rectI), x0 = Math.min(...R.map(r => r.x)), z0 = Math.min(...R.map(r => r.z)); return { x: x0, z: z0, w: Math.max(...R.map(r => r.x + r.w)) - x0, d: Math.max(...R.map(r => r.z + r.d)) - z0 }; };
   const gaps = () => { const R = uni(), W = flushWalls(R, its[0]); return { left: R.x - W.left, right: W.right - (R.x + R.w), back: R.z - W.back, front: W.front - (R.z + R.d) }; };
   const flush = sd => { const g = gaps()[sd], dx = sd === 'left' ? -g : sd === 'right' ? g : 0, dz = sd === 'back' ? -g : sd === 'front' ? g : 0; its.forEach(o => { o.x = +(o.x + dx).toFixed(4); o.z = +(o.z + dz).toFixed(4); }); };   /* 383 → 384b: exactly onto the wall face (rounding left a gap) */
@@ -748,7 +752,7 @@ function wallStick(G) {   // 352 (owner): fixed seating always sits against a wa
   if (k === 'planter') { if (!one) return; const g = gaps(), lim = its[0].old || its[0].pm ? 1e9 : 1.5, nb = (its[0].wside && ok(g[its[0].wside]) ? [its[0].wside] : SD.filter(sd => ok(g[sd]) && g[sd] < lim)).sort((a, b) => g[a] - g[b]); if (!nb.length) return; const it = its[0], f = foot(it), alongX = nb[0] === 'back' || nb[0] === 'front';
     if (Math.max(+it.w, +it.d) > Math.min(+it.w, +it.d) * 1.2 && (f[0] >= f[1]) !== alongX) { const R = rectI(it), cx = R.x + R.w / 2, cz = R.z + R.d / 2; it.rot = ((+it.rot || 0) + 90) % 360; const f2 = foot(it); it.x = rIn(cx - f2[0] / 2); it.z = rIn(cz - f2[1] / 2); }   /* the long side along the wall */
     flush(nb[0]); its[0].wside = nb[0]; const g2 = gaps(), ax = alongX ? ['left', 'right'] : ['back', 'front'], p = ax.filter(sd => ok(g2[sd]) && g2[sd] < 1.5).sort((a, b) => g2[a] - g2[b])[0]; if (p) flush(p); return; }
-  if (k === 'counter') { if (!one) return; const g = gaps(), nb = SD.filter(sd => ok(g[sd]) && g[sd] < 1).sort((a, b) => g[a] - g[b]); if (!nb.length) return;
+  if (k === 'counter' || k === 'bar') { if (!one || (k === 'bar' && its[0].shape && its[0].shape !== 'straight')) return;   /* 427: a bar within 1 ft of a wall / feature wall sticks to it too (its bartender side to the wall) */ const g = gaps(), nb = SD.filter(sd => ok(g[sd]) && g[sd] < 1).sort((a, b) => g[a] - g[b]); if (!nb.length) return;
     turn(nb[0]); flush(nb[0]); const g2 = gaps(), ax = nb[0] === 'left' || nb[0] === 'right' ? ['back', 'front'] : ['left', 'right'], p = ax.filter(sd => ok(g2[sd]) && g2[sd] < 1).sort((a, b) => g2[a] - g2[b])[0]; if (p) flush(p); return; }
   if (one) { const g = gaps(), sd = its[0].wside && ok(g[its[0].wside]) ? its[0].wside : SD.filter(z => ok(g[z])).sort((a, b) => g[a] - g[b])[0]; if (!sd) return; turn(sd); flush(sd); its[0].wside = sd;
     const g2 = gaps(), ax = sd === 'left' || sd === 'right' ? ['back', 'front'] : ['left', 'right'], p = ax.filter(z => ok(g2[z]) && g2[z] < 1).sort((a, b) => g2[a] - g2[b])[0]; if (p) flush(p); return; }
@@ -1465,6 +1469,7 @@ function suPlan() { const su = S.su, t = S.site, rd = ['front'].concat(t.road_ba
   return P2.svg(t, { items: el ? S.items.map(o => isDecor(o) ? null : o) : S.items, measure: !!su.meas, sel: S.tk != null ? { k: 'blk', i: S.tk } : S.sel != null ? { k: 'it', i: S.sel } : null, grp: S.sel != null ? grpOf(S.sel) : null, wl: S.sel != null && !S.suMv ? S.sel : null, wlab: S.sel != null && S.suSz && S.items[S.sel] && S.items[S.sel].cat === 'cabin' ? (L => ['L ' + (+L.L || 12) + "'", 'W ' + (+L.W || 10) + "'"])(cabinLay(S.items[S.sel])) : null, north: su.north, road: rd }); }
 function rccSync() { const t = S.site; if (!t) return; const R = []; (t.blocks || []).forEach(b => { if (b.type !== 'mumty' || !b.pj) return; try { const e = mumtyProj(t, b); if (Math.max(e.l, e.r, e.b, e.f) <= 2.01) return; R.push({ x: +b.x - e.l, z: +b.z - e.b, w: +b.w + e.l + e.r, d: +b.d + e.b + e.f, cols: mumtyCols(t, b) }); } catch (er) {} }); if (R.length) t.rcc = R; else delete t.rcc; }   /* 349e */
 function suPaint() { if (S._noPaint) return; try { rccSync(); fl0Show(); } catch (e) {} try { efSync(); } catch (e) {} try { oldFix(); } catch (e) {} if (S.magic) return; try { const su0 = S.su; if (su0 && su0.on && SUQ.indexOf(SUQ[su0.q]) <= SUQ.indexOf('b3d')) { if (su0.oldDirty) suOld(su0.oldPlaced); suExShow(befQ()); } suGone(!befQ()); } catch (e) { console.error(e); }
+  if (S.su && !S.su.done && (SUQ[S.su.q] === 'prop' || (S.su.far || 0) >= SUQ.indexOf('prop'))) S.su.done = true;   /* 427 (owner: Anuradha opened in the steps): a plan that has reached its proposal is a finished design — Edit mode from then on */
   const su = S.su, q = SUQ[su.q], B = S.bsel || {}, terr = S.site.kind === 'terrace', chip = (k, on, tx) => `<button type="button" data-su="${k}" class="${on ? 'on' : ''}" aria-pressed="${!!on}">${tx}</button>`;
   const big = (k, on, e, t, sm) => chip(k, on, `<i>${e}</i><b>${t}</b>${sm ? `<small>${sm}</small>` : ''}`), next = (tx, dis) => `<div class="pl-subar"><button type="button" class="pl-go" data-su="next"${dis ? ' disabled' : ''}>${su.addK ? 'Add it to my plan →' : su.edK ? 'Save changes ✓' : tx || 'Next →'}</button></div>`;
   const P2Q = ['asbuilt', 'base', 'eplan', 'plan'].includes(q) && !su.addK && !su.edK;
@@ -3584,7 +3589,7 @@ function setupFor(v) {   // 279 (owner): a plan saved before 231 has no setup in
   const its = v.items || []; if (!(v.site && v.site.kind === 'terrace' && its.some(o => o && !o.old))) return { su: null, bsel: null, ctabs: [] };
   const B = {}; its.forEach(o => { if (o && !o.old && CAT[o.cat] && !o.att && o.cat !== 'pathway' && o.mode !== 'tank' && o.mode !== 'par') B[o.cat] = (B[o.cat] || 0) + 1; });
   return { su: { done: true, decorDone: true, oldPlaced: true, cv: SUV, q: SUQ.indexOf('plan'), qn: 'plan', _q7: 1, have: {}, rm: {}, green: 'balanced', light: v.site.light || 'soft', on: false }, bsel: B, ctabs: [] }; }
-function doneOpen(su) { if (su && su.done) { su.left = false; su.on = false; su.rev = false; } return su || null; }   /* 415: opened from the account → a finished plan shows its proposal */
+function doneOpen(su) { if (su && !su.done && (su.far || 0) >= SUQ.indexOf('prop')) su.done = true; if (su && su.done) { su.left = false; su.on = false; su.rev = false; } return su || null; }   /* 415: opened from the account → a finished plan shows its proposal */
 async function openSaved(id, sales) {   // My account → Saved plans → Open; CRM → lead → Plans (Sales mode)
   try { const v = sales ? await anonRpc('sales_plan_get', { p_token: assistTok(), p_id: id }) : await rpc('plan_get', { p_id: id }); if (!v) throw new Error('Plan not found');
     localStorage.setItem(KEY, JSON.stringify({ v: 1, step: v.step || 1, site: v.site, items: v.items || [], ...(x => ({ su: doneOpen(x.su), bsel: x.bsel || null, ctabs: x.ctabs || [] }))(setupFor(v)), pid: v.id, pname: v.name, source: v.source }));
