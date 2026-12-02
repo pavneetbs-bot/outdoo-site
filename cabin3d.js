@@ -765,7 +765,7 @@ function drawPlot(tg, t) {
 // 193j: things around the cabin (sofa, planters, a pergola…) drawn by space3d's own models, loaded the first time they're needed
 let AROUND = null, AROUND_LOADING = false;
 function aroundOn(tg, t, y) {
-  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=309').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
+  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=312').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
   try { const r = AROUND(t.around, { sel: t.asel != null ? t.asel : null, labels: !t.nolab }); r.g.position.y = y; tg.add(r.g); } catch (e) { if (window.console) console.warn(e); }
 }
 function itemAt(hits) { const h = hits[0]; if (!h) return null; let o = h.object, hd = null; while (o) { if (hd == null && o.userData && o.userData.it != null) hd = o; if (o.name === 'planitems') return hd; o = o.parent; } return null; }
@@ -776,11 +776,31 @@ function toPlot(p) { const tg = plotOf(); return tg ? tg.worldToLocal(p.clone())
 function F() { return new THREE.Group(); }
 function legs(g, w, d, h, m, t = 0.16) { [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => box(g, t, h, t, a * (w / 2 - t), h / 2, b * (d / 2 - t), m)); }
 function table(w, d, h = 2.5, top = 'oak', leg = 'blk') { const g = F(); box(g, w, 0.12, d, 0, h, 0, mat(top)); legs(g, w, d, h, mat(leg)); return g; }
-function chair(m = 'blk') { const g = F(); box(g, 1.5, 0.15, 1.5, 0, 1.5, 0, mat(m)); box(g, 1.5, 1.5, 0.15, 0, 2.3, -0.68, mat(m)); legs(g, 1.5, 1.5, 1.45, mat('blk'), 0.1); return g; }
+function chair(m = 'blk') { const g = F(); rb(g, 1.5, 0.22, 1.45, 0, 1.52, 0.02, mat(m), 0.08); const bk = rb(g, 1.45, 1.35, 0.16, 0, 2.35, -0.66, mat(m), 0.07); bk.rotation.x = -0.08; legs(g, 1.4, 1.4, 1.42, mat('blk'), 0.09); return g; }   /* 439: softer seat + back */
 function at(parent, child, x, z, ry = 0) { child.position.set(x, 0, z); child.rotation.y = ry; parent.add(child); return child; }
-function sofa(w = 7) { const g = F(), d = 3; box(g, w, 1.1, d, 0, 0.75, 0, mat('fab')); box(g, w, 1.5, 0.6, 0, 1.9, -d / 2 + 0.3, mat('fab')); box(g, 0.5, 1.0, d, -w / 2 + 0.25, 1.6, 0, mat('fab')); box(g, 0.5, 1.0, d, w / 2 - 0.25, 1.6, 0, mat('fab'));
-  for (let j = 0; j < 3; j++) box(g, 1.1, 1.0, 0.35, -w / 3 + j * w / 3, 1.9, -d / 2 + 0.75, mat(j === 1 ? 'terra' : 'fab2')); legs(g, w, d, 0.2, mat('blk'), 0.12); return g; }
-function armchair() { const g = F(); box(g, 2.6, 1.0, 2.6, 0, 0.8, 0, mat('fab2')); box(g, 2.6, 1.3, 0.5, 0, 1.9, -1.05, mat('fab2')); box(g, 0.4, 0.8, 2.6, -1.1, 1.6, 0, mat('fab2')); box(g, 0.4, 0.8, 2.6, 1.1, 1.6, 0, mat('fab2')); return g; }
+/* 439 (owner: "cabin customiser mei furniture sahi nahi"): one upholstered build for every sofa / armchair — legs, a base frame, one seat cushion per seat, a back frame + back cushions, rounded arms, two throw pillows; the L / U shapes are runs + corner seats of the same build */
+function rb(g, w, h, d, x, y, z, m, r = 0.12, cast = true) { const b = new THREE.Mesh(rboxGeo(Math.max(w, 0.05), Math.max(h, 0.05), Math.max(d, 0.05), r), m); b.position.set(x, y, z); b.castShadow = cast; b.receiveShadow = true; g.add(b); return b; }
+const SO = { d: 3, leg: 0.35, base: 0.55, cush: 0.42, back: 2.65, arm: 2.05, aw: 0.55, bk: 0.5 };
+function upRun(len, o) {   // a straight run, local x −len/2…len/2, back at z = −d/2, seat front at +d/2; o = {armL, armR, backL, backR, seats, fab, pil}
+  o = o || {}; const g = F(), d = SO.d, fab = mat(o.fab || 'fab'), cus = mat(o.fab || 'fab'), y0 = SO.leg, yS = y0 + SO.base, aL = o.armL ? SO.aw : 0, aR = o.armR ? SO.aw : 0, bL = o.backL ? SO.bk : 0, bR = o.backR ? SO.bk : 0;
+  rb(g, len, SO.base, d, 0, y0 + SO.base / 2, 0, fab, 0.06);   // base frame
+  rb(g, len, SO.back - y0, SO.bk, 0, y0 + (SO.back - y0) / 2, -d / 2 + SO.bk / 2, fab, 0.1);   // back frame
+  if (o.armL) rb(g, SO.aw, SO.arm - y0, d, -len / 2 + SO.aw / 2, y0 + (SO.arm - y0) / 2, 0, fab, 0.16);
+  if (o.armR) rb(g, SO.aw, SO.arm - y0, d, len / 2 - SO.aw / 2, y0 + (SO.arm - y0) / 2, 0, fab, 0.16);
+  if (o.backL) rb(g, SO.bk, SO.back - y0, d, -len / 2 + SO.bk / 2, y0 + (SO.back - y0) / 2, 0, fab, 0.1);
+  if (o.backR) rb(g, SO.bk, SO.back - y0, d, len / 2 - SO.bk / 2, y0 + (SO.back - y0) / 2, 0, fab, 0.1);
+  const x0 = -len / 2 + Math.max(aL, bL), x1 = len / 2 - Math.max(aR, bR), sw = x1 - x0, n = Math.max(1, o.seats || Math.round(sw / 2.3)), cw = sw / n, zs = SO.bk + 0.42, cd = d - zs - 0.04;
+  for (let j = 0; j < n; j++) { const cx = x0 + cw * (j + 0.5);
+    rb(g, cw - 0.06, SO.cush, cd, cx, yS + SO.cush / 2, -d / 2 + zs + cd / 2, cus, 0.14);   // seat cushion
+    const bc = rb(g, cw - 0.08, 1.15, 0.42, cx, yS + SO.cush + 0.55, -d / 2 + SO.bk + 0.2, cus, 0.17); bc.rotation.x = -0.12; }   // back cushion, leaning
+  if (o.backL) { const bc = rb(g, 0.42, 1.15, cd - 0.1, x0 + 0.21 - 0.0, yS + SO.cush + 0.55, -d / 2 + zs + cd / 2 + 0.05, cus, 0.17); bc.rotation.z = 0.12; }
+  if (o.backR) { const bc = rb(g, 0.42, 1.15, cd - 0.1, x1 - 0.21, yS + SO.cush + 0.55, -d / 2 + zs + cd / 2 + 0.05, cus, 0.17); bc.rotation.z = -0.12; }
+  if (o.pil !== false) { const pl = (x, c, r) => { const q = rb(g, 0.9, 0.9, 0.28, x, yS + SO.cush + 0.5, -d / 2 + SO.bk + 0.5, mat(c), 0.13); q.rotation.set(-0.3, r, 0); };
+    if (o.armL || o.pil === 'L') pl(x0 + 0.6, 'terra', 0.35); if (o.armR || o.pil === 'R') pl(x1 - 0.6, 'fab2', -0.35); }
+  const lm = mat('blk'); [[x0 + 0.1 - Math.max(aL, bL) + 0.12, -1], [x1 - 0.1 + Math.max(aR, bR) - 0.12, -1], [x0 + 0.1 - Math.max(aL, bL) + 0.12, 1], [x1 - 0.1 + Math.max(aR, bR) - 0.12, 1]].forEach(([x, b]) => { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.05, y0, 10), lm); l.position.set(x, y0 / 2, b * (d / 2 - 0.18)); g.add(l); });
+  return g; }
+function sofa(w = 7) { return upRun(w, { armL: true, armR: true }); }
+function armchair() { return upRun(2.8, { armL: true, armR: true, seats: 1, fab: 'fab2', pil: false }); }
 function rug(w, d) { const g = F(); box(g, w, 0.04, d, 0, 0.06, 0, mat('rug'), false); return g; }
 function plant() { const g = F(); const p = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.42, 1.4, 16), mat('pot')); p.position.y = 0.7; p.castShadow = true; g.add(p);
   [[0, 2.3, 0, 0.9], [0.4, 2.9, 0.2, 0.7], [-0.35, 3.2, -0.2, 0.65], [0.1, 3.7, 0, 0.55]].forEach(([x, y, z, r], j) => { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), mat(j % 2 ? 'leaf' : 'leaf2')); m.position.set(x, y, z); m.castShadow = true; g.add(m); }); return g; }
@@ -793,8 +813,9 @@ function bedSet() { const g = F(); box(g, 5.2, 1.0, 6.6, 0, 0.6, 0.4, mat('oak')
   box(g, 1.8, 0.45, 1.0, -1.2, 1.95, -2.2, mat('linen')); box(g, 1.8, 0.45, 1.0, 1.2, 1.95, -2.2, mat('linen')); box(g, 5.6, 3.6, 0.35, 0, 1.8, -2.95, mat('fab'));
   [-3.5, 3.5].forEach(x => { box(g, 1.4, 1.8, 1.4, x, 0.9, -2.3, mat('oak')); const l = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.45, 0.6, 16), mat('lamp')); l.position.set(x, 2.3, -2.3); g.add(l); }); return g; }
 function bedSmall() { const g = F(); box(g, 4.2, 1.0, 6.6, 0, 0.6, 0.3, mat('oak')); box(g, 4.0, 0.7, 6.3, 0, 1.4, 0.35, mat('linen')); box(g, 4.05, 0.25, 3, 0, 1.8, 1.8, mat('fab2')); box(g, 2.6, 0.45, 1.0, 0, 1.95, -2.3, mat('linen')); box(g, 4.6, 3.4, 0.35, 0, 1.7, -3.05, mat('fab')); return g; }
-function wardrobe(ww = 4) { const g = F(); box(g, ww, 7, 2, 0, 3.5, 0, mat('oak')); for (let i = 1; i < Math.round(ww / 2); i++) box(g, 0.04, 6.6, 0.04, -ww / 2 + i * 2, 3.5, 1.02, mat('blk')); box(g, 0.05, 6.6, 0.05, 0, 3.5, 1.02, mat('blk')); return g; }
-function shelf() { const g = F(); box(g, 4, 6.5, 1.2, 0, 3.25, 0, mat('oak')); for (let y = 1.2; y < 6.4; y += 1.3) { box(g, 3.8, 0.08, 1.1, 0, y, 0.05, mat('desk')); for (let x = -1.6; x < 1.5; x += 0.45) box(g, 0.25, 0.9, 0.8, x + Math.sin(x * 9) * 0.05, y + 0.5, 0.1, mat((x * 7 | 0) % 3 === 0 ? 'terra' : (x * 7 | 0) % 3 === 1 ? 'fab2' : 'linen')); } return g; }
+function wardrobe(ww = 4) { const g = F(), n = Math.max(2, Math.round(ww / 1.5)), dw = ww / n; box(g, ww, 7, 2, 0, 3.5, 0, mat('oak')); box(g, ww + 0.04, 0.25, 2.04, 0, 0.125, 0, mat('blk'));   /* 439: one door per ~1′ 6″, a pull on each */
+  for (let i = 1; i < n; i++) box(g, 0.03, 6.6, 0.03, -ww / 2 + i * dw, 3.6, 1.01, mat('blk'), false); for (let i = 0; i < n; i++) box(g, 0.05, 1.2, 0.07, -ww / 2 + i * dw + (i % 2 ? 0.18 : dw - 0.18), 3.8, 1.04, mat('steel'), false); return g; }
+function shelf() { const g = F(); at(g, bookK(4), 0, 1.15); return g; }   /* 439: open shelves, same as the catalogue bookshelf */
 function counter() { const g = F(); box(g, 6, 3.4, 2, 0, 1.7, 0, mat('oak')); box(g, 6.2, 0.12, 2.2, 0, 3.45, 0, mat('desk')); [-2, 0, 2].forEach(x => { box(g, 0.9, 0.12, 0.9, x, 2.6, 1.9, mat('terra')); box(g, 0.1, 2.6, 0.1, x, 1.3, 1.9, mat('blk')); }); return g; }
 function lounge(sm) { const g = F(), w = sm ? 6 : 7; at(g, rug(w + 1.5, 5.5), 0, 0.2); at(g, sofa(w), 0, -2.1); at(g, table(3.2, 1.8, 1.3, 'oak'), 0, 0.3); if (!sm) { at(g, armchair(), -w / 2 + 0.6, 2.4, Math.PI * 0.85); at(g, armchair(), w / 2 - 0.6, 2.4, -Math.PI * 0.85); } return g; }
 // what each use gets: [maker, width, depth, where: wall | centre | corner, how many]
@@ -927,19 +948,33 @@ function roomFurn(fg, c, lay, L, W) {   /* 380 → 384 (owner): pieces the custo
 // 385 (owner): one furniture catalogue — nothing is put in by itself; each piece the customer adds (any number) goes into a free room, else the next one; every piece moves / turns / resizes on the 2D (asz = its size)
 // ADD_T[k](size) = tries [maker, width with its walking space, depth with its walking space, where: false = against a wall, true = in a corner, 'c' = in the middle]
 const behind = (mk, dz) => () => { const g = F(); at(g, mk(), 0, dz); return g; };
-function seatRun(g, len, x, z, ry, armL, armR) { const s = F(), d = 3; box(s, len, 1.1, d, 0, 0.75, 0, mat('fab')); box(s, len, 1.5, 0.6, 0, 1.9, -d / 2 + 0.3, mat('fab')); if (armL) box(s, 0.5, 1.0, d, -len / 2 + 0.25, 1.6, 0, mat('fab')); if (armR) box(s, 0.5, 1.0, d, len / 2 - 0.25, 1.6, 0, mat('fab'));
-  const n = Math.max(1, Math.round(len / 2.2)); for (let j = 0; j < n; j++) box(s, Math.min(1.6, len / n - 0.25), 1.0, 0.35, -len / 2 + (j + 0.5) * len / n, 1.9, -d / 2 + 0.75, mat(j % 3 === 1 ? 'terra' : 'fab2')); legs(s, len, d, 0.2, mat('blk'), 0.12); at(g, s, x, z, ry); }
-function sofaL(w) { const g = F(), D = 8, z0 = -D / 2; seatRun(g, w, 0, z0 + 1.5, 0, false, true); seatRun(g, 5.5 - 3, -w / 2 + 1.5, z0 + 3 + 1.25, Math.PI / 2, false, true); box(g, 3, 1.1, 3, -w / 2 + 1.5, 0.75, z0 + 1.5, mat('fab')); box(g, 3, 1.5, 0.6, -w / 2 + 1.5, 1.9, z0 + 0.3, mat('fab')); box(g, 0.6, 1.5, 3, -w / 2 + 0.3, 1.9, z0 + 1.5, mat('fab')); at(g, table(2.8, 1.8, 1.3, 'oak'), 0.6, z0 + 4.6); return g; }
-function sofaU(w) { const g = F(), D = 8, z0 = -D / 2; seatRun(g, w - 6, 0, z0 + 1.5, 0, false, false); [-1, 1].forEach(sg => { box(g, 3, 1.1, 3, sg * (w / 2 - 1.5), 0.75, z0 + 1.5, mat('fab')); box(g, 3, 1.5, 0.6, sg * (w / 2 - 1.5), 1.9, z0 + 0.3, mat('fab')); box(g, 0.6, 1.5, 3, sg * (w / 2 - 0.3), 1.9, z0 + 1.5, mat('fab')); seatRun(g, 2.5, sg * (w / 2 - 1.5), z0 + 4.25, sg * Math.PI / 2, false, true); }); at(g, table(Math.max(2.4, w - 7), 1.8, 1.3, 'oak'), 0, z0 + 4.4); return g; }
+function seatRun(g, len, x, z, ry, armL, armR) { at(g, upRun(len, { armL, armR }), x, z, ry); }
+/* 439: L = the back run (arm on the right) + a corner seat with a side back + the return along the left (arm at its end); U = both sides; coffee table in the open middle */
+function sofaL(w) { const g = F(), D = 8, d = SO.d, z0 = -D / 2, rl = D - d; at(g, upRun(w - d, { armR: true, pil: 'L' }), d / 2, z0 + d / 2); at(g, upRun(d, { backL: true, seats: 1, pil: false }), -w / 2 + d / 2, z0 + d / 2);
+  at(g, upRun(rl, { armL: true, pil: false }), -w / 2 + d / 2, z0 + d + rl / 2, Math.PI / 2); const tw = Math.min(3.2, w - d - 1.4); at(g, table(tw, 1.8, 1.3, 'oak'), (-w / 2 + d + w / 2) / 2, z0 + d + 1.5 + 0.9); return g; }
+function sofaU(w) { const g = F(), D = 8, d = SO.d, z0 = -D / 2, rl = D - d; at(g, upRun(w - 2 * d, { pil: false }), 0, z0 + d / 2);
+  [-1, 1].forEach(sg => { at(g, upRun(d, sg < 0 ? { backL: true, seats: 1, pil: false } : { backR: true, seats: 1, pil: false }), sg * (w / 2 - d / 2), z0 + d / 2); at(g, upRun(rl, sg < 0 ? { armL: true, pil: false } : { armR: true, pil: false }), sg * (w / 2 - d / 2), z0 + d + rl / 2, -sg * Math.PI / 2); });
+  const tw = Math.max(1.8, Math.min(3.6, w - 2 * d - 1.6)); at(g, table(tw, 1.8, 1.3, 'oak'), 0, z0 + d + 1.5 + 0.9); return g; }
 function dressK(w) { const g = F(), z0 = -2; box(g, w, 0.1, 1.5, 0, 2.5, z0 + 0.75, mat('oak')); box(g, w, 2.3, 1.4, 0, 1.2, z0 + 0.7, mat('oak')); box(g, 0.02, 2, 0.02, 0, 1.2, z0 + 1.41, mat('blk'), false); box(g, Math.min(2.4, w - 0.6), 3, 0.08, 0, 4.2, z0 + 0.1, M.mir || (M.mir = new THREE.MeshStandardMaterial({ color: 0xCFD8DC, roughness: 0.04, metalness: 0.95 }))); const st = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 1.5, 16), mat('fab2')); st.position.set(0, 0.75, z0 + 2.3); g.add(st); return g; }
 function deskW(w, office) { const g = F(), D = 4.4; at(g, table(w, office ? 2.6 : 2.4, 2.5, office ? 'oak' : 'desk'), 0, -D / 2 + 1.25); box(g, 1.9, 1.2, 0.08, 0, 3.25, -D / 2 + 0.35, mat('screen')); box(g, 0.2, 0.6, 0.2, 0, 2.85, -D / 2 + 0.35, mat('blk'));
   if (office) { box(g, 1.4, 2.3, 2.2, w / 2 - 0.85, 1.15, -D / 2 + 1.25, mat('oak')); for (let k = 0; k < 3; k++) box(g, 0.5, 0.04, 0.04, w / 2 - 0.85, 0.5 + k * 0.7, -D / 2 + 2.37, mat('steel'), false); }
-  const ch = F(); box(ch, 1.8, 0.3, 1.8, 0, 1.6, 0, mat('blk')); box(ch, 1.7, 2.2, 0.25, 0, 2.9, 0.8, mat('blk')); box(ch, 0.2, 1.4, 0.2, 0, 0.8, 0, mat('steel')); box(ch, 1.8, 0.1, 0.2, 0, 0.1, 0, mat('steel')); box(ch, 0.2, 0.1, 1.8, 0, 0.1, 0, mat('steel')); at(g, ch, 0, D / 2 - 1.0); return g; }
+  at(g, officeChair(), 0, D / 2 - 1.0); return g; }
+function officeChair() { const ch = F(), b = mat('blk'), st = mat('steel');   /* 439: a real office chair — 5-star base on castors, gas lift, padded seat, mesh back, armrests; back on +z, it faces −z (the desk) */
+  for (let k = 0; k < 5; k++) { const a = k * Math.PI * 2 / 5, leg = box(ch, 0.12, 0.08, 1.05, Math.sin(a) * 0.5, 0.22, Math.cos(a) * 0.5, st); leg.rotation.y = a; const w = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), b); w.position.set(Math.sin(a) * 1.0, 0.1, Math.cos(a) * 1.0); ch.add(w); }
+  const gl = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 1.2, 12), st); gl.position.y = 0.85; ch.add(gl);
+  rb(ch, 1.65, 0.3, 1.6, 0, 1.6, 0, b, 0.12); const bk = rb(ch, 1.55, 1.9, 0.18, 0, 2.75, 0.85, mat(0x3A3D40), 0.12); bk.rotation.x = 0.1; box(ch, 0.12, 0.9, 0.12, 0, 2.0, 0.82, b);
+  [-1, 1].forEach(sg => { box(ch, 0.1, 0.5, 0.1, sg * 0.8, 1.95, 0.1, b); rb(ch, 0.22, 0.1, 0.9, sg * 0.8, 2.22, 0.05, b, 0.04); }); return ch; }
 function diningN(n) { const g = F(), tl = n <= 2 ? 2.6 : n <= 4 ? 4 : n <= 6 ? 5.5 : 7, td = n <= 2 ? 2.6 : 3; at(g, table(tl, td, 2.5, 'oak'), 0, 0); const per = Math.max(1, n / 2); for (let j = 0; j < per; j++) { const x = -tl / 2 + tl / per * (j + 0.5); at(g, chair('fab2'), x, -td / 2 - 0.6); at(g, chair('fab2'), x, td / 2 + 0.6, Math.PI); } return g; }
 const DIN_W = n => (n <= 2 ? 2.6 : n <= 4 ? 4 : n <= 6 ? 5.5 : 7) + 3, DIN_D = n => (n <= 2 ? 2.6 : 3) + 5.5;
 function meetN(n) { const g = F(), tl = Math.max(4, n / 2 * 2.3), td = n >= 8 ? 3.5 : 3; at(g, table(tl, td, 2.5, 'oak'), 0, 0); const per = n / 2; for (let j = 0; j < per; j++) { const x = -tl / 2 + tl / per * (j + 0.5); at(g, chair(), x, -td / 2 - 0.6); at(g, chair(), x, td / 2 + 0.6, Math.PI); } return g; }
 const MEET_W = n => Math.max(4, n / 2 * 2.3) + 3, MEET_D = n => (n >= 8 ? 3.5 : 3) + 5.5;
-function bookK(w) { const g = F(), z0 = -1.75; box(g, w, 6.5, 1.2, 0, 3.25, z0 + 0.6, mat('oak')); for (let y = 1.2; y < 6.4; y += 1.3) { box(g, w - 0.2, 0.08, 1.1, 0, y, z0 + 0.65, mat('desk')); for (let x = -w / 2 + 0.4; x < w / 2 - 0.4; x += 0.45) box(g, 0.25, 0.9, 0.8, x, y + 0.5, z0 + 0.7, mat(((x * 7) | 0) % 3 === 0 ? 'terra' : ((x * 7) | 0) % 3 === 1 ? 'fab2' : 'linen')); } return g; }
+function bookK(w) { const g = F(), z0 = -1.75, O = mat('oak'), t = 0.1, H = 6.5, dp = 1.2;   /* 439: open shelves (sides, back, shelves) with books, boxes and a plant — it was a solid block hiding the books */
+  [-1, 1].forEach(sg => box(g, t, H, dp, sg * (w / 2 - t / 2), H / 2, z0 + dp / 2, O)); box(g, w, H, 0.06, 0, H / 2, z0 + 0.03, O); box(g, w, 0.35, dp, 0, 0.175, z0 + dp / 2, O); box(g, w, t, dp, 0, H - t / 2, z0 + dp / 2, O);
+  const BK = ['terra', 'fab2', 'linen', 0x2F4A5A, 0x8C6D46]; let sd = 7;
+  for (let y = 0.35, r = 0; y < H - 0.6; y += 1.3, r++) { if (r) box(g, w - 2 * t, 0.07, dp - 0.06, 0, y, z0 + dp / 2 + 0.03, O);
+    let x = -w / 2 + t + 0.08; const xe = w / 2 - t - 0.08 - (r % 2 ? 0.9 : 0.3); while (x < xe) { sd = (sd * 9301 + 49297) % 233280; const q = sd / 233280, bw = 0.12 + q * 0.12, bh = 0.7 + q * 0.35; box(g, bw, bh, 0.75, x + bw / 2, y + bh / 2 + 0.04, z0 + 0.5, mat(BK[(sd >> 3) % 5])); x += bw + 0.01; }
+    if (r % 2) box(g, 0.7, 0.55, 0.8, w / 2 - t - 0.45, y + 0.32, z0 + 0.55, mat(0xD9CBB4)); }
+  return g; }
 function cabK(w) { const g = F(), z0 = -1.25; box(g, w, 2.8, 1.5, 0, 1.4, z0 + 0.75, mat('oak')); box(g, 0.03, 2.4, 0.03, 0, 1.4, z0 + 1.51, mat('blk'), false); [-1, 1].forEach(sg => box(g, 0.06, 0.5, 0.06, sg * 0.25, 1.6, z0 + 1.53, mat('steel'), false)); return g; }
 function rackK(w) { const g = F(); rackBox(g, -w / 2, -1.75, w / 2, -0.25, 6.5); return g; }
 function tvW(w) { const g = F(), z0 = -2; box(g, w, 1.5, 1.4, 0, 0.95, z0 + 0.7, mat('oak')); box(g, w - 0.2, 0.06, 1.3, 0, 1.72, z0 + 0.7, mat('desk')); box(g, Math.min(5.5, w - 1.4), Math.min(3.1, (w - 1.4) * 0.57), 0.12, 0, 4.0, z0 + 0.08, mat('screen')); return g; }
@@ -956,7 +991,7 @@ function showerK(v) { const g = F(), D = v + 2.2, z0 = -D / 2, GL = M.shg || (M.
   const mx = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.1, 16), mat('steel')); mx.rotation.x = Math.PI / 2; mx.position.set(0, 3.6, z0 + 0.05); g.add(mx); box(g, v, 6.6, 0.03, 0, 3.35, z0 + v, GL); box(g, 0.03, 6.6, v * 0.6, v / 2, 3.35, z0 + v * 0.3, GL); box(g, v, 0.05, 0.05, 0, 6.68, z0 + v, mat('steel')); return g; }
 function foodPlus(L, k) { const g = foodK(L), z0 = -2.25, top = 3.05, cab = M.pcab || (M.pcab = new THREE.MeshStandardMaterial({ color: 0xE7E1D6, roughness: 0.55 }));   /* 387: counter + wall cabinets, or + hob + chimney */
   if (k === 'cab') { const n = Math.max(1, Math.floor(L / 2)); for (let i = 0; i < n; i++) box(g, 1.95, 2.3, 1.17, -L / 2 + 1 + i * (L / n), top + 3.15, z0 + 0.6, cab); }
-  else { const x = L / 2 - 1.2; box(g, 1.6, 0.06, 1.4, x, top + 0.06, z0 + 1, mat(0x161616)); box(g, 1.95, 0.9, 1.7, x, top + 2.95, z0 + 0.86, mat('steel')); box(g, 0.9, 2.5, 0.9, x, top + 4.6, z0 + 0.46, mat('steel')); }
+  else { const x = L / 2 - 1.2; box(g, 1.6, 0.06, 1.4, x, top + 0.06, z0 + 1, mat(0x161616)); box(g, 1.95, 0.12, 1.6, x, top + 2.6, z0 + 0.86, mat('steel')); { const hd = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 1.36, 0.7, 4, 1), mat('steel')); hd.rotation.y = Math.PI / 4; hd.scale.set(1, 1, 0.82); hd.position.set(x, top + 3.01, z0 + 0.86); hd.castShadow = true; g.add(hd); } box(g, 0.6, 2.4, 0.6, x, top + 4.55, z0 + 0.56, mat('steel')); box(g, 1.2, 0.03, 0.4, x, top + 2.53, z0 + 1.2, mat(0x161616), false); }   /* 439: a hood — canopy, tapered body, duct */
   return g; }
 const BEDW = { bed_s: 3, bed_d: 4.5, bed_q: 5, bed_k: 6 };
 const bedT = w => w <= 3 ? [[() => bedK(3, false, 8.95), 3.4, 8.95, true], [() => bedK(3, false, 6.95), 3.4, 6.95, true]] : [[() => bedK(w, true, 9.45), w + 4, 9.45], [() => bedK(w, false, 9.45), w + 3, 9.45], [() => bedK(w, false, 6.95), w + 0.4, 6.95]];
@@ -1090,8 +1125,11 @@ function furnish(fg, c, lay, L, W, H, style) {
   return got;
 }
 // 364 (owner): the customer's own furniture, set to standard clearances — bed 2 ft each side (side stools + lamps there) and 2′ 6″ at its foot, wardrobe 3 ft clear in front, desk 2′ 6″ for the chair, TV unit on its own wall
-function bedK(bw, stools, D) { const g = F(), z0 = -D / 2; box(g, bw + 0.2, 1.0, 6.6, 0, 0.6, z0 + 3.65, mat('oak')); box(g, bw, 0.7, 6.3, 0, 1.4, z0 + 3.7, mat('linen')); box(g, bw + 0.05, 0.25, 3.2, 0, 1.8, z0 + 5.2, mat('fab2'));
-  const np = bw >= 4.5 ? 2 : 1; for (let i = 0; i < np; i++) box(g, np > 1 ? bw / 2 - 0.3 : bw - 0.6, 0.45, 1.0, np > 1 ? (i ? 1 : -1) * bw / 4 : 0, 1.95, z0 + 1.1, mat('linen')); box(g, bw + 0.6, 3.6, 0.35, 0, 1.8, z0 + 0.18, mat('fab'));
+function bedK(bw, stools, D) { const g = F(), z0 = -D / 2;   /* 439: upholstered bed — low wooden base, rounded mattress, folded duvet, soft pillows, padded headboard */
+  rb(g, bw + 0.3, 0.75, 6.65, 0, 0.55, z0 + 3.62, mat('oak'), 0.06); box(g, bw + 0.1, 0.2, 6.4, 0, 0.1, z0 + 3.65, mat('blk'));
+  rb(g, bw, 0.72, 6.3, 0, 1.28, z0 + 3.7, mat('linen'), 0.16); rb(g, bw + 0.12, 0.2, 3.6, 0, 1.68, z0 + 5.05, mat('fab2'), 0.09); rb(g, bw + 0.14, 0.24, 0.55, 0, 1.73, z0 + 3.3, mat('fab2'), 0.11);
+  const np = bw >= 4.5 ? 2 : 1; for (let i = 0; i < np; i++) { const pw = np > 1 ? bw / 2 - 0.25 : bw - 0.7, q = rb(g, pw, 0.5, 1.05, np > 1 ? (i ? 1 : -1) * bw / 4 : 0, 1.85, z0 + 1.05, mat('linen'), 0.22); q.rotation.x = -0.22; }
+  rb(g, bw + 0.6, 3.5, 0.45, 0, 1.75, z0 + 0.22, mat('fab'), 0.14); const nb = Math.max(2, Math.round(bw / 1.5)); for (let i = 0; i < nb; i++) rb(g, (bw + 0.5) / nb - 0.06, 2.0, 0.14, -(bw + 0.5) / 2 + (bw + 0.5) / nb * (i + 0.5), 2.35, z0 + 0.5, mat('fab'), 0.06);
   if (stools) [-1, 1].forEach(sg => { const x = sg * (bw / 2 + 1.0); box(g, 1.4, 1.8, 1.4, x, 0.9, z0 + 0.9, mat('oak')); const l = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.45, 0.6, 16), mat('lamp')); l.position.set(x, 2.3, z0 + 0.9); g.add(l); box(g, 0.06, 0.5, 0.06, x, 1.95, z0 + 0.9, mat('blk')); });
   return g; }
 function tvK(D) { const g = F(), z0 = -D / 2; box(g, 6, 1.5, 1.4, 0, 0.95, z0 + 0.7, mat('oak')); box(g, 5.8, 0.06, 1.3, 0, 1.72, z0 + 0.7, mat('desk')); box(g, 4.4, 2.5, 0.12, 0, 4.0, z0 + 0.08, mat('screen')); return g; }
