@@ -39,6 +39,8 @@ export const RATES = { v: 2, design_pct: 10, design_pct_hi: 8, design_hi_from: 2
   sroom: { n: 'Storage room (porta cabin)', g: 's', u: 'sqft', p: 2000, l: 2000, ps: 'Priced part by part from the cabin design', ls: 'Same' },
   proom: { n: 'Pantry room (porta cabin)', g: 's', u: 'sqft', p: 2000, l: 2000, ps: 'Priced part by part from the cabin design', ls: 'Same' },
   cab_fill: { n: 'Cabin site filler', g: 's', u: 'sqft', p: 0, l: 0, a: 1, ps: 'Closing the gap to a slanted / stepped wall', ls: 'Same' },
+  cab_clad: { n: 'Cabin outside cladding (theme)', g: 's', u: 'sqft', p: 450, l: 450, ps: 'Louvres / slats / battens on the outside walls, as the theme — estimate', ls: 'Same' },
+  cab_paint: { n: 'Cabin outside paint', g: 's', u: 'sqft', p: 40, l: 40, ps: 'Texture paint on the outside walls', ls: 'Same' },
   cab_ext: { n: 'Cabin extended into the gap (site-built)', g: 's', u: 'sqft', p: 0, l: 0, a: 1, ps: 'Gap joined into the cabin', ls: 'Same' },
   chajja_cut: { n: 'Chajja cutting (for the cabin)', g: 'c', u: 'rft', p: 0, l: 0, a: 1, ps: 'RCC chajja cut back, edge plastered + waterproofed', ls: 'Same' },
   turf: { n: 'Grass', g: 'f', u: 'sqft', p: 55, l: 165, ps: 'Artificial grass', ls: 'Natural grass' },
@@ -129,7 +131,13 @@ function qty(it, k) { const [w, d] = foot(it), L = Math.max(w, d), h = +it.h || 
     default: return 1; } }
 // 264 (owner): rates that depend on what the thing is made of
 const SCR_RATE = { tropical: 550, boho: 550, fusion: 550, santorini: 590, modern: 750, turkish: 850 };   // WPC / CNC WPC / HPL / CNC MS by the theme's screen
-const FAB_FEAT = { modern: 1, fusion: 1 };   // fabricated feature walls (else civil + tile / stone)
+const FAB_FEAT = { modern: 1, fusion: 1 };
+/* 433 (owner): the cabin's outside walls — theme cladding (louvres / slats / battens: Modern, Fusion, Tropical), paint, or a graffiti / vertical garden / feature wall per wall (it.ofin); only the solid wall area of open sides counts */
+const CLAD_TH = { modern: 1, fusion: 1, tropical: 1 };
+function cabSideArea(it, sd) { const L = it.layout || {}, p = it.sku && PR()[it.sku], c = (p && p.cz && p.cz.cabin) || {}, bay = +c.bay || 4, H = +L.hclear > 6 ? +L.hclear : /^10/.test(L.height || '') ? 10 : 8.5, ks = (L.walls || {})[sd] || [];
+  if ((L.touch || []).includes(sd) || +((L.sill || {})[sd]) > 0) return 0; let a = 0; ks.forEach(k => { if (/^(puf|wall|solid)/.test(k)) a += bay * H; else if (/^win/.test(k)) a += bay * H - 2.5 * 3.5; }); return Math.round(a); }
+function cabOut(it, x, th, add) { const OF = it.ofin || {}, K = { paint: 'cab_paint', gf: 'graffiti', vg: 'vgarden', fw: 'feature' }; ['front', 'back', 'left', 'right'].forEach(sd => { const o = OF[sd] || 'theme', a = cabSideArea(it, sd); if (!(a > 0)) return; const lb = x.label + ' · ' + sd + ' wall';
+  if (o === 'theme') { if (CLAD_TH[th]) add('cab_clad', a, lb); return; } if (o === 'fw') return add('feature', a, lb, null, FAB_FEAT[th] ? 1250 : 950, FAB_FEAT[th] ? 'Fabricated feature wall' : 'Civil with tile / stone'); add(K[o], a, lb); }); }   // fabricated feature walls (else civil + tile / stone)
 const PIPE_RATE = { cement: 550, jali: 850, louvre: 1100, wpc: 650 }, SHAFT_RATE = { poly: 550, glass: 1500, grill: 800, louvre: 950 }, MST_RATE = { ladder: 18000, ms: 80000, spiral: 110000 };
 const PR = () => (typeof window !== 'undefined' && window.PRODS) || (typeof PRODS !== 'undefined' ? PRODS : {}) || {};
 function storePrice(it) { const id = it.sku || it.cfgId || it.pick; const p = id && PR()[id]; if (!p || p.cz) return null; const v = typeof window !== 'undefined' && window.baseP ? window.baseP(id) : p.p; return +v > 0 ? +v : null; }
@@ -181,7 +189,7 @@ export function calc(plan, R, tier, brandLW, dpFix) { const t = plan.site || {},
   things(plan).forEach(x => { const it = x.it, k = x.k, [w, d] = foot(it), L = Math.max(w, d); if (it.later) return;   /* 413: 'do it later' (phase 2) — on the plan, out of this estimate */
     if ((k === 'bar' || k === 'counter') && it.nost) return add(k, x.q, x.size, x.n, k === 'bar' ? 9975 : 7350, (k === 'bar' ? '₹2,850' : '₹2,450') + ' / sq ft of front, without storage');
     if (k === 'fbench' && it.noback) return add(k, x.q, x.size, x.n, 3400, 'Built-in seat without backrest — ₹6,800 per seat (2 ft)');
-    if (k === 'cabin' || k === 'wroom' || k === 'staffr' || k === 'sroom' || k === 'proom') { const cp = cabPrice(it, T); if (cp) return lump(k, cp.amt, x.size, x.n, x.label, cp.spec, cp.parts); return add(k, x.q, x.size, x.n); }
+    if (k === 'cabin' || k === 'wroom' || k === 'staffr' || k === 'sroom' || k === 'proom') { const cp = cabPrice(it, T); if (cp) lump(k, cp.amt, x.size, x.n, x.label, cp.spec, cp.parts); else add(k, x.q, x.size, x.n); cabOut(it, x, th, add); return; }
     if (k === 'pergola') {   /* 380 (owner): Premium = the roof the customer picked (none picked = polycarbonate); Luxury = one step up on top of it — poly → glass, + 4″ frame, an open roof gets the louvre ceiling */
       const cg = (it.cfg || {}).groups || {}, rf = String(cg['Roof covering'] || ''), r0 = /open/i.test(rf) ? 'open' : /glass/i.test(rf) ? 'glass' : 'poly', r = T === 'l' && r0 === 'poly' ? 'glass' : r0, f4 = T === 'l' || /4/.test(String(cg.Frame || '')), lv = /louvre/i.test(String(cg.Ceiling || '')), up = 1 + 0.05 * Math.max(0, Math.ceil((+it.h || 9) - 9));
       const rate = (750 + (f4 ? 100 : 0) + ({ open: 0, poly: 150, glass: 650 })[r]) * up, sp = (f4 ? 'MS frame 4″ posts + frame' : 'MS frame 3″ posts + frame, 2″ rafters') + ', powder coated, ' + ({ open: 'open roof', poly: 'polycarbonate roof', glass: '10.38 laminated glass roof' })[r] + ' — installed';
