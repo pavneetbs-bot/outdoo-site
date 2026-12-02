@@ -8,7 +8,7 @@ import * as S3 from './space3d.js?v=312';
 import { layUrl } from './floorlay.js?v=12';
 import * as P2 from './plan2d.js?v=58';
 import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=4';
-import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=299';
+import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=300';
 import * as TM from './terrace-match.js?v=5';
 
 const KEY = 'outrr_plan', PAR = 0.75;
@@ -233,7 +233,8 @@ function clashes(it, i) {   // what it would sit on
   if (it.ef ? !efOk(it) : !inside(r)) return 'edge';
   const wk = CAT[it.cat] && CAT[it.cat].kind === 'wall';   // 268 (owner): a wall panel may stand on the door's wall beside the door — only the door opening itself stays clear
   if (!fl && !it.old && !DZOK.has(it.cat) && doorZones(it.hand || S._hand ? 3 : 0).some(z => hit(r, wk ? (z.w === 5 ? { x: z.x + 0.8, z: z.z, w: 3.4, d: z.d } : { x: z.x, z: z.z + 0.8, w: z.w, d: 3.4 }) : z))) return 'door';
-  if ((S.site.kind === 'terrace' ? S.site.blocks : []).some(b => hit(r, b) && !(b.type === 'shaft' && OVSH.has(it.cat)))) return 'block';
+  { const rb = isCab(it) ? { x: r.x + 0.3, z: r.z + 0.3, w: r.w - 0.6, d: r.d - 0.6 } : r;   /* 437 (owner: Amanpreet's cabin 'runs away'): a cabin's 3.6″ plinth may tuck against a stairs room / room / lift — only its walls and projection can't run into one (a 24 ft gap took a 23′ 8″ cabin only with the plinth on both ends) */
+    if ((S.site.kind === 'terrace' ? S.site.blocks : []).some(b => hit(rb, b) && !(b.type === 'shaft' && OVSH.has(it.cat)))) return 'block'; }
   if (!fl && it.cat !== 'cabin' && !it.old && fillBoxes().some(b => hit(r, b))) return 'item';   /* 418 */
   if (!fl && (S.site.rcc || []).some(R => (R.cols || []).some(c => hit(r, c)))) return 'block';   /* 349e: the chajja's RCC columns */   // 258 (owner): a deck, pergola or cabin can go over a shaft
   const under = (a, b) => (UMB.has(a.cat) && !UMB.has(b.cat) && b.cat !== 'cabin') || (UMB.has(b.cat) && !UMB.has(a.cat) && a.cat !== 'cabin');   // 203: seating, a bar, planters… can stand under a pergola
@@ -3475,6 +3476,7 @@ function move3d(i, x, z) { if (!S.mv3 || !mv3Ok(i)) return false; const it = S.i
   S.sel = S.items.indexOf(sel0); if (S.sel < 0) S.sel = null; try { if (S.su && S.su.thm) themeFloor(S.su.thm); } catch (e) {} ev('plan_move3d', { ref: it.cat }); return true; }
 window.outrrSuDo = code => suDo(code);   /* test hook */
 window.outrrSuDo = code => suDo(code);   /* test hook */
+window.outrrClash = i => { const it = S.items[i]; return { c: clashes(it, i), why: whyNot(it, i), r: rectI(it), b: it.cat === 'cabin' ? cabBodyR(it) : null, ex: it.ex }; };   /* 437 test hook */
 window.outrrDrop = (i, x, z) => { const it = S.items[i], G = grpOf(i); S.sel = i; SUD = { mv: true, drag: true, G, xs: G.map(j => [S.items[j].x, S.items[j].z]), dx: r2(x - it.x), dz: r2(z - it.z) }; S._noPaint = true; try { suUp0(); } finally { S._noPaint = false; } const o = S.items[i]; return [S.msg, o && [o.x, o.z, o.rot, o.w, o.d, JSON.stringify(o.ex)]]; };   /* 385 test hook: a 2D drop */
 window.outrrMv3 = (i, x, z) => { S.mv3 = true; S.sel = i; const r = move3d(i, x, z); draw(true); return [r, S.msg, S.items[S.sel] && [S.items[S.sel].x, S.items[S.sel].z, S.items[S.sel].rot]]; };   /* test hook */
 function moveItem(i, x, z) { const it = S.items[i]; if (!it || it.lock || att(it)) return false; const keep = JSON.stringify(it); it.x = x; it.z = z; if (!settle(it, i, [x, z])) { Object.assign(it, JSON.parse(keep)); S.msg = 'It doesn\'t fit there'; }
