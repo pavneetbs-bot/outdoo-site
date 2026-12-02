@@ -762,7 +762,7 @@ const LITE = (() => { try { return matchMedia('(pointer: coarse)').matches || (w
 function ensure(el) {
   if (R && R.el === el) { R.dirty = true; return; }
   if (R) { el.appendChild(R.renderer.domElement); R.el = el; size(); R.dirty = true; return; }
-  const renderer = new THREE.WebGLRenderer({ antialias: !LITE, preserveDrawingBuffer: true });   // 256 (owner: heavy on the phone): lighter on phones — fewer pixels, softer shadows off, frames only when something changes
+  const renderer = new THREE.WebGLRenderer({ antialias: !LITE, preserveDrawingBuffer: true }); renderer.localClippingEnabled = true;   /* 426: joined cabins are trimmed at their wall faces */   // 256 (owner: heavy on the phone): lighter on phones — fewer pixels, softer shadows off, frames only when something changes
   renderer.setPixelRatio(Math.min(LITE ? 1.5 : 2, window.devicePixelRatio || 1)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = LITE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping;
   el.appendChild(renderer.domElement);
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0xeef0ea);
@@ -2098,6 +2098,25 @@ function floorFin0(g, t, items) {
 export const FUSION = { pergola: 'fusion', cabin: 'fusion', bar: 'fusion', privacy: 'fusion', water: 'fusion', feature: 'fusion', fbench: 'fusion', plant: 'tropical', swing: 'boho', firepit: 'modern', umbrella: 'modern', sofa: 'turkish' };   // 300 (owner): pergola Modern, feature wall Modern + Boho, seating Modern + Turkish, floor Tropical + Modern
 export const FU_GRP = { counter: 'bar', rack: 'bar', stool: 'bar', planter: 'plant', frp: 'plant', vgarden: 'plant', dining: 'sofa', chair: 'sofa', table: 'sofa' };
 function fuOf(it, P) { const g = FU_GRP[it.cat] || it.cat, m = (P && P.fmix) || {}; return m[g] || FUSION[g] || 'fusion'; }
+/* 426 (owner: "do cabins ko join karne mei gap"): two cabins / pods standing wall to wall — each one's roof edge, fascia and plinth edge are cut off at its own wall face on that side, so the walls meet with nothing between */
+function cabBodyW(o) { const f = foot(o), r = { x: +o.x, z: +o.z, w: +f[0], d: +f[1] }, e = o.ex || {}, a = (+o.rot || 0) * Math.PI / 180, c = Math.round(Math.cos(a)), s = Math.round(Math.sin(a));
+  [['l', -1, 0], ['r', 1, 0], ['b', 0, -1], ['f', 0, 1]].forEach(([k, nx0, nz0]) => { const v = Math.max(0, +e[k] || 0), nx = nx0 * c - nz0 * s, nz = nx0 * s + nz0 * c; if (nx < 0) { r.x += v; r.w -= v; } else if (nx > 0) r.w -= v; else if (nz < 0) { r.z += v; r.d -= v; } else r.d -= v; }); return r; }
+function cabJoinTrim(hd, it, P) { const isC = o => o && (o.cat === 'cabin' || o.pod) && !o.later, B = cabBodyW(it), PL = [];
+  (P.items || []).forEach(o => { if (o === it || !isC(o)) return; const Q = cabBodyW(o), oz = Math.min(B.z + B.d, Q.z + Q.d) - Math.max(B.z, Q.z), ox = Math.min(B.x + B.w, Q.x + Q.w) - Math.max(B.x, Q.x);
+    if (oz > 1 && Math.abs(Q.x - (B.x + B.w)) < 0.08) PL.push(new THREE.Plane(new THREE.Vector3(-1, 0, 0), B.x + B.w)); if (oz > 1 && Math.abs(Q.x + Q.w - B.x) < 0.08) PL.push(new THREE.Plane(new THREE.Vector3(1, 0, 0), -B.x));
+    if (ox > 1 && Math.abs(Q.z - (B.z + B.d)) < 0.08) PL.push(new THREE.Plane(new THREE.Vector3(0, 0, -1), B.z + B.d)); if (ox > 1 && Math.abs(Q.z + Q.d - B.z) < 0.08) PL.push(new THREE.Plane(new THREE.Vector3(0, 0, 1), -B.z)); });
+  if (!PL.length) return; hd.updateMatrixWorld(true); const JT = PL.map(p => p.clone()); const bb = new THREE.Box3(), cs = [new THREE.Vector3(), new THREE.Vector3()], seen = new Map();
+  hd.traverse(o => { if (!o.isMesh || !o.geometry || o.userData.tag) return; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); bb.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); const use = [];
+    for (const p of PL) { const n = p.normal, lo = n.x ? (n.x > 0 ? bb.min.x : -bb.max.x) : (n.z > 0 ? bb.min.z : -bb.max.z), hi = n.x ? (n.x > 0 ? bb.max.x : -bb.min.x) : (n.z > 0 ? bb.max.z : -bb.min.z), c = p.constant;   /* kept side: lo + c ≥ 0 */
+      if (hi + c < 0.02) { o.visible = false; return; } if (lo + c < -0.02) use.push(p); }
+    if (!use.length) return; const key = use.map(p => PL.indexOf(p)).join(','), cl = m => { if (!m) return m; const k = m.uuid + '|' + key; if (!seen.has(k)) { const c = m.clone(); c.clippingPlanes = use.slice(); c.clipShadows = true; seen.set(k, c); } return seen.get(k); };
+    o.material = Array.isArray(o.material) ? o.material.map(cl) : cl(o.material); });
+  /* a flashing strip over the joint, by the cabin that comes first in the plan */
+  const me = (P.items || []).indexOf(it), top = new THREE.Box3().setFromObject(hd).max.y, par = hd.parent; if (!par || !isFinite(top)) return; const fm = mat('cab_flash', 0x8F949A, { roughness: 0.55, metalness: 0.5 });
+  (P.items || []).forEach((o, oi) => { if (o === it || !isC(o) || oi < me) return; const Q = cabBodyW(o), z0 = Math.max(B.z, Q.z), z1 = Math.min(B.z + B.d, Q.z + Q.d), x0 = Math.max(B.x, Q.x), x1 = Math.min(B.x + B.w, Q.x + Q.w); let f = null;
+    if (z1 - z0 > 1 && Math.abs(Q.x - (B.x + B.w)) < 0.08) f = [B.x + B.w, (z0 + z1) / 2, 0.8, z1 - z0]; else if (z1 - z0 > 1 && Math.abs(Q.x + Q.w - B.x) < 0.08) f = [B.x, (z0 + z1) / 2, 0.8, z1 - z0];
+    else if (x1 - x0 > 1 && Math.abs(Q.z - (B.z + B.d)) < 0.08) f = [(x0 + x1) / 2, B.z + B.d, x1 - x0, 0.8]; else if (x1 - x0 > 1 && Math.abs(Q.z + Q.d - B.z) < 0.08) f = [(x0 + x1) / 2, B.z, x1 - x0, 0.8];
+    if (!f) return; const m = new THREE.Mesh(new THREE.BoxGeometry(f[2], 0.06, f[3]), fm); m.position.set(f[0], top + 0.02, f[1]); m.castShadow = m.receiveShadow = true; m.userData.roofPart = 1; par.add(m); }); }
 function cabFillers(items, P) {   /* 351 (owner): the site filler between a cabin and a slanted / stepped wall — closing panel + top flashing, cabin height */
   (P.items || []).forEach(it => { if (!it || it.cat !== 'cabin' || !Array.isArray(it.fill)) return; it.fill.forEach(f => { if (!Array.isArray(f.pts) || f.pts.length < 3) return;
     const sh = new THREE.Shape(); f.pts.forEach((q, k) => k ? sh.lineTo(+q[0], +q[1]) : sh.moveTo(+q[0], +q[1])); sh.closePath(); const h = +f.h || 9.4;
@@ -2146,6 +2165,7 @@ function drawItems(items, H, P) {   // 193j: the plan's things as 3D holders (al
     try { itemLights(hd, it, P); } catch (e) {} if ((P.site || {}).light && (P.site || {}).light !== 'none') try { moreLights(hd, it, P); } catch (e) { if (window.console) console.warn('moreLights', e); }
     const m = model(it, P), ex = (it.cat === 'cabin' || it.pod) && it.ex ? it.ex : null; if (THEME === 'modern' && !it.old) palDress(m); m.position.set(-it.w / 2 + (ex ? ex.l : 0), 0, -it.d / 2 + (ex ? ex.b : 0)); hd.add(m); if (it.cat === 'pergola' && (it.cfgId || it.pick || P.fullPergola) && (P.site || {}).light) try { pgProfile(hd, m); } catch (e) {}
     if ((it.cat === 'cabin' || it.pod) && (P.site || {}).light && (P.site || {}).light !== 'none') try { cabSconces(hd, m, it, P); } catch (e) { console.warn("cabSconces", e); }   // a cabin's body sits inside its plinth / projections
+    if ((it.cat === 'cabin' || it.pod) && !P.noTrim) try { cabJoinTrim(hd, it, P); } catch (e) { console.warn('cabJoinTrim', e); }
     const hit = new THREE.Mesh(new THREE.BoxGeometry(Math.max(it.w, 0.8), Math.max(+it.h || 3, 2), Math.max(it.d, 0.8)), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = Math.max(+it.h || 3, 2) / 2; hit.userData.hit = i; hd.add(hit);
     if (it.old && !(P.labels !== false && it.cat !== 'cabin' && !NOLABEL.has(it.cat))) { const tg = exTag(); tg.position.y = (it.cat === 'pergola' ? 10 : Math.max(+it.h || 1, it.ef ? 0.6 : 2.2)) + 0.9; hd.add(tg); }   /* 405 (owner): existing things say so in 3D too */
     if (P.labels !== false && it.cat !== 'cabin' && !NOLABEL.has(it.cat)) { const tg = tag(it.label || it.cat); tg.position.y = (it.cat === 'pergola' ? 10 : Math.max(+it.h || 3, 3)) + 1.4; hd.add(tg); }
@@ -2167,7 +2187,7 @@ function drawItems(items, H, P) {   // 193j: the plan's things as 3D holders (al
 // 193j: for the designers — the plan's things in plot coordinates (floor at y 0), not interactive except their hit boxes (userData.hit = index)
 export function itemsGroup(list, P) {
   const PR = () => (typeof PRODS !== 'undefined' ? PRODS : window.PRODS) || {}, g = new THREE.Group(); g.name = 'planitems'; const H = [];
-  const P2 = Object.assign({ cabinCfg: it => ((PR()[it.sku] || {}).cz || {}).cabin, cabinLay: it => { const c = ((PR()[it.sku] || {}).cz || {}).cabin; return (it.layout && (!it.lsku || it.lsku === it.sku) ? it.layout : null) || (c && c.layout) || {}; } }, P || {}, { items: list });
+  const P2 = Object.assign({ cabinCfg: it => ((PR()[it.sku] || {}).cz || {}).cabin, cabinLay: it => { const c = ((PR()[it.sku] || {}).cz || {}).cabin; return (it.layout && (!it.lsku || it.lsku === it.sku) ? it.layout : null) || (c && c.layout) || {}; } }, P || {}, { items: list, noTrim: true });
   drawItems(g, H, P2); return { g, holders: H };
 }
 function camHome(t, view) {

@@ -4,7 +4,7 @@
 // Rules: nothing goes over the parapet / boundary, nothing sits on another thing or on a block (decking is a floor: things
 // stand on it); railings / gates snap to the edge, wall-type things to the parapet or a block when near. Blocks on the roof
 // move only in step 1. Undo / redo. Saved in this browser (localStorage outrr_plan). Phase 2: pick the real design per item + cart.
-import * as S3 from './space3d.js?v=299';
+import * as S3 from './space3d.js?v=300';
 import { layUrl } from './floorlay.js?v=12';
 import * as P2 from './plan2d.js?v=56';
 import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=4';
@@ -181,6 +181,7 @@ const P0 = () => S.site.kind === 'terrace' ? PAR : 0;
 const foot = it => (+it.rot || 0) % 180 ? [it.d, it.w] : [it.w, it.d];
 const rectI = it => { const f = foot(it); return { x: +it.x, z: +it.z, w: f[0], d: f[1] }; };
 // 383 (owner: "buffet counter / feature wall cabin ki projection pe ruk jaata hai"): under a cabin's projection the floor is free — anything but a cabin / pergola may stand up to its wall
+const isCab = o => !!o && (o.cat === 'cabin' || !!o.pod);
 const cabR = (o, it) => o.cat === 'cabin' && it && it.cat !== 'cabin' && it.cat !== 'pergola' ? cabBodyR(o) : rectI(o);
 const hit = (a, b) => a.x < b.x + b.w - 0.01 && a.x + a.w > b.x + 0.01 && a.z < b.z + b.d - 0.01 && a.z + a.d > b.z + 0.01;
 // 382 (owner: "water tank 2D mein move / resize / turn nahi ho raha"): an existing water tank (roof plan or a CAD 'room' named Water tank) is picked, moved, turned, sized or removed on every 2D setup plan; it has no door
@@ -237,7 +238,7 @@ function clashes(it, i) {   // what it would sit on
   if (!fl && (S.site.rcc || []).some(R => (R.cols || []).some(c => hit(r, c)))) return 'block';   /* 349e: the chajja's RCC columns */   // 258 (owner): a deck, pergola or cabin can go over a shaft
   const under = (a, b) => (UMB.has(a.cat) && !UMB.has(b.cat) && b.cat !== 'cabin') || (UMB.has(b.cat) && !UMB.has(a.cat) && a.cat !== 'cabin');   // 203: seating, a bar, planters… can stand under a pergola
   const elR = (S.su && S.su.on && SUQ[S.su.q] === 'eplan') || S._igDec;   // 302: S._igDec = a big piece being dropped — furniture / plants make way after   // 266: round 2 — the hidden decor makes way later (decorFit)
-  if (it.cat !== 'graffiti' && S.items.some((o, j) => j !== i && !att(o) && o.cat !== 'graffiti' && !(elR && isDecor(o)) && CAT[o.cat] && CAT[o.cat].kind !== 'floor' && (!fl || o.cat === 'cabin') && !under(it, o) && hit(it.cat === 'cabin' && o.cat !== 'cabin' && o.cat !== 'pergola' ? cabBodyR(it) : r, cabR(o, it)))) return 'item';   /* 421: the other way round too — a counter under a cabin's projection doesn't block the cabin */
+  if (it.cat !== 'graffiti' && S.items.some((o, j) => j !== i && !att(o) && o.cat !== 'graffiti' && !(elR && isDecor(o)) && CAT[o.cat] && CAT[o.cat].kind !== 'floor' && (!fl || o.cat === 'cabin') && !under(it, o) && hit((it.cat === 'cabin' || (it.pod && isCab(o))) && o.cat !== 'pergola' ? cabBodyR(it) : r, isCab(it) && isCab(o) ? cabBodyR(o) : cabR(o, it))   /* 426: two cabins / pods are checked body to body — their walls may touch */)) return 'item';   /* 421: the other way round too — a counter under a cabin's projection doesn't block the cabin */
   if (S.items.some((o, j) => j !== i && !att(o) && (fl ? FLX.has(it.cat) && FLX.has(o.cat) && it.cat !== o.cat : false) && hit(r, rectI(o)))) return 'item';   // 224: nothing stands on the pathway; pathway / grass / deck don't overlap   // decking goes under things, never under a cabin
   return '';
 }
@@ -805,12 +806,12 @@ function cabWalls(it) {
   if (!it.layBase || it.lsku !== it.sku) { it.layBase = JSON.parse(JSON.stringify(L0)); it.exB = null; } const base = it.layBase, L = +base.L || 12, W = +base.W || 10, e = it.ex || { l: 0.3, r: 0.3, b: 0.3, f: 0.3 }, rot = it.rot || 0;
   if (!it.exB) it.exB = Object.assign({}, e); const eT = k => Math.max(e[k] || 0.3, it.exB[k] || 0.3);   // 267: the full projection's reach, so a dropped projection isn't put back on the next pass
   const Cw = [R.x + R.w / 2, R.z + R.d / 2], Lc = [(L + e.r - e.l) / 2, (W + e.f - e.b) / 2], loc = p => { const v = rotV([p[0] - Cw[0], p[1] - Cw[1]], -rot); return [Lc[0] + v[0], Lc[1] + v[1]]; };
-  const obs = (t.blocks || []).filter(b => b.type !== 'shaft' && b.type !== 'ac' && (+b.h || 8) >= 4).map(b => ({ x: b.x, z: b.z, w: b.w, d: b.d })).concat(S.items.filter(o => o !== it && o.cat === 'cabin').map(rectI));
+  const obs = (t.blocks || []).filter(b => b.type !== 'shaft' && b.type !== 'ac' && (+b.h || 8) >= 4).map(b => ({ x: b.x, z: b.z, w: b.w, d: b.d })).concat(S.items.filter(o => o !== it && isCab(o) && !o.later).map(o => Object.assign({ cab: 1 }, cabBodyR(o))));   /* 426 (owner: "do cabins ko join karne mei gap"): another cabin / pod counts by its body (its wall), not its roof edge */
   const solid = {}, parOn = {};
   Object.keys(LSN).forEach(sd => { const ws = cabWorld(sd, rot), tol = eT({ front: 'f', back: 'b', left: 'l', right: 'r' }[sd]) + 0.8, iv = [];
     const xs = ws === 'left' || ws === 'right', u0 = xs ? R.z : R.x, u1 = xs ? R.z + R.d : R.x + R.w, edge = ws === 'left' ? R.x : ws === 'right' ? R.x + R.w : ws === 'back' ? R.z : R.z + R.d;
     const par = parGap(R, ws, edge); if (par <= tol) { if ((t.high || {})[ws]) iv.push([u0, u1]); else parOn[sd] = 1; }   // 269 (owner): a low parapet keeps the glass (windows / one long glass run) — only a tall wall makes the side solid
-    obs.forEach(o => { const gap = ws === 'left' ? edge - (o.x + o.w) : ws === 'right' ? o.x - edge : ws === 'back' ? edge - (o.z + o.d) : o.z - edge; if (gap < -0.6 || gap > tol) return;
+    obs.forEach(o => { const gap = ws === 'left' ? edge - (o.x + o.w) : ws === 'right' ? o.x - edge : ws === 'back' ? edge - (o.z + o.d) : o.z - edge; if (gap < -0.95 || gap > tol) return;
       const a = Math.max(u0, xs ? o.z : o.x), b = Math.min(u1, xs ? o.z + o.d : o.x + o.w); if (b - a > 0.3) iv.push([a, b]); });
     if (!iv.length) return;
     solid[sd] = iv.map(([a, b]) => { const pa = xs ? [edge, a] : [a, edge], pb = xs ? [edge, b] : [b, edge], la = loc(pa), lb = loc(pb), f = q => sd === 'front' || sd === 'back' ? q[0] : W - q[1], v = [f(la), f(lb)].sort((m, n) => m - n); return [Math.max(0, v[0] - 0.2), v[1] + 0.2]; }); });
@@ -823,7 +824,7 @@ function cabWalls(it) {
   const base2 = drop.length ? Object.assign(JSON.parse(JSON.stringify(base)), { proj: Object.assign({}, base.proj, { sides: ps.filter(sd => !drop.includes(sd)) }) }) : base;
   const parD = {}, touchC = []; Object.keys(LSN).forEach(sd => { const ws = cabWorld(sd, rot), edge = ws === 'left' ? R.x : ws === 'right' ? R.x + R.w : ws === 'back' ? R.z : R.z + R.d; parD[sd] = parGap(R, ws, edge);   // 268: how far each side is from the parapet; which sides touch another cabin
     const xs = ws === 'left' || ws === 'right', u0 = xs ? R.z : R.x, u1 = xs ? R.z + R.d : R.x + R.w, tol = eT({ front: 'f', back: 'b', left: 'l', right: 'r' }[sd]) + 0.8;
-    if (S.items.some(o => o !== it && o.cat === 'cabin' && (q => { const gap = ws === 'left' ? edge - (q.x + q.w) : ws === 'right' ? q.x - edge : ws === 'back' ? edge - (q.z + q.d) : q.z - edge, ov = Math.min(u1, xs ? q.z + q.d : q.x + q.w) - Math.max(u0, xs ? q.z : q.x); return gap > -0.6 && gap <= tol && ov > 3; })(rectI(o)))) touchC.push(sd); });
+    if (S.items.some(o => o !== it && isCab(o) && !o.later && (q => { const gap = ws === 'left' ? edge - (q.x + q.w) : ws === 'right' ? q.x - edge : ws === 'back' ? edge - (q.z + q.d) : q.z - edge, ov = Math.min(u1, xs ? q.z + q.d : q.x + q.w) - Math.max(u0, xs ? q.z : q.x); return gap > -0.95 && gap <= tol && ov > 3; })(cabBodyR(o)))) touchC.push(sd); });
   it.cabTouch = touchC; const isH = /HYBRID/.test(it.sku || ''), solidLen = sd => (solid[sd] || []).reduce((a, r) => a + Math.max(0, Math.min(sideLen(sd), r[1]) - Math.max(0, r[0])), 0);
   const gSides = isH && it.gs ? ['front'].concat(['left', 'right', 'back'].sort((a, b) => (solidLen(a) - solidLen(b)) || (parD[b] - parD[a]))).slice(0, Math.max(1, Math.min(4, +it.gs))) : null;
   const winS = gSides ? Object.keys(LSN).filter(sd => !gSides.includes(sd) && parD[sd] < 8 && solidLen(sd) < sideLen(sd) * 0.5) : null;
@@ -831,13 +832,15 @@ function cabWalls(it) {
   { const e0 = it.ex || e, bc = (o => [Cw[0] + o[0], Cw[1] + o[1]])(rotV([(e0.l - e0.r) / 2, (e0.b - e0.f) / 2], rot)); cabinFoot(it); const e1 = it.ex, o1 = rotV([(e1.l - e1.r) / 2, (e1.b - e1.f) / 2], rot), f1 = foot(it);
     it.x = Math.round((bc[0] - o1[0] - f1[0] / 2) * 1000) / 1000; it.z = Math.round((bc[1] - o1[1] - f1[1] / 2) * 1000) / 1000; }
   { const R1 = rectI(it), ix = S.items.indexOf(it), gapOf = sd => { const ws = cabWorld(sd, rot), xs = ws === 'left' || ws === 'right', edge = ws === 'left' ? R1.x : ws === 'right' ? R1.x + R1.w : ws === 'back' ? R1.z : R1.z + R1.d, u0 = xs ? R1.z : R1.x, u1 = xs ? R1.z + R1.d : R1.x + R1.w;
-    let g = parGap(R1, ws, edge); obs.forEach(o => { const ov = Math.min(u1, xs ? o.z + o.d : o.x + o.w) - Math.max(u0, xs ? o.z : o.x); if (ov <= 0.3) return; const gp = ws === 'left' ? edge - (o.x + o.w) : ws === 'right' ? o.x - edge : ws === 'back' ? edge - (o.z + o.d) : o.z - edge; if (gp > -0.05) g = Math.min(g, gp); }); return [ws, g]; };
+    const Rb = cabBodyR(it), eb = ws === 'left' ? Rb.x : ws === 'right' ? Rb.x + Rb.w : ws === 'back' ? Rb.z : Rb.z + Rb.d;
+    let g = parGap(R1, ws, edge), byC = false; obs.forEach(o => { const ov = Math.min(u1, xs ? o.z + o.d : o.x + o.w) - Math.max(u0, xs ? o.z : o.x); if (ov <= 0.3) return; const ed = o.cab ? eb : edge, gp = ws === 'left' ? ed - (o.x + o.w) : ws === 'right' ? o.x - ed : ws === 'back' ? ed - (o.z + o.d) : o.z - ed; if (gp > -0.05 && gp < g) { g = gp; byC = !!o.cab; } }); return [ws, g, byC]; };
+    const OPP = { left: 'right', right: 'left', back: 'front', front: 'back' }, held = ws => { const sd = Object.keys(LSN).find(k => cabWorld(k, rot) === OPP[ws]); return !!sd && gapOf(sd)[1] <= 0.03; };   /* 426: a cabin already sitting on a wall / another cabin on the other side stays there — the one being placed comes to it */
     const mv = (ws, g) => { const v = Math.round(g * 1000) / 1000; if (ws === 'left') it.x -= v; else if (ws === 'right') it.x += v; else if (ws === 'back') it.z -= v; else it.z += v; };
     const done = {}; drop.filter(sd => !pgTouch[sd]).forEach(sd => { const [ws, g] = gapOf(sd);   // 268 (owner): a side whose projection was dropped against a wall moves up flush to it — no gap
-      if (g > 0.02 && g < eT({ front: 'f', back: 'b', left: 'l', right: 'r' }[sd]) + 1) { mv(ws, g); done[ws === 'left' || ws === 'right' ? 'x' : 'z'] = 1; } });
+      if (g > 0.02 && g < eT({ front: 'f', back: 'b', left: 'l', right: 'r' }[sd]) + 1 && !held(ws)) { mv(ws, g); done[ws === 'left' || ws === 'right' ? 'x' : 'z'] = 1; } });
     /* 421 (owner: "cabin mumty se chipak nahi raha"): any side within 9″ of the parapet or a stairs room / room / lift sits flush on it too (one wall per direction, the nearer one) — refused if that runs into something */
-    const G = {}; Object.keys(LSN).forEach(sd => { const [ws, g] = gapOf(sd); G[ws] = g; });
-    [['left', 'right', 'x'], ['back', 'front', 'z']].forEach(([s1, s2, ax]) => { if (done[ax]) return; const ws = G[s1] <= G[s2] ? s1 : s2, g = G[ws]; if (!(g > 0.01 && g < 0.75)) return; const k0 = it[ax]; mv(ws, g); let bad = false; try { const c = ix >= 0 ? clashes(it, ix) : null; bad = !!c && c !== 'door'; } catch (e) {} if (bad) it[ax] = k0; }); }
+    const G = {}, GC = {}; Object.keys(LSN).forEach(sd => { const [ws, g, c] = gapOf(sd); G[ws] = g; GC[ws] = c; });
+    [['left', 'right', 'x'], ['back', 'front', 'z']].forEach(([s1, s2, ax]) => { if (done[ax]) return; const ws = G[s1] <= G[s2] ? s1 : s2, g = G[ws]; if (!(g > 0.01 && g < (GC[ws] ? 2.5 : 0.75)) || held(ws)) return;   /* 426: another cabin pulls from up to 2′ 6″ — two cabins put side by side are meant to join */ const k0 = it[ax]; mv(ws, g); let bad = false; try { const c = ix >= 0 ? clashes(it, ix) : null; bad = !!c && c !== 'door'; } catch (e) {} if (bad) it[ax] = k0; }); }
   const R2 = rectI(it); Object.values(pgTouch).forEach(arr => arr.forEach(([o, ws]) => { const q = rectI(o), grp = S.items.filter(d => d !== o && d.cat === 'deck' && sameR(rectI(d), q)), nq = Object.assign({}, q);   // the pergola (and the deck under it) runs up to the cabin
     if (ws === 'left') nq.w = R2.x - q.x; else if (ws === 'right') { nq.x = R2.x + R2.w; nq.w = q.x + q.w - nq.x; } else if (ws === 'back') nq.d = R2.z - q.z; else { nq.z = R2.z + R2.d; nq.d = q.z + q.d - nq.z; }
     if (nq.w < 4 || nq.d < 4) return; const r3 = v => Math.round(v * 1000) / 1000; [o].concat(grp).forEach(d => { const tw = (+d.rot || 0) % 180 === 0; d.x = r3(nq.x); d.z = r3(nq.z); d.w = r3(tw ? nq.w : nq.d); d.d = r3(tw ? nq.d : nq.w); }); }));
