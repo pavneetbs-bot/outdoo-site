@@ -4,7 +4,7 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { plotModel } from './cabin3d.js?v=301';
+import { plotModel } from './cabin3d.js?v=303';
 import { studioFloor, person } from './studio3d.js?v=9';
 import { LT, skyEnv, fxInit, fxRender, fxSize, fxNight, nightTone, nightLights, dressTick, snappy, panOne, eveOn, eveOff, LITE } from './real3d.js?v=4';   // 375: the planner's realism in the pergola studio too   // 283: the design studio setting (shared with every designer)
 
@@ -242,6 +242,7 @@ function setNight(md) {   // 420: false = day, true = night, 'eve' = evening (su
   const on = !!md; R.md = md; R.night = on; eveOff(R); R.scene.fog = null; if (R.sunDay) R.sun.position.copy(R.sunDay); else R.sunDay = R.sun.position.clone(); if (R.envDay) R.scene.environment = R.envDay; R.scene.traverse(o => { if (o.userData && o.userData.nightOnly) o.visible = on; });   /* 311: glows of the look pieces (fire pits, lamps) */
   R.scene.background = new THREE.Color(on ? 0x16203a : 0xeef0ea); nightTone(R.renderer, on, 1); fxNight(R, on); R.dirty = true; if ('environmentIntensity' in R.scene) R.scene.environmentIntensity = on ? 0.08 : (R.envDay ? 0.85 : 1);
   nightLights(R.hemi, R.sun, on, { hemi: 0.7, sun: 1.9 }); mat('led', {}).emissive.set(LT.k27); mat('led', {}).emissiveIntensity = on ? 2.4 : 0; mat('led', {}).color.set(on ? 0xFFE2BE : 0x3a3a3a);   /* 375: the planner's night + one warm white */ if (M.spot) M.spot.emissiveIntensity = on ? 3 : 0.4; if (M.cove) M.cove.emissiveIntensity = on ? 2.5 : 0.25;
+  { if (!R.fill) { R.fill = new THREE.PointLight(0xFFD7A6, 0, 0, 1.6); R.scene.add(R.fill); } const c0 = R.controls.target; R.fill.position.set(c0.x + 6, 16, c0.z + 10); R.fill.intensity = md === true ? 90 : 0; }   /* 445 (owner): the night view was nearly black when the pergola has no lights — a soft warm fill from the front, like the planner's moon + lamps */
   if (md === 'eve') { const c = R.controls.target; eveOn(R, { x: c.x, y: 0, z: c.z }, -0.85, 'auto', true); }
 }
 // 193f: on a terrace (opts.site: the studio's terrace — cx / cz = the pergola's corner, rot = where its front faces), with an optional deck and furniture to see it
@@ -287,7 +288,7 @@ export function show(el, sku, o, opts) {
   const t = opts.site && opts.site.kind === 'terrace' ? opts.site : null;
   const wantAr = t && Array.isArray(t.around) && t.around.some(Boolean);   // 193j: the plan's other things around it
   const LK = !t && opts.studio && opts.look && (opts.look.items.length || opts.look.pend) ? opts.look : null;   // 296: Complete the look
-  if ((opts.furn || wantAr || (LK && (LK.items.length || LK.ps))) && !FURN && !FURN_LOADING) { FURN_LOADING = true; import('./space3d.js?v=313').then(m => { FURN = m.generic; ITEMS = m.itemsGroup; LAMP = m.lampShade; R.key = ''; show.apply(null, LAST); }).catch(() => {}); }
+  if ((opts.furn || wantAr || (LK && (LK.items.length || LK.ps))) && !FURN && !FURN_LOADING) { FURN_LOADING = true; import('./space3d.js?v=315').then(m => { FURN = m.generic; ITEMS = m.itemsGroup; LAMP = m.lampShade; R.key = ''; show.apply(null, LAST); }).catch(() => {}); }
   const key = sku + '|' + JSON.stringify(o) + '|' + JSON.stringify(t) + '|' + (opts.deck ? 'd' + JSON.stringify(opts.deck) : '') + (opts.furn || '') + (FURN ? 'F' : '') + (LK ? JSON.stringify(LK) : '');
   if (key !== R.key) {
     const L0 = Math.max(6, +o.l || 12), W0 = Math.max(6, +o.w || 10), mode = t ? (t.place ? 'place' : 'site') : 'lawn';
