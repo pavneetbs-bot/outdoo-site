@@ -4,7 +4,7 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { plotModel } from './cabin3d.js?v=290';
+import { plotModel } from './cabin3d.js?v=291';
 import { studioFloor, person } from './studio3d.js?v=9';
 import { LT, skyEnv, fxInit, fxRender, fxSize, fxNight, nightTone, nightLights, dressTick, snappy, panOne, eveOn, eveOff, LITE } from './real3d.js?v=4';   // 375: the planner's realism in the pergola studio too   // 283: the design studio setting (shared with every designer)
 
@@ -85,8 +85,8 @@ function build(sku, o, bare) {   // 192: bare = the pergola alone (space planner
     if (!edge(x, z)) continue;
     if (leg === 'lean') { const k = Math.tan(10 * Math.PI / 180) * top, dx = x < L / 2 ? 1 : x > L / 2 ? -1 : 0, dz = z < W / 2 ? 1 : -1; rod(g, [x - dx * k, 0, z - dz * k], [x, top, z], P, P, F.frame); continue; }   // feet splay out
     if (leg === 'aframe') { if (z !== rows[0] && z !== rows[rows.length - 1]) continue; const dz = z < W / 2 ? -1 : 1; rod(g, [x, 0, z + dz * 1.8], [x, top, z], P, P, F.frame); continue; }   // each leg splays out to the front / back: the side faces read as an A
-    if (leg === 'ladder') { const s = MM(220) / 2; [-s, s].forEach(d => post(x + d, z)); for (let k = 1; k <= 4; k++) box(g, 2 * s, MM(40), MM(40), x, top * k / 5, z, F.frame); continue; }
-    if (leg === 'twin') { const s = MM(130); [-s, s].forEach(d => post(x + d, z)); continue; }   // two posts side by side with a gap, along the front / back face
+    if (leg === 'ladder') { const s = MM(220) / 2, sh = x - s - P / 2 < 0 ? s : x + s + P / 2 > L ? -s : 0; [-s, s].forEach(d => post(x + d + sh, z)); for (let k = 1; k <= 4; k++) box(g, 2 * s, MM(40), MM(40), x + sh, top * k / 5, z, F.frame); continue; }
+    if (leg === 'twin') { const s = MM(130), sh = x - s - P / 2 < 0 ? s : x + s + P / 2 > L ? -s : 0; [-s, s].forEach(d => post(x + d + sh, z)); continue; }   /* 431 (owner: Vinayak's pergola posts in the air): the outer post of an end pair stuck out of the footprint — past a raised floor / into the parapet; the pair moves in */   // two posts side by side with a gap, along the front / back face
     if (leg === 'branch') continue;
     if (leg === 'pillar') { box(g, 1.6, 3, 1.6, x, 1.5, z, X.stone); box(g, P, top - 3, P, x, 3 + (top - 3) / 2, z, F.frame); continue; }
     if (leg === 'mast') { post(x, z, top + BH + RH + 2.3); box(g, P + 0.15, 0.12, P + 0.15, x, top + BH + RH + 2.36, z, F.frame); continue; }
@@ -287,7 +287,7 @@ export function show(el, sku, o, opts) {
   const t = opts.site && opts.site.kind === 'terrace' ? opts.site : null;
   const wantAr = t && Array.isArray(t.around) && t.around.some(Boolean);   // 193j: the plan's other things around it
   const LK = !t && opts.studio && opts.look && (opts.look.items.length || opts.look.pend) ? opts.look : null;   // 296: Complete the look
-  if ((opts.furn || wantAr || (LK && (LK.items.length || LK.ps))) && !FURN && !FURN_LOADING) { FURN_LOADING = true; import('./space3d.js?v=304').then(m => { FURN = m.generic; ITEMS = m.itemsGroup; LAMP = m.lampShade; R.key = ''; show.apply(null, LAST); }).catch(() => {}); }
+  if ((opts.furn || wantAr || (LK && (LK.items.length || LK.ps))) && !FURN && !FURN_LOADING) { FURN_LOADING = true; import('./space3d.js?v=305').then(m => { FURN = m.generic; ITEMS = m.itemsGroup; LAMP = m.lampShade; R.key = ''; show.apply(null, LAST); }).catch(() => {}); }
   const key = sku + '|' + JSON.stringify(o) + '|' + JSON.stringify(t) + '|' + (opts.deck ? 'd' + JSON.stringify(opts.deck) : '') + (opts.furn || '') + (FURN ? 'F' : '') + (LK ? JSON.stringify(LK) : '');
   if (key !== R.key) {
     const L0 = Math.max(6, +o.l || 12), W0 = Math.max(6, +o.w || 10), mode = t ? (t.place ? 'place' : 'site') : 'lawn';
