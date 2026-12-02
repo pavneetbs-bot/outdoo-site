@@ -215,6 +215,7 @@
         tracks: nm(trk), full_doors: lay.full_doors === true, gutter: gsd, proj: pj,
         floor: nm(flo), wall_fin: wfin, deck_lights: dls, ceiling_type: nm(ceilT), wing: wout, cut: cut ? { corner: cut.corner, ax: cut.ax, bz: cut.bz } : null } };
   }
+  window.mtoRedraw = function () { draw(); };   /* 446 test hook */
   window.mtoCabin = function (c, l, big) { var o = CB_BIG; CB_BIG = big !== false; try { return cabin(c, l); } finally { CB_BIG = o; } };   /* 433: the planner / proposal price big cabins too */ window.mtoCbSync = function (c, l) { cbSync(c, l); return l; };   /* 270: test hook */
   function price(m, o, payPct) {
     o = o || {};
@@ -590,6 +591,16 @@
       var ft = wl.feat && wl.feat !== 'none' ? wl.feat : null, fs = !ft ? null : wl.on2 === 'tv' ? 'left' : wl.on2 === 'bed' || wl.on2 === 'gym' ? 'back' : wl.on2, fa = ft && fs ? sol[fs] || 0 : 0;
       if (ft && cbItem(c, FK[ft])) items[FK[ft]] = Math.ceil(fa - 0.01);
       if (wl.fin === 'wallpaper' && cbItem(c, 'iwpaper')) items.iwpaper = Math.ceil(tot - fa - 0.01);
+    })();
+    (function () {   /* 446 (owner: "cabin ki har customisation ka price"): a washroom made with partitions + fittings (387) had no waterproofing, wall tiles or exhaust fan, and 'Counter + wall cabinets' no wall cabinets — only the old toilet / pantry rooms counted. The wet room = the room the fittings go into (cabin3d: the smallest side room; one room only = the shower areas) */
+      if (lay.use) return; var IS = lay.inside || {}, ad = IS.adds || {}, az = IS.asz || {}, n = function (k) { return Math.round(num(ad[k])) || 0; }, j;
+      var wetN = IS.wfit && IS.wfit.on ? n('wc') + n('wcw') + n('basin') + n('shower') : 0, hasOld = arr(lay.places).some(function (p) { return p.key === 'toilet' || p.key === 'wc'; });
+      if (wetN && !hasOld) { var RM = null; try { RM = cbRooms(c, lay); } catch (e) {} var rs = RM ? RM.rooms.slice() : [], wr = rs.length > 1 ? rs.slice(1).sort(function (a, b) { return a.area - b.area; })[0] : null, ws9 = IS.wash || {}, th = (ws9.tiles || '5') === 'full' ? cbH(lay) : (ws9.tiles || '5') === '5' ? 5 : 0, A = 0, per = 0;
+        if (wr) { A = wr.area; per = 2 * ((wr.x1 - wr.x0) + (wr.y1 - wr.y0)); } else for (j = 1; j <= n('shower'); j++) { var sz = num(az['A_shower-' + j]) || 3; A += sz * sz; per += 4 * sz; }
+        if (cbItem(c, 'wproof') && A) items.wproof = (num(items.wproof) || 0) + Math.ceil(A - 0.01);
+        if (cbItem(c, 'wtile') && th && per) items.wtile = (num(items.wtile) || 0) + Math.max(0, Math.ceil(per * th - (wr ? 3 * Math.min(th, 7) : 0) - 0.01));
+        if (cbItem(c, 'exhaust') && wr) items.exhaust = Math.max(num(items.exhaust) || 0, 1); }
+      if (cbItem(c, 'pcab')) { var pc = 0; for (j = 1; j <= n('fcab'); j++) pc += Math.floor((num(az['A_fcab-' + j]) || 6) / 2) * 2 * 2.3; if (pc) items.pcab = (num(items.pcab) || 0) + Math.ceil(pc - 0.01); }
     })();
     ['sglass', 'chim', 'rackfix', 'iwpaper', 'ifeat_fl', 'ifeat_sl', 'ifeat_st', 'ifeat_wp', 'ifeat_mr'].forEach(function (k) { var it = cbItem(c, k); if (it && num(it.max) && items[k] > num(it.max)) items[k] = num(it.max); });
     if (cbItem(c, 'solar') && /glass/i.test(lay.roof || '')) items.solar = 0;   /* 367: no solar panels on a glass roof */
@@ -1166,8 +1177,8 @@
     try { var cv = document.createElement('canvas'); if (!(cv.getContext('webgl2') || cv.getContext('webgl'))) { C3.st = -1; return; } } catch (er) { C3.st = -1; return; }
     C3.st = 1;
     var ready = function () { C3.st = window.Cabin3D ? 2 : -1; if (S && S.pdp && document.getElementById('cbStage')) cbStage(); mount3d(); };   // 3D ready: show its views, furniture and edit bar
-    try { new Function('u', 'return import(u)')('/cabin3d.js?v=303').then(ready, function () { C3.st = -1; }); }   // dynamic import: not touched by the page's <head> changes
-    catch (er) { var sc = document.createElement('script'); sc.type = 'module'; sc.src = '/cabin3d.js?v=303'; sc.onload = ready; sc.onerror = function () { C3.st = -1; }; document.body.appendChild(sc); }
+    try { new Function('u', 'return import(u)')('/cabin3d.js?v=304').then(ready, function () { C3.st = -1; }); }   // dynamic import: not touched by the page's <head> changes
+    catch (er) { var sc = document.createElement('script'); sc.type = 'module'; sc.src = '/cabin3d.js?v=304'; sc.onload = ready; sc.onerror = function () { C3.st = -1; }; document.body.appendChild(sc); }
   }
   function wzIso(c, lay, small) {   // a 3D-looking sketch of the layout (front + right side), like the drawings
     var L = num(lay.L), W = num(lay.W), H = cbH(lay), bay = num(c.bay) || 4, C = 0.866, Sn = 0.5;
@@ -2722,7 +2733,7 @@
   };
   // 193j: things around the cabin / pergola in the designers — the planner's own things and rules (planner.js api) on a plan { site, items }; the design itself is the item marked _me
   var AR = { m: null, st: 0 };
-  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=453').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
+  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=454').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
   function arRe() { try { if (S && isPg(S.id)) p3Draw(); else mount3d(); } catch (e) {} }
   function arOn() { return !!(S && S.site && S.site.kind === 'terrace' && S.o && (isPg(S.id) || (S.studio && PRODS[S.id] && PRODS[S.id].cz.unit === 'cabin'))); }
   function arPlan() {

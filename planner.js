@@ -8,7 +8,7 @@ import * as S3 from './space3d.js?v=315';
 import { layUrl } from './floorlay.js?v=12';
 import * as P2 from './plan2d.js?v=59';
 import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=4';
-import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=303';
+import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=304';
 import * as TM from './terrace-match.js?v=5';
 
 const KEY = 'outrr_plan', PAR = 0.75;
@@ -1794,7 +1794,7 @@ function propPlan() { const t = S.site, f = t.floor || {}, k = (S.su || {}).thm,
   return { site: t, items: S.items, su: S.su, name: S.pname, themeName: (THEMES6.find(z => z[0] === k) || [0, ''])[1], layoutName: flMat(k)[1] + ((S.su || {}).path === false ? '' : f.layout === 'curve' ? ', curved path' : ', straight path'), floorDesc: rows, who: (window.ACC && window.ACC.name) || '', ref: S.pid ? 'OP-' + String(S.pid).replace(/-/g, '').slice(0, 6).toUpperCase() : '' }; }
 async function propPaint() { const el = document.getElementById('ppRoot'); if (!el) return;
   if (!S._ppOk && window.acRequire && !window.ASSIST && !window.outrrPropTest && (window.OUTRR_SUPA || {}).url) return window.acRequire(() => { S._ppOk = 1; propPaint(); }, 'Sign in to see your proposal');
-  S._ppOk = 1; PPM = PPM || await import('./proposal.js?v=31'); const R = await propRates(), plan = propPlan(), E = PPM.estimate(plan, R); S.padd = S.padd || {};
+  S._ppOk = 1; PPM = PPM || await import('./proposal.js?v=32'); const R = await propRates(), plan = propPlan(), E = PPM.estimate(plan, R); S.padd = S.padd || {};
   const su = S.su || (S.su = {}), PS = su.prop || (su.prop = { t: {}, s: {} }); PS.t = PS.t || {}; PS.s = PS.s || {};   // 411 (owner): mix & match, client scope, removed — kept with the plan
   const snapSvg = sn => { try { return sn ? P2.svg(Object.assign({}, S.site, { blocks: sn.blocks, floor: null, railsOff: sn.railsOff }), { items: sn.items, road: ['front'] }) : ''; } catch (e) { return ''; } }, bef = snapSvg(liveSnap(false)), bas = rmAny() ? snapSvg(liveSnap(true)) : '';   // 284 (owner): before → base → after
   const hiT = S.phi ? PPM.things(plan).find(x => x.n === S.phi) : null, hiIdx = hiT ? hiT.idx : null;
@@ -2080,7 +2080,7 @@ function feAct(a) { const su = S.su, sl = S.feSel || '', i = +sl.slice(1);
 function flSum() { const su = S.su || {}, f = S.site.floor || {}; return flMat(su.thm || 'fusion')[1] + (su.path === false ? ' · no path' : su.pcurve ? ' · curved path' : ' · straight path') + (f.grass ? ' · lawn' : ''); }   // 351
 function flMatThumb(k, m) { const su = S.su || {}, m0 = su.fmat; su.fmat = m; try { const f = floorFor(k, su.pcurve ? 'curve' : 'runner'); if (su.path === false) f.zones = f.zones.filter(z => !(z.k === 'stone' || z.k === 'path' || z.run)); return P2.svg(Object.assign({}, S.site, { floor: f }), { items: S.items.filter(o => !o.segs), road: [S.site.road_back ? 'back' : 'front'] }); } catch (e) { return ''; } finally { su.fmat = m0; } }
 function flayThumb(k, L) { const f = floorFor(k, L); try { return P2.svg(Object.assign({}, S.site, { floor: f }), { items: S.items.filter(o => !o.segs), road: [S.site.road_back ? 'back' : 'front'] }); } catch (e) { return ''; } }
-const COP0 = [['none', 'No coping (plaster)'], ['cement', 'Cement band'], ['kota', 'Kota stone'], ['granite', 'Granite'], ['marble', 'Marble'], ['sandstone', 'Sandstone'], ['tiles', 'Tiles']], COPN = [['granite', 'Granite'], ['kota', 'Kota stone'], ['marble', 'Marble'], ['sandstone', 'Sandstone']];
+const COP0 = [['none', 'No coping (plaster)'], ['aluminium', 'Aluminium'], ['cement', 'Cement band'], ['kota', 'Kota stone'], ['granite', 'Granite'], ['marble', 'Marble'], ['sandstone', 'Sandstone'], ['tiles', 'Tiles']], COPN = [['aluminium', 'Aluminium (factory-made, powder coated)'], ['granite', 'Granite'], ['kota', 'Kota stone'], ['marble', 'Marble'], ['sandstone', 'Sandstone']];
 const wpOn = () => { const su = S.su || {}; return su.wp != null ? !!su.wp : flAct() === 'change'; };   /* 428 (owner): waterproofing = the customer's answer, else yes only when the floor is changed (= proposal.js wpOn) */
 const flAct = () => (S.su && S.su.flAct) || ((S.su && S.su.rm && S.su.rm.floor0) ? 'change' : 'keep');
 function suWorks() {   // 273 (owner): the coping on the parapet (site.coping, drawn by cabin3d) + floor / coping work as items our team prices
