@@ -107,7 +107,8 @@
       var nfx = lf9 ? Math.floor(cax / bay + 1e-6) : nL - Math.ceil((L - cax) / bay - 1e-6), nfz = fr9 ? Math.floor(cbz / bay + 1e-6) : nW - Math.ceil((W - cbz) / bay - 1e-6);
       fl -= cax * cbz / 2; cut = { corner: cco, ax: cax, bz: cbz, a: nfx, b: nfz, n: Math.ceil(Math.sqrt(cax * cax + cbz * cbz) / bay) };
     }
-    var SDS = cut ? SIDES.concat(['cut']) : SIDES;
+    var SDS = cut ? SIDES.concat(['cut']) : SIDES, bwS = {};   /* 447: bays per side where an existing wall stands (lay.bw, planner) */
+    if (!sub && lay.bw && typeof lay.bw === 'object') SIDES.forEach(function (sd) { if (arr(lay.bw[sd]).length) bwS[sd] = []; });
     for (si = 0; si < SDS.length && !err; si++) {
       var side = SDS[si], n = side === 'cut' ? cut.n : Math.ceil((side === 'front' || side === 'back' ? L : W) / bay), ks = lay.walls && lay.walls[side];
       if (!Array.isArray(ks) || ks.length !== n) return { ok: false, error: 'The ' + side + ' wall needs ' + n + ' bays' };
@@ -118,7 +119,8 @@
         var sp = Math.max(Math.floor(dv(b.span, 1)), 1);
         if (i + sp > n) return { ok: false, error: b.name + ' does not fit at the end of the ' + side + ' wall' };
         for (var j = 1; j < sp; j++) if (ks[i + j] !== '-') return { ok: false, error: b.name + ' needs ' + sp + ' bays on the ' + side + ' wall' };
-        ws += (num(b.price) || 0) + (b.solid ? num(pnl && pnl.extra) || 0 : 0) + (b.glass ? num(gls && gls.extra) || 0 : 0) + (b.glass || b.door ? num(frm && frm.extra) || 0 : 0) + (k === 'door' ? 1 : k === 'pdouble' ? 2 : 0) * (num(sdr && sdr.extra) || 0);
+        var bv9 = (num(b.price) || 0) + (b.solid ? num(pnl && pnl.extra) || 0 : 0) + (b.glass ? num(gls && gls.extra) || 0 : 0) + (b.glass || b.door ? num(frm && frm.extra) || 0 : 0) + (k === 'door' ? 1 : k === 'pdouble' ? 2 : 0) * (num(sdr && sdr.extra) || 0); ws += bv9;
+        if (side !== 'cut' && bwS[side]) bwS[side].push([i * bay, (i + sp) * bay, bv9]);
         if (k === 'window' && wra > 0) { var z7 = wzz[side + ':' + i] || []; wa += Math.min(Math.max(dv(z7[0], 2.5), 1), bay * sp - 0.3) * Math.min(Math.max(dv(z7[1], 3.5), 1), 7); }
         cnt[k] = (cnt[k] || 0) + 1; nb += sp; i += sp; if (/^slide/.test(k)) nsl++; if (b.door) ndr++; if (k === 'open') nopen++; if (k === 'cutx') ncx++;
       }
@@ -126,12 +128,17 @@
     }
     if (ncx !== (cut ? cut.a + cut.b : 0)) return { ok: false, error: 'Check the cut corner walls' };
     if (!sub && nopen !== (lay.wing && typeof lay.wing === 'object' ? Math.floor(num(lay.wing.n) || -1) : 0)) return { ok: false, error: 'Check the wall where the wing joins' };
+    var bwD = 0, bwL = 0, bwA = 0, Hc9 = num(hgt && hgt.h) || (/^10/.test((hgt && hgt.name) || '') ? 10 : 8.5), pf9 = arr(c.bays).filter(function (x) { return x && x.key === 'puf'; })[0], aer9 = ((num(pf9 && pf9.price) || 7820) + (num(pnl && pnl.extra) || 0)) / (bay * 8.5);
+    Object.keys(bwS).forEach(function (sd) { var sl9 = sd === 'front' || sd === 'back' ? L : W; arr(lay.bw[sd]).forEach(function (q) { var u0 = Math.max(0, num(q[0])), u1 = Math.min(sl9, num(q[1])), h9 = Math.max(0, num(q[2])); if (u1 - u0 < 0.3) return;
+      bwL += u1 - u0; bwA += (u1 - u0) * Math.max(0, Hc9 - h9); bwS[sd].forEach(function (g) { var ov = Math.min(u1, g[1]) - Math.max(u0, g[0]); if (ov > 0) bwD += g[2] * ov / (g[1] - g[0]); }); }); });   /* 447 (owner): an existing wall is the cabin's wall there — its bays come off, Aerocon infill above a lower wall is added */
     var wamt = rnd(ws * (1 + (num(hgt && hgt.walls_pct) || 0) / 100)), samt = rnd(fl * ((num(c.shell) || 0) + (num(roof && roof.rate) || 0) + (num(hgt && hgt.rate) || 0)));
     var summ = arr(c.bays).filter(function (x) { return cnt[x.key]; }).map(function (x) { return x.name + ' × ' + cnt[x.key]; }).join(', ');
     var nm = function (x) { return x ? x.name : null; };
     var lines = [{ name: (c.kind || 'Cabin') + ' shell · ' + fLW(L, W) + ' (' + fl + ' sq ft) · ' + ((roof && roof.name) || 'roof'), amount: samt },
       { name: 'Walls · ' + nb + ' bays: ' + summ, amount: wamt }, { name: 'Spec: ' + [nm(hgt), nm(pnl), nm(gls), nm(frm), cnt.door || cnt.pdouble ? nm(sdr) : null].filter(function (x) { return x != null; }).join(', '), amount: 0 }];
     var total = samt + wamt, items = {}, its = arr(c.items), a2;
+    if (bwD > 0) { a2 = -rnd(bwD * (1 + (num(hgt && hgt.walls_pct) || 0) / 100)); lines.push({ name: 'Existing wall used as the cabin wall · ' + Math.round(bwL * 10) / 10 + ' ft — no cabin wall there', amount: a2 }); total += a2; }
+    if (bwA > 0.5) { bwA = Math.round(bwA * 10) / 10; a2 = rnd(bwA * aer9); lines.push({ name: 'Aerocon infill above the existing wall · ' + bwA + ' sq ft at ₹' + Math.round(aer9).toLocaleString('en-IN') + ' / sq ft', amount: a2 }); total += a2; }
     if (wa > 0) { wa = Math.round(wa * 100) / 100; a2 = rnd(wa * wra); lines.push({ name: 'Windows · ' + wa + ' sq ft at ₹' + wra.toLocaleString('en-IN') + ' / sq ft', amount: a2 }); total += a2; }
     // 159: sliding door tracks, full-height doors, rain gutter, pergola projection
     var trk = pick(c.tracks, lay.tracks);
@@ -601,8 +608,9 @@
         if (cbItem(c, 'wtile') && th && per) items.wtile = (num(items.wtile) || 0) + Math.max(0, Math.ceil(per * th - (wr ? 3 * Math.min(th, 7) : 0) - 0.01));
         if (cbItem(c, 'exhaust') && wr) items.exhaust = Math.max(num(items.exhaust) || 0, 1); }
       if (cbItem(c, 'pcab')) { var pc = 0; for (j = 1; j <= n('fcab'); j++) pc += Math.floor((num(az['A_fcab-' + j]) || 6) / 2) * 2 * 2.3; if (pc) items.pcab = (num(items.pcab) || 0) + Math.ceil(pc - 0.01); }
+      if (cbItem(c, 'pctr')) { var ct = 0, AD9 = IS.adim || {}; ['food', 'fcab', 'fchim'].forEach(function (k) { for (j = 1; j <= n(k); j++) { var ky = 'A_' + k + '-' + j; ct += (num(AD9[ky] && AD9[ky].w) || num(az[ky]) || 6) * 3; } }); items.pctr = ct ? Math.ceil(ct - 0.01) : 0; }   /* 447 (owner): pantry counter ₹2,450 / sq ft of front (length × 3 ft) */
     })();
-    ['sglass', 'chim', 'rackfix', 'iwpaper', 'ifeat_fl', 'ifeat_sl', 'ifeat_st', 'ifeat_wp', 'ifeat_mr'].forEach(function (k) { var it = cbItem(c, k); if (it && num(it.max) && items[k] > num(it.max)) items[k] = num(it.max); });
+    ['sglass', 'chim', 'pctr', 'rackfix', 'iwpaper', 'ifeat_fl', 'ifeat_sl', 'ifeat_st', 'ifeat_wp', 'ifeat_mr'].forEach(function (k) { var it = cbItem(c, k); if (it && num(it.max) && items[k] > num(it.max)) items[k] = num(it.max); });
     if (cbItem(c, 'solar') && /glass/i.test(lay.roof || '')) items.solar = 0;   /* 367: no solar panels on a glass roof */
     lay.items = items; try { cbRackFix(c, lay); } catch (e) {}
   }
