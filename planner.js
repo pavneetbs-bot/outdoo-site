@@ -4,11 +4,11 @@
 // Rules: nothing goes over the parapet / boundary, nothing sits on another thing or on a block (decking is a floor: things
 // stand on it); railings / gates snap to the edge, wall-type things to the parapet or a block when near. Blocks on the roof
 // move only in step 1. Undo / redo. Saved in this browser (localStorage outrr_plan). Phase 2: pick the real design per item + cart.
-import * as S3 from './space3d.js?v=298';
+import * as S3 from './space3d.js?v=299';
 import { layUrl } from './floorlay.js?v=12';
 import * as P2 from './plan2d.js?v=56';
 import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=4';
-import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=285';
+import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=286';
 import * as TM from './terrace-match.js?v=5';
 
 const KEY = 'outrr_plan', PAR = 0.75;
@@ -923,7 +923,7 @@ const CSS = `#plOv{-webkit-user-select:none;user-select:none;-webkit-touch-callo
 #plOv .pl-msg{background:#FFF4E5;border:1px solid #F1D3A8;border-radius:10px;padding:8px 10px;font-size:12.5px;margin:8px 0}#plOv .pl-note{background:#EEF3E8;border:1px solid #D3DEC5;border-radius:10px;padding:8px 10px;font-size:12.5px;margin:8px 0}
 #plOv .pl-z{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px;z-index:2}#plOv .pl-z button{border:0;background:rgba(255,255,255,.95);width:40px;height:40px;border-radius:10px;font-size:18px;font-weight:700;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.15)}
 #plOv .pl-z button[disabled]{opacity:.35;cursor:default}#plOv .pl-z button.on{background:#C26445;color:#fff}
-#plOv .pl-pk{border:1px solid #E7DDCF;border-radius:14px;padding:10px;margin:0 0 10px}#plOv .pl-pkh{display:flex;justify-content:space-between;font-size:14px;margin-bottom:8px}
+#plOv .pl-pkw{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:#FDECEA;color:#9B2C1F;font-size:13px;line-height:1.35}#plOv .pl-pk{border:1px solid #E7DDCF;border-radius:14px;padding:10px;margin:0 0 10px}#plOv .pl-pkh{display:flex;justify-content:space-between;font-size:14px;margin-bottom:8px}
 #plOv .pl-row2{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scroll-snap-type:x mandatory}#plOv .pl-ds{flex:0 0 112px;scroll-snap-align:start;border:1px solid #E2D6C4;background:#fff;border-radius:10px;padding:5px;text-align:left;font:inherit;cursor:pointer}
 #plOv .pl-ds.on{border:2px solid #C26445;padding:4px}#plOv .pl-ds img,#plOv .pl-ds i{display:block;width:100%;height:72px;object-fit:cover;border-radius:7px;background:#F3ECE2}#plOv .pl-ds b{display:block;font-size:11.5px;line-height:1.25;margin:5px 0 2px;max-height:2.5em;overflow:hidden}#plOv .pl-ds small{font-size:12px;color:#55634A;font-weight:700}
 #plOv .pl-see{display:inline-block;margin-top:6px;font-size:12.5px;color:#C26445}#plOv .pl-go[disabled]{opacity:.4}
@@ -1877,8 +1877,10 @@ function flZones(L, R, F, grass) {
   const ptsRR = (x, z, w, d, rr) => { const o = []; [[x + w - rr, z + rr, -90], [x + w - rr, z + d - rr, 0], [x + rr, z + d - rr, 90], [x + rr, z + rr, 180]].forEach(([cx, cz, a0]) => { for (let k = 0; k <= 6; k++) { const a = (a0 + k * 15) * Math.PI / 180; o.push([cx + rr * Math.cos(a), cz + rr * Math.sin(a)]); } }); return o; };
   const fire = () => S.items.filter(o => o.cat === 'firepit').forEach(o => { const r = rectI(o), cx = r.x + r.w / 2, cz = r.z + r.d / 2, rr = Math.max(r.w, r.d) / 2 + 1.6; if (L === 'curve' && fitCircle(cx, cz, rr, [o])) Z.push({ k: 'circ', s: R.hard, cx, cz, r: rr, y: 0.09, edge: R.edge }); else { const c = cl({ x: r.x - 1.5, z: r.z - 1.5, w: r.w + 3, d: r.d + 3 }); if (c) Z.push(Object.assign({ k: 'prug', s: R.hard, y: 0.09 }, c)); } });   // owner: never grass under a fire pit
   const rugs = () => { if (F.rugs) S.items.filter(o => ['sofa', 'dining'].includes(o.cat) && !o.old).forEach(o => { const r = rectI(o); Z.push({ k: 'rug', s: F.rugs, x: r.x - 0.6, z: r.z - 0.6, w: r.w + 1.2, d: r.d + 1.2, y: 0.03 }); if (F.jute) { const rr = Math.min(Math.max(r.w, r.d) * 0.55, 4.5); Z.push({ k: 'rug', s: 'jute', x: r.x + r.w * 0.62 - rr / 2, z: r.z + r.d * 0.6 - rr / 2, w: rr, d: rr, y: 0.04 }); } }); };
-  let LW = null, LWS = []; if (HD) { (HD.lawns || []).forEach(l => { const c = cl(l); if (!c) return; LWS.push(c); Z.unshift({ k: 'poly', s: 'turf', pts: ptsRR(c.x, c.z, c.w, c.d, l.round === false ? 0.05 : Math.min(c.w, c.d) * 0.3), y: 0.004 }); }); LW = LWS[0] || null; }
-  else if (grass && L !== 'deck') { const gc = grp.map(g => [g.r.x + g.r.w / 2, g.r.z + g.r.d / 2, Math.hypot(g.r.w, g.r.d) / 2 + 1.5]), fp = S.items.filter(o => o.cat === 'firepit').map(o => { const r = rectI(o); return [r.x + r.w / 2, r.z + r.d / 2]; });
+  const cov = c => solid.reduce((a, q) => a + Math.max(0, Math.min(c.x + c.w, q.x + q.w) - Math.max(c.x, q.x)) * Math.max(0, Math.min(c.z + c.d, q.z + q.d) - Math.max(c.z, q.z)), 0) / Math.max(1, c.w * c.d);
+  const HL = HD ? (HD.lawns || []).filter(l => { const c = cl(l); return c && cov(c) < 0.5; }) : [], lost = HD && (HD.lawns || []).length > 0 && !HL.length;   /* 424 (owner: "lawn kaha hai"): a hand-set lawn that a cabin / room now stands on is not drawn (only a sliver showed); with none left the automatic lawn comes back */
+  let LW = null, LWS = []; if (HD && !lost) { HL.forEach(l => { const c = cl(l); if (!c) return; LWS.push(c); Z.unshift({ k: 'poly', s: 'turf', pts: ptsRR(c.x, c.z, c.w, c.d, l.round === false ? 0.05 : Math.min(c.w, c.d) * 0.3), y: 0.004 }); }); LW = LWS[0] || null; }
+  else if ((grass || lost) && L !== 'deck') { const gc = grp.map(g => [g.r.x + g.r.w / 2, g.r.z + g.r.d / 2, Math.hypot(g.r.w, g.r.d) / 2 + 1.5]), fp = S.items.filter(o => o.cat === 'firepit').map(o => { const r = rectI(o); return [r.x + r.w / 2, r.z + r.d / 2]; });
     const b = lawnBlob((i, j) => { const [x, z] = cc(i, j); return free({ x: x - 0.5, z: z - 0.5, w: 1, d: 1 }) && !(dz && x > dz.x - 1.5 && x < dz.x + dz.w + 1.5 && z > dz.z - 1.5 && z < dz.z + dz.d + 1.5) && !gc.some(([a, b2, r]) => Math.hypot(x - a, z - b2) < r) && !fp.some(([a, b2]) => Math.hypot(x - a, z - b2) < 4.5) && !PGR.some(q => x > q.x - 0.5 && x < q.x + q.w + 0.5 && z > q.z - 0.5 && z < q.z + q.d + 0.5); }, 50);
     if (b) { LW = { x: E + b.i + 0.3, z: E + b.j + 0.3, w: b.w - 0.6, d: b.d - 0.6 }; LWS = [LW]; Z.unshift({ k: 'poly', s: 'turf', pts: ptsRR(LW.x, LW.z, LW.w, LW.d, Math.min(LW.w, LW.d) * 0.3), y: 0.004 }); } }
   const onLawn = (x, z) => LWS.some(q => x > q.x + 0.6 && x < q.x + q.w - 0.6 && z > q.z + 0.6 && z < q.z + q.d - 0.6);
@@ -2364,7 +2366,8 @@ function suDown(e) { if (hOn()) S._hpre = hKey(); if (suPanDown(e)) return; cons
 function suMove(e) { const D = SUD; if (!D) return; if (!D.mv && Math.hypot(e.clientX - D.sx, e.clientY - D.sy) < 6) return; D.mv = true; if (!D.drag) return; const p = P2.toFt(D.svg, e); if (!p) return; D.dx = r2(p.x - D.p0.x); D.dz = r2(p.z - D.p0.z); D.gs.forEach(g => g.setAttribute('transform', `translate(${D.dx} ${D.dz})`)); }
 function suCancel() { const D = SUD; SUD = null; if (D && D.drag) suPaint(); }
 function suUp() { const pre = S._hpre; S._hpre = null; suUp0(); if (pre && hOn()) { hPush(pre); const z = SUEL && SUEL.querySelector('.pl-z2'); if (z) z.outerHTML = z2bar(); } }
-function suUp0() { const D = SUD; SUD = null; if (!D) return;
+function suUp0() { let b0 = ''; try { b0 = JSON.stringify(cabDoorBlock()); } catch (e) {} suUp00(); try { const B = cabDoorBlock(); if (B.length && (JSON.stringify(B) !== b0 || B.some(v => v.ci === S.sel || v.oi === S.sel))) suToast('This blocks a cabin door — keep 3 ft clear in front of it', true); } catch (e) {} }
+function suUp00() { const D = SUD; SUD = null; if (!D) return;
   if (D.tkd) { if (D.mv) tkTry(D.bk, b => { b.x = D.b0[0] + (D.dx || 0); b.z = D.b0[1] + (D.dz || 0); }); return suPaint(); }   /* 382: a tank dropped */
   if (!D.mv && D.bk != null) { if (S.sel != null) { S.msg = 'Tap ✓ Done first, then pick the next thing'; return suPaint(); } S.tk = D.bk; S.tkMv = false; S.tkSz = false; S.msg = ''; return suPaint(); }
   if (!D.mv && S.tk != null) { if (D.i == null && S.tkMv) return; S.tk = null; S.tkMv = false; S.tkSz = false; if (D.i == null) return suPaint(); }
@@ -2626,11 +2629,21 @@ function suSzHtml() { const it = S.sel != null ? S.items[S.sel] : null; if (!it 
     return '<div class="pl-szp">' + r('L', tw ? '↔' : '↕', 'Length — L', 'along the door wall', +L.L || 12) + r('W', tw ? '↕' : '↔', 'Width — W', 'door wall to back wall', +L.W || 10) + '</div>'; } if ((!c.size || c.size === 'fixed') && !SZOK.has(it.cat) && !(it.cat === 'bar' && it.shape === 'L')) return ''; const tw = (+it.rot || 0) % 180 === 0;
   const row = (k, ar, nm, sm, v) => `<div class="pl-szr pl-szr2"><span class="pl-sza">${ar}</span><span class="pl-szl">${nm}<small>${sm}</small></span>${fiCtl('rs:' + k, +v)}</div>`;
   return '<div class="pl-szp">' + efLv + row('w', tw ? '↔' : '↕', 'Width — W', tw ? 'left to right on the plan' : 'top to bottom on the plan', it.w) + (c.size === 'wd' || SZOK.has(it.cat) || (it.cat === 'bar' && it.shape === 'L') ? row('d', tw ? '↕' : '↔', 'Length — L', tw ? 'top to bottom on the plan' : 'left to right on the plan', it.d) : '') + '</div>'; }
+/* 424 (owner: "food counter cabin ke door ke aage, koi warning nahi"): the floor in front of a cabin's / pod's own doors (door width × 3 ft) — what stands there is said on the picked card and on the drop */
+function cabDoorSpots(it) { const lay = it && it.layout, W = lay && lay.walls; if (!W || !(+lay.L > 0) || !(+lay.W > 0)) return []; const R = cabBodyR(it), cx = R.x + R.w / 2, cz = R.z + R.d / 2, L = +lay.L, Wd = +lay.W, out = [];
+  ['front', 'back', 'left', 'right'].forEach(sd => { const bays = W[sd] || [], n = bays.length; if (!n) return; const xs = sd === 'front' || sd === 'back', len = xs ? L : Wd, bw = len / n;
+    bays.forEach((k, i) => { if (!/door|slide|fold/i.test(String(k)) || /^cutx|^open/.test(String(k))) return; const u = (i + 0.5) * bw - len / 2, nrm = LSN[sd], pl = xs ? [u, nrm[1] * Wd / 2] : [nrm[0] * L / 2, u], pw = rotV(pl, it.rot || 0), nw = rotV(nrm, it.rot || 0), hw = Math.min(bw, 4) / 2, D = 3;
+      const ax = Math.abs(nw[0]) > 0; out.push(ax ? { x: cx + pw[0] + (nw[0] > 0 ? 0 : -D), z: cz + pw[1] - hw, w: D, d: 2 * hw } : { x: cx + pw[0] - hw, z: cz + pw[1] + (nw[1] > 0 ? 0 : -D), w: 2 * hw, d: D }); }); }); return out; }
+function cabDoorBlock() { const out = []; S.items.forEach((c, ci) => { if (!(c.cat === 'cabin' || c.pod) || c.later) return; cabDoorSpots(c).forEach(z => S.items.forEach((o, oi) => { if (o === c || o.later || !CAT[o.cat] || CAT[o.cat].kind === 'floor' || ['pergola', 'umbrella', 'deck', 'turf', 'pathway', 'lights', 'privacy', 'graffiti'].includes(o.cat) || o.ef || o.cat === 'cabin' || o.pod) return; const q = rectI(o);
+    if (q.x < z.x + z.w - 0.15 && z.x < q.x + q.w - 0.15 && q.z < z.z + z.d - 0.15 && z.z < q.z + q.d - 0.15 && !out.some(v => v.ci === ci && v.oi === oi)) out.push({ ci, oi }); })); }); return out; }
+window.outrrDoorBlk = () => { try { return { spots: S.items.filter(o => o.cat === 'cabin' || o.pod).map(cabDoorSpots), body: S.items.filter(o => o.cat === 'cabin').map(cabBodyR), blk: cabDoorBlock() }; } catch (e) { return String(e && e.stack || e); } };   /* test hook */
+function cabDoorNote() { if (S.sel == null) return ''; const B = cabDoorBlock().filter(v => v.ci === S.sel || v.oi === S.sel); if (!B.length) return ''; const nm = o => (o.label || (CAT[o.cat] || {}).n || o.cat);
+  return '<p class="pl-pkw">⚠ ' + esc(B.map(v => v.oi === S.sel ? 'This stands in front of the ' + nm(S.items[v.ci]) + '’s door' : nm(S.items[v.oi]) + ' stands in front of this cabin’s door').join(' · ')) + ' — keep 3 ft clear so the door can be used.</p>'; }
 function pickCard() {   /* 412 (owner): the picked thing's actions + size / move at the top of the right panel, like the customisers — no toolbar on the plan */
   const tb = S.sel != null ? suPopHtml() : S.tk != null ? tkPop() : ''; if (!tb) return '';
   const sz0 = S.suSz, tz0 = S.tkSz; S.suSz = true; S.tkSz = true; let sz = ''; try { sz = S.sel != null ? suSzHtml() : tkSzHtml(); } catch (e) {} S.suSz = sz0; S.tkSz = tz0;
   const mv = S.sel != null && S.suMv ? suMvHtml() : '';
-  return `<div class="pl-pk" id="plPk">` + tb.replace(/<button type="button" data-su="(?:sz|tk:sz)"[^>]*>[\s\S]*?<\/button>/, '').replace('class="pl-tb" style="visibility:hidden"', 'class="pl-tb pl-tbp"') + (sz ? '<p class="pl-pkh">Size</p>' + sz : '') + (mv ? '<p class="pl-pkh">Where it stands</p>' + mv : '') + '</div>'; }
+  return `<div class="pl-pk" id="plPk">` + tb.replace(/<button type="button" data-su="(?:sz|tk:sz)"[^>]*>[\s\S]*?<\/button>/, '').replace('class="pl-tb" style="visibility:hidden"', 'class="pl-tb pl-tbp"') + (sz ? '<p class="pl-pkh">Size</p>' + sz : '') + (mv ? '<p class="pl-pkh">Where it stands</p>' + mv : '') + (() => { try { return cabDoorNote(); } catch (e) { return ''; } })() + '</div>'; }
 function suPopPlace() { const pop = SUEL && SUEL.querySelector('.pl-tb'), box = SUEL && SUEL.querySelector('.pl-su2d'); if (!pop || !box || (S.sel == null && S.tk == null)) return;
   const gs = S.tk != null ? [box.querySelector(`[data-blk="${S.tk}"]`)].filter(Boolean) : grpOf(S.sel).map(j => box.querySelector(`[data-it="${j}"]`)).filter(Boolean); if (!gs.length) return; const R = gs.map(g => g.getBoundingClientRect()), cb = box.getBoundingClientRect();
   const top = Math.min(...R.map(r => r.top)) - cb.top, bot = Math.max(...R.map(r => r.bottom)) - cb.top, mid = (Math.min(...R.map(r => r.left)) + Math.max(...R.map(r => r.right))) / 2 - cb.left, pw = pop.offsetWidth, ph = pop.offsetHeight;
@@ -3059,7 +3072,7 @@ function toCart() {
 function total() { let t = 0, n = 0; S.items.forEach(it => { const fp = fromPrice(it); if (fp && fp.price != null) { t += fp.price; n++; } }); return { t, n }; }
 
 const SUV = 253;   // 253: a setup made before the placement fixes is set up again once (same answers, existing things kept where they were put)
-const FLV = 351;   // 351 (owner): plans made before the latest changes get them on open — theme re-applied to the floor (paths / grass set by hand kept), cabin walls / doors worked out again, feature wall from the theme; nothing that was placed moves
+const FLV = 424;     // 351 (owner): plans made before the latest changes get them on open — theme re-applied to the floor (paths / grass set by hand kept), cabin walls / doors worked out again, feature wall from the theme; nothing that was placed moves
 function suMig2() { const su = S.su; if (!su || su.fv === FLV) return; su.fv = FLV; if (!su.thm || !(su.done || su.q >= SUQ.indexOf('theme'))) return;
   if (su.pcurve == null) su.pcurve = su.flay === 'curve' || su.flay === 'hub';
   const keep = S.items.map(o => [o, o.x, o.z, o.rot]); try { fdTheme(); } catch (e) {} try { themeFloor(su.thm); } catch (e) {} try { cabFixAll(); } catch (e) {}
