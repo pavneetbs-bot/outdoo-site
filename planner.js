@@ -1746,7 +1746,7 @@ async function propPaint() { const el = document.getElementById('ppRoot'); if (!
   el.innerHTML = `<style>${PPM.CSS}${PPM.CSSX}</style>` + (S.ptab === 'det' ? PPM.page(plan, R, E, { tab: 'det', add: S.padd, co: S._co }) : PPM.live(plan, R, E, PS, opt));
   if (S.ppv && S.ptab !== 'det') propPv(S.ppv);
   el.onclick = ev => { const b = ev.target.closest('[data-pp]'); if (!b) return; const a = b.getAttribute('data-pp').split(':'), id = a.slice(1).join(':'), keep = () => { save(); propPaint(); };
-    if (a[0] === 'tab') { S.ptab = a[1]; propPaint(); } else if (a[0] === 'pdf') propPdf(plan, R, E); else if (a[0] === 'pack') propPack(plan);
+    if (a[0] === 'tab') { S.ptab = a[1]; propPaint(); } else if (a[0] === 'pdf') { const hb = window.outrrBusy ? window.outrrBusy(['Preparing your PDF…', 'Taking pictures of your design…'], 12000) : null; try { propPdf(plan, R, E); } finally { if (hb) setTimeout(hb, 1200); } } else if (a[0] === 'pack') { const hb = window.outrrBusy ? window.outrrBusy(['Preparing your design package…', 'Drawing the plans…'], 12000) : null; try { propPack(plan); } finally { if (hb) setTimeout(hb, 1200); } }
     else if (a[0] === 't') { PS.t[a.slice(1, -1).join(':')] = a[a.length - 1]; ev_('plan_prop_tier', a[a.length - 1]); keep(); }
     else if (a[0] === 'all') { PS.all = a[1]; PS.t = {}; ev_('plan_prop_all', a[1]); keep(); }
     else if (a[0] === 'cl') { if (PS.s[id] === 'client') delete PS.s[id]; else PS.s[id] = 'client'; ev_('plan_prop_client', id); keep(); }
@@ -2093,7 +2093,14 @@ function bpPick(e) { const g = e.target.closest('[data-it]'), su = S.su; if (!g 
   const i = SUQ.indexOf(tq); S.sel = null; su.far = Math.max(far, su.q); su.q = i; if (!suRefresh(tq)) suPaint();
   if (it.old && !S.items.includes(it)) it = S.items.find(x => x.old && x.cat === it.cat && Math.abs(x.x - it.x) < 0.05 && Math.abs(x.z - it.z) < 0.05);
   const j = S.items.indexOf(it); if (j >= 0) { S.sel = j; S.suMv = true; S.suSz = false; S.msg = 'Drag it to where it really is — or use Size'; } suPaint(); }
+/* 428 (owner): what takes a moment says so — the action runs under a wait box */
+function slowMsg(code) { const a = String(code || '').split(':'), su = S.su || {}, q = SUQ[su.q];
+  if (a[0] === 'thm' && su.thm !== a[1]) return ['Applying the theme…', 'Re-dressing every element…', 'Laying the floor…']; if (a[0] === 'mpal' || a[0] === 'fmx') return ['Changing the colours…', 'Re-dressing every element…'];
+  if (['fmat', 'grass', 'path', 'pcurve', 'plt'].includes(a[0])) return ['Laying the floor…']; if (a[0] === 'v23' && a[1] === '3') return ['Building your 3D view…', 'Placing everything…'];
+  if (a[0] === 'toprop' || (a[0] === 'next' && q === 'flay')) return ['Preparing your proposal…', 'Pricing every element…', 'Taking pictures of your design…']; if (a[0] === 'next' && q === 'plan') return ['Opening the themes…', 'Building your 3D view…'];
+  if (a[0] === 'v3' && a[1] === 'night') return ['Changing the light…', 'Setting the mood…']; if (a[0] === 'v3' && a[1] === 'roof') return ['Opening the roof…']; return null; }
 function suClick(e) { const b = e.target.closest('[data-su]'); if (!b || b.disabled) return; const k0 = b.getAttribute('data-su').split(':')[0];
+  if (e.type && !e._busy && !QUIET && window.outrrBusyRun) { const BM = slowMsg(b.getAttribute('data-su')); if (BM) { const code = b.getAttribute('data-su'); return window.outrrBusyRun(BM, () => { const b2 = document.createElement('button'); b2.setAttribute('data-su', code); suClick({ target: b2, type: 'click', _busy: 1 }); return new Promise(ok => setTimeout(ok, 350)); }); } }
   if (k0 === 'undo' || k0 === 'redo') return hGo(k0);
   if (k0 === 'gundo' || k0 === 'gredo') return gUndo(k0 === 'gundo' ? -1 : 1);
   if (k0 === 'share') { S.suMenu = false; suPaint(); return shareAsk(); }   /* 413 (owner): share at any step of the setup */
