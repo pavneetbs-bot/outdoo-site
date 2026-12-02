@@ -4,11 +4,11 @@
 // Rules: nothing goes over the parapet / boundary, nothing sits on another thing or on a block (decking is a floor: things
 // stand on it); railings / gates snap to the edge, wall-type things to the parapet or a block when near. Blocks on the roof
 // move only in step 1. Undo / redo. Saved in this browser (localStorage outrr_plan). Phase 2: pick the real design per item + cart.
-import * as S3 from './space3d.js?v=302';
+import * as S3 from './space3d.js?v=303';
 import { layUrl } from './floorlay.js?v=12';
 import * as P2 from './plan2d.js?v=57';
 import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=4';
-import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=288';
+import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=289';
 import * as TM from './terrace-match.js?v=5';
 
 const KEY = 'outrr_plan', PAR = 0.75;
@@ -1544,6 +1544,7 @@ function suPaint() { if (S._noPaint) return; try { rccSync(); fl0Show(); } catch
       if (sp.has) h += '<p class="pl-h">How much?</p><div class="pl-sucs">' + SEEP_AMT.map(z => ch2('seep:amt:' + z[0], (sp.amt || 'some') === z[0], z[1], z[2])).join('') + '</div>' +
         '<p class="pl-h">Treatment you want</p><div class="pl-sucs pl-sucol">' + SEEP_FIX.map(z => ch2('seep:fix:' + z[0], (sp.fix || 'redo') === z[0], z[1], z[2])).join('') + '</div>';
       cut('seep');
+      h += '<p class="pl-h">Waterproofing on the whole roof?</p><div class="pl-sucs">' + ch2('wp:1', wpOn(), 'Yes', 'the whole roof, before the new floor') + ch2('wp:0', !wpOn(), 'No', 'already done / not needed') + '</div><p class="pl-sub" style="margin-top:4px">' + (su.wp == null ? (flAct() === 'change' ? 'Yes because the floor is being changed — tap No if it is already done.' : 'No because the floor stays — tap Yes if you want it.') : 'Your choice.') + '</p>';   /* 428 (owner): waterproofing by the floor answer, the customer can change it */
       h += '<p class="pl-h">Heatproofing on the roof?</p><div class="pl-sucs">' + HEAT.map(z => ch2('heat:' + z[0], (su.heat || '') === z[0], z[1], z[2])).join('') + '</div>'; }
     cut('heat');
     h += (bl.some(b => b.type === 'mumty') ? '<p class="pl-h">Plumbing pipes open on the stairs-room wall?</p><div class="pl-subig">' + chip('pipes:1', su.pipes === true, 'Yes') + chip('pipes:0', su.pipes === false, 'No') + '</div>' + (su.pipes ? '<p class="pl-h">Which wall of the stairs room are they on?</p><div class="pl-subig">' + pFaces().map(f => chip('pface:' + f[0], pFace() === f[0], f[1])).join('') + (pFace() && pFace() === geo().door ? '</div><p class="pl-h">Left or right of the door? (as you face the door)</p><div class="pl-subig">' + chip('plr:left', su.pipeLR !== 'right', 'Left of the door') + chip('plr:right', su.pipeLR === 'right', 'Right of the door') : '') + '</div>' : '') + (su.pipes ? '<p class="pl-h">Hide them behind a cover that opens (for repairs)?</p><div class="pl-subig">' + chip('pscr:1', su.pipeScr === true, 'Yes, cover them') + chip('pscr:0', su.pipeScr === false, 'Leave them') + '</div>' + (su.pipeScr ? '<p class="pl-h">Cover made of</p><div class="pl-subig">' + PMAT.map(z => chip('pmat:' + z[0], (su.pipeMat || 'cement') === z[0], z[1])).join('') + '</div>' : '') : '') : '') ; cut('pipes'); h += (bl.some(b => b.type === 'shaft') ? '<p class="pl-h">Shaft height' + (bl.filter(b => b.type === 'shaft').length > 1 ? 's' : '') + '</p>' + bl.map((b, i) => b.type !== 'shaft' ? '' : `<div class="pl-cnts"><span>${P2.ico('shaft')} Shaft ${bl.filter(x => x.type === 'shaft').indexOf(b) + 1}</span><button type="button" data-su="shh:${i}:-1">−</button><b>${shH(b)}</b><button type="button" data-su="shh:${i}:1">+</button></div>`).join('') : '') ; cut('shafth'); h += '<p class="pl-h">The walls — stairs room, parapet and the rest</p><div class="pl-subig">' + big('walls:paint', su.walls === 'paint', P2.ico('roller'), 'Paint') + big('walls:tiles', su.walls === 'tiles', P2.ico('brick'), 'Tiles / cladding') + big('walls:none', su.walls === 'none', P2.ico('check'), 'Nothing') + '</div>';
@@ -1727,7 +1728,7 @@ function propPlan() { const t = S.site, f = t.floor || {}, k = (S.su || {}).thm,
   return { site: t, items: S.items, su: S.su, name: S.pname, themeName: (THEMES6.find(z => z[0] === k) || [0, ''])[1], layoutName: flMat(k)[1] + ((S.su || {}).path === false ? '' : f.layout === 'curve' ? ', curved path' : ', straight path'), floorDesc: rows, who: (window.ACC && window.ACC.name) || '', ref: S.pid ? 'OP-' + String(S.pid).replace(/-/g, '').slice(0, 6).toUpperCase() : '' }; }
 async function propPaint() { const el = document.getElementById('ppRoot'); if (!el) return;
   if (!S._ppOk && window.acRequire && !window.ASSIST && !window.outrrPropTest && (window.OUTRR_SUPA || {}).url) return window.acRequire(() => { S._ppOk = 1; propPaint(); }, 'Sign in to see your proposal');
-  S._ppOk = 1; PPM = PPM || await import('./proposal.js?v=27'); const R = await propRates(), plan = propPlan(), E = PPM.estimate(plan, R); S.padd = S.padd || {};
+  S._ppOk = 1; PPM = PPM || await import('./proposal.js?v=28'); const R = await propRates(), plan = propPlan(), E = PPM.estimate(plan, R); S.padd = S.padd || {};
   const su = S.su || (S.su = {}), PS = su.prop || (su.prop = { t: {}, s: {} }); PS.t = PS.t || {}; PS.s = PS.s || {};   // 411 (owner): mix & match, client scope, removed — kept with the plan
   const snapSvg = sn => { try { return sn ? P2.svg(Object.assign({}, S.site, { blocks: sn.blocks, floor: null }), { items: sn.items, road: ['front'] }) : ''; } catch (e) { return ''; } }, bef = snapSvg(liveSnap(false)), bas = rmAny() ? snapSvg(liveSnap(true)) : '';   // 284 (owner): before → base → after
   const hiT = S.phi ? PPM.things(plan).find(x => x.n === S.phi) : null, hiIdx = hiT ? hiT.idx : null;
@@ -2014,6 +2015,7 @@ function flSum() { const su = S.su || {}, f = S.site.floor || {}; return flMat(s
 function flMatThumb(k, m) { const su = S.su || {}, m0 = su.fmat; su.fmat = m; try { const f = floorFor(k, su.pcurve ? 'curve' : 'runner'); if (su.path === false) f.zones = f.zones.filter(z => !(z.k === 'stone' || z.k === 'path' || z.run)); return P2.svg(Object.assign({}, S.site, { floor: f }), { items: S.items.filter(o => !o.segs), road: [S.site.road_back ? 'back' : 'front'] }); } catch (e) { return ''; } finally { su.fmat = m0; } }
 function flayThumb(k, L) { const f = floorFor(k, L); try { return P2.svg(Object.assign({}, S.site, { floor: f }), { items: S.items.filter(o => !o.segs), road: [S.site.road_back ? 'back' : 'front'] }); } catch (e) { return ''; } }
 const COP0 = [['none', 'No coping (plaster)'], ['cement', 'Cement band'], ['kota', 'Kota stone'], ['granite', 'Granite'], ['marble', 'Marble'], ['sandstone', 'Sandstone'], ['tiles', 'Tiles']], COPN = [['granite', 'Granite'], ['kota', 'Kota stone'], ['marble', 'Marble'], ['sandstone', 'Sandstone']];
+const wpOn = () => { const su = S.su || {}; return su.wp != null ? !!su.wp : flAct() === 'change'; };   /* 428 (owner): waterproofing = the customer's answer, else yes only when the floor is changed (= proposal.js wpOn) */
 const flAct = () => (S.su && S.su.flAct) || ((S.su && S.su.rm && S.su.rm.floor0) ? 'change' : 'keep');
 function suWorks() {   // 273 (owner): the coping on the parapet (site.coping, drawn by cabin3d) + floor / coping work as items our team prices
   const su = S.su, t = S.site; if (!su) return; S.items = S.items.filter(o => o.cat !== 'works'); delete t.coping; const c = su.cop || {}, has = c.has && c.has !== 'none', nm = k => ((COP0.concat(COPN).find(z => z[0] === k) || [0, k])[1] || '').toLowerCase(), W = l => S.items.push({ cat: 'works', mode: 'mst', label: l, x: 0, z: 0, w: 0, d: 0, rot: 0 });
@@ -2192,6 +2194,7 @@ function suClick0(e) { const b = e.target.closest('[data-su]'); if (!b || b.disa
     case 'tscr': su.tankScr = a[1] === '1'; su.dirty = true; break;
     case 'seep': { const sp = su.seep = su.seep || {}; sp[a[1]] = a[1] === 'has' ? a[2] === '1' : a[2]; if (sp.has && !sp.amt) sp.amt = 'some'; if (sp.has && !sp.fix) sp.fix = 'redo'; su.dirty = true; break; }   // 278
     case 'heat': su.heat = a[1]; su.dirty = true; break;
+    case 'wp': su.wp = a[1] === '1'; su.dirty = true; break;   // 428
     case 'mstw': { su.wantX = su.wantX || {}; if (a[1] === 'no') su.wantX.mst = false; else { su.wantX.mst = true; su.mstNew = a[1]; } su.dirty = true; break; }
     case 'tw': su.wantX = su.wantX || {}; su.wantX.tank = a[1] === '1'; su.dirty = true; break;
     case 'sw': su.wantX = su.wantX || {}; su.wantX.shaft = a[1] === '1'; su.dirty = true; break;
@@ -2446,6 +2449,7 @@ function roofRows() {   // 278 (owner): what stands on the roof now — the answ
   R.push(['Already built', hvs.length ? hvs.join(', ') : 'Nothing', 'have']);
   R.push(['Floor', nm0(FLOOR0, su.floor0, 'Cement') + ' · ' + ({ keep: 'keep', refurb: 'refurbish', change: 'change it' }[flAct()] || 'keep'), 'existing:floor']);
   if (t.kind === 'terrace') { const sp = su.seep || {}; R.push(['Seepage', sp.has ? nm0(SEEP_AMT, sp.amt || 'some') + ' · ' + nm0(SEEP_FIX, sp.fix || 'redo').replace(/,.*$/, '') : sp.has === false ? 'None' : '—', 'existing:seep']);
+    R.push(['Waterproofing', wpOn() ? 'Yes, whole roof' : 'No', 'existing:heat']);
     R.push(['Heatproofing', su.heat ? nm0(HEAT, su.heat) : '—', 'existing:heat']); }
   if (bl.some(b => b.type === 'mumty')) { R.push(['Stairs room', { keep: 'Keep as is', door: 'New door', refurb: 'Refurbish' }[su.stairs || 'keep'], 'existing:mumty']);
     R.push(['Stairs to its roof', (m.has && m.has !== 'none' ? nm0(MST, m.has) : 'None') + (X.mst ? ' → new ' + nm0(MST, su.mstNew || 'ms').toLowerCase() : ''), 'existing:mstair']);

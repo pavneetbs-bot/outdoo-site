@@ -138,6 +138,7 @@ function cabLux(c, l0) { const l = JSON.parse(JSON.stringify(l0 || {})), A = a =
   const p75 = nm(c.panels, /75/); if (p75 && !/75/.test(l.panel || '')) { l.panel = p75; up.push('walls 75 mm'); }
   const g = l.glass || (A(c.glasses)[0] || {}).name || ''; if (!/dgu|double|frost/i.test(g)) { const d = /secur|lamin/i.test(g) ? nm(c.glasses, /dgu.*secur|dgu.*lamin/i) : nm(c.glasses, /dgu|double/i); if (d) { l.glass = d; up.push('double glass'); } }
   const fl = l.floor || (A(c.floors)[0] || {}).name || ''; if (/vinyl/i.test(fl)) { const w = nm(c.floors, /plank|laminate|wood/i); if (w) { l.floor = w; up.push('wooden planks floor'); } }
+  if (l.proj && A(l.proj.sides).length) { const pf = l.proj.floor || ''; if (/vinyl/i.test(pf)) { const w = nm(c.floors, /plank|laminate|wood/i); if (w) { l.proj.floor = w; up.push('wooden planks on the projection deck'); } } }   /* 428 */
   if (/pvc grid/i.test(l.ceiling_type || '') || (!l.ceiling_type && ((l.items || {}).ceiling > 0))) { const w = nm(c.ceilings, /pvc wood/i); if (w) { l.ceiling_type = w; up.push('PVC wooden ceiling'); } }
   const sd = nm(c.sdoors, /32/); if (sd && l.sdoor !== sd) { l.sdoor = sd; up.push('WPC 32 mm doors'); }
   return { l, up }; }
@@ -199,7 +200,8 @@ export function calc(plan, R, tier, brandLW, dpFix) { const t = plan.site || {},
   (f.zones || []).forEach(z => { if (z.eonly || z.s === '#edge') return; const a = z.k === 'prug' ? z.w * z.d : z.k === 'circ' ? Math.PI * z.r * z.r : z.k === 'poly' ? shoe(z.pts) : z.k === 'inlay' ? Math.PI * (z.w / 2) * (z.w / 2) : 0;
     if (z.k === 'stone') stones++; else if (z.k === 'bed') bed += Math.max(z.w, z.d); else if (z.k === 'rug') rugs++; else if (z.k === 'poly' && z.s === 'turf') turf += a; else if (z.k === 'poly' && z.s === 'peb') grav += a; else if (z.wpc) deck += a; else if (z.k !== 'inlay') feat += a; });
   if (f.border && f.border.w) feat += per * f.border.w;
-  const base = Math.max(0, A - feat - deck - turf - grav - (things(plan).filter(x => x.k === 'deck').reduce((a, x) => a + x.q, 0)));
+  const cabA = (plan.items || []).reduce((a, it) => a + (it && !it.old && /^(cabin|wroom|staffr|sroom|proom)$/.test(it.cat) ? (+it.w || 0) * (+it.d || 0) + Math.ceil(+it.fillArea || 0) : 0), 0);   /* 428: no floor laying / PCC under a cabin or pod (its own floor + the projection deck are in its price) */
+  const base = Math.max(0, A - feat - deck - turf - grav - cabA - (things(plan).filter(x => x.k === 'deck').reduce((a, x) => a + x.q, 0)));
   /* 380 (owner): floor laying is the same in both tiers — ₹95 tiles / ₹120 stone, by the floor the customer picked */
   const stn = /sand|flag|kota|trav|stone|granite|marble|crazy|cobble|lime|boho_field/i.test(String(f.lay || '')), fb = stn ? 120 : 95, fsp = stn ? 'Stone laid with fixing material + grout (stone by you)' : 'Tiles laid with fixing material + grout (tiles by you)';
   if (f.lay) { add('floor_base', base, null, null, fb, fsp); add('floor_feat', feat, null, null, Math.round(fb * 1.3), 'Main floor + 30% for the pattern'); add('pcc', base + feat); }
@@ -211,7 +213,8 @@ export function calc(plan, R, tier, brandLW, dpFix) { const t = plan.site || {},
   const su0 = plan.su || {}, sp = su0.seep || {}, sA = sp.has ? A * ({ little: 0.15, some: 0.4, whole: 1 }[sp.amt || 'some'] || 0.4) : 0;   // 278 (owner): seepage + heatproofing
   if (sA) add('seep_' + (['grout', 'redo', 'slab'].includes(sp.fix) ? sp.fix : 'redo'), sA);
   if (su0.heat === 'want') add('heat', A);
-  add('waterproof', sp.has && sp.fix !== 'grout' ? Math.max(0, A - sA) : A);
+  { const fa0 = su0.flAct || ((su0.rm || {}).floor0 ? 'change' : 'keep'), wp = (plan.kind || t.kind) === 'ground' ? false : su0.wp != null ? !!su0.wp : fa0 === 'change';   /* 428 (owner): waterproofing only when asked, else when the floor is changed (= planner wpOn); always the whole roof */
+    if (wp) add('waterproof', sp.has && sp.fix !== 'grout' ? Math.max(0, A - sA) : A); }
   const wallA = per * (+t.par || 3) + blocks.filter(b => b.type !== 'shaft').reduce((a, b) => a + 2 * (b.w + b.d) * (+b.h || 9), 0); add('paint', wallA);
   if ((su0.rm || {}).walltiles) add('walltiles', wallA);
   { const fq = (plan.items || []).reduce((q, o) => q + (o && o.cat === 'cabin' && !o.old && o.fillOff ? +o.fillSq || 0 : 0), 0); if (fq) add('cab_fill', fq); const fx = (plan.items || []).reduce((q, o) => q + (o && o.cat === 'cabin' && !o.old && !o.fillOff ? Math.ceil(+o.fillArea || 0) : 0), 0); if (fx) add('cab_ext', fx); const cc = (t.cjCut || []).reduce((q, c) => q + (+c.len || 0), 0); if (cc) add('chajja_cut', cc); }   /* 351 */

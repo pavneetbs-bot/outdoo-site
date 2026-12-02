@@ -312,8 +312,14 @@ function build(c, lay, opts) {
   box(g, L + 0.6, 0.6, W + 0.6, L / 2, -0.3, W / 2, mat('deck')).userData.under = 1;
   const ff = String(lay.floor || ''), FL = /wood|plank|laminate/i.test(ff) ? floorTex('wood') : /no finish|client/i.test(ff) ? mat('cement') : /vinyl/i.test(ff) ? floorTex('vinyl') : mat('floor');   // 188: floor finish
   box(g, L, 0.05, W, L / 2, 0.02, W / 2, FL, false).userData.under = 1;
+  /* 428 (owner): the deck under the projection — MS frame + cement board at the cabin floor level, its own floor finish (lay.proj.floor, else the cabin's) */
+  const pjS = lay.proj && Array.isArray(lay.proj.sides) && c && c.proj && c.proj.deck ? lay.proj.sides.filter(x => SIDES.includes(x)) : [], pjD = +(c && c.proj && c.proj.depth || 1.5);
+  if (pjS.length) { const pf = String((lay.proj && lay.proj.floor) || lay.floor || ''), PF = /wood|plank|laminate/i.test(pf) ? floorTex('wood') : /no finish|client/i.test(pf) ? mat('cement') : /vinyl/i.test(pf) ? floorTex('vinyl') : mat('floor'), near = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.05;
+    for (const sd of pjS) { const sf = sideFrame(sd, L, W), ln = sd === 'front' || sd === 'back' ? L : W, p0 = sf.at(0, 0), p1 = sf.at(ln, 0); let e0 = 0, e1 = 0;
+      for (const s2 of pjS) { if (s2 === sd) continue; const f2 = sideFrame(s2, L, W), l2 = s2 === 'front' || s2 === 'back' ? L : W, q = [f2.at(0, 0), f2.at(l2, 0)], ord = SIDES.indexOf(sd) < SIDES.indexOf(s2); if (q.some(x => near(x, p0)) && ord) e0 = pjD; if (q.some(x => near(x, p1)) && ord) e1 = pjD; }   /* the corner square once */
+      const db = piece(g, sf, -e0, ln + e1, -0.6, -0.01, mat('deck'), pjD, pjD / 2); db.userData.under = 1; db.name = 'pdeck'; piece(g, sf, -e0, ln + e1, -0.01, 0.045, PF, pjD - 0.02, pjD / 2 + 0.01).userData.under = 1; } }
   // 188: deck profile lights along the deck edge on the sides picked
-  for (const sd of (Array.isArray(lay.deck_lights) ? lay.deck_lights : [])) { if (!SIDES.includes(sd)) continue; const sf = sideFrame(sd, L, W), ln = sd === 'front' || sd === 'back' ? L : W; const st = piece(g, sf, -0.25, ln + 0.25, -0.2, -0.12, mat('light'), 0.05, 0.32); st.castShadow = false; st.name = 'decklight'; }
+  for (const sd of (Array.isArray(lay.deck_lights) ? lay.deck_lights : [])) { if (!SIDES.includes(sd)) continue; const sf = sideFrame(sd, L, W), ln = sd === 'front' || sd === 'back' ? L : W; const st = piece(g, sf, -0.25, ln + 0.25, -0.2, -0.12, mat('light'), 0.05, pjS.includes(sd) ? pjD + 0.02 : 0.32); st.castShadow = false; st.name = 'decklight'; }
   const walls = new THREE.Group(); walls.name = 'walls'; g.add(walls);
   const labels = new THREE.Group(); labels.name = 'labels'; g.add(labels);   // 188: "Wall", "Fixed glass", "Swing door"… + door direction on the floor
   const hits = new THREE.Group(); hits.name = 'hits'; g.add(hits);
@@ -758,7 +764,7 @@ function drawPlot(tg, t) {
 // 193j: things around the cabin (sofa, planters, a pergola…) drawn by space3d's own models, loaded the first time they're needed
 let AROUND = null, AROUND_LOADING = false;
 function aroundOn(tg, t, y) {
-  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=302').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
+  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=303').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
   try { const r = AROUND(t.around, { sel: t.asel != null ? t.asel : null, labels: !t.nolab }); r.g.position.y = y; tg.add(r.g); } catch (e) { if (window.console) console.warn(e); }
 }
 function itemAt(hits) { const h = hits[0]; if (!h) return null; let o = h.object, hd = null; while (o) { if (hd == null && o.userData && o.userData.it != null) hd = o; if (o.name === 'planitems') return hd; o = o.parent; } return null; }
