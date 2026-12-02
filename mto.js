@@ -615,7 +615,16 @@
     var TI = cbIT(lay), d = cbDims(c, pl, lay), cx = pl.x + d[0] / 2, cy = pl.y + d[1] / 2, best = null, sn = function (v) { return Math.round(v * 12) / 12; }, PS = arr(lay.places).filter(function (o) { return /part$/.test(o.key); });
     var host = keep && pl.hp ? PS.filter(function (o) { return o.pid === pl.hp; })[0] : null;
     if (host) best = [host, 0]; else PS.forEach(function (o) { var len = num(o.len) || 1, dist = o.rot === 90 ? Math.abs(cx - (o.x + TI / 2)) + Math.max(0, o.y - cy, cy - (o.y + len)) : Math.abs(cy - (o.y + TI / 2)) + Math.max(0, o.x - cx, cx - (o.x + len)); if (!best || dist < best[1]) best = [o, dist]; });
-    if (!best) return false; var o = best[0], len = num(o.len) || 1, dw = Math.min(DOOR_W[cbDoorT(pl)] || 3, len); pl.w = dw; pl.rot = o.rot === 90 ? 90 : 0; pl.hp = cbPid(o);
+    if (!best) return false; var o = best[0];
+    /* 437 (owner: Vinayak's far-right room has no wall on that line — the door jumped back): dropped on the same line past the partition's end, behind a crossing wall → a partition is made there (crossing wall → next wall / cabin wall) and the door goes in it */
+    (function () { var vt = o.rot === 90, ln = num(o.len) || 1, cu = vt ? cy - o.y : cx - o.x, off = vt ? Math.abs(cx - (o.x + TI / 2)) : Math.abs(cy - (o.y + TI / 2)); if (off > 2 || (cu >= -0.5 && cu <= ln + 0.5)) return;
+      var T = cbWT(lay), Lc = num(lay.L), Wc = num(lay.W), line = vt ? o.x : o.y, p = vt ? cy : cx, lo = T, hi = (vt ? Wc : Lc) - T;
+      PS.forEach(function (q) { if ((q.rot === 90) === vt) return; var ql = num(q.len) || 1, qa = vt ? q.x : q.y, qb = qa + ql, qc = vt ? q.y : q.x; if (line + TI < qa - 0.05 || line > qb + 0.05) return; if (qc + TI <= p && qc + TI > lo) lo = qc + TI; if (qc >= p && qc < hi) hi = qc; });
+      var a0 = vt ? o.y : o.x, a1 = a0 + ln; if (cu > ln) lo = Math.max(lo, a1); else hi = Math.min(hi, a0); if (hi - lo < 2) return;
+      if (Math.abs(lo - a1) < 0.02 || Math.abs(hi - a0) < 0.02) { if (cu > ln) o.len = Math.round((hi - a0) * 1000) / 1000; else { o.len = Math.round((a1 - lo) * 1000) / 1000; if (vt) o.y = lo; else o.x = lo; } return; }   /* no crossing wall in between → the same partition runs on */
+      var nw = { key: 'ppart', rot: o.rot, len: Math.round((hi - lo) * 1000) / 1000 }; if (o.pk) nw.pk = o.pk; if (vt) { nw.x = o.x; nw.y = lo; } else { nw.x = lo; nw.y = o.y; } cbPid(nw);
+      lay.places = arr(lay.places).concat([nw]); PS.push(nw); o = nw; })();
+    var len = num(o.len) || 1, dw = Math.min(DOOR_W[cbDoorT(pl)] || 3, len); pl.w = dw; pl.rot = o.rot === 90 ? 90 : 0; pl.hp = cbPid(o);
     var bad = PS.filter(function (q) { return q !== o && (q.rot === 90) !== (o.rot === 90); }).map(function (q) { var ql = num(q.len) || 1;
       if (o.rot === 90) { if (q.x > o.x + TI + 0.05 || q.x + ql < o.x - 0.05) return null; return [q.y - o.y - 0.15, q.y + TI - o.y + 0.15]; }
       if (q.y > o.y + TI + 0.05 || q.y + ql < o.y - 0.05) return null; return [q.x - o.x - 0.15, q.x + TI - o.x + 0.15]; }).filter(Boolean);
