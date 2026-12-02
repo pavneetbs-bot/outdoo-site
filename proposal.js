@@ -116,7 +116,8 @@ function qty(it, k) { const [w, d] = foot(it), L = Math.max(w, d), h = +it.h || 
     case 'cabin': case 'pergola': case 'deck': case 'shaftcover': case 'turf': case 'wroom': case 'staffr': case 'sroom': case 'proom': return w * d;
     case 'bar': return it.shape === 'L' ? w + d : it.shape === 'curve' ? L * 1.3 : L;
     case 'fbench': return it.shape === 'curve' ? L * 1.57 : L;
-    case 'counter': case 'bench': case 'w_wall': case 'w_rain': return L;
+    case 'counter': if (it.shape === 'L' || it.shape === 'U') { const aL = Math.max(0, (+it.d || 0) - 2); return (+it.w || 0) + (it.shape === 'U' ? 2 : 1) * aL; } return L;   /* 429: L / U counter = main run + arm(s) */
+    case 'bench': case 'w_wall': case 'w_rain': return L;
     case 'w_cascade': return 1;
     case 'w_geyser': return Math.max(1, Math.round(L / 2));
     case 'rack': return L * (h || 6);

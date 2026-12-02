@@ -5,10 +5,10 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=287';
-import { pergolaModel } from './pergola3d.js?v=272';
+import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=288';
+import { pergolaModel } from './pergola3d.js?v=273';
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick, snappy, panOne, eveOn, eveOff, eveSky as eveSky3, EVE_SUN } from './real3d.js?v=4';
-import { outline, sofaLayout } from './plan2d.js?v=56';
+import { outline, sofaLayout } from './plan2d.js?v=57';
 import { plantModel } from './plants3d.js?v=4';
 import { layCanvas, layPeriod, layRot, SPECS as LSPEC } from './floorlay.js?v=12';
 import { studioFloor, wall as sWall, person as sPerson } from './studio3d.js?v=9';   // 294: the design studio setting (planters)
@@ -1064,7 +1064,16 @@ let COVT = null; function coveStrip(g, bw, bd, x, z, y) { if (!R) return;   // 2
   [[1, 1, -Math.PI / 2], [1, -1, 0], [-1, -1, Math.PI / 2], [-1, 1, Math.PI]].forEach(([sx, sz, t0]) => { const m = new THREE.Mesh(new THREE.CircleGeometry(W0, 12, t0, Math.PI / 2), COVT.c); m.rotation.x = -Math.PI / 2; m.position.set(x + sx * bw / 2, (y || 0.03) - 0.001, z + sz * bd / 2); m.visible = !!R.night; m.userData.nightOnly = 1; g.add(m); R.nl.push(m); }); }   // 302 (owner): the glow turns round each corner instead of stopping square
 export { lampShade };
 const ROUNDC = new Set(['counter', 'bar', 'fbench', 'dining', 'table', 'bench']);/* 375: eased edges on tops / seats */
-export function generic(cat, w, d, h, it) { const g = generic0(cat, w, d, h, it); if (ROUNDC.has(cat)) roundSlabs(g); try { econLook(g, cat, w, d, h, it); } catch (e) {} return g; }
+export function generic(cat, w, d, h, it) { if (cat === 'counter' && it && (it.shape === 'L' || it.shape === 'U')) return counterLU(w, d, h, it);
+  const g = generic0(cat, w, d, h, it); if (ROUNDC.has(cat)) roundSlabs(g); try { econLook(g, cat, w, d, h, it); } catch (e) {} return g; }
+/* 429 (owner): an L / U food counter = straight counters joined at the corner — the main run along the back wall (its back = −z), the return arm(s) running to the front with their backs outward */
+const CTR_D = 2;
+function counterLU(w, d, h, it) { const g = new THREE.Group(), D = Math.min(CTR_D, d - 0.5), sub = Object.assign({}, it); delete sub.shape; const fl = it.flip ? -1 : 1, aL = Math.max(1, d - D);
+  const put = (W, x, z, ry) => { const m = generic('counter', W, D, h, sub); m.position.set(x, 0, z); m.rotation.y = ry; g.add(m); };
+  put(w, 0, -d / 2 + D / 2, 0);
+  put(aL, fl * (w / 2 - D / 2), -d / 2 + D + aL / 2, -fl * Math.PI / 2);
+  if (it.shape === 'U') put(aL, -fl * (w / 2 - D / 2), -d / 2 + D + aL / 2, fl * Math.PI / 2);
+  return g; }
 // 415 (owner): "make it economical" picks show in the design — fixed seating without a backrest (the back and its cushions taken off),
 // a bar / food counter with or without storage (cabinet doors vs open bays with a shelf, on the bartender's side of a bar / the front of a counter)
 function econLook(g, cat, w, d, h, it) { if (!it) return;
