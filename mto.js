@@ -79,11 +79,13 @@
 
   // 156: "Customise your cabin" — a cabin priced from its layout (same as _mto_cabin in the database)
   var SIDES = ['front', 'right', 'back', 'left'];
+  var CB_BIG = false; function cbBigOn() { try { return CB_BIG || (typeof S !== 'undefined' && S && S.fromPlan != null); } catch (e) { return CB_BIG; } }
   function cabin(c, lay) {
     var isObj = function (v) { return v && typeof v === 'object' && !Array.isArray(v); };
     if (!isObj(c) || !isObj(lay)) return { ok: false, error: 'Lay out your cabin' };
     var dv = function (v, d) { v = num(v); return v == null ? d : v; };
     var Lmin = dv(c.L && c.L.min, 8), Lmax = dv(c.L && c.L.max, 40), Wmin = dv(c.W && c.W.min, 8), Wmax = dv(c.W && c.W.max, 20), bay = dv(c.bay, 4);
+    if (cbBigOn()) { Lmax = Math.max(Lmax, 80); Wmax = Math.max(Wmax, 40); }   /* 433 (owner: Amanpreet's 23′ 11″ × 20′ 8″ cabin — every option in the customiser said 'not possible here'): a cabin from the planner may be bigger than the catalogue (268: up to 80 × 40, confirmed by our team) — it was refused here as 'Width must be 4 to 20 ft', so no option could be priced */
     var L = num(lay.L), W = num(lay.W);
     var in12 = function (v) { return v != null && Math.abs(v * 12 - Math.round(v * 12)) <= 0.001; };   /* 394 (owner): feet + inches (= _mto_cabin 261) */
     if (L == null || !in12(L) || L < Lmin || L > Lmax) return { ok: false, error: 'Length must be ' + Lmin + ' to ' + Lmax + ' ft' };
@@ -213,7 +215,7 @@
         tracks: nm(trk), full_doors: lay.full_doors === true, gutter: gsd, proj: pj,
         floor: nm(flo), wall_fin: wfin, deck_lights: dls, ceiling_type: nm(ceilT), wing: wout, cut: cut ? { corner: cut.corner, ax: cut.ax, bz: cut.bz } : null } };
   }
-  window.mtoCabin = cabin; window.mtoCbSync = function (c, l) { cbSync(c, l); return l; };   /* 270: test hook */
+  window.mtoCabin = function (c, l, big) { var o = CB_BIG; CB_BIG = big !== false; try { return cabin(c, l); } finally { CB_BIG = o; } };   /* 433: the planner / proposal price big cabins too */ window.mtoCbSync = function (c, l) { cbSync(c, l); return l; };   /* 270: test hook */
   function price(m, o, payPct) {
     o = o || {};
     if (m && m.unit === 'cabin') {   // 156: priced from the layout, then quoted as one piece
@@ -617,6 +619,10 @@
     var bad = PS.filter(function (q) { return q !== o && (q.rot === 90) !== (o.rot === 90); }).map(function (q) { var ql = num(q.len) || 1;
       if (o.rot === 90) { if (q.x > o.x + TI + 0.05 || q.x + ql < o.x - 0.05) return null; return [q.y - o.y - 0.15, q.y + TI - o.y + 0.15]; }
       if (q.y > o.y + TI + 0.05 || q.y + ql < o.y - 0.05) return null; return [q.x - o.x - 0.15, q.x + TI - o.x + 0.15]; }).filter(Boolean);
+    /* 433 (owner: Vinayak's cabin — a door at the far right, where only ~2′ 9″ of wall is left past the crossing partition, jumped back to the left stretch): the door takes the free stretch of wall it is dropped on and narrows to fit it (never under 2 ft) */
+    (function () { var cu = o.rot === 90 ? cy - o.y : cx - o.x, cut = bad.slice().sort(function (p, q) { return p[0] - q[0]; }), segs = [], at = 0; cut.forEach(function (b) { if (b[0] > at) segs.push([at, Math.min(b[0], len)]); at = Math.max(at, b[1]); }); if (at < len) segs.push([at, len]);
+      var sg = null, bd = 1e9; segs.forEach(function (g) { if (g[1] - g[0] < 2) return; var dd = cu < g[0] ? g[0] - cu : cu > g[1] ? cu - g[1] : 0; if (dd < bd) { bd = dd; sg = g; } });
+      if (sg && sg[1] - sg[0] < dw - 0.01) { dw = Math.floor((sg[1] - sg[0]) * 12) / 12; pl.w = dw; } })();
     var ok = function (u) { return u >= -0.01 && u + dw <= len + 0.01 && !bad.some(function (b) { return u < b[1] && u + dw > b[0]; }); };
     var u0 = Math.max(0, Math.min(sn((o.rot === 90 ? cy - o.y : cx - o.x) - dw / 2), len - dw)), u = u0;
     if (!ok(u0)) { for (var k = 1; k < 600; k++) { var a = sn(u0 + k / 12), b = sn(u0 - k / 12); if (ok(a)) { u = a; break; } if (ok(b)) { u = b; break; } } }
@@ -1487,7 +1493,7 @@
       var stp = function (key, lbl, lo, hi2) { var v0 = num(lay[key]), vt = fi(v0).replace("'-", '′ ').replace('"', '″'), bt = function (d, t) { var v = v0 + d / 12; return '<button type="button" class="wz-pm wz-pmi" data-cstep="' + key + ':' + d + '" aria-label="' + lbl + ' ' + t + '"' + (v < lo - 1e-6 || v > hi2 + 1e-6 ? ' disabled' : '') + '>' + t + '</button>'; };   /* 394 (owner): feet + inches */
         return '<div class="wz-row" style="cursor:default"><span><b>' + lbl + '</b><small>' + szTxt(lo) + ' to ' + szTxt(hi2) + '</small></span>' + szcHtml('data-cstep', key, v0, { min: lo, max: hi2, lbl: lbl }) + '</div>'; };   /* 412 */
       var Hc = cbH(lay), hb = function (d, t, lbl) { var v = Math.round((Hc + d / 12) * 12) / 12; return '<button type="button" class="wz-pm wz-pmi" data-cstep="H:' + d + '" aria-label="' + lbl + '"' + (v < 7 - 1e-6 || v > 11 + 1e-6 ? ' disabled' : '') + '>' + t + '</button>'; };   /* 355 (owner): L × W × clear height on one screen, no Small / Medium / Large */
-      h += '<p class="wz-lbl wz-nb">Size · outside</p>' + stp('L', 'Length', lay.use ? 4 : Math.max(8, num(c.L && c.L.min) || 8), num(c.L && c.L.max) || 40) + stp('W', 'Width', lay.use ? 4 : Math.max(8, num(c.W && c.W.min) || 8), num(c.W && c.W.max) || 20);
+      h += '<p class="wz-lbl wz-nb">Size · outside</p>' + stp('L', 'Length', lay.use ? 4 : Math.max(8, num(c.L && c.L.min) || 8), Math.max(num(c.L && c.L.max) || 40, cbBigOn() ? 80 : 0)) + stp('W', 'Width', lay.use ? 4 : Math.max(8, num(c.W && c.W.min) || 8), Math.max(num(c.W && c.W.max) || 20, cbBigOn() ? 40 : 0));
       var hv2 = fi(Hc).replace("'-", '′ ').replace('"', '″');   /* 357 (owner): one − / + (1 inch) and a box you can type in, like Length / Width */
       h += '<div class="wz-row" style="cursor:default"><span><b>Clear height</b><small>floor to ceiling inside · 7–11 ft</small></span>' + szcHtml('data-cstep', 'H', Hc, { min: 7, max: 11, lbl: 'Clear height' }) + '</div>';
       if (S.studio && cbBay(c, 'open') && !lay.use) h += cbShapeUI(c, lay, o);   /* 360 (owner): Rectangle / L / T, like the planner's roof cuts */
@@ -1954,6 +1960,7 @@
     document.body.appendChild(sh);
   }
   window.mtoState = function () { return S; };   // for tests
+  window.mtoCbDoor = function (c, lay, pl, keep) { return cbDoorSnap(c, lay, pl, keep); }; window.mtoCbClamp = function (c, lay, pl) { cbClamp(c, lay, pl); return pl; };   // 433 test hooks
   window.mtoLookNow = function () { return lookNow(); };   // for tests
   window.cbOpenSheet = function () { var sh = document.getElementById('cbSheet'); if (sh) sh.classList.add('open'); };
   window.cbNext = function () {
@@ -2009,7 +2016,7 @@
   window.cbPricesClose = function (fromPop) { var el = document.getElementById('cbAvg'); if (!el || !el.classList.contains('open')) return; if (!fromPop && history.state && history.state.v === 'modal') return history.back(); el.classList.remove('open'); document.body.classList.remove('flt-open'); };
   function cbCheap() {   // the studio starts from the lowest price: smallest size, one door, no rooms, no extras — every choice after only adds
     var c = PRODS[S.id].cz.cabin, lay = S.o.layout, w = S.wz, lo = function (list, key) { list = arr(list); if (!list.length) return; var best = null; list.forEach(function (x) { var t = wzTry(c, lay, function (l2) { l2[key] = x.name; }); if (t != null && (!best || t < best[0])) best = [t, x.name]; }); if (best) lay[key] = best[1]; };
-    var Lmin = num(c.L && c.L.min) || 8, Wmin = num(c.W && c.W.min) || 8, Lmax = num(c.L && c.L.max) || 40, Wmax = num(c.W && c.W.max) || 20;
+    var Lmin = num(c.L && c.L.min) || 8, Wmin = num(c.W && c.W.min) || 8, Lmax = num(c.L && c.L.max) || 40, Wmax = num(c.W && c.W.max) || 20; if (cbBigOn()) { Lmax = Math.max(Lmax, 80); Wmax = Math.max(Wmax, 40); }
     var z = WZ_SIZES.filter(function (y) { return y[1] >= Lmin && y[2] >= Wmin && y[1] <= Lmax && y[2] <= Wmax; })[0]; lay.L = z ? z[1] : Lmin; lay.W = z ? z[2] : Wmin;
     lay.items = {}; lay.places = []; lay.full_doors = false; lay.gutter = null;
     if (c.proj) { var P = c.proj, f0 = function (l) { return (arr(l)[0] || {}).name; }; lay.proj = { sides: P.required ? ['front'] : [], design: f0(P.designs), top: f0(P.tops), under: f0(P.unders) }; }
