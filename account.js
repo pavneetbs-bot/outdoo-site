@@ -247,7 +247,7 @@
         <button class="btn" style="padding:9px 16px" onclick="acShAdd('${k}','${id}')">Share</button></div>
       <div style="margin:10px 0 2px"><b class="sm">How long can they open it?</b><div id="acShDays" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${SHD.map(d => `<button type="button" class="btn ghost" data-d="${d[0]}" onclick="acShPick(this)" style="padding:6px 12px;border-radius:99px${d[0] === 7 ? ';background:#FBEFE9;border-color:#C26445;color:#9C4127' : ''}">${d[1]}</button>`).join('')}<input id="acShDn" type="number" min="1" max="3650" placeholder="Days" oninput="acShPick(null)" style="width:74px;padding:6px;border:1px solid #ccc;border-radius:99px;text-align:center"></div></div>
       <p class="mut sm" style="margin:6px 0 14px">${k === 'plan' ? 'Can edit: their changes save into this plan. One person edits at a time — the others see who is editing.' : 'Proposals are shared view only.'} View only: no prices, no downloads, no copies. No outrr account yet? They get it as soon as they sign up with that email / mobile.</p>
-      <b class="sm">Shared with</b>${list.length ? list.map(r => `<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid #eee"><div class="sm">${esc(r.name || r.email || r.phone)}<div class="mut sm">${esc([r.name ? r.email : '', r.name || r.email ? r.phone : ''].filter(Boolean).join(' · '))}${r.linked ? '' : ' · waiting for sign-up'}</div><div class="sm" style="color:${r.expires_at && new Date(r.expires_at) < Date.now() ? '#9B2C22' : '#6A6258'}">${r.expires_at ? (new Date(r.expires_at) < Date.now() ? 'Ended ' : 'Open till ') + d8(r.expires_at, true) : 'No time limit'} · <a style="cursor:pointer;text-decoration:underline" onclick="acShDays('${k}','${id}','${r.id}',7,true)">+7 days</a> · <a style="cursor:pointer;text-decoration:underline" onclick="acShDays('${k}','${id}','${r.id}',30,true)">+30 days</a>${r.expires_at ? ` · <a style="cursor:pointer;text-decoration:underline" onclick="acShDays('${k}','${id}','${r.id}',0,false)">No limit</a>` : ''}</div></div>
+      <b class="sm">Shared with</b>${list.length ? list.map(r => `<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid #eee"><div class="sm">${esc(r.name || r.email || r.phone)}<div class="mut sm">${esc([r.name ? r.email : '', r.name || r.email ? r.phone : ''].filter(Boolean).join(' · '))}${r.linked ? '' : ' · waiting for sign-up'}</div>${r.email ? `<div class="mut sm">${r.mail_at ? 'Emailed ' + d8(r.mail_at, true) + ' · ' : ''}${r.expires_at && new Date(r.expires_at) < Date.now() ? '' : `<a style="cursor:pointer;text-decoration:underline" onclick="acShResend('${k}','${id}','${r.id}')">Resend email</a>`}</div>` : ''}<div class="sm" style="color:${r.expires_at && new Date(r.expires_at) < Date.now() ? '#9B2C22' : '#6A6258'}">${r.expires_at ? (new Date(r.expires_at) < Date.now() ? 'Ended ' : 'Open till ') + d8(r.expires_at, true) : 'No time limit'} · <a style="cursor:pointer;text-decoration:underline" onclick="acShDays('${k}','${id}','${r.id}',7,true)">+7 days</a> · <a style="cursor:pointer;text-decoration:underline" onclick="acShDays('${k}','${id}','${r.id}',30,true)">+30 days</a>${r.expires_at ? ` · <a style="cursor:pointer;text-decoration:underline" onclick="acShDays('${k}','${id}','${r.id}',0,false)">No limit</a>` : ''}</div></div>
         <div style="display:flex;gap:6px;align-items:center">${opt(r)}<button class="btn ghost" style="padding:4px 10px" onclick="acShDel('${k}','${id}','${r.id}')">Remove</button></div></div>`).join('') : '<p class="mut sm">Not shared yet.</p>'}
       <div style="margin-top:12px">${tabLog ? `<b class="sm">Activity</b>${log.length ? log.map(l => `<div class="sm" style="padding:5px 0;border-bottom:1px solid #f2f2f2"><b>${esc(l.who || '—')}</b> ${ACTN[l.action] || esc(l.action)}${l.target ? ' · ' + esc(l.target) : ''}${l.n > 1 ? ` <span class="mut">(×${l.n})</span>` : ''}<div class="mut sm">${d8(l.at, true)}${l.n > 1 || l.secs ? ' – ' + d8(l.last_at, true) : ''}${l.secs ? ' · ' + shMin(l.secs) : ''}${l.seen && l.seen.length ? ' · looked at ' + esc(l.seen.map(shSeen).join(', ')) : ''}</div></div>`).join('') : '<p class="mut sm">Nothing yet.</p>'}` : `<a style="cursor:pointer;text-decoration:underline" onclick="acShare('${k}','${id}',true)">See activity — who opened or changed it</a>`}</div>`) }
   window.acShAdd = async (k, id) => { const to = ($('acShTo') || {}).value || '', rl = ($('acShRl') || {}).value || 'view'; if (!to.trim()) return say('Enter an email or mobile number')
@@ -256,6 +256,7 @@
   window.acShRole = async (k, id, sid, rl) => { try { await rpc('share_set', { p_share: sid, p_role: rl }); say('Access changed') } catch (e) { say(e.message) } acShare(k, id) }
   window.acShPick = b => { document.querySelectorAll('#acShDays [data-d]').forEach(x => { x.removeAttribute('data-on'); x.style.background = ''; x.style.borderColor = ''; x.style.color = '' }); if (b) { b.setAttribute('data-on', 1); b.style.background = '#FBEFE9'; b.style.borderColor = '#C26445'; b.style.color = '#9C4127'; const n = $('acShDn'); if (n) n.value = '' } }
   window.acShDays = async (k, id, sid, d, add) => { try { await rpc('share_days', { p_share: sid, p_days: d, p_add: !!add }); say(d ? 'Time added' : 'No time limit now') } catch (e) { say(e.message) } acShare(k, id) }
+  window.acShResend = async (k, id, sid) => { try { await rpc('share_resend', { p_share: sid }); say('Email sent again') } catch (e) { say(e.message) } acShare(k, id) }   // 279
   window.acShDel = async (k, id, sid) => { if (!confirm('Stop sharing with this person?')) return; try { await rpc('share_remove', { p_share: sid }); acShare(k, id) } catch (e) { say(e.message) } }
 
   // ---------------------------------------------------------------- orders
@@ -549,6 +550,29 @@
   if (IH === '#proposals') setTimeout(() => acOpen('proposals'), 300)
   { const m = /^#proposal=([0-9a-f-]{36})$/.exec(IH); if (m) { window._acPropWant = m[1]; setTimeout(() => acOpen('proposals'), 300) } }   // the proposal email: open that proposal
   if (IH === '#shared') setTimeout(() => acOpen('shared'), 300)   // 224: the share email's link
+  { const m = /^#share=([0-9a-f]{40,64})$/.exec(IH); if (m) setTimeout(() => acShareLink(m[1]), 300) }   // 279: the share email's button signs them in — no code
+  window.acShareLink = async function (tk) {
+    if (!S().url) return
+    const busy = window.outrrBusy ? outrrBusy(['Opening what was shared with you…', 'Signing you in…']) : () => {}
+    let j = null
+    try { const r = await fetch(S().url + '/functions/v1/share-login', { method: 'POST', headers: { apikey: S().anon, Authorization: 'Bearer ' + S().anon, 'Content-Type': 'application/json' }, body: JSON.stringify({ token: tk }) }); j = await r.json() } catch (e) { j = { ok: false, why: 'error' } }
+    busy()
+    j = j || { ok: false, why: 'error' }
+    const open = () => j.kind === 'plan' ? (window.outrrPlan ? outrrPlan({ shared: j.id }) : acOpen('shared')) : j.kind === 'proposal' ? acShOpen('proposal', j.id) : acOpen('shared')
+    const viaCode = async () => { if (await token()) return open(); pendingNext = open; pendingWhy = 'Sign in to open what was shared with you'; signIn(j.email || '') }
+    if (!j.ok) {
+      if (j.why === 'ended') { say('This share has ended — ask ' + (j.by || 'the owner') + ' to share it again'); return acOpen('shared') }
+      if (j.why === 'gone' || j.why === 'bad') { say('This link no longer works — the owner may have stopped sharing'); return acOpen('shared') }
+      return viaCode()   // team / seller login, an email older than 30 days, or a hiccup: the normal code
+    }
+    if (sess && sess.email && sess.email.toLowerCase() !== j.email) {
+      if (!confirm('This link is for ' + j.email + '. You are signed in as ' + sess.email + '. Switch to ' + j.email + '?')) return acOpen('shared')
+      try { await auth('logout', {}, sess.access_token) } catch (e) {}
+      saveSess(null); me = null; orders = null
+    }
+    if (!sess) { try { keep({ ...(await auth('verify', { type: 'magiclink', token_hash: j.token_hash })), user: { email: j.email } }) } catch (e) { return viaCode() } }
+    open()
+  }
   if (qs.has('wishlist')) setTimeout(() => acWishlist(), 400)
   if (qs.has('track') || IH === '#track') setTimeout(() => acTrack(qs.get('track') || ''), 300)
 
