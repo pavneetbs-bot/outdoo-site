@@ -6,9 +6,9 @@
 // move only in step 1. Undo / redo. Saved in this browser (localStorage outrr_plan). Phase 2: pick the real design per item + cart.
 import * as S3 from './space3d.js?v=306';
 import { layUrl } from './floorlay.js?v=12';
-import * as P2 from './plan2d.js?v=57';
+import * as P2 from './plan2d.js?v=58';
 import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=4';
-import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=292';
+import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=293';
 import * as TM from './terrace-match.js?v=5';
 
 const KEY = 'outrr_plan', PAR = 0.75;
@@ -238,7 +238,8 @@ function clashes(it, i) {   // what it would sit on
   if (!fl && (S.site.rcc || []).some(R => (R.cols || []).some(c => hit(r, c)))) return 'block';   /* 349e: the chajja's RCC columns */   // 258 (owner): a deck, pergola or cabin can go over a shaft
   const under = (a, b) => (UMB.has(a.cat) && !UMB.has(b.cat) && b.cat !== 'cabin') || (UMB.has(b.cat) && !UMB.has(a.cat) && a.cat !== 'cabin');   // 203: seating, a bar, planters… can stand under a pergola
   const elR = (S.su && S.su.on && SUQ[S.su.q] === 'eplan') || S._igDec;   // 302: S._igDec = a big piece being dropped — furniture / plants make way after   // 266: round 2 — the hidden decor makes way later (decorFit)
-  if (it.cat !== 'graffiti' && S.items.some((o, j) => j !== i && !att(o) && o.cat !== 'graffiti' && !(elR && isDecor(o)) && CAT[o.cat] && CAT[o.cat].kind !== 'floor' && (!fl || o.cat === 'cabin') && !under(it, o) && hit((it.cat === 'cabin' || (it.pod && isCab(o))) && o.cat !== 'pergola' ? cabBodyR(it) : r, isCab(it) && isCab(o) ? cabBodyR(o) : cabR(o, it))   /* 426: two cabins / pods are checked body to body — their walls may touch */)) return 'item';   /* 421: the other way round too — a counter under a cabin's projection doesn't block the cabin */
+  const bq = it.old && befStep();   /* 432 (owner): on the 'as it stands' steps an existing thing is placed where it really is — the new design (not shown there) never blocks it, it makes way after (oldFix) */
+  if (it.cat !== 'graffiti' && S.items.some((o, j) => j !== i && !att(o) && o.cat !== 'graffiti' && !(elR && isDecor(o)) && !(bq && !o.old) && CAT[o.cat] && CAT[o.cat].kind !== 'floor' && (!fl || o.cat === 'cabin') && !under(it, o) && hit((it.cat === 'cabin' || (it.pod && isCab(o))) && o.cat !== 'pergola' ? cabBodyR(it) : r, isCab(it) && isCab(o) ? cabBodyR(o) : cabR(o, it))   /* 426: two cabins / pods are checked body to body — their walls may touch */)) return 'item';   /* 421: the other way round too — a counter under a cabin's projection doesn't block the cabin */
   if (S.items.some((o, j) => j !== i && !att(o) && (fl ? FLX.has(it.cat) && FLX.has(o.cat) && it.cat !== o.cat : false) && hit(r, rectI(o)))) return 'item';   // 224: nothing stands on the pathway; pathway / grass / deck don't overlap   // decking goes under things, never under a cabin
   return '';
 }
@@ -754,9 +755,11 @@ function wallStick(G) {   // 352 (owner): fixed seating always sits against a wa
     flush(nb[0]); its[0].wside = nb[0]; const g2 = gaps(), ax = alongX ? ['left', 'right'] : ['back', 'front'], p = ax.filter(sd => ok(g2[sd]) && g2[sd] < 1.5).sort((a, b) => g2[a] - g2[b])[0]; if (p) flush(p); return; }
   if (k === 'counter' || k === 'bar') { if (!one || (k === 'bar' && its[0].shape && its[0].shape !== 'straight')) return;   /* 427: a bar within 1 ft of a wall / feature wall sticks to it too (its bartender side to the wall) */ const g = gaps(), nb = SD.filter(sd => ok(g[sd]) && g[sd] < 1).sort((a, b) => g[a] - g[b]); if (!nb.length) return;
     turn(nb[0]); flush(nb[0]); const g2 = gaps(), ax = nb[0] === 'left' || nb[0] === 'right' ? ['back', 'front'] : ['left', 'right'], p = ax.filter(sd => ok(g2[sd]) && g2[sd] < 1).sort((a, b) => g2[a] - g2[b])[0]; if (p) flush(p); return; }
-  if (one) { const g = gaps(), sd = its[0].wside && ok(g[its[0].wside]) ? its[0].wside : SD.filter(z => ok(g[z])).sort((a, b) => g[a] - g[b])[0]; if (!sd) return; turn(sd); flush(sd); its[0].wside = sd;
-    const g2 = gaps(), ax = sd === 'left' || sd === 'right' ? ['back', 'front'] : ['left', 'right'], p = ax.filter(z => ok(g2[z]) && g2[z] < 1).sort((a, b) => g2[a] - g2[b])[0]; if (p) flush(p); return; }
-  const g = gaps(), sx = g.left <= g.right ? 'left' : 'right', sz = g.back <= g.front ? 'back' : 'front'; flush(sx); flush(sz); }   /* L / curved seating: into the nearest corner */
+  /* 432 (owner: 'seating nahi chipak rahi'): fixed seating goes onto the nearest wall where it has room (slid ≤ 6 ft along it) — an L / curve into the corner only when the other wall is within 2 ft. It used to jump to the nearest wall / a far corner even when something stood there, and was then refused */
+  const tryW = (cands, place) => { const kp = its.map(o => JSON.stringify(o)); for (const sd of cands) { place(sd); its.forEach(o => { o.wside = sd; }); let fine = false; try { fine = !G.some(j => S.items[j] && (!inside(rectI(S.items[j])) || clashes(S.items[j], j))) || wallSlide(G, 6); } catch (e) {} if (fine) return true; its.forEach((o, n) => { Object.keys(o).forEach(k => delete o[k]); Object.assign(o, JSON.parse(kp[n])); }); } return false; };
+  const g = gaps(), ws0 = its[0].wside, cands = SD.filter(z => ok(g[z])).sort((a, b) => (a === ws0 ? -1 : b === ws0 ? 1 : g[a] - g[b]));
+  if (one) { tryW(cands, sd => { turn(sd); flush(sd); const g2 = gaps(), ax = sd === 'left' || sd === 'right' ? ['back', 'front'] : ['left', 'right'], p = ax.filter(z => ok(g2[z]) && g2[z] < 1).sort((a, b) => g2[a] - g2[b])[0]; if (p) flush(p); }); return; }
+  tryW(cands, sd => { flush(sd); const g2 = gaps(), ax = sd === 'left' || sd === 'right' ? ['back', 'front'] : ['left', 'right'], p = ax.filter(z => ok(g2[z]) && g2[z] < 2).sort((a, b) => g2[a] - g2[b])[0]; if (p) flush(p); }); }   /* 432 (owner: 'seating nahi chipak rahi'): L / curved seating goes onto the nearest wall, and into the corner only when the other wall is within 2 ft — it used to jump to a far corner, land on something and be refused */
 /* 408 (owner): existing seating / planters are always against a wall — ⇄ Change wall moves them to the next wall round (L / curved seating: the next corner), slid along it to a free stretch */
 const WCYC = ['back', 'right', 'front', 'left'];
 function wallSlide(G, mx) { const its = G.map(j => S.items[j]), bad = () => G.some(j => !inside(rectI(S.items[j])) || clashes(S.items[j], j)); if (!bad()) return true; const sd = its[0].wside, ax = sd === 'left' || sd === 'right' ? 'z' : 'x', b0 = its.map(o => o[ax]);
@@ -1195,6 +1198,7 @@ function suPgs() { const su = S.su, n = (S.bsel || {}).pergola || 0; su.pgs = (s
 // 246: what can be taken down — old things built on the roof, rooms / shafts / lift room, tiles on the walls, the floor
 function suRemList() { const su = S.su || {}, L = [], hv = su.have || {}, t = S.site; HAVE.forEach(([k, tt]) => { if (hv[k] && k !== 'troom') L.push({ k: 'old_' + k, t: 'Existing ' + tt.toLowerCase() + (hv[k] > 1 ? ' (' + hv[k] + ')' : ''), ic: k === 'efloor' ? 'deck' : k }); });
   (t.blocks || []).concat(t.gone || []).forEach(b => { if (b.type === 'mumty' || b.type === 'ac') return; L.push({ k: 'blk_' + b.id, t: (b.pent ? 'Penthouse' : b.type === 'room' && b.name ? b.name : { room: 'Room', tank: 'Water tank', shaft: 'Shaft', lift: 'Lift room', troom: 'Temporary room (' + (b.mat === 'pvc' ? 'PVC sheet' : 'net') + ')' }[b.type] || b.type) + ' ' + Math.round(b.w) + ' × ' + Math.round(b.d) + ' ft', ic: b.type === 'room' || b.type === 'troom' ? 'room' : b.type }); });
+  { const R = Array.isArray(t.rails) ? t.rails.filter(r => r && r.p && r.q) : [], ft = Math.round(R.reduce((n, r) => n + Math.hypot(r.q[0] - r.p[0], r.q[1] - r.p[1]), 0)); if (R.length && t.kind === 'terrace') L.push({ k: 'rails', t: 'Existing railing (' + ft + ' ft)', ic: 'railing' }); }   /* 432 (owner): an existing railing can be taken down too — its kerb stays, the railing goes */
   if (hv.pergola && su.pgDeck) L.push({ k: 'old_pgdeck', t: 'Deck under the existing pergola', ic: 'deck' });   // 265 (owner): everything that stands there now can be kept or taken down
   if (false) L.push({ k: 'tankscr', t: 'Screen round the water tanks', ic: 'privacy' });
   if (false) L.push({ k: 'shaftcov', t: 'Shaft cover (' + ((SMAT_NOW.find(z => z[0] === su.shaftNow) || [0, ''])[1]).toLowerCase() + ')', ic: 'shaft' });
@@ -1234,6 +1238,7 @@ function oldFix() { const su = S.su; if (!su || !S.items) return; const L = su.p
   S.items.forEach((o, i) => { if (!o.old || o.cat !== 'planter') return; const v = L[k++] || o.pm || 'civil'; if (o.pm !== v || o.frp) { o.pm = v; o.frp = false; o.label = 'Existing planter (' + (v === 'fab' ? 'fabricated' : 'civil') + ')'; if (!o.h || o.h < 1.5) o.h = 2; ch = true; }
     if (!o._tr && !o.hand) { o._tr = 1; ch = true; if (+o.w === +o.d) { const k0 = JSON.stringify(o), x0 = +o.x, z0 = +o.z, s0 = +o.w; o.rot = 0; const ok = [[4, 1.5], [1.5, 4]].some(([w, d]) => [[0, 0], [s0 - w, 0], [0, s0 - d], [s0 - w, s0 - d], [(s0 - w) / 2, (s0 - d) / 2]].some(([ox, oz]) => { o.w = w; o.d = d; o.x = rIn(x0 + ox); o.z = rIn(z0 + oz); return inside(rectI(o)) && !clashes(o, i); })); if (!ok) Object.assign(o, JSON.parse(k0)); } } });   /* a built-in planter is a trough, not a pot — either way round, wherever it fits there */
   const todo = S.items.filter(o => o.old && !o._st2 && (o.cat === 'planter' || o.cat === 'fbench')); if (todo.length) { S.items.forEach(o => { if (todo.includes(o)) delete o.hand; }); oldStick(new Set(todo)); S.items.forEach((o, i) => { if (!todo.includes(o)) return; o._st2 = 1; o._st = 1; if (clashes(o, i)) { const G = grpOf(i); try { wallSlide(G, 8); } catch (e) {} } }); ch = true; }
+  { const sg = oldSig(); if (S._oldSg !== undefined && S._oldSg !== sg && !QUIET) { try { const r = fitNewSafe(); if (r[0] || r[1]) { ch = true; try { cabFixAll(); } catch (e) {} suToast(r[1] ? 'Something in your new design now stands on an existing thing — move it on Main elements' : (r[0] > 1 ? r[0] + ' things' : 'One thing') + ' in your new design moved to make room', !!r[1]); } } catch (e) {} } S._oldSg = oldSig(); }
   return ch; }
 function oldStick(set) { S.items.forEach((o, i) => { if (!o.old || o.hand || !set.has(o) || (o.cat !== 'planter' && o.cat !== 'fbench')) return; const G = grpOf(i); if (G[0] !== i) return; const kp = G.map(j => JSON.stringify(S.items[j])); try { wallStick(G); } catch (e) {} if (G.some(j => clashes(S.items[j], j)) && !wallSlide(G, 8)) { G.forEach((j, k) => Object.assign(S.items[j], JSON.parse(kp[k]))); try { wallNext(i); } catch (e) {} } }); }   /* 408: no room on the nearest wall → the next wall that has room */   /* 405 (owner): existing seating / planters sit flush on the parapet */
 function efTxt(v) { v = Math.round(+v || 0); return (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + '″'; }
@@ -1257,6 +1262,7 @@ function befQ() { const su = S.su; return !su || !su.on || BEFQ.includes(SUQ[su.
 function rmAny() { const rm = (S.su || {}).rm || {}; return Object.keys(rm).some(k => rm[k]); }
 function suGone(on) {   // 284 (owner): the roof as it stood (before) or with the take-down applied (the base for the design) — what is taken down waits in site.goneIt / site.gone
   const t = S.site, su = S.su; if (!t || !su) return; const so = S.sel != null ? S.items[S.sel] : null;
+  t.railsOff = !!(on && (su.rm || {}).rails);
   t.goneIt = t.goneIt || []; t.gone = t.gone || [];
   if (t.goneIt.length) { S.items = S.items.concat(t.goneIt); t.goneIt = []; }
   if (t.gone.length) { t.blocks = (t.blocks || []).concat(t.gone); t.gone = []; }
@@ -1274,7 +1280,7 @@ function suExShow(before) {   // 285 (owner): what stands on the roof now — pi
 function liveSnap(base) {   /* 382 (owner, Anuradha's plan: things added later in 'Already built' / Roof didn't show when looking back): the roof before / the base are worked out from the plan as it is now, not from a copy taken when that step was first passed */
   const t = S.site || {}, su = S.su || {}, rm = su.rm || {}, cp = o => JSON.parse(JSON.stringify(o)), pd = o => o.cat === 'deck' && /under the pergola/.test(o.label || ''), out = o => o.ef ? rm.old_efloor : pd(o) ? rm.old_pgdeck || rm.old_pergola : rm['old_' + o.cat];
   const blocks = (t.blocks || []).concat(t.gone || []).filter(b => !base || !rm['blk_' + b.id]), items = (S.items || []).concat(t.goneIt || []).filter(o => o.old && (!base || !out(o)));
-  return { blocks: cp(blocks), items: cp(items), at: Date.now() }; }
+  return { blocks: cp(blocks), items: cp(items), railsOff: !!(base && rm.rails), at: Date.now() }; }
 function suSnap() { const t = S.site; return { blocks: JSON.parse(JSON.stringify(t.blocks || [])), items: JSON.parse(JSON.stringify(S.items.filter(o => o.old))), at: Date.now() }; }   // 284: saved with the plan — su.before / su.base
 function suRemApply() {   // blocks marked 'take down' leave the roof (kept aside in site.gone so 'Keep' brings them back)
   const t = S.site, su = S.su; if (t.kind !== 'terrace') return; t.gone = t.gone || []; const all = t.blocks.concat(t.gone);
@@ -1312,6 +1318,9 @@ function pfSame(a, b) { if (a === b) return true; try { return jst(JSON.parse(a)
 function pfOf(k, n) { const su = S.su; return jst(k === 'cabin' ? [(su.cab || [])[n] || null, su.cs || null] : k === 'fbench' ? [(su.fbs || [])[n] || null, (su.fbp || [])[n] || null] : ((su[(PREFK[k] || [])[0]] || [])[n] || null)); }
 function suFill() { const B = S.bsel || {}; try { suCab(); suBars(); suPgs(); suSofa(); suArr('fbs', B.fbench || 0, 'L'); suArr('fbp', B.fbench || 0, 'none'); suArr('wm', B.water || 0, 'cascade'); suArr('fd', B.feature || 0, 'fluted'); } catch (e) {} }
 function pfAll() { suFill(); const o = {}; Object.keys(PREFK).forEach(k => { o[k] = grpsOf(k).map((g, n) => pfOf(k, n)); }); return o; }
+function befStep() { const su = S.su; return !!(su && su.on && !su.addK && BEFQ.includes(SUQ[su.q])); }
+function oldSig() { return (S.items || []).filter(o => o.old).map(o => [o.cat, o.x, o.z, o.w, o.d, o.rot || 0].join(',')).join('|'); }
+function fitNewSafe() { let mv = 0, st = 0; for (let i = 0; i < S.items.length; i++) { const it = S.items[i]; if (it.old || att(it) || clashes(it, i) !== 'item') continue; if (!S.items.some((o, j) => j !== i && o.old && !att(o) && hit(rectI(it), rectI(o)))) continue; const k = JSON.stringify(it); if (settle(it, i, [it.x, it.z])) { if (JSON.stringify(it) !== k) mv++; } else { Object.assign(it, JSON.parse(k)); st++; } } return [mv, st]; }   /* 432: new things standing where an existing thing was put move to the nearest free spot; one with no room stays (never removed) */
 function fitNew() { let mv = 0, gone = 0; for (let i = 0; i < S.items.length; i++) { const it = S.items[i]; if (it.old || att(it) || !clashes(it, i)) continue; const k = JSON.stringify(it); if (settle(it, i, [it.x, it.z])) { if (JSON.stringify(it) !== k) mv++; } else { S.items.splice(i, 1); i--; gone++; } } return [mv, gone]; }
 function mergeCat(k, n, phase) { const gs = grpsOf(k); let ch = 0;
   for (let m = gs.length - 1; m >= n; m--) { const G = grpOf(gs[m].ix[0]); S.items = S.items.filter((o, j) => !G.includes(j)); ch++; }
@@ -1324,6 +1333,7 @@ function bselSync() { const su = S.su; if (!su || !su.elSig || !(S.items || []).
   new Set(Object.keys(B).concat(S.items.filter(o => o && !o.old).map(o => o.cat))).forEach(k => { if (!CAT[k] || NOMERGE.has(k)) return; if (DECOR.has(k) ? (su.ddirty || su.dirty || !su.decorDone) : su.dirty) return; const n = grpsOf(k).length; if ((B[k] || 0) !== n) { if (n) B[k] = n; else delete B[k]; ch = true; } });
   if (!ch) return; if (su.dirty || su.ddirty) { su.b0 = Object.assign({}, su.b0 || {}); Object.keys(B).forEach(k => { if (!(DECOR.has(k) ? su.ddirty || su.dirty : su.dirty)) su.b0[k] = B[k]; }); } else su.b0 = Object.assign({}, B); suSigNow(); }   /* 401: "What do you want?" counts = what is on the plan (things added from a customiser / the 2D / 3D / another person count too) */
 function suMergeEl(refit) { exSync(); const su = S.su, B = S.bsel || {}; S.sel = null; let ch = 0;
+  try { suGone(true); } catch (e) {}   /* 432 (Anuradha's plan: a take-down changed on 'Roof as it is', then Full design → all 3 cabins were deleted): the merge ran with the taken-down rooms still standing, so the new cabins 'clashed' with them and were taken off — merge on the base (take-down applied) */
   if (su.oldDirty) { suOld(true); ch++; } suSiteApply();
   const cats = new Set(Object.keys(B).concat(S.items.filter(o => !o.old).map(o => o.cat)).filter(k => CAT[k] && !DECOR.has(k) && !NOMERGE.has(k)));
   cats.forEach(k => { ch += mergeCat(k, bselN(k, B), 'el'); });
@@ -1335,7 +1345,7 @@ function suMergeEl(refit) { exSync(); const su = S.su, B = S.bsel || {}; S.sel =
   const [mv, gone] = fitNew(); deckLevels(); cabFixAll(); su.dirty = false; su.b0 = null; bselSync(); su.elSig = suSig(); su.pf = pfAll();
   if (su.decorDone) { decorFit(); su.dSig = suSig(); } save(); draw(true);
   return 'Your layout is kept — ' + (ch ? 'only what you changed was updated' : 'nothing to change') + (mv ? ` · ${mv} moved to fit` : '') + (gone ? ` · ${gone} taken off (no room)` : ''); }
-function suMergeDec() { const su = S.su, B = S.bsel || {}; S.sel = null; S.site.light = su.light === 'none' ? '' : su.light; let ch = 0;
+function suMergeDec() { const su = S.su, B = S.bsel || {}; S.sel = null; try { suGone(true); } catch (e) {} S.site.light = su.light === 'none' ? '' : su.light; let ch = 0;
   const cats = new Set(Object.keys(B).concat(S.items.filter(o => !o.old).map(o => o.cat)).filter(k => CAT[k] && DECOR.has(k) && !NOMERGE.has(k)));
   cats.forEach(k => { ch += mergeCat(k, bselN(k, B), 'decor'); });
   if (su.pfGreen !== undefined && su.pfGreen !== su.green) { S.items = S.items.filter(o => o.old || !['planter', 'plant'].includes(o.cat) || o.pick || o.cfgId); compose({ B: {}, phase: 'decor' }); su.pfGreen = su.green; ch++; }
@@ -1728,9 +1738,9 @@ function propPlan() { const t = S.site, f = t.floor || {}, k = (S.su || {}).thm,
   return { site: t, items: S.items, su: S.su, name: S.pname, themeName: (THEMES6.find(z => z[0] === k) || [0, ''])[1], layoutName: flMat(k)[1] + ((S.su || {}).path === false ? '' : f.layout === 'curve' ? ', curved path' : ', straight path'), floorDesc: rows, who: (window.ACC && window.ACC.name) || '', ref: S.pid ? 'OP-' + String(S.pid).replace(/-/g, '').slice(0, 6).toUpperCase() : '' }; }
 async function propPaint() { const el = document.getElementById('ppRoot'); if (!el) return;
   if (!S._ppOk && window.acRequire && !window.ASSIST && !window.outrrPropTest && (window.OUTRR_SUPA || {}).url) return window.acRequire(() => { S._ppOk = 1; propPaint(); }, 'Sign in to see your proposal');
-  S._ppOk = 1; PPM = PPM || await import('./proposal.js?v=28'); const R = await propRates(), plan = propPlan(), E = PPM.estimate(plan, R); S.padd = S.padd || {};
+  S._ppOk = 1; PPM = PPM || await import('./proposal.js?v=29'); const R = await propRates(), plan = propPlan(), E = PPM.estimate(plan, R); S.padd = S.padd || {};
   const su = S.su || (S.su = {}), PS = su.prop || (su.prop = { t: {}, s: {} }); PS.t = PS.t || {}; PS.s = PS.s || {};   // 411 (owner): mix & match, client scope, removed — kept with the plan
-  const snapSvg = sn => { try { return sn ? P2.svg(Object.assign({}, S.site, { blocks: sn.blocks, floor: null }), { items: sn.items, road: ['front'] }) : ''; } catch (e) { return ''; } }, bef = snapSvg(liveSnap(false)), bas = rmAny() ? snapSvg(liveSnap(true)) : '';   // 284 (owner): before → base → after
+  const snapSvg = sn => { try { return sn ? P2.svg(Object.assign({}, S.site, { blocks: sn.blocks, floor: null, railsOff: sn.railsOff }), { items: sn.items, road: ['front'] }) : ''; } catch (e) { return ''; } }, bef = snapSvg(liveSnap(false)), bas = rmAny() ? snapSvg(liveSnap(true)) : '';   // 284 (owner): before → base → after
   const hiT = S.phi ? PPM.things(plan).find(x => x.n === S.phi) : null, hiIdx = hiT ? hiT.idx : null;
   let aft = ''; try { aft = P2.svg(S.site, { items: S.items, north: su.north, road: ['front'], sel: hiIdx != null ? { k: 'it', i: hiIdx } : {} }); } catch (e) {}
   let fimg = ''; try { const fl = (S.site.floor || {}).lay; if (fl) fimg = layUrl(fl); } catch (e) {}
@@ -1831,7 +1841,7 @@ function propPack(plan) { const w = window.open('', '_blank'); if (!w) { if (win
   w.document.write('<!doctype html><title>Preparing your design package…</title><p style="font:15px sans-serif;padding:24px">Preparing your design package…</p>');
   const imgs = []; try { const a = S3.snapshot(); if (a) imgs.push(a); S3.topView(true); const b = S3.snapshot(); if (b) imgs.push(b); S3.topView(false); } catch (e) {}
   const su = S.su || {}; let p2 = '', bef = ''; try { p2 = P2.svg(S.site, { items: S.items, north: su.north, road: ['front'], measure: true }); } catch (e) {}
-  try { const sb = liveSnap(false); bef = P2.svg(Object.assign({}, S.site, { blocks: sb.blocks, floor: null }), { items: sb.items, road: ['front'] }); } catch (e) {}
+  try { const sb = liveSnap(false); bef = P2.svg(Object.assign({}, S.site, { blocks: sb.blocks, floor: null, railsOff: false }), { items: sb.items, road: ['front'] }); } catch (e) {}
   const nm = String(plan.name || (S.site.kind === 'ground' ? 'Lawn plan' : 'Terrace plan')).replace(/[<>]/g, '');
   w.document.open(); w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Design package — ${nm}</title><style>body{margin:0;background:#fff}${PPM.CSS}@page{size:A4;margin:14mm}@media print{.pp{width:auto;min-height:0;margin:0;padding:0;border:0;box-shadow:none}}</style></head><body><div class="pp">${PPM.pack(plan, { imgs, plan: p2, before: bef })}</div><script>setTimeout(function(){print()},500)<\/script></body></html>`); w.document.close(); ev_('plan_pack', S.site.kind || 'terrace'); }
 function themeFloor(k) { const t = S.site; if (!TH_FLOOR[k]) return; const su = S.su || {}; t.scrLite = k === 'santorini' ? 'profile' : su.scrLite || 'oneway'; const L = su.pcurve ? 'curve' : 'runner';   /* 351: the layout is the path's shape (straight / curved) */
@@ -2423,7 +2433,7 @@ function suUp00() { const D = SUD; SUD = null; if (!D) return;
     if (D.din && D.din !== 'no' && !clashes(it, i) && (S.site.blocks || []).some(b => b.doorIn && b.doorIn === it.cid)) suToast('The door now opens inside the cabin — its wall is open there');
     if (dmv) { if (dmv === 'x' || clashes(it, i)) (S.site.blocks || []).forEach(b => { if (b._d0 !== undefined) b.door = b._d0; }); else { S.msg = 'Moved the ' + dmv + ' so it stays free'; suToast(S.msg); } } (S.site.blocks || []).forEach(b => { delete b._d0; });
     S._igDec = false; if (big) { const m = decorFit(); if (m && !S.msg) S.msg = m; } }
-  else if (D.G.some(j => clashes(S.items[j], j))) { D.G.forEach((j, k) => Object.assign(S.items[j], JSON.parse(keep[k]))); S.msg = 'It can\'t go there'; }   // a group moves together or not at all
+  else if (D.G.some(j => clashes(S.items[j], j)) && !(S.items[D.G[0]].cat === 'fbench' && S.items[D.G[0]].wside && (() => { try { return wallSlide(D.G, 6); } catch (e) { return false; } })())) { D.G.forEach((j, k) => Object.assign(S.items[j], JSON.parse(keep[k]))); S.msg = 'It can\'t go there'; }   /* 432: an L seating that lands on something slides along its wall to a free stretch first */   // a group moves together or not at all
   cabFixAll(); const sel0 = S.sel != null ? S.items[S.sel] : null; scrAfter(D.G.map(j => S.items[j])); if (sel0) S.sel = S.items.indexOf(sel0);
   { const cj = D.G.length === 1 && S.items[D.G[0]] && S.items[D.G[0]].cj; if (cj) { S.sel = D.G[0]; S.msg = 'The cabin runs under the ' + (cj.bt === 'mumty' ? 'stairs room' : 'room') + '\'s chajja (' + ftLbl(cj.h) + ' high) — Lower it, Move it clear or Cut the chajja (tools above it)'; suToast(S.msg, true); } else { const fq = D.G.length === 1 && S.items[D.G[0]] && S.items[D.G[0]].fillSq; if (fq) suToast(S.items[D.G[0]].fillOff ? 'Gap to the wall closed with a site filler (' + fq + ' sq ft)' : 'Gap to the wall joined into the cabin (' + S.items[D.G[0]].fillArea + ' sq ft more inside)'); } }   /* 351 */
   draw(true); suPaint(); }
@@ -2587,8 +2597,8 @@ function guidedPanel(q, Q, cur) { const su = S.su || {}, vis = STG.slice() /* 37
   return `<div class="pl-ah"><div class="pl-ahr"><span>Step ${ix + 1} of ${vis.length} · ${esc(nm)}</span><button type="button" data-su="stall" class="${S.stAll ? 'on' : ''}" aria-expanded="${!!S.stAll}">All steps ${S.stAll ? '▴' : '▾'}</button></div><div class="pl-apb">${vis.map((z, k) => `<i class="${k < ix ? 'd' : k === ix ? 'c' : ''}"></i>`).join('')}</div>${qCount(q, cur)}</div>${retBar()}${all}<div class="pl-aq">${body}${D}</div>${sum && !/^(have|existing|asbuilt|ab3d)$/.test(q) ? `<div class="pl-asum">${esc(sum)}</div>` : ''}${bar}`; }
 function stage3D(k) {   // 285 (owner): every finished stage can be seen in 3D as it was at that stage
   const su = S.su || {}, t = S.site, nm = (STG.find(z => z[0] === k) || [0, ''])[1]; let site = t, items = S.items;
-  const snap = sn => sn ? [Object.assign({}, t, { blocks: sn.blocks, floor: null, goneIt: [] }), sn.items] : null;
-  if (k === 'roof') { site = Object.assign({}, t, { blocks: liveSnap(false).blocks, floor: null }); items = []; }
+  const snap = sn => sn ? [Object.assign({}, t, { blocks: sn.blocks, floor: null, goneIt: [], railsOff: sn.railsOff }), sn.items] : null;
+  if (k === 'roof') { site = Object.assign({}, t, { blocks: liveSnap(false).blocks, floor: null, railsOff: false }); items = []; }
   else if (k === 'ex') [site, items] = snap(liveSnap(false));
   else if (k === 'base') [site, items] = snap(liveSnap(true));
   else if (k === 'el') items = S.items.filter(o => !isDecor(o));

@@ -220,7 +220,7 @@ export function calc(plan, R, tier, brandLW, dpFix) { const t = plan.site || {},
   { const fq = (plan.items || []).reduce((q, o) => q + (o && o.cat === 'cabin' && !o.old && o.fillOff ? +o.fillSq || 0 : 0), 0); if (fq) add('cab_fill', fq); const fx = (plan.items || []).reduce((q, o) => q + (o && o.cat === 'cabin' && !o.old && !o.fillOff ? Math.ceil(+o.fillArea || 0) : 0), 0); if (fx) add('cab_ext', fx); const cc = (t.cjCut || []).reduce((q, c) => q + (+c.len || 0), 0); if (cc) add('chajja_cut', cc); }   /* 351 */
   if (t.coping && t.coping.state && t.coping.state !== 'old') add('coping', per);
   const fa = su0.flAct; if (fa === 'change' || (su0.rm || {}).floor0) add('dismantle', A); else if (fa === 'refurb') add('refurb', A);
-  if ((t.goneIt || []).length || (t.gone || []).length) add('takedown', (t.goneIt || []).length + (t.gone || []).length);
+  if ((t.goneIt || []).length || (t.gone || []).length || t.railsOff) add('takedown', (t.goneIt || []).length + (t.gone || []).length + (t.railsOff ? 1 : 0));   /* 432: an existing railing taken down counts too */
   { const rf = su0.rf || {}, ks = Object.keys(rf).filter(k => rf[k]); if (ks.length) add('refurbx', ks.length, null, null, null, 'Refurbish: ' + ks.map(k => typeof rf[k] === 'string' ? rf[k] : k).join(', ')); }   /* 405 (owner): existing things to refurbish */
   // electrical + plumbing = % of the work (Flow's average)
   const sum = g => lines.filter(x => x.g === g).reduce((a, x) => a + x.amt, 0), core = ['s', 'f', 'li', 'c'].reduce((a, g) => a + sum(g), 0);

@@ -646,6 +646,7 @@ function parRails(tg, t, OL, RR, o) {
       piece(i, t0, t1, 0, PT, O0, OP, Y + KB, KB, wallm);
       const A = at(i, t0, PT / 2, off(PT / 2)), B = at(i, t1, PT / 2, off(PT / 2)), L = Math.hypot(B[0] - A[0], B[1] - A[1]); if (L < 0.3) return;
       const g = new THREE.Group(); g.position.set(A[0], Y + KB, A[1]); g.rotation.y = -Math.atan2(B[1] - A[1], B[0] - A[0]); tg.add(g);
+      if (t.railsOff) return;   /* 432: the railing is taken down — only its kerb stays */
       const m = k === 'ss' ? ss : ms, H = RH - KB, np = Math.max(1, Math.ceil(L / 4));
       for (let j = 0; j <= np; j++) box(g, 0.16, H, 0.16, Math.min(L - 0.08, Math.max(0.08, L * j / np)), H / 2, 0, m);   // posts every ≤ 4 ft
       box(g, L, 0.12, 0.2, L / 2, H - 0.06, 0, m);   // handrail
