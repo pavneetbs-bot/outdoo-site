@@ -1950,6 +1950,7 @@
     document.body.appendChild(sh);
   }
   window.mtoState = function () { return S; };   // for tests
+  window.mtoLookNow = function () { return lookNow(); };   // for tests
   window.cbOpenSheet = function () { var sh = document.getElementById('cbSheet'); if (sh) sh.classList.add('open'); };
   window.cbNext = function () {
     if (!S || !S.wz) return; var w = S.wz; if (cbParkStop()) return;
@@ -3668,7 +3669,7 @@
   function lookGeo() {   // the design's footprint and what stands round it (walls), for the 2D and the clash rules
     var h = lookHost(), x = PRODS[S.id], m = x.cz, o = S.o, nm = short(x.n), G;
     if (h === 'pergola') { var q = pgOpts(), wl = /wall/i.test(String(q.layout || '')), L = +q.l || 12, W = +q.w || 10;
-      G = { kind: 'pergola', L: L, W: W, o2: { wall: wl }, solid: [], soft: { x: 0, z: 0, w: L, d: W }, walls: wl ? [{ x: -5, z: -0.805, w: L + 10, d: 0.75, lab: 'Wall' }] : [], zmin: wl ? -0.05 : null }; }   /* 325: where pergola3d's studio wall stands (flush behind the pergola) */
+      G = { kind: 'pergola', L: L, W: W, o2: { wall: wl }, solid: [[0, W - 0.45], [L - 0.45, W - 0.45]].concat(wl ? [] : [[0, 0], [L - 0.45, 0]]).map(function (q) { return { x: q[0], z: q[1], w: 0.45, d: 0.45 }; }), soft: { x: 0, z: 0, w: L, d: W }, walls: wl ? [{ x: -5, z: -0.805, w: L + 10, d: 0.75, lab: 'Wall' }] : [], zmin: wl ? -0.05 : null }; }   /* 325: where pergola3d's studio wall stands (flush behind the pergola) */
     else if (h === 'cabin') { var lay = o.layout || {}, L2 = num(lay.L) || 12, W2 = num(lay.W) || 10, cc = m.cabin || {}, psd = arr(lay.proj && lay.proj.sides), fl = !!(lay.sill && (lay.sill.back != null || lay.sill.left != null)), gp = arr(lay.onPar).length ? 0 : fl ? 0.3 : (psd.indexOf('back') >= 0 || psd.indexOf('left') >= 0 ? num(cc.proj && cc.proj.depth) || 1.5 : 0) + 1.25; var gb = gp, gl = gp; (function () { var ex = lay.ext || {}, md = function (k) { var m = 0; arr(ex[k]).forEach(function (P) { arr(P).forEach(function (q) { m = Math.max(m, +q[1] || 0); }); }); return m; }; if (md('back') > 0) gb = Math.max(gp, md('back') + 0.05); if (md('left') > 0) gl = Math.max(gp, md('left') + 0.05); })();   /* 420: each parapet beyond its own side's gap */   /* 418: parapet beyond a joined gap */   /* 314: the parapet behind + on the left, where the 3D studio has it (cabin3d studio) */
       var wgG = cbWing(cc, lay);   /* 360: the wing is solid too */
       var rmG = arr(lay.places).filter(function (p) { return /^(toilet|wc|store|pantry)$/.test(p.key) || /part$/.test(p.key); }).map(function (p) { var d9 = cbDims(cc, p, lay), rt = p.rot === 90; return /part$/.test(p.key) ? (rt ? { x: p.x, z: p.y, w: 0.3, d: num(p.len) || W2 } : { x: p.x, z: p.y, w: num(p.len) || L2, d: 0.3 }) : { x: p.x, z: p.y, w: d9[0], d: d9[1] }; });   /* 368 (owner): lounge furniture can stand inside the cabin — only its rooms are solid */
@@ -3701,9 +3702,9 @@
   function lkName(it) { var x = PRODS[it.sku]; return x ? short(x.n) : 'piece'; }
   function lookBad(it, G, others) {   // why a piece can't stand there ('' = it can)
     var r = lkR(it); if (G.zmin != null && r.z < G.zmin - 1e-6) return 'That is behind the wall'; if (G.xmin != null && r.x < G.xmin - 1e-6) return 'That is inside the wall';
-    for (var i = 0; i < G.solid.length; i++) if (lkHit(r, G.solid[i])) return 'It runs into the ' + G.name.toLowerCase();
+    for (var i = 0; i < G.solid.length; i++) if (lkHit(r, G.solid[i])) return G.kind === 'pergola' && G.solid.length && G.solid[0].w < 1 ? 'It runs into a pergola post' : 'It runs into the ' + G.name.toLowerCase();
     if (G.kind === 'cabin' && G.soft && lkHit(r, G.soft) && !(r.x >= G.soft.x - 1e-6 && r.z >= G.soft.z - 1e-6 && r.x + r.w <= G.soft.x + G.soft.w + 1e-6 && r.z + r.d <= G.soft.z + G.soft.d + 1e-6)) return 'It runs into the cabin wall';   /* 368: inside or outside, not through the wall */
-    if (G.soft && lkHit(r, G.soft) && !LK_UNDER[it.cat]) return G.kind === 'cabin' ? 'Only furniture, plants and small pieces go inside the cabin' : 'Only seating, plants and small pieces go under the ' + G.name.toLowerCase();
+    if (G.kind === 'cabin' && G.soft && lkHit(r, G.soft) && !LK_UNDER[it.cat]) return G.kind === 'cabin' ? 'Only furniture, plants and small pieces go inside the cabin' : 'Only seating, plants and small pieces go under the ' + G.name.toLowerCase();
     for (var j = 0; j < others.length; j++) if (others[j] !== it && lkHit(r, lkR(others[j]))) return 'It runs into the ' + lkName(others[j]);
     return '';
   }
