@@ -84,7 +84,7 @@ let S = null, EL = null, QUIET = false;
 function fresh() { const t = { kind: 'terrace', plot: '200', pw: 30, pd: 60, par: 3, corner: '', high: {}, tanks: true, blocks: [] }; defBlocks(t); return { v: 1, step: 0, site: t, items: [], sel: null, view: '3d' }; }
 function defBlocks(t) { t.blocks = []; const sm = t.pw <= 25; addBlock(t, 'mumty', sm ? 8 : 10, sm ? 16 : 18, 'left'); const m = t.blocks[0]; if (m) addBlock(t, 'lift', 6, 6, 'left', [PAR, Math.max(PAR, m.z - 6)]); addBlock(t, 'shaft', 3, 4, 'right'); }
 function load() { try { const v = JSON.parse(localStorage.getItem(KEY) || 'null'); if (v && v.v === 1 && v.site) return Object.assign({ sel: null, view: '3d', step: 0 }, v); } catch (e) {} return fresh(); }
-function save() { if (QUIET) return; if (S.su && S.su.q != null) { S.su.qn = SUQ[S.su.q]; S.su._q7 = 1; } try { gTrack(); } catch (e) {} try { localStorage.setItem(KEY, JSON.stringify({ v: 1, step: S.step, site: S.site, items: S.items, su: S.su || null, bsel: S.bsel || null, pid: S.pid || null, pname: S.pname || '', source: S.source || '', ctabs: S.ctabs || [], sh: S.sh || null, link: S.link || null })); } catch (e) {} if (S.dirty !== false) cloudSoon(); }
+function save() { if (QUIET || tabRo) return; if (S.su && S.su.q != null) { S.su.qn = SUQ[S.su.q]; S.su._q7 = 1; } try { gTrack(); } catch (e) {} try { localStorage.setItem(KEY, JSON.stringify({ v: 1, step: S.step, site: S.site, items: S.items, su: S.su || null, bsel: S.bsel || null, pid: S.pid || null, pname: S.pname || '', source: S.source || '', ctabs: S.ctabs || [], sh: S.sh || null, link: S.link || null })); } catch (e) {} if (S.dirty !== false) cloudSoon(); }
 // ---------------------------------------------------------------- 195: plans saved to the customer's account; sign-in asked 1 minute in
 const ev = (k, d) => { if (QUIET) return; try { if (window.otrack) window.otrack(k, d || {}); } catch (e) {} };
 async function rpc(fn, args) {
@@ -101,7 +101,7 @@ async function anonRpc(fn, args) {
 const signedIn = () => { try { return !!localStorage.getItem('outrr_session'); } catch (e) { return false; } };
 const pinNow = () => { try { return (JSON.parse(localStorage.getItem('outrr_addr') || '{}').pincode) || ''; } catch (e) { return ''; } };
 let cloudT = null, cloudBusy = false;
-function cloudSoon(extra) { if (!S || S.ro || (S.sh && S.sh.role !== 'edit') || (!assistTok() && (!signedIn() || !priceOk()))) return; clearTimeout(cloudT); cloudT = setTimeout(() => cloudSave(extra), extra ? 0 : 3000); }
+function cloudSoon(extra) { if (!S || S.ro || tabRo || (S.sh && S.sh.role !== 'edit') || (!assistTok() && (!signedIn() || !priceOk()))) return; clearTimeout(cloudT); cloudT = setTimeout(() => cloudSave(extra), extra ? 0 : 3000); }
 async function cloudSave(extra) {
   if (cloudBusy || !S) return; cloudBusy = true;
   try {
@@ -164,7 +164,7 @@ function gDiff(a, b) { let [ia, sa, , ua] = a, [ib, sb, , ub] = b; const E = [],
 async function gFlush() { const G = S && S.gh; if (!G) return; let k; try { k = gKey(); } catch (e) { return; }
   if (G.lb && k !== G.lb) { try { gDiff(JSON.parse(G.lb), JSON.parse(k)).forEach(gLog); } catch (e) {} } G.lb = k;
   const qn = S.su && S.su.on ? SUQ[S.su.q] : null; if (qn && qn !== G.qn) { if (G.qn) gLog({ a: 'step', d: { v: qn } }); G.qn = qn; }
-  const id = (S.sh && S.sh.id) || S.pid; if (!gQ.length || !id || S.ro || (S.sh && S.sh.role !== 'edit')) return; if (!assistTok() && !signedIn()) return;
+  const id = (S.sh && S.sh.id) || S.pid; if (!gQ.length || !id || S.ro || tabRo || (S.sh && S.sh.role !== 'edit')) return; if (!assistTok() && !signedIn()) return;
   const ev0 = gQ; gQ = []; try { if (assistTok()) await anonRpc('design_log', { p_kind: 'plan', p_id: id, p_events: ev0, p_sess: GSESS, p_token: assistTok() }); else await rpc('design_log', { p_kind: 'plan', p_id: id, p_events: ev0, p_sess: GSESS }); } catch (e) { gQ = ev0.concat(gQ).slice(-60); } }
 addEventListener('pagehide', () => { try { gFlush(); } catch (e) {} });
 async function gHistory() { const id = (S.sh && S.sh.id) || S.pid; let rows = []; const box = document.createElement('div'); box.className = 'pl-ghx'; box.innerHTML = '<div class="pl-ghb"><div class="pl-ghh"><b>History of this plan</b><button type="button" data-x aria-label="Close">✕</button></div><div class="pl-ghl">Loading…</div></div>'; (SUEL && SUEL.style.display !== 'none' ? SUEL : EL).appendChild(box);
@@ -3549,7 +3549,7 @@ function putPieces(list) {   // 199: each piece takes a placeholder's spot (same
     last = it; if (first < 0) first = S.items.indexOf(it); });
   S.sel = first >= 0 ? first : null;
 }
-export function open(seed) {
+export function open(seed) { setTimeout(() => { if (S && ((S.sh && S.sh.id) || S.pid) && !(S.sh && S.sh.role === 'view')) tabClaim(); }, 60);   /* 430 */
   if (!CMPT) CMPT = setInterval(() => { try { cmpTick(); } catch (e) {} }, 250);
   if (seed && seed.load) return openSaved(seed.load);
   if (seed && seed.sload) return openSaved(seed.sload, true);
@@ -3617,9 +3617,22 @@ async function openShared(id) {
   } catch (e) { alert(e.message || 'Could not open the plan'); }
 }
 let lockT = null, lockId = null;
+/* 430 (Daksh: same plan in 2 tabs of one browser — one showed it, the other not, and an old tab's autosave wrote over the new one): the plan lock is per account, so tabs didn't see each other. Now the newest tab with a plan wins; any other tab with the same plan stops saving and says so, 'Use it here' loads the saved plan again and takes it over */
+const TABID = Math.random().toString(36).slice(2); let tabRo = false, tabBC = null;
+try { tabBC = new BroadcastChannel('outrr_plan_tab'); tabBC.onmessage = e => { const m = e.data || {}; if (m.tab === TABID || !S || !m.pid) return; const my = (S.sh && S.sh.id) || S.pid;
+  if (m.t === 'open' && my === m.pid && !(S.sh && S.sh.role === 'view') && EL && EL.style.display !== 'none') { tabRo = true; clearTimeout(cloudT); tabBan(); }
+  if (m.t === 'ask' && my === m.pid && EL && EL.style.display !== 'none' && !tabRo) tabBC.postMessage({ t: 'open', pid: my, tab: TABID }); }; } catch (e) {}
+function tabClaim() { const my = S && ((S.sh && S.sh.id) || S.pid); if (!my || !tabBC) return; tabRo = false; tabBan(); try { tabBC.postMessage({ t: 'open', pid: my, tab: TABID }); } catch (e) {} }
+function tabBan() { let d = document.getElementById('plTabBan'); if (!tabRo) { if (d) d.remove(); return; }
+  if (!d) { d = document.createElement('div'); d.id = 'plTabBan'; d.style.cssText = 'position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:2147483000;background:#2E2E2E;color:#fff;border-radius:12px;padding:10px 14px;font:500 13px Inter,system-ui,sans-serif;display:flex;gap:10px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:92vw';
+    d.innerHTML = '<span>This plan is open in another tab — changes here are not saved.</span><button type="button" style="background:#C26445;color:#fff;border:0;border-radius:8px;padding:6px 10px;font:600 13px Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap">Use it here</button>';
+    d.querySelector('button').onclick = () => { const sh = S && S.sh, id = S && ((sh && sh.id) || S.pid); tabRo = false; tabBan(); if (!id || !signedIn()) return tabClaim(); (sh && sh.role !== 'owner' ? openShared(id) : openSaved(id)).then(tabClaim); };
+    document.body.appendChild(d); } }
+window.outrrTabRo = () => tabRo;   // for tests
 function lockGo(take) {   // hold the edit lock while the plan is open (renewed every minute; it lapses after 2 minutes)
   clearInterval(lockT); lockT = null;
   if (!take) { if (lockId) { const id = lockId; lockId = null; rpc('plan_lock', { p_id: id, p_take: false }).catch(() => {}); } return; }
+  if (S && S.pid && !tabRo) tabClaim();
   if (!S || !S.pid || assistTok() || (S.sh && S.sh.role !== 'edit') || !signedIn()) return;
   const tick = () => { if (!S || !S.pid || (EL && EL.style.display === 'none')) return lockGo(false);
     rpc('plan_lock', { p_id: S.pid, p_take: true }).then(r => { const was = S.ro; S.ro = r && r.ok === false && r.by ? r.by : null; if (r && r.ok) lockId = S.pid; if (was !== S.ro) paintSaved(); if (was && !S.ro) cloudSoon(); }).catch(() => {}); };
