@@ -33,6 +33,8 @@ export const RATES = { v: 2, design_pct: 10, design_pct_hi: 8, design_hi_from: 2
   mstair: { n: 'Stairs to the stairs-room roof', g: 's', u: 'nos', p: 80000, l: 80000, ps: 'Ladder ₹18,000 · MS stair ₹80,000 · spiral ₹1,10,000', ls: 'Same' },
   stair_ref: { n: 'Old stairs refurbished', g: 'c', u: 'nos', p: 8000, l: 8000, ps: 'Rust removed, repaired, painted', ls: 'Same' },
   rack: { n: 'Bottle rack', g: 's', u: 'sqft', p: 1250, l: 1250, ps: 'Bottle rack with lights', ls: 'Bottle rack with lights' },
+  railing: { n: 'Railing', g: 's', u: 'rft', p: 0, l: 0, a: 1, ps: 'outrr railing as designed', ls: 'outrr railing as designed' },
+  gate: { n: 'Gate', g: 's', u: 'nos', p: 0, l: 0, a: 1, ps: 'outrr gate as designed', ls: 'outrr gate as designed' },
   accover: { n: 'AC unit cover', g: 's', u: 'nos', p: 18000, l: 18000, ps: 'outrr AC cover', ls: 'outrr AC cover' },
   wroom: { n: 'Washroom (porta cabin)', g: 's', u: 'sqft', p: 2000, l: 2000, ps: 'Priced part by part from the cabin design', ls: 'Same' },
   staffr: { n: 'Staff room (porta cabin)', g: 's', u: 'sqft', p: 2000, l: 2000, ps: 'Priced part by part from the cabin design', ls: 'Same' },
@@ -61,6 +63,7 @@ export const RATES = { v: 2, design_pct: 10, design_pct_hi: 8, design_hi_from: 2
   plumb: { n: 'Plumbing works', g: 'c', u: 'pct', p: 3, l: 3, lw: 1, ps: 'Water + drain points — % of the project, changes with the design', ls: 'Same' },
   paint: { n: 'Painting (parapet & walls)', g: 'c', u: 'sqft', p: 45, l: 80, lw: 1, ps: 'Exterior emulsion', ls: 'Texture / premium exterior' },
   walltiles: { n: 'Old wall tiles off + plaster', g: 'c', u: 'sqft', p: 60, l: 60, lw: 1, ps: 'Tiles removed, wall plastered', ls: 'Same' },
+  coping_stone: { n: 'Parapet coping (stone)', g: 'c', u: 'rft', p: 0, l: 0, lw: 1, a: 1, ps: 'Stone coping laid on the parapet (stone as picked)', ls: 'Same' },
   coping: { n: 'Parapet coping (aluminium)', g: 'c', u: 'rft', p: 720, l: 920, lw: 1, ps: 'Factory-made aluminium coping 9″, powder coated, installed', ls: 'Same with a fitted profile light' },
   dismantle: { n: 'Old floor taken out + debris', g: 'c', u: 'area', p: 0, l: 0, lw: 1, a: 1, ps: 'Old floor out, debris removed', ls: 'Same' },
   takedown: { n: 'Taking down old things', g: 'c', u: 'nos', p: 0, l: 0, lw: 1, a: 1, ps: 'Old structures taken down, debris removed', ls: 'Same' },
@@ -104,7 +107,8 @@ export function mergeRates(db) { const R = JSON.parse(JSON.stringify(RATES)); if
 export function things(plan) { const out = []; let n = 0;
   (plan.items || []).forEach((it, idx) => { if (!it || it.old) return; const k = key(it); if (!k) return; const rt = RATES.items[k] || {}; const q = qty(it, k);
     const [w, d] = foot(it), big = ['s', 'fu'].includes(rt.g) && !['chair', 'stool', 'table', 'decor'].includes(k);
-    out.push({ idx, k, it, q, n: big ? ++n : 0, label: it.label && !/^(Existing|undefined)/.test(it.label) ? it.label.replace(/ —.*$/, '') : rt.n, size: rt.u === 'nos' ? '' : w && d ? `${fi(w)} × ${fi(d)}` : '' }); });
+    const WH = { feature: 8, graffiti: 8, vgarden: 8, rack: 6, pipecover: 9, privacy: it.mode === 'tank' ? 6 : 3 }, wl = k === 'privacy' && it.zone ? Math.abs(it.zone[1] - it.zone[0]) : Math.max(w, d);   /* 445: a wall-type thing reads length × height (it showed its 7″ depth) */
+    out.push({ idx, k, it, q, n: big ? ++n : 0, label: it.label && !/^(Existing|undefined)/.test(it.label) ? it.label.replace(/ —.*$/, '') : rt.n, size: k in WH ? `${fi(wl)} long × ${fi(+it.h || WH[k])} high` : rt.u === 'nos' ? '' : w && d ? `${fi(w)} × ${fi(d)}` : '' }); });
   return out; }
 function key(it) { const c = it.cat;
   if (c === 'privacy') return it.pipe ? 'pipecover' : 'privacy';
@@ -119,7 +123,7 @@ function qty(it, k) { const [w, d] = foot(it), L = Math.max(w, d), h = +it.h || 
     case 'bar': return it.shape === 'L' ? w + d : it.shape === 'curve' ? L * 1.3 : L;
     case 'fbench': return it.shape === 'curve' ? L * 1.57 : L;
     case 'counter': if (it.shape === 'L' || it.shape === 'U') { const aL = Math.max(0, (+it.d || 0) - 2); return (+it.w || 0) + (it.shape === 'U' ? 2 : 1) * aL; } return L;   /* 429: L / U counter = main run + arm(s) */
-    case 'bench': case 'w_wall': case 'w_rain': return L;
+    case 'bench': case 'w_wall': case 'w_rain': case 'railing': return L;
     case 'w_cascade': return 1;
     case 'w_geyser': return Math.max(1, Math.round(L / 2));
     case 'rack': return L * (h || 6);
@@ -178,9 +182,9 @@ function lightCount(plan) { const t = plan.site || {}, lv = t.light || 'soft', f
 // the estimate for one tier
 export function calc(plan, R, tier, brandLW, dpFix) { const t = plan.site || {}, f = t.floor || {}, T = tier === 'l' ? 'l' : 'p', lines = [], th = ((plan.su || {}).thm || '').replace('contemporary', 'fusion');
   // add(key, qty, note, number, own rate, own spec): one line per key (numbered things keep their own line); a: 1 = as per actual
-  const add = (k, q, note, num, rate0, spec0) => { const rt = R.items[k]; if (!rt || !(q > 0)) return; if (rt.lw && !brandLW) return; const act = !!rt.a, rate = act ? 0 : rate0 != null ? rate0 : +rt[T] || 0;
-    const ex = lines.find(x => x.k === k && !num && !x.num && x.rate === rate); if (ex) { ex.q += q; ex.amt += q * rate; return; }
-    lines.push({ k, g: rt.g, s: secOf(k, rt.g), n: rt.n, u: rt.u, q, rate, amt: q * rate, spec: spec0 || rt[T + 's'], note, num, act }); };
+  const add = (k, q, note, num, rate0, spec0, nm0) => { const rt = R.items[k]; if (!rt || !(q > 0)) return; if (rt.lw && !brandLW) return; const act = !!rt.a, rate = act ? 0 : rate0 != null ? rate0 : +rt[T] || 0, nm = nm0 || rt.n;
+    const ex = lines.find(x => x.k === k && !num && !x.num && x.rate === rate && x.n === nm); if (ex) { ex.q += q; ex.amt += q * rate; return; }
+    lines.push({ k, g: rt.g, s: secOf(k, rt.g), n: nm, u: rt.u, q, rate, amt: q * rate, spec: spec0 || rt[T + 's'], note, num, act }); };
   const lump = (k, amt, note, num, n, sp, parts) => { const rt = R.items[k]; if (!rt || !(amt > 0)) return; if (rt.lw && !brandLW) return; lines.push({ k, g: rt.g, s: secOf(k, rt.g), n: n || rt.n, u: 'lump', q: 1, rate: amt, amt, spec: sp || rt[T + 's'], note, num, parts }); };
   // terrace area (the outline less the roof's blocks)
   const pw = +t.pw || 0, pd = +t.pd || 0, out = Array.isArray(t.outline) && t.outline.length > 2 ? t.outline : [[0, 0], [pw, 0], [pw, pd], [0, pd]];
@@ -201,7 +205,7 @@ export function calc(plan, R, tier, brandLW, dpFix) { const t = plan.site || {},
     if (k === 'mstair') { const m = t.mstair || {}; return m.state === 'refurb' ? add('stair_ref', 1, x.label, x.n) : add(k, 1, x.label, x.n, MST_RATE[m.type] || 80000); }
     if (/^w_/.test(k)) { add(k, x.q, x.size, x.n); const H = +it.h || 7;   // the water feature's other parts
       if (k !== 'w_geyser') add('w_back', L * H, 'behind ' + x.label); add('w_tank', L * Math.max(2, Math.min(d || 2.5, 4)), x.label); add('w_pump', 1, x.label); add('w_light', Math.max(1, Math.ceil(L / 3)), x.label); if (k === 'w_rain') add('w_frame', L + 2 * H, x.label); return; }
-    if (['fu', 'pl'].includes((R.items[k] || {}).g)) { const sp = storePrice(it); if (sp != null) return add(k, 1, x.size, x.n, sp, 'outrr store price'); }
+    if (['fu', 'pl'].includes((R.items[k] || {}).g)) { const sp = storePrice(it); if (sp != null) return add(k, 1, null, x.n, sp, 'outrr store price', x.label); }   /* 445: each plant / piece by its own name (4 rows all read 'Plants') */
     add(k, x.q, x.size, x.n); });
   // floor from the floor layout (laying only — tiles / stone by you), PCC under every new floor
   let feat = 0, deck = 0, turf = 0, grav = 0, stones = 0, bed = 0, rugs = 0;
@@ -214,7 +218,7 @@ export function calc(plan, R, tier, brandLW, dpFix) { const t = plan.site || {},
   const stn = /sand|flag|kota|trav|stone|granite|marble|crazy|cobble|lime|boho_field/i.test(String(f.lay || '')), fb = stn ? 120 : 95, fsp = stn ? 'Stone laid with fixing material + grout (stone by you)' : 'Tiles laid with fixing material + grout (tiles by you)';
   if (f.lay) { add('floor_base', base, null, null, fb, fsp); add('floor_feat', feat, null, null, Math.round(fb * 1.3), 'Main floor + 30% for the pattern'); add('pcc', base + feat); }
   add('deck', deck); add('turf', turf); add('gravel', grav); add('stone', stones); add('bed', bed);
-  if (rugs) add('rug', rugs); if (f.theme) add('decor', 1);
+  if (rugs) add('rug', rugs); if (f.theme && th !== 'modern') add('decor', 1);   /* 445: Modern draws no lanterns / poufs (space3d cozy) — no decor line for what isn't in the design */
   // lighting: every fitting counted
   Object.entries(lightCount(plan)).forEach(([k, q]) => add(k, q));
   // civil & services
@@ -226,7 +230,7 @@ export function calc(plan, R, tier, brandLW, dpFix) { const t = plan.site || {},
   const wallA = per * (+t.par || 3) + blocks.filter(b => b.type !== 'shaft').reduce((a, b) => a + 2 * (b.w + b.d) * (+b.h || 9), 0); add('paint', wallA);
   if ((su0.rm || {}).walltiles) add('walltiles', wallA);
   { const fq = (plan.items || []).reduce((q, o) => q + (o && o.cat === 'cabin' && !o.old && o.fillOff ? +o.fillSq || 0 : 0), 0); if (fq) add('cab_fill', fq); const fx = (plan.items || []).reduce((q, o) => q + (o && o.cat === 'cabin' && !o.old && !o.fillOff ? Math.ceil(+o.fillArea || 0) : 0), 0); if (fx) add('cab_ext', fx); const cc = (t.cjCut || []).reduce((q, c) => q + (+c.len || 0), 0); if (cc) add('chajja_cut', cc); }   /* 351 */
-  if (t.coping && t.coping.state && t.coping.state !== 'old') add('coping', per);
+  if (t.coping && t.coping.state && t.coping.state !== 'old') { const cm = String(t.coping.mat || ''), CN = { granite: 'Granite', kota: 'Kota stone', marble: 'Marble', sandstone: 'Sandstone', cement: 'Cement band', tiles: 'Tiles' }; if (!cm || /alu/i.test(cm)) add('coping', per); else add('coping_stone', per, null, null, null, (t.coping.state === 'refurb' ? 'Refurbish the ' : '') + (CN[cm] || cm) + ' coping on the parapet'); }   /* 445: the planner asks for a stone coping — say that stone (it was priced as aluminium) */
   const fa = su0.flAct; if (fa === 'change' || (su0.rm || {}).floor0) add('dismantle', A); else if (fa === 'refurb') add('refurb', A);
   if ((t.goneIt || []).length || (t.gone || []).length || t.railsOff) add('takedown', (t.goneIt || []).length + (t.gone || []).length + (t.railsOff ? 1 : 0));   /* 432: an existing railing taken down counts too */
   { const rf = su0.rf || {}, ks = Object.keys(rf).filter(k => rf[k]); if (ks.length) add('refurbx', ks.length, null, null, null, 'Refurbish: ' + ks.map(k => typeof rf[k] === 'string' ? rf[k] : k).join(', ')); }   /* 405 (owner): existing things to refurbish */
@@ -295,10 +299,12 @@ const MATN = { 'frame-ms': 'MS frame', 'frame-alu': 'Aluminium frame', 'base-gi'
 function mats(k, opt) { const P = PIMG(), cab = /^(cabin|wroom|staffr|sroom|proom)$/.test(k); return (MAT[cab ? 'cabin' : k] || []).map(m => {
   if (m === '@floor') return opt && opt.floorImg ? { n: 'Your floor', img: opt.floorImg } : null;
   if (m.startsWith('sw:')) { const s = SW[m.slice(3)]; return s ? { n: s[0], sw: s[1] } : null; } return P[m] ? { n: MATN[m] || m, img: P[m] } : null; }).filter(Boolean); }
+const QU = { sqft: 'sq ft', area: 'sq ft', wall_sqft: 'sq ft', rft: 'running ft', nos: 'nos' };
+function qtyTxt(a) { if (!a || a.u === 'pct' || a.u === 'lump' || !(a.q > 0)) return ''; const q = a.q >= 20 ? Math.round(a.q).toLocaleString('en-IN') : String(Math.round(a.q * 10) / 10), u = QU[a.u] || a.u || ''; return a.act || !a.rate ? `${q} ${u}` : `${q} ${u} × ₹${Math.round(a.rate).toLocaleString('en-IN')}`; }   /* 445: how much of it, for lines without a number (floor, lights, plants…) */
 export function rows(plan, E) { const lab = {}; things(plan).forEach(x => { if (x.n) lab[x.n] = { label: x.label, size: x.size, idx: x.idx, k: x.k }; });
   const ids = a => { const c = {}; return a.filter(x => x.u !== 'pct').map(x => { const b = x.k + ':' + (x.num || 0); c[b] = (c[b] || 0) + 1; return [b + ':' + c[b], x]; }); }, m = new Map();
   ids(E.p.lines).forEach(([id, x]) => m.set(id, { id, p: x, l: null })); ids(E.l.lines).forEach(([id, x]) => { const o = m.get(id); if (o) o.l = x; else m.set(id, { id, p: null, l: x }); });
-  return [...m.values()].map(o => { const a = o.p || o.l, t = a.num ? lab[a.num] : null; return { id: o.id, k: a.k, g: a.g, s: a.s || secOf(a.k, a.g), tnote: t && plan.items && plan.items[t.idx] ? String(plan.items[t.idx].tnote || '') : '', num: a.num || 0, name: t ? t.label : a.n, sub: t ? [t.size, a.n !== t.label ? a.n : ''].filter(Boolean).join(' · ') : a.note || '', idx: t ? t.idx : null, p: o.p, l: o.l, act: !!a.act, u: a.u, q: a.q,
+  return [...m.values()].map(o => { const a = o.p || o.l, t = a.num ? lab[a.num] : null; return { id: o.id, k: a.k, g: a.g, s: a.s || secOf(a.k, a.g), tnote: t && plan.items && plan.items[t.idx] ? String(plan.items[t.idx].tnote || '') : '', num: a.num || 0, name: t ? t.label : a.n, sub: t ? [t.size, a.n !== t.label ? a.n : ''].filter(Boolean).join(' · ') : [a.note, qtyTxt(a)].filter(Boolean).join(' · '), idx: t ? t.idx : null, p: o.p, l: o.l, act: !!a.act, u: a.u, q: a.q,
     same: !!(o.p && o.l && o.p.amt === o.l.amt && (o.p.spec || '') === (o.l.spec || '' ) || !o.p || !o.l || /^Same/i.test((o.l || {}).spec || '')) }; }); }
 export function mix(plan, E, sel, add) { sel = sel || {}; add = add || {}; const T = sel.t || {}, Sc = sel.s || {}, rs = rows(plan, E);
   const tierOf = r => r.same ? 'p' : T[r.id] || sel.all || 'p', scOf = r => Sc[r.id] || 'in', addOn = g => !!(add[g] || add.fd), on = r => scOf(r) === 'in' && ((r.g !== 'fu' && r.g !== 'pl') || addOn(r.g));

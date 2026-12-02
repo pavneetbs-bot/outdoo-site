@@ -179,7 +179,7 @@
       var it = its[t];
       if (!isObj(lay.items) || !(it.key in lay.items)) continue;
       var qv = num(lay.items[it.key]);
-      if (qv == null || qv < 0 || qv !== Math.floor(qv) || qv > dv(it.max, 100)) return { ok: false, error: 'Check the quantity of ' + String(it.name).toLowerCase() };
+      if (qv == null || qv < 0 || qv !== Math.floor(qv) || qv > (cbBigOn() ? Math.max(dv(it.max, 100) * 4, 1000) : dv(it.max, 100))) return { ok: false, error: 'Check the quantity of ' + String(it.name).toLowerCase() };
       if (qv === 0) continue;
       var ic = it.key === 'ceiling' && ceilT, amt = it.unit === 'floor' ? rnd((ic ? num(ceilT.rate) || 0 : num(it.price) || 0) * fl) : rnd((num(it.price) || 0) * qv);
       lines.push({ name: (ic ? 'False ceiling — ' + ceilT.name + ' with LED (whole floor)' : it.name) + (it.unit === 'floor' ? '' : it.unit === 'rft' ? ' · ' + qv + ' ft' : it.unit === 'wall_sqft' ? ' · ' + qv + ' sq ft' : ' × ' + qv), amount: amt });
@@ -2722,7 +2722,7 @@
   };
   // 193j: things around the cabin / pergola in the designers — the planner's own things and rules (planner.js api) on a plan { site, items }; the design itself is the item marked _me
   var AR = { m: null, st: 0 };
-  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=452').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
+  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=453').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
   function arRe() { try { if (S && isPg(S.id)) p3Draw(); else mount3d(); } catch (e) {} }
   function arOn() { return !!(S && S.site && S.site.kind === 'terrace' && S.o && (isPg(S.id) || (S.studio && PRODS[S.id] && PRODS[S.id].cz.unit === 'cabin'))); }
   function arPlan() {
