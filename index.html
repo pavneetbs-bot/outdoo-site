@@ -1,6 +1,11 @@
 <!doctype html>
 <html lang="en">
 <head>
+<script>/* 435: two projects in two tabs of one browser mixed (a cabin added in one showed in the other; a design / quote saved into the other tab's design). The working plan / design keys are now per tab: written to both storages, read from this tab's sessionStorage first (a new tab starts from the last one saved). */
+(function(){try{var P=Storage.prototype,g=P.getItem,st=P.setItem,rm=P.removeItem,ss=window.sessionStorage,ls=window.localStorage;function k(x){x=String(x);return x==='outrr_plan'||x==='outrr_site'||x.indexOf('outrr_cz_')===0||x.indexOf('outrr_ctl_')===0;}
+P.getItem=function(x){if(this===ls&&k(x)){var v=g.call(ss,x);if(v!=null)return v;}return g.call(this,x);};
+P.setItem=function(x,v){if(this===ls&&k(x)){try{st.call(ss,x,v);}catch(e){}}return st.call(this,x,v);};
+P.removeItem=function(x){if(this===ls&&k(x)){try{rm.call(ss,x);}catch(e){}}return rm.call(this,x);};}catch(e){}})();</script>
 <script>/* 277: home waits for the live catalogue — the built-in sample rows used to show first and then be replaced (flicker). Shown by odReveal() once the live rows + homepage picks are painted, or after 7 s */
 document.documentElement.classList.add('odl');window.odReveal=function(){document.documentElement.classList.remove('odl');};setTimeout(window.odReveal,7000);</script>
 <style>html.odl #home .wrap>.sec2:not(.cgrid-sec),html.odl #home .wrap>.obn-sec,html.odl #mchips,html.odl #mcircles>*>*,html.odl .sn2,html.odl #cgrid>*>*{visibility:hidden}
