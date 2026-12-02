@@ -5,8 +5,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=284';
-import { pergolaModel } from './pergola3d.js?v=270';
+import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=285';
+import { pergolaModel } from './pergola3d.js?v=271';
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick, snappy, panOne, eveOn, eveOff, eveSky as eveSky3, EVE_SUN } from './real3d.js?v=4';
 import { outline, sofaLayout } from './plan2d.js?v=56';
 import { plantModel } from './plants3d.js?v=4';
@@ -372,7 +372,7 @@ function turCabin(g) {   // 294 → 313 (owner: "kuch aur bold … badi badi Tur
   if (BOD.isEmpty()) BOD.copy(ALL);
   g.traverse(o => { if (!o.isMesh || o.material !== wn) return; TB.setFromObject(o).applyMatrix4(inv); TB.getSize(TS); if (TS.y < 0.7 && Math.max(TS.x, TS.z) > 3) o.material = cv; });   // the roof fascia in carved sand, not walnut
   const cX = (BOD.min.x + BOD.max.x) / 2, cZ = (BOD.min.z + BOD.max.z) / 2, y0 = BOD.min.y, yT = BOD.max.y;
-  const LY = g.userData.lay || {}, S2 = { front: 'f', back: 'b', left: 'l', right: 'r' }, TCH = new Set((LY.touch || []).concat(Object.keys(LY.sill || {}).filter(k => +LY.sill[k] > 0), LY.onPar || []).map(k => S2[k] || k)), PGJ = new Set((LY.pgj || []).map(k => S2[k] || k));   /* 349 (owner): sides against a pergola / cabin / wall / parapet get no cornice, no bay window; a pergola side gets full-height glass (no knee wall) */
+  const LY = g.userData.lay || {}, S2 = { front: 'f', back: 'b', left: 'l', right: 'r' }, TCH = new Set((LY.touch || []).concat(Object.keys(LY.sill || {}).filter(k => +LY.sill[k] > 0), LY.onPar || [], Object.keys(LY.ext || {}), Object.keys(LY.open || {})).map(k => S2[k] || k)), PGJ = new Set((LY.pgj || []).map(k => S2[k] || k));   /* 349 (owner): sides against a pergola / cabin / wall / parapet get no cornice, no bay window; a pergola side gets full-height glass (no knee wall) */
   // the bays: big glass = doors / fixed windows; small glass (windows in a solid wall) = a fixed window
   const bays = []; gl.forEach(o => { B.setFromObject(o).applyMatrix4(inv); B.getSize(V0); B.getCenter(V1); const vx = V0.x < 0.4, vz = V0.z < 0.4; if (!(vx || vz)) return; const w = vx ? V0.z : V0.x, h = V0.y; if (w < 1 || h < 1.2) return;
     bays.push({ vx, w, h, x: V1.x, z: V1.z, y: B.min.y, big: h >= 4.5, side: vx ? (V1.x < cX ? 'l' : 'r') : (V1.z < cZ ? 'b' : 'f'), t: (vx ? V0.x : V0.z), dr: !!o.userData.door }); });
@@ -504,7 +504,7 @@ function santCabin(g) {
   {
     const P = 0.32, H = 0.75, x0 = all.min.x + P / 2, x1 = all.max.x - P / 2, z0 = all.min.z + P / 2, z1 = all.max.z - P / 2, run = (L, x, z, rx) => { const bx = new THREE.Mesh(new THREE.BoxGeometry(rx ? P : L + P, H, rx ? L + P : P), lw); bx.position.set(x, top + H / 2, z); bx.castShadow = true; ar.add(bx);
         const cy = new THREE.Mesh(new THREE.CylinderGeometry(P / 2, P / 2, L + P, 12), lw); if (rx) cy.rotation.x = Math.PI / 2; else cy.rotation.z = Math.PI / 2; cy.position.set(x, top + H, z); ar.add(cy); };/* a soft rounded parapet round the roof */
-    { const LY = g.userData.lay || {}, S2 = { front: 'f', back: 'b', left: 'l', right: 'r' }, T = new Set((LY.touch || []).concat(Object.keys(LY.sill || {}).filter(k => +LY.sill[k] > 0), LY.onPar || []).map(k => S2[k] || k));   /* 349 (owner): no roof parapet on a side joined to a pergola / cabin / wall */
+    { const LY = g.userData.lay || {}, S2 = { front: 'f', back: 'b', left: 'l', right: 'r' }, T = new Set((LY.touch || []).concat(Object.keys(LY.sill || {}).filter(k => +LY.sill[k] > 0), LY.onPar || [], Object.keys(LY.ext || {}), Object.keys(LY.open || {})).map(k => S2[k] || k));   /* 349 (owner): no roof parapet on a side joined to a pergola / cabin / wall */
       if (!T.has('b')) run(x1 - x0, (x0 + x1) / 2, z0, false); if (!T.has('f')) run(x1 - x0, (x0 + x1) / 2, z1, false); if (!T.has('l')) run(z1 - z0, x0, (z0 + z1) / 2, true); if (!T.has('r')) run(z1 - z0, x1, (z0 + z1) / 2, true); }
   }
   {   /* 348 (owner: "Santorini cabin feeka"): walls in hand-plastered lime, open blue shutters + a deep sill beside every window, blue plank doors, bougainvillea climbing a front corner and spilling over the roof, terracotta pots + a lantern at the front, blue-white plates on a solid wall */
@@ -700,7 +700,7 @@ function rustLime() { if (M.c_b_rlime) return M.c_b_rlime; const pb = plasterMat
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1.5, 1.5); if ('colorSpace' in t) t.colorSpace = THREE.SRGBColorSpace; return (M.c_b_rlime = new THREE.MeshStandardMaterial({ map: t, roughness: 1, bumpMap: pb.bumpMap, bumpScale: 0.12 })); }
 function bohoRustic(g) {   /* 353 (owner: "Boho cabin thoda rustic — bamboo ceiling, poly-thatch on the projection"): rough lime plaster, weathered log posts at the open corners, a thick timber beam round the top with log rafter ends (vigas) on the open sides, the projection = timber frame + bamboo ceiling + poly-thatch with a fringe, rattan pendants, jars with pampas */
   const HUT = false, lw = bLime(), LY = g.userData.lay || {}, S2 = { front: 'f', back: 'b', left: 'l', right: 'r' };
-  const TCH = new Set((LY.touch || []).concat(Object.keys(LY.sill || {}).filter(k => +LY.sill[k] > 0), LY.onPar || []).map(k => S2[k] || k));
+  const TCH = new Set((LY.touch || []).concat(Object.keys(LY.sill || {}).filter(k => +LY.sill[k] > 0), LY.onPar || [], Object.keys(LY.ext || {}), Object.keys(LY.open || {})).map(k => S2[k] || k));
   g.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(g.matrixWorld).invert(), B = new THREE.Box3(), V0 = new THREE.Vector3(), V1 = new THREE.Vector3(), all = new THREE.Box3();
   const pjG = g.getObjectByName('proj'), inPj = o => { for (let q = o; q; q = q.parent) if (q === pjG) return true; return false; }; g.traverse(o => { if (o.isMesh && o.visible && !inPj(o)) all.union(new THREE.Box3().setFromObject(o).applyMatrix4(inv)); });
   const top = all.max.y, y0 = all.min.y, cx = (all.min.x + all.max.x) / 2, cz = (all.min.z + all.max.z) / 2, W = all.max.x - all.min.x, D = all.max.z - all.min.z, ad = new THREE.Group();
