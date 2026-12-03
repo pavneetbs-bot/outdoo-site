@@ -46,7 +46,7 @@ const mpOn = k => MPK !== 'charcoal' && THEME === 'modern' && typeof k === 'stri
 const mat = (k, c, o) => { const on = mpOn(k); if (on) { k = k + '@' + MPK; c = pc(c); } if (!M[k]) { M[k] = new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.8 }, o || {})); if (on) M[k].userData.pal = MPK; } return M[k]; };
 function palDress(g) {   // 421: everything else in a Modern plan (designed pergolas, bars, furniture…) takes the palette too — plain colours only (no photos / textures, glass or lights)
   if (MPK === 'charcoal') return; const sw = m => { if (!m || !m.color || m.map || m.transparent || (m.userData && (m.userData.pal || m.userData.keep)) || (m.emissive && m.emissiveIntensity > 0 && m.emissive.getHex() > 0)) return m; const k = '__pal' + m.uuid + MPK; if (!M[k]) { const c = m.clone(); c.color.setHex(pc(m.color.getHex())); c.userData = Object.assign({}, m.userData, { pal: MPK }); M[k] = c; } return M[k]; };
-  g.traverse(o => { if (!o.isMesh) return; o.material = Array.isArray(o.material) ? o.material.map(sw) : sw(o.material); }); }
+  const walk = o => { if (CABIN_IN.has(o.name)) return; if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map(sw) : sw(o.material); o.children.forEach(walk); }; walk(g); }
 export function setPalette(k) { const n = MPALS[k] ? k : 'charcoal'; if (n === MPK) return; MPK = n; const t = THEMES.modern, B = THEMES_MOD0; Object.keys(B).forEach(q => { t[q] = typeof B[q] === 'number' ? pc(B[q]) : B[q]; }); }
 
 // 262 (owner): our water-feature library in 3D — walls (WW), cascades (WC), geyser tanks (TG); face finish + water as each design's drawing
@@ -600,10 +600,11 @@ function roofTag(g, l0, it) {   /* 400 (owner): "Roof off" in the plan — the c
 }
 function roofApply() { if (!R || !R.group) return; const off = !!R.roofOff; R.group.traverse(o => { if (o.userData && o.userData.roofPart) o.visible = !off; }); R.dirty = true; }
 export function roofOff(on) { if (!R) return false; R.roofOff = !!on; roofApply(); return R.roofOff; }
+const CABIN_IN = new Set(['places', 'furn', 'rfurn']);   /* 456 (owner: "cabin ke andar bed, WC wooden jaise"): rooms, fittings and furniture inside a cabin are never themed / palette-coloured */
 function themeOut(g, fn) {
   const orig = new Map(); g.traverse(o => { if (o.isMesh && (o.userData.par || o.userData.keep)) orig.set(o, o.material); });   /* 334 (owner): a wall against the parapet stays plain — the theme dresses only the open sides */
   const was = new Map(), pre = new Set(), inF = new Map(); g.updateMatrixWorld(true); g.traverse(o => { pre.add(o); if (!o.isMesh) return; if (o.userData.inF != null) { inF.set(o, o.userData.inF); if (Array.isArray(o.material)) { const a = o.material; o.material = a[o.userData.inF ^ 1]; was.set(o, a[o.userData.inF]); return; } } was.set(o, o.material); });   /* cabin3d marks each wall's inside face (inF); a finished wall comes as [6 materials] — the theme sees its outside one */
-  const PLG = []; g.traverse(o => { if (o.name === 'places' && o.parent) PLG.push([o, o.parent]); }); PLG.forEach(([o, pa]) => pa.remove(o));   /* 418 (owner: partitions turned to glass in Modern): what stands inside the cabin is never themed */
+  const PLG = []; g.traverse(o => { if (CABIN_IN.has(o.name) && o.parent) PLG.push([o, o.parent]); }); PLG.forEach(([o, pa]) => pa.remove(o));   /* 418 (owner: partitions turned to glass in Modern): what stands inside the cabin is never themed */
   try { fn(g); } finally { PLG.forEach(([o, pa]) => pa.add(o)); } g.updateMatrixWorld(true);
   const inv = new THREE.Matrix4().copy(g.matrixWorld).invert(), bx = o => new THREE.Box3().setFromObject(o).applyMatrix4(inv), W = [], body = new THREE.Box3();
   g.traverse(o => { if (o.isMesh && inF.has(o) && !Array.isArray(o.material)) { const f = inF.get(o), out = o.material; o.material = [0, 1, 2, 3, 4, 5].map(i => i === f ? was.get(o) : out); } });   /* outer walls cabin3d marked: inside face back to plain */
