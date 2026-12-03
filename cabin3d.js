@@ -654,6 +654,7 @@ function parRails(tg, t, OL, RR, o) {
     runs.forEach(r => { if (r[0] > c + 1e-4) gaps.push([c, r[0]]); c = Math.max(c, r[1]); }); if (c < 1 - 1e-4) gaps.push([c, 1]);
     gaps.forEach(([t0, t1]) => { piece(i, t0, t1, 0, PT, O0, OP, Y + par, par, wallm); piece(i, t0, t1, -cw / 2, PT + cw / 2, OC0, OC1, Y + par + ct, ct, cop); });   // the wall that stays
     runs.forEach(([t0, t1, k]) => {   // a low kerb + the railing on it
+      if (k === 'off' || k === 'open') return;   /* 455: no parapet there (taken down, or open today) */
       piece(i, t0, t1, 0, PT, O0, OP, Y + KB, KB, wallm);
       const A = at(i, t0, PT / 2, off(PT / 2)), B = at(i, t1, PT / 2, off(PT / 2)), L = Math.hypot(B[0] - A[0], B[1] - A[1]); if (L < 0.3) return;
       const g = new THREE.Group(); g.position.set(A[0], Y + KB, A[1]); g.rotation.y = -Math.atan2(B[1] - A[1], B[0] - A[0]); tg.add(g);
@@ -674,7 +675,8 @@ function drawPlot(tg, t) {
   const wallm = t.wallFin === 'tiles' ? (t.wallTile ? tileMat(t.wallTile) : cladMat()) : t.wallFin === 'paint' ? (t.paintC ? P('t_paint_' + t.paintC, +t.paintC) : P('t_paint', 0xF7F2EA)) : plaster;   // 274: the theme's paint colour   // 237: the stairs room, parapet and other walls — paint / tiles / as they are
   const CPM = { aluminium: [0x3A3A3C, 0.4], cement: [0xDCD3C4, 0.95], kota: [0x9AA596, 0.6], granite: [0x34322F, 0.25], marble: [0xF1EEE8, 0.3], sandstone: [0xD8C9A8, 0.85], tiles: [0xC4BDB1, 0.5] }, cp = t.coping && CPM[t.coping.mat] ? t.coping.mat : null;   // 273 (owner): the coping on the parapet — as it is now, or the new one
   const cop = cp ? M['t_cop_' + cp] || (M['t_cop_' + cp] = new THREE.MeshStandardMaterial({ color: CPM[cp][0], roughness: CPM[cp][1] })) : side2, cw = cp && cp !== 'cement' ? 0.35 : 0.1, ct = cp && cp !== 'cement' ? 0.12 : 0.15;
-  const OL = plotOutline(t), shaped = OL.length > 4, RLS = railRuns(t, OL);
+  const OL = plotOutline(t), shaped = OL.length > 4; let RLS = railRuns(t, OL);
+  if (Array.isArray(t.parOff) && t.parOff.length) { const PO = railRuns({ rails: t.parOff.map(g => ({ p: g.p, q: g.q, k: 'off' })) }, OL); if (PO) { RLS = RLS || {}; Object.keys(PO).forEach(i => { RLS[i] = (RLS[i] || []).filter(r => !PO[i].some(o => r[0] < o[1] - 1e-4 && r[1] > o[0] + 1e-4)).concat(PO[i]); }); } }   /* 455 (owner): a stretch of the parapet taken down in the design — nothing stands there */
   if (RLS) parRails(tg, t, OL, RLS, { Y, par, PT, BH, shaped, tile, plaster, wallm, cop, cw, ct });   /* 398 (owner): railing runs in place of the parapet wall */
   else if (!shaped) {
     box(tg, pw, 0.5, pd, pw / 2, Y - 0.25, pd / 2, tile).userData.under = 1;

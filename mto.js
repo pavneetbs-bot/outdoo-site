@@ -1186,8 +1186,8 @@
     try { var cv = document.createElement('canvas'); if (!(cv.getContext('webgl2') || cv.getContext('webgl'))) { C3.st = -1; return; } } catch (er) { C3.st = -1; return; }
     C3.st = 1;
     var ready = function () { C3.st = window.Cabin3D ? 2 : -1; if (S && S.pdp && document.getElementById('cbStage')) cbStage(); mount3d(); };   // 3D ready: show its views, furniture and edit bar
-    try { new Function('u', 'return import(u)')('/cabin3d.js?v=307').then(ready, function () { C3.st = -1; }); }   // dynamic import: not touched by the page's <head> changes
-    catch (er) { var sc = document.createElement('script'); sc.type = 'module'; sc.src = '/cabin3d.js?v=307'; sc.onload = ready; sc.onerror = function () { C3.st = -1; }; document.body.appendChild(sc); }
+    try { new Function('u', 'return import(u)')('/cabin3d.js?v=308').then(ready, function () { C3.st = -1; }); }   // dynamic import: not touched by the page's <head> changes
+    catch (er) { var sc = document.createElement('script'); sc.type = 'module'; sc.src = '/cabin3d.js?v=308'; sc.onload = ready; sc.onerror = function () { C3.st = -1; }; document.body.appendChild(sc); }
   }
   function wzIso(c, lay, small) {   // a 3D-looking sketch of the layout (front + right side), like the drawings
     var L = num(lay.L), W = num(lay.W), H = cbH(lay), bay = num(c.bay) || 4, C = 0.866, Sn = 0.5;
@@ -1330,7 +1330,7 @@
   // 202: the terrace one kind of question at a time — Quick: Space → Road → Staircase room; Detailed: Space → Roads → Boundary wall → Corners → On the roof
   // 216: closest real terraces (as built) for the answers so far, fitted live — terrace-match.js (same as the planner)
   var TMM = null, TMP = null;
-  var P2M = null; function p2Get(cb) { if (P2M) return P2M; new Function('u', 'return import(u)')('/plan2d.js?v=60').then(function (m) { P2M = m; if (cb) cb(); }, function () {}); return null; }   // 234: the 2D plan / CAD dimensions
+  var P2M = null; function p2Get(cb) { if (P2M) return P2M; new Function('u', 'return import(u)')('/plan2d.js?v=61').then(function (m) { P2M = m; if (cb) cb(); }, function () {}); return null; }   // 234: the 2D plan / CAD dimensions
   function tmGet() { if (!TMP) TMP = new Function('u', 'return import(u)')('/terrace-match.js?v=5').then(function (m) { return m.load().then(function () { TMM = m; }); }).catch(function () {}); return TMM; }
   function tsTpl() {
     var t = S.site, M = tmGet(), btn = function (attr, isOn, txt) { return '<button type="button" ' + attr + ' class="' + (isOn ? 'on' : '') + '" aria-pressed="' + !!isOn + '">' + txt + '</button>'; };
@@ -2749,7 +2749,7 @@
   };
   // 193j: things around the cabin / pergola in the designers — the planner's own things and rules (planner.js api) on a plan { site, items }; the design itself is the item marked _me
   var AR = { m: null, st: 0 };
-  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=471').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
+  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=472').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
   function arRe() { try { if (S && isPg(S.id)) p3Draw(); else mount3d(); } catch (e) {} }
   function arOn() { return !!(S && S.site && S.site.kind === 'terrace' && S.o && (isPg(S.id) || (S.studio && PRODS[S.id] && PRODS[S.id].cz.unit === 'cabin'))); }
   function arPlan() {
@@ -5085,7 +5085,7 @@
       var E = rlE(t), n = E.length, R = st.a.rails || [], in2 = function (x, z) { return olIn(E, x, z); }, h = '';
       var ins = function (p, q) { var L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, nx = -(q[1] - p[1]) / L, nz = (q[0] - p[0]) / L, mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2; if (!in2(mx + nx * 0.6, mz + nz * 0.6)) { nx = -nx; nz = -nz; } return [[p[0] + nx * 0.375, p[1] + nz * 0.375], [q[0] + nx * 0.375, q[1] + nz * 0.375]]; };
       if (st.rlAdd) E.forEach(function (A, i) { var B = E[(i + 1) % n]; if (Math.hypot(B[0] - A[0], B[1] - A[1]) < 1) return; var l = ins(A, B); h += '<line data-rle="' + i + '" x1="' + l[0][0] + '" y1="' + l[0][1] + '" x2="' + l[1][0] + '" y2="' + l[1][1] + '" stroke="#C26445" stroke-opacity=".35" stroke-width="1.4" stroke-dasharray="0.6 0.4"/>'; });
-      R.forEach(function (r, j) { if (!rlOn(t, r)) return; var l = ins(r.p, r.q), on = st.rsel === j, c = r.k === 'glass' ? '#4F93A6' : r.k === 'ss' ? '#8D959B' : '#2E2E2E';
+      R.forEach(function (r, j) { if (!rlOn(t, r)) return; var l = ins(r.p, r.q), on = st.rsel === j, c = r.k === 'open' ? '#B9B2A6' : r.k === 'glass' ? '#4F93A6' : r.k === 'ss' ? '#8D959B' : '#2E2E2E';
         h += '<g data-rl="' + j + '"><line x1="' + l[0][0] + '" y1="' + l[0][1] + '" x2="' + l[1][0] + '" y2="' + l[1][1] + '" stroke="' + (on ? '#C26445' : '#F4EFE7') + '" stroke-width="' + (on ? 1.1 : 0.8) + '"/><line x1="' + l[0][0] + '" y1="' + l[0][1] + '" x2="' + l[1][0] + '" y2="' + l[1][1] + '" stroke="' + c + '" stroke-width="0.14"/><line x1="' + l[0][0] + '" y1="' + l[0][1] + '" x2="' + l[1][0] + '" y2="' + l[1][1] + '" stroke="' + c + '" stroke-width="0.5" stroke-dasharray="0.08 0.34"/>' +
           '<line class="rlhit" x1="' + l[0][0] + '" y1="' + l[0][1] + '" x2="' + l[1][0] + '" y2="' + l[1][1] + '" stroke="transparent" stroke-width="1.4"/></g>'; });
       return '<svg class="tw-rls' + (st.rlAdd ? ' add' : '') + '" viewBox="0 0 ' + t.pw + ' ' + t.pd + '" preserveAspectRatio="none">' + h + '</svg>'; };
@@ -5268,10 +5268,10 @@
         var RS = st.rsel != null && (st.a.rails || [])[st.rsel], RO = RS && rlOn(t, RS);
         if (st.rlAdd) h += '<div class="tw-ed"><b>Railing</b><span style="flex:1 1 100%">Tap the wall where the railing is — then drag it into place and set its length.</span><button type="button" data-sp="w:rladd" aria-label="Cancel">✕</button></div>';
         if (RO) { var fq2 = function (v) { return fi(v).replace("'-", '′ ').replace('"', '″').replace(/ 0″$/, ''); };
-          h += '<div class="tw-ed tw-rled"><b>Railing · ' + fq2(RO.e - RO.s) + '</b>' +
+          h += '<div class="tw-ed tw-rled"><b>' + (RS.k === 'open' ? 'Open (no wall)' : 'Railing') + ' · ' + fq2(RO.e - RO.s) + '</b>' +
             '<div class="tw-rlr"><span>Length</span>' + szcHtml('data-sp', 'w:rlz:l', RO.e - RO.s, { min: 1, max: RO.L, cls: 'sm', lbl: 'Length' }) + '</div>' +
             '<div class="tw-rlr"><span>From the corner</span>' + szcHtml('data-sp', 'w:rlz:s', RO.s, { min: 0, max: RO.L, cls: 'sm', lbl: 'From the corner' }) + '</div>' +
-            '<div class="tw-chips tw-sm2" style="width:100%;margin:4px 0"><span style="align-self:center;font-size:12px;color:#7A7268">Made of</span>' + chip('rlk:ms', RS.k !== 'ss' && RS.k !== 'glass', 'MS (black)') + chip('rlk:ss', RS.k === 'ss', 'Stainless steel') + chip('rlk:glass', RS.k === 'glass', 'Glass') + '</div>' +
+            '<div class="tw-chips tw-sm2" style="width:100%;margin:4px 0"><span style="align-self:center;font-size:12px;color:#7A7268">Made of</span>' + chip('rlk:ms', RS.k !== 'ss' && RS.k !== 'glass' && RS.k !== 'open', 'MS (black)') + chip('rlk:ss', RS.k === 'ss', 'Stainless steel') + chip('rlk:glass', RS.k === 'glass', 'Glass') + chip('rlk:open', RS.k === 'open', 'No wall here (open)') + '</div>' +
             '<div class="tw-chips tw-sm2" style="width:100%;margin:0 0 4px">' + chip('rlfull', RO.s < 0.05 && RO.e > RO.L - 0.05, 'Whole wall') + '</div>' +
             '<button type="button" data-sp="w:rlturn" aria-label="Next wall">↻ Next wall</button><button type="button" data-sp="w:rldel" aria-label="Remove">🗑</button><button type="button" data-sp="w:rlx" aria-label="Done">✓</button><span style="flex:1 1 100%;font-size:11.5px;color:#7A7268">Drag it on the plan to move it along the wall or onto another wall.</span></div>'; }
         if (sb && twFix(sb)) h += '<div class="tw-ed"><b>🔒 ' + (sb.pent ? 'Penthouse' : IC[sb.type] || '') + ' · ' + sb.w + ' × ' + sb.d + ' ft</b>' + (sb.type !== 'shaft' ? '<div class="tw-chips tw-sm2" style="width:100%;margin:4px 0"><span style="align-self:center;font-size:12px;color:#7A7268">Door</span>' + [['back', '⬆'], ['left', '⬅'], ['right', '➡'], ['front', '⬇ road side']].map(function (z) { return chip('pdoor:' + z[0], twDoor(t, sb) === z[0], z[1]); }).join('') + '</div>' : '<span>Fixed</span>') + '<button type="button" data-sp="w:rulk" style="width:auto;padding:0 12px;font-size:12.5px;font-weight:600">' + (st.ulkAsk ? 'Tap again — the design on it may shift' : '🔓 Unlock to move / size / remove') + '</button><button type="button" data-sp="w:bx" aria-label="Done">✓</button></div>';   /* 442 (owner: "already built wale select hoke tools nahi aa rahe"): a confirmed roof can be unlocked on purpose (two taps), then confirmed again */
