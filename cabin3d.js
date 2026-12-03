@@ -315,9 +315,9 @@ function build(c, lay, opts) {
   const tracks = Math.max(2, parseInt(lay.tracks || '2', 10) || 2);
   if (opts && opts.bare) {} else if (opts && opts.site && opts.site.kind === 'terrace') terrace(g, L, W, opts.site); else if (opts && opts.studio) { studio(g, L, W, lay, c); if (opts.look && opts.look.items && opts.look.items.length) { const lg = new THREE.Group(); lg.position.y = -0.6; g.add(lg); aroundOn(lg, { around: opts.look.items, nolab: true }, 0); } } else site(g, L, W);   // 299: Complete the look round the cabin   // 192: bare = the cabin alone (space planner)
   const PRE = new Set(g.children);   /* 361: the setting (terrace / studio) is never cut */
-  box(g, L, 0.6, W, L / 2, -0.3, W / 2, mat('deck')).userData.under = 1;   /* 453 (owner: "niche black deck jaisa border kyu"): the MS base runs flush under the walls — no 3.6″ ledge round the cabin */
+  box(g, L - 0.08, 0.6, W - 0.08, L / 2, -0.3, W / 2, mat('deck')).userData.under = 1;   /* 457: the MS base sits just inside; each side's skin below the wall is the wall's own finish */   /* 453 (owner: "niche black deck jaisa border kyu"): the MS base runs flush under the walls — no 3.6″ ledge round the cabin */
   const ff = String(lay.floor || ''), FL = /wood|plank|laminate/i.test(ff) ? floorTex('wood') : /no finish|client/i.test(ff) ? mat('cement') : /vinyl/i.test(ff) ? floorTex('vinyl') : mat('floor');   // 188: floor finish
-  box(g, L, 0.05, W, L / 2, 0.02, W / 2, FL, false).userData.under = 1;
+  box(g, L - 0.06, 0.05, W - 0.06, L / 2, 0.02, W / 2, FL, false).userData.under = 1;   /* 457: its edge never shows outside the wall */
   /* 428 (owner): the deck under the projection — MS frame + cement board at the cabin floor level, its own floor finish (lay.proj.floor, else the cabin's) */
   const pjS = lay.proj && Array.isArray(lay.proj.sides) && lay.proj.floor !== 'none' && c && c.proj && c.proj.deck ? lay.proj.sides.filter(x => SIDES.includes(x)) : [], pjD = +(c && c.proj && c.proj.depth || 1.5);
   if (pjS.length) { const pf = String((lay.proj && lay.proj.floor) || lay.floor || ''), PF = /wood|plank|laminate/i.test(pf) ? floorTex('wood') : /no finish|client/i.test(pf) ? mat('cement') : /vinyl/i.test(pf) ? floorTex('vinyl') : mat('floor'), near = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.05;
@@ -325,7 +325,7 @@ function build(c, lay, opts) {
       for (const s2 of pjS) { if (s2 === sd) continue; const f2 = sideFrame(s2, L, W), l2 = s2 === 'front' || s2 === 'back' ? L : W, q = [f2.at(0, 0), f2.at(l2, 0)], ord = SIDES.indexOf(sd) < SIDES.indexOf(s2); if (q.some(x => near(x, p0)) && ord) e0 = pjD; if (q.some(x => near(x, p1)) && ord) e1 = pjD; }   /* the corner square once */
       const db = piece(g, sf, -e0, ln + e1, -0.6, -0.01, mat('deck'), pjD, pjD / 2); db.userData.under = 1; db.name = 'pdeck'; piece(g, sf, -e0, ln + e1, -0.01, 0.045, PF, pjD - 0.02, pjD / 2 + 0.01).userData.under = 1; } }
   // 188: deck profile lights along the deck edge on the sides picked
-  for (const sd of (Array.isArray(lay.deck_lights) ? lay.deck_lights : [])) { if (!SIDES.includes(sd)) continue; const sf = sideFrame(sd, L, W), ln = sd === 'front' || sd === 'back' ? L : W; const st = piece(g, sf, -0.25, ln + 0.25, -0.2, -0.12, mat('light'), 0.05, pjS.includes(sd) ? pjD + 0.02 : 0.32); st.castShadow = false; st.name = 'decklight'; }
+  for (const sd of (Array.isArray(lay.deck_lights) ? lay.deck_lights : [])) { if (!SIDES.includes(sd)) continue; const sf = sideFrame(sd, L, W), ln = sd === 'front' || sd === 'back' ? L : W; const st = piece(g, sf, pjS.includes(sd) ? -0.25 : 0.05, pjS.includes(sd) ? ln + 0.25 : ln - 0.05, -0.2, -0.12, mat('light'), 0.05, pjS.includes(sd) ? pjD + 0.02 : 0.025);   /* 457 (owner: "deck ki profile light bahar hai"): no deck there → on the cabin's own base edge */ st.castShadow = false; st.name = 'decklight'; }
   const walls = new THREE.Group(); walls.name = 'walls'; g.add(walls);
   const labels = new THREE.Group(); labels.name = 'labels'; g.add(labels);   // 188: "Wall", "Fixed glass", "Swing door"… + door direction on the floor
   const hits = new THREE.Group(); hits.name = 'hits'; g.add(hits);
@@ -334,6 +334,7 @@ function build(c, lay, opts) {
     const wg = new THREE.Group(); wg.name = 'wall-' + side; walls.add(wg); wallOf[side] = wg;
     const ks = (lay.walls || {})[side] || [], len = side === 'cut' ? CG.len : side === 'front' || side === 'back' ? L : W, sf0 = sideFrame(side, L, W, CG), sf = { at: (u, o) => sf0.at(u, o - T / 2), along: sf0.along };   // 327: the wall stands inside the cabin's outer line
     const sh = shadeHex(c, lay, side), WM = sh === 'wpc' ? mat('wpc') : sh ? mat(sh) : mat('puf');   // 188: wall finish / shade
+    if (side !== 'cut' || CG) { const [sa, se] = cutU(CG, side, 0, len); for (const [a3, e3] of uMinus(sa, se, ((lay.open || {})[side] || []).map(q => [+q[0], +q[1]]))) if (e3 - a3 > 0.05) { const sk = piece(wg, sf0, a3, e3, -0.6, 0.002, WM, 0.03, -0.011); sk.userData.under = 1; sk.userData.skin = side; } }   /* 457 (owner: "deck walls wale hisse mei walls wale color ya cladding ki, black nahi") */
     const S0 = Math.max(0, +((lay.sill || {})[side]) || 0);   // 302 (owner): a side on the parapet rests on it — frame, glass and wall start at the parapet top
     let prevSolid = false, prevGl = false, endU = null, endSolid = true; const runs = [], wide = Array.isArray(lay.wide) && lay.wide.includes(side), gRuns = [], cRuns = [];   // 269 (owner): a wide side = one long glass run with MS posts every ~10 ft
     const OPN = ((lay.open || {})[side] || []).map(q => [Math.max(0, +q[0]), Math.min(len, +q[1])]).filter(q => q[1] - q[0] > 0.5);   /* 352: where a joined gap opens the wall */
