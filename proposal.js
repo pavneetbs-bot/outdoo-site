@@ -105,10 +105,12 @@ export function mergeRates(db) { const R = JSON.parse(JSON.stringify(RATES)); if
 
 // the things on the plan, numbered (what the 3D labels and the list show)
 export function things(plan) { const out = []; let n = 0;
-  (plan.items || []).forEach((it, idx) => { if (!it || it.old) return; const k = key(it); if (!k) return; const rt = RATES.items[k] || {}; const q = qty(it, k);
+  (plan.items || []).forEach((it, idx) => { if (!it || it.old || it.arm) return; const k = key(it); if (!k) return; const rt = RATES.items[k] || {}; const q = qty(it, k);
     const [w, d] = foot(it), big = ['s', 'fu'].includes(rt.g) && !['chair', 'stool', 'table', 'decor'].includes(k);
     const WH = { feature: 8, graffiti: 8, vgarden: 8, rack: 6, pipecover: 9, privacy: it.mode === 'tank' || it.mode === 'roof' ? 6 : 3 }, wl = k === 'privacy' && it.zone ? Math.abs(it.zone[1] - it.zone[0]) : Math.max(w, d);   /* 445: a wall-type thing reads length × height (it showed its 7″ depth) */
     out.push({ idx, k, it, q, n: big ? ++n : 0, label: it.label && !/^(Existing|undefined)/.test(it.label) ? it.label.replace(/ —.*$/, '') : rt.n, size: k in WH ? `${fi(wl)} long × ${fi(+it.h || WH[k])} high` : rt.u === 'nos' ? '' : w && d ? `${fi(w)} × ${fi(d)}` : '' }); });
+  (plan.items || []).forEach(it => { if (!it || !it.arm || it.old) return; const x = out.find(o => o.it.wg === it.wg && o.k === 'feature'); if (!x) return; const a = qty(it, 'feature'); x.q += a; x.wrapQ = (x.wrapQ || 0) + a; });   /* 457: a feature wall's wrap arms are part of the same wall (one line, area added) */
+  out.forEach(x => { if (x.wrapQ) x.size = x.size + (x.it.wrap === 'u' ? ' · wraps 3 sides' : ' · L-shaped'); });
   return out; }
 function key(it) { const c = it.cat;
   if (c === 'privacy') return it.pipe ? 'pipecover' : 'privacy';
