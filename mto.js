@@ -2742,7 +2742,7 @@
   };
   // 193j: things around the cabin / pergola in the designers — the planner's own things and rules (planner.js api) on a plan { site, items }; the design itself is the item marked _me
   var AR = { m: null, st: 0 };
-  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=461').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
+  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=463').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
   function arRe() { try { if (S && isPg(S.id)) p3Draw(); else mount3d(); } catch (e) {} }
   function arOn() { return !!(S && S.site && S.site.kind === 'terrace' && S.o && (isPg(S.id) || (S.studio && PRODS[S.id] && PRODS[S.id].cz.unit === 'cabin'))); }
   function arPlan() {
@@ -3439,7 +3439,8 @@
     return '<div class="ds-g' + (DS_ALL ? ' all' : '') + '"><button type="button" class="ds-hdl" aria-label="Drag to resize"><i></i></button>' + dsLife() + '<div class="ds-ah"><div class="ds-ahr"><span>' + esc(g.t) + '</span><button type="button" data-dsall aria-expanded="' + DS_ALL + '">All steps ' + (DS_ALL ? '▴' : '▾') + '</button></div><div class="ds-apb">' +
       stages.map(function (s, i) { return '<i class="' + (i < cur ? 'd' : i === cur ? 'c' : '') + '"></i>'; }).join('') + '</div></div>' + all + '<div class="ds-aq">' + body + '</div></div>';
   }
-  var PG_ORD = DS_SOLO ? ['size', 'look', 'extras', 'ctl'] : ['size', 'look', 'extras', 'around'];   // 299: Complete the look is its own stage
+  var PG_ORD = DS_SOLO ? ['size', 'look', 'extras', 'ctl'] : ['size', 'look', 'extras', 'around'];
+  function pgOrdSet() { PG_ORD = S && S.fromPlan != null ? ['size', 'look'] : DS_SOLO ? ['size', 'look', 'extras', 'ctl'] : ['size', 'look', 'extras', 'around']; }   /* 451 (owner): opened from the plan = only size + look (roof, frame, ceiling, colour) — deck, add-ons and Complete the look are done on the plan */   // 299: Complete the look is its own stage
   function pgStep() { var k = S.pgS === 'design' || !S.pgS ? 'size' : S.pgS; return PG_ORD.indexOf(k) >= 0 ? k : 'size'; }
   function p3Steps() {   // Terrace → Size → Look → Extras → Around → Proposal (the proposal only from the last step)
     var terr = S.site && S.site.kind === 'terrace', cur = S.pgW ? 0 : PG_ORD.indexOf(pgStep()) + 1, L = [terr ? 'Terrace' : 'Space', 'Size', 'Look', 'Extras', 'Around', 'Proposal'], K = ['site'].concat(PG_ORD);
@@ -4294,7 +4295,7 @@
     if (!DS_SOLO) return h;
     var q0 = pgOpts(), ad = arr(o.addons).length, SUM = { size: q0.l + ' × ' + q0.w + ' ft · ' + q0.height + (q0.layout ? ' · ' + String(q0.layout).split(' (')[0] : ''),
       look: [q0.material, q0.colour, q0.cover ? String(q0.cover).split(' (')[0] : ''].filter(Boolean).join(' · '), extras: (ad ? ad + ' extra' + (ad > 1 ? 's' : '') : 'No extras') + (o.deck ? ' · deck' : ''), ctl: lookSum() };
-    return dsStages([{ k: 'size', t: 'Size & layout', sum: SUM.size }, { k: 'look', t: 'Look', sum: SUM.look }, { k: 'extras', t: 'Extras', sum: SUM.extras }, { k: 'ctl', t: 'Complete the look', sum: SUM.ctl }, { k: 'prop', t: 'Your proposal' }], PG_ORD.indexOf(k), h, 'p3s');
+    return dsStages([{ k: 'size', t: 'Size & layout', sum: SUM.size }, { k: 'look', t: 'Look', sum: SUM.look }, { k: 'extras', t: 'Extras', sum: SUM.extras }, { k: 'ctl', t: 'Complete the look', sum: SUM.ctl }, { k: 'prop', t: S.fromPlan != null ? 'Back to my plan' : 'Your proposal' }].filter(function (z) { return z.k === 'prop' || PG_ORD.indexOf(z.k) >= 0; }), PG_ORD.indexOf(k), h, 'p3s');
   }
   function p3Draw() {
     var ov = document.getElementById('pg3'); if (!ov || !P3.open || !S || !isPg(S.id)) return; var q = pgOpts();
@@ -4310,7 +4311,7 @@
     try { new Function('u', 'return import(u)')('/pergola3d.js?v=286').then(ready, function () { P3.st = -1; }); } catch (e) { P3.st = -1; }
   }
   window.pg3Open = function (on) {
-    if (!S || !isPg(S.id)) return; p3Css(); var ov = document.getElementById('pg3');
+    if (!S || !isPg(S.id)) return; p3Css(); pgOrdSet(); var ov = document.getElementById('pg3');
     if (on === false) { if (ov) ov.classList.remove('open'); document.body.classList.remove('pg3-on'); P3.open = false; return; }
     if (!ov) { ov = document.createElement('div'); ov.id = 'pg3'; ov.className = 'pg3-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Design your pergola in 3D'); document.body.appendChild(ov);
       ov.addEventListener('click', p3Click); ov.addEventListener('change', function (e) { var nk = e.target.getAttribute && e.target.getAttribute('data-p3n'); if (nk && S && isPg(S.id)) { if (/^dk/.test(nk)) { var ds = deckSize(); S.o.dk = { l: ds.l, w: ds.w }; S.o.dk[nk.slice(2)] = Math.max(4, Math.min(40, Math.round(+e.target.value * 2) / 2 || ds[nk.slice(2)])); } else pgSize(nk, e.target.value); draw(); return p3Draw(); } if (S && isPg(S.id) && tsInput(e.target)) { if (S.site && S.site.cx == null) tsCentre(S.site, pgLay()); keepSite(); draw(); p3Draw(); } }); }
