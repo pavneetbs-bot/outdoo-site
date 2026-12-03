@@ -4,11 +4,11 @@
 // Rules: nothing goes over the parapet / boundary, nothing sits on another thing or on a block (decking is a floor: things
 // stand on it); railings / gates snap to the edge, wall-type things to the parapet or a block when near. Blocks on the roof
 // move only in step 1. Undo / redo. Saved in this browser (localStorage outrr_plan). Phase 2: pick the real design per item + cart.
-import * as S3 from './space3d.js?v=315';
+import * as S3 from './space3d.js?v=316';
 import { layUrl } from './floorlay.js?v=12';
 import * as P2 from './plan2d.js?v=59';
 import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=4';
-import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=304';
+import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=305';
 import * as TM from './terrace-match.js?v=5';
 
 const KEY = 'outrr_plan', PAR = 0.75;
@@ -219,7 +219,7 @@ function efFill(it, i) {   // ✚ Fill to the wall: each side that is near the p
   if ((+it.rot || 0) % 180) return false; const sds = ['l', 'r', 'b', 'f'].filter(near); sds.forEach(go); efSync(); const A1 = (q => q ? q.a : it.w * it.d)(efPoly(it));
   if (A1 < A0 + 0.5) { Object.assign(it, JSON.parse(keep)); efSync(); return false; } void t; return true; }
 function inside(r) { const t = S.site, p = P0(); return r.x >= p - 0.01 && r.z >= p - 0.01 && r.x + r.w <= t.pw - p + 0.01 && r.z + r.d <= t.pd - p + 0.01 && !(t.kind === 'terrace' && cutHit(t, r, PAR)); }
-const att = it => !!(it && (it.mode === 'par' || it.mode === 'tank' || it.mode === 'ac' || it.mode === 'shaft' || it.mode === 'mst'));   // 193c: screens fixed on the parapet / on the mumty — no floor footprint
+const att = it => !!(it && (it.mode === 'par' || it.mode === 'tank' || it.mode === 'roof' || it.mode === 'ac' || it.mode === 'shaft' || it.mode === 'mst'));   // 193c: screens fixed on the parapet / on the mumty — no floor footprint
 const OVSH = new Set(['deck', 'pergola', 'cabin']);   // 258
 function doorZones(q) {   // 259 (owner): the floor in front of every door (stairs room, room, lift) stays free of things; q = how deep (4′ 6″; a thing placed by hand may come to 3 ft — a clear walkway, 304)
   q = q || 4.5;
@@ -378,7 +378,8 @@ function parResplit() {   // 266 (owner): after the setup, the parapet screens r
 function zoneLen(sd) { const t = S.site; return SIDE_AX[sd] === 'x' ? +t.pw : +t.pd; }
 function attach(it, i) {   // lay a parapet / tank screen out again (things around it may have moved)
   if (it.mode === 'par') { const segs = [], zn = it.zone; (it.sides || []).forEach(sd => parRuns(sd, i, SCREEN_STOP).map(([u0, u1]) => zn ? [Math.max(u0, zn[0]), Math.min(u1, zn[1])] : [u0, u1]).filter(([u0, u1]) => u1 - u0 > 0.5).forEach(([u0, u1]) => {   /* 261: a zone = one stretch of one wall */ const F = parRuns(sd, i, { blocks: [], items: () => false }), ex = Math.max(0, P0() - (S.site.kind === 'terrace' ? PAR / 2 : 0)); { const f0 = F.find(f => Math.abs(f[0] - u0) < 0.6), f1 = F.find(f => Math.abs(f[1] - u1) < 0.6); if (f0) u0 = f0[0] - ex; if (f1) u1 = f1[1] + ex; }   /* 285 (owner): at a corner the screen runs to the corner point, so two screens meet */ const a = parLine(sd, u0), b = parLine(sd, u1); segs.push({ x0: a[0], z0: a[1], x1: b[0], z1: b[1], y: parTop(), side: sd }); })); it.segs = segs; }
-  else if (it.mode === 'tank') it.segs = roofScreen();   // 241: along the stairs room's roof edge (projection), over same-height rooms next to it
+  else if (it.mode === 'tank') it.segs = roofScreen(it.off || (S.su || {}).tankOff);
+  else if (it.mode === 'roof') { const b = (S.site.blocks || []).find(x => x.id === it.bid); it.segs = b ? blockScreen(b, it.sides || []) : []; }   // 446: a screen on any room / lift roof, per side   // 241: along the stairs room's roof edge (projection), over same-height rooms next to it
   else if (it.mode === 'ac') { const b = (S.site.kind === 'terrace' ? S.site.blocks : []).find(x => x.id === it.bid); delete it.segs;
     it.box = b ? { x: b.x - 0.3, z: b.z - 0.3, w: b.w + 0.6, d: b.d + 0.6, h: 2.9 } : null; if (b) { it.x = it.box.x; it.z = it.box.z; it.w = it.box.w; it.d = it.box.d; it.h = 2.9; } return; }
   else { delete it.segs; return; }
@@ -386,7 +387,7 @@ function attach(it, i) {   // lay a parapet / tank screen out again (things arou
 }
 // 241: the screen on the stairs room runs along its roof edge (not just round the tanks). A room of the same height next to it is roofed together, so the screen
 // carries on over it; a lower room → the screen turns at the edge; a taller one → it stops at that wall. Nothing on the side against the parapet (the back).
-function roofScreen() { const t = S.site; if (t.kind !== 'terrace') return []; const m = t.blocks.find(b => b.type === 'mumty'); if (!m) return [];
+function roofScreen(off) { const t = S.site; if (t.kind !== 'terrace') return []; const m = t.blocks.find(b => b.type === 'mumty'); if (!m) return [];
   const H = b => +b.h > 0 ? +b.h : ({ mumty: 9, lift: 11, shaft: 3, room: 9 }[b.type] || 9), hm = H(m), P = P0(), q = 0.5;
   const tou = (a, b) => a.x <= b.x + b.w + 0.3 && b.x <= a.x + a.w + 0.3 && a.z <= b.z + b.d + 0.3 && b.z <= a.z + a.d + 0.3;
   const U = [m]; for (let gr = true; gr;) { gr = false; t.blocks.forEach(b => { if (U.includes(b) || !['room', 'lift', 'mumty'].includes(b.type) || Math.abs(H(b) - hm) > 0.5) return; if (U.some(u => tou(u, b))) { U.push(b); gr = true; } }); }
@@ -407,10 +408,57 @@ function roofScreen() { const t = S.site; if (t.kind !== 'terrace') return []; c
     if (hor && (on(z0, mz0) || on(z0, mz1))) { const o = on(z0, mz0) ? -E.b : E.f; z0 = (on(z0, mz0) ? mz0 : mz1) + o; z1 = z0; if (on(x0, mx0)) x0 = mx0 - E.l; if (on(x1, mx1)) x1 = mx1 + E.r; }
     else if (!hor && (on(x0, mx0) || on(x0, mx1))) { const o = on(x0, mx0) ? -E.l : E.r; x0 = (on(x0, mx0) ? mx0 : mx1) + o; x1 = x0; if (on(z0, mz0)) z0 = mz0 - E.b; if (on(z1, mz1)) z1 = mz1 + E.f; }
     const cx = v => Math.max(P, Math.min(t.pw - P, v)), cz = v => Math.max(P, Math.min(t.pd - P, v));   // 271: never into the parapet
-    return { x0: cx(x0), z0: cz(z0), x1: cx(x1), z1: cz(z1), y: hm + 0.35 }; }).flatMap(sg => { let G = null; try { G = t.mstair && t.mstair.state !== 'gone' ? mstGap(t, m) : null; } catch (er) {} if (!G) return [sg];   // the stairs up come through it
+    return { x0: cx(x0), z0: cz(z0), x1: cx(x1), z1: cz(z1), y: hm + 0.35, out: sg.out }; }).filter(sg => !(off || []).includes(outSide(sg.out))).flatMap(sg => { let G = null; try { G = t.mstair && t.mstair.state !== 'gone' ? mstGap(t, m) : null; } catch (er) {} if (!G) return [sg];   // the stairs up come through it
     const xs = G.sd === 'left' || G.sd === 'right', hor = on(sg.z0, sg.z1), side = xs ? !hor && on(sg.x0, G.sd === 'left' ? mx0 - E.l : mx1 + E.r) : hor && on(sg.z0, G.sd === 'back' ? mz0 - E.b : mz1 + E.f); if (!side) return [sg];
     const o0 = xs ? m.z : m.x, g0 = o0 + G.g0, g1 = o0 + G.g1, a0 = xs ? sg.z0 : sg.x0, a1 = xs ? sg.z1 : sg.x1;
     return [[a0, Math.min(a1, g0)], [Math.max(a0, g1), a1]].filter(([a, b]) => b - a >= 1).map(([a, b]) => xs ? Object.assign({}, sg, { z0: a, z1: b }) : Object.assign({}, sg, { x0: a, x1: b })); }); }
+const outSide = o => !o ? '' : o[1] < 0 ? 'back' : o[1] > 0 ? 'front' : o[0] < 0 ? 'left' : 'right';
+/* 446 (owner): a privacy screen on the roof of any room / lift, side by side — on its chajja edge, not where it meets the parapet or a room as tall as it; picked on the 2D, card on the right */
+const RBH = b => +b.h > 0 ? +b.h : ({ mumty: 9, lift: 11, shaft: 3, room: 9, troom: 8 }[b.type] || 9);
+const rbOk = b => !!b && ['mumty', 'room', 'lift'].includes(b.type) && !tankB(b) && !/counter|column/i.test(b.name || '') && RBH(b) >= 6.5;
+function rbUnion() { const t = S.site, m = (t.blocks || []).find(b => b.type === 'mumty'); if (!m) return []; const hm = RBH(m), tou = (a, b) => a.x <= b.x + b.w + 0.3 && b.x <= a.x + a.w + 0.3 && a.z <= b.z + b.d + 0.3 && b.z <= a.z + a.d + 0.3;
+  const U = [m]; for (let gr = true; gr;) { gr = false; t.blocks.forEach(b => { if (U.includes(b) || !['room', 'lift', 'mumty'].includes(b.type) || Math.abs(RBH(b) - hm) > 0.5) return; if (U.some(u => tou(u, b))) { U.push(b); gr = true; } }); } return U; }
+function blockSide(b, sd) {   // [segments or null, why not]
+  const t = S.site, P = P0(), hb = RBH(b); let E = { l: 0, r: 0, b: 0, f: 0 }; try { E = mumtyProj(t, b) || E; } catch (e) {}
+  const hor = sd === 'back' || sd === 'front', c = sd === 'back' ? b.z : sd === 'front' ? b.z + b.d : sd === 'left' ? b.x : b.x + b.w;
+  if (hor ? (sd === 'back' ? c - P < 1.5 : t.pd - P - c < 1.5) : (sd === 'left' ? c - P < 1.5 : t.pw - P - c < 1.5)) return [null, 'against the parapet'];
+  const o = sd === 'back' ? -E.b : sd === 'front' ? E.f : sd === 'left' ? -E.l : E.r, a0 = hor ? b.x - E.l : b.z - E.b, a1 = hor ? b.x + b.w + E.r : b.z + b.d + E.f;
+  let iv = [[a0, a1]], by = ''; const cut = (u0, u1) => { iv = iv.flatMap(([p, q]) => q <= u0 || p >= u1 ? [[p, q]] : [[p, Math.min(q, u0)], [Math.max(p, u1), q]].filter(([x, y]) => y - x > 0.05)); };
+  t.blocks.forEach(q => { if (q === b || q.type === 'ac' || q.type === 'shaft' || RBH(q) < hb - 0.5) return; const near = hor ? Math.abs((sd === 'back' ? q.z + q.d : q.z) - c) < 0.4 : Math.abs((sd === 'left' ? q.x + q.w : q.x) - c) < 0.4; if (!near) return;
+    const u0 = hor ? q.x : q.z, u1 = hor ? q.x + q.w : q.z + q.d; if (u1 <= a0 || u0 >= a1) return; cut(u0, u1); by = (q.name || BNM[q.type] || q.type) + ''; });
+  iv = iv.filter(([p, q]) => q - p >= 1); if (!iv.length) return [null, by ? 'joined to the ' + by.toLowerCase() : 'too short'];
+  const cl = (v, m) => Math.max(P, Math.min(m - P, v)), L = c + o, y = hb + 0.35;
+  return [iv.map(([p, q]) => hor ? { x0: cl(p, t.pw), z0: cl(L, t.pd), x1: cl(q, t.pw), z1: cl(L, t.pd), y, out: [0, sd === 'back' ? -1 : 1] } : { x0: cl(L, t.pw), z0: cl(p, t.pd), x1: cl(L, t.pw), z1: cl(q, t.pd), y, out: [sd === 'left' ? -1 : 1, 0] }), ''];
+}
+function blockScreen(b, sides) { return (sides || []).flatMap(sd => blockSide(b, sd)[0] || []); }
+const RBS = [['back', 'Back'], ['front', 'Front'], ['left', 'Left'], ['right', 'Right']];
+function rbName(b) { return b.type === 'mumty' ? 'Stairs room' : b.pent ? 'Penthouse' : b.name || (BNM[b.type] || 'room').replace(/^./, c => c.toUpperCase()); }
+function rbState(b) {   // { on: Set, av: Set, why: {side: text}, msg }
+  const t = S.site, U = rbUnion(), m = U[0], why = {};
+  if (m && U.includes(b) && b !== m) return { msg: 'joined' }; if (b === m && t.tankScreen === 'existing') return { msg: 'existing' };
+  if (b === m) { const it = S.items.find(o => o.mode === 'tank' && !o.old), all = roofScreen([]), av = new Set(all.map(g => outSide(g.out))); RBS.forEach(([sd]) => { if (!av.has(sd)) why[sd] = 'not here'; }); return { av, why, on: new Set(it ? (it.segs || []).map(g => outSide(g.out)) : []) }; }
+  const it = S.items.find(o => o.mode === 'roof' && o.bid === b.id), av = new Set(); RBS.forEach(([sd]) => { const r = blockSide(b, sd); if (r[0]) av.add(sd); else why[sd] = r[1]; });
+  return { av, why, on: new Set(it ? it.sides || [] : []) }; }
+function rbCard() { const t = S.site, b = S.rb != null && (t.blocks || [])[S.rb]; if (!b) return '';
+  let h = `<div class="pl-tb pl-tbp"><span class="pl-tbn">${esc(rbName(b))}</span><button type="button" data-su="rb:ok"><i>✓</i>Done</button></div><p class="pl-pkh">Screen on this roof</p>`;
+  if (['asbuilt', 'base'].includes(SUQ[S.su.q])) return h + `<p class="pl-sub">A new screen is part of the design — it is set on the ${edOn() ? 'Main elements layer' : 'Main elements step'}.</p>` + (edOn() ? '<div class="pl-ofr"><div><button type="button" data-su="rb:go">Open Main elements →</button></div></div>' : '');
+  const st = rbState(b);
+  if (st.msg === 'joined') return h + '<p class="pl-sub">Its roof is joined to the stairs room — its screen runs with the stairs room\'s.</p><div class="pl-ofr"><div><button type="button" data-su="rb:m">Set it on the stairs room →</button></div></div>';
+  if (st.msg === 'existing') return h + '<p class="pl-sub">There is a screen here now (kept as it is). To make a new one, change it under Roof as it is → What is already there.</p>';
+  h += '<div class="pl-ofr"><div>' + RBS.map(([sd, tl]) => { const ok = st.av.has(sd); return `<button type="button" data-su="rb:s:${sd}" class="${st.on.has(sd) ? 'on' : ''}"${ok ? '' : ' disabled'}>${tl}${ok ? '' : ' <small>· ' + esc(st.why[sd] || '') + '</small>'}</button>`; }).join('') + '</div></div>';
+  return h + '<p class="pl-sub">Tap a side to add or remove its screen. It stands on the roof\'s edge (chajja) and is priced in the proposal.</p>'; }
+function rbRows() { const t = S.site; if (t.kind !== 'terrace') return ''; const B = (t.blocks || []).map((b, j) => [b, j]).filter(([b]) => rbOk(b)); if (!B.length) return '';
+  return '<p class="pl-edl">Screens on the roofs · tap one</p><div class="pl-edp">' + B.map(([b, j]) => `<button type="button" data-su="rbp:${j}" class="${S.rb === j ? 'on' : ''}">${esc(rbName(b))} <small>· ${esc(rbSum(b))}</small></button>`).join('') + '</div>'; }
+function rbSum(b) { const st = rbState(b); return st.msg === 'joined' ? 'with the stairs room' : st.msg === 'existing' ? 'screen there now' : st.on.size ? 'Screen: ' + RBS.filter(([sd]) => st.on.has(sd)).map(x => x[1].toLowerCase()).join(', ') : 'No screen'; }
+function rbToggle(sd) { const t = S.site, b = (t.blocks || [])[S.rb], su = S.su; if (!b) return; const st0 = rbState(b); if (st0.msg || !st0.av.has(sd)) return; if (!b.id) b.id = 'b' + Math.random().toString(36).slice(2, 8); const U = rbUnion();
+  if (U[0] === b) { let i = S.items.findIndex(o => o.mode === 'tank' && !o.old), it = S.items[i];
+    if (!it) { su.tankOff = RBS.map(x => x[0]).filter(x => x !== sd); it = { cat: 'privacy', mode: 'tank', label: 'Screen on the stairs room', h: 4.5, w: 0, d: 0.3, x: 0, z: 0, rot: 0 }; S.items.push(it); i = S.items.length - 1; }
+    else { const off = new Set(it.off || su.tankOff || []), cur = new Set((it.segs || []).map(g => outSide(g.out))); if (cur.has(sd)) off.add(sd); else off.delete(sd); su.tankOff = [...off]; }
+    delete it.off; attach(it, i); if (!(it.segs || []).length) { S.items.splice(i, 1); su.tankScr = false; su.tankMan = false; su.tankOff = []; if (su.wantX) su.wantX.tank = false; } else { su.tankMan = true; su.tankScr = true; su.wantX = su.wantX || {}; su.wantX.tank = true; } }
+  else { let i = S.items.findIndex(o => o.mode === 'roof' && o.bid === b.id), it = S.items[i];
+    if (!it) { const nm = b.type === 'lift' ? 'lift room' : b.pent ? 'penthouse' : (b.name || 'room').toLowerCase(); it = { cat: 'privacy', mode: 'roof', bid: b.id, sides: [], label: 'Screen on the ' + nm, h: 4.5, w: 0, d: 0.3, x: 0, z: 0, rot: 0 }; S.items.push(it); i = S.items.length - 1; }
+    const s0 = new Set(it.sides || []); if (s0.has(sd)) s0.delete(sd); else s0.add(sd); it.sides = RBS.map(x => x[0]).filter(x => s0.has(x)); attach(it, i); if (!it.sides.length) S.items.splice(i, 1); }
+  suToast('Screen updated'); }
 function tankBack() {   // 239: sides of the tank screen nobody sees: 0 back (z min), 1 right, 2 front, 3 left — those against the parapet, else the one facing away from the terrace
   const t = S.site, b = t.kind === 'terrace' && t.blocks.find(x => x.type === 'mumty'); if (!b) return []; const p = P0(), e = 1.5;
   const near = [b.z - p < e ? 0 : -1, t.pw - p - (b.x + b.w) < e ? 1 : -1, t.pd - p - (b.z + b.d) < e ? 2 : -1, b.x - p < e ? 3 : -1].filter(k => k >= 0);
@@ -1202,7 +1250,7 @@ function suSkip(q) { const B = S.bsel || {}; if (q === 'remove') return true;   
   if (q === 'pods') return !PODK.some(k => B[k]);   // 367
   if (q === 'north') return !suSkip('want');   /* 393: north is asked on 'What do you want?' */
   return (q === 'cabin' && !B.cabin) || (q === 'bar' && !B.bar) || (q === 'seats' && !B.cabin && !B.pergola); }
-function suStep(d) { const su = S.su; S.sel = null; S.suMv = false; S.tk = null; let q = su.q + d;   /* 415: a new step starts with nothing picked */ while (q > 0 && q < SUQ.length - 1 && suSkip(SUQ[q])) q += d; su.q = Math.max(0, Math.min(SUQ.length - 1, q)); }
+function suStep(d) { const su = S.su; S.sel = null; S.suMv = false; S.tk = null; S.rb = null; let q = su.q + d;   /* 415: a new step starts with nothing picked */ while (q > 0 && q < SUQ.length - 1 && suSkip(SUQ[q])) q += d; su.q = Math.max(0, Math.min(SUQ.length - 1, q)); }
 const CAB_GLZ = [['solid', 'Solid', 'Porta cabin, windows'], ['mostly', 'Mostly glass', 'Glass front, solid sides'], ['glass', 'All glass', 'Glass house']], CAB_SKU = { solid: /PORTA/, mostly: /HYBRID/, glass: /GLASS/ }, CAB_ROT = { front: 0, left: 90, back: 180, right: 270 };
 function prodName(sk, d) { return ((PR()[sk] || {}).n || d || '').replace(/ —.*$/, ''); }   // 256: outside compose (it has its own PR = pergola rects)
 function cabSkuFor(g) { const re = CAB_SKU[g] || CAB_SKU.mostly; return cabinSkus().find(s => re.test(s) && !/-TRI?$/.test(s)) || cabinSkus().find(s => re.test(s)) || null; }
@@ -1368,7 +1416,7 @@ function rxEnsure() { const su = S.su, t = S.site; if (!su || t.kind !== 'terrac
   if ((su.shaft === 'new' || su.shaft === 'change') && bl.some(b => b.type === 'shaft') && !has('shaftcover')) try { suShaftCov(); } catch (e) {}
   if ((su.wantX || {}).mst && bl.some(b => b.type === 'mumty') && !has('mstair')) try { suMst(); } catch (e) {}
   if ((cw && !t.coping) || ((cw || fa === 'refurb' || fa === 'change') && !has('works'))) try { suWorks(); } catch (e) {}
-  if (su.tankScr && mumtyTanks() && !S.items.some(o => o && o.mode === 'tank')) { const it2 = { cat: 'privacy', mode: 'tank', label: 'Screen on the stairs room', h: 4.5, w: 0, d: 0.3, x: 0, z: 0, rot: 0 }; S.items.push(it2); try { attach(it2, S.items.length - 1); } catch (e) {} if (!it2.w) S.items.pop(); } }
+  if (su.tankScr && (mumtyTanks() || su.tankMan) && !S.items.some(o => o && o.mode === 'tank')) { const it2 = { cat: 'privacy', mode: 'tank', label: 'Screen on the stairs room', h: 4.5, w: 0, d: 0.3, x: 0, z: 0, rot: 0 }; S.items.push(it2); try { attach(it2, S.items.length - 1); } catch (e) {} if (!it2.w) S.items.pop(); } }
 window.outrrRxEnsure = () => rxEnsure();
 function befStep() { const su = S.su; return !!(su && su.on && !su.addK && BEFQ.includes(SUQ[su.q])); }
 function oldSig() { return (S.items || []).filter(o => o.old).map(o => [o.cat, o.x, o.z, o.w, o.d, o.rot || 0].join(',')).join('|'); }
@@ -1395,7 +1443,7 @@ function suMergeEl(refit) { exSync(); const su = S.su, B = S.bsel || {}; S.sel =
   cats.forEach(k => { ch += mergeCat(k, bselN(k, B), 'el'); });
   su.turf = false; const turfOn = S.items.some(o => o.cat === 'turf' && !o.old); if (su.turf === true && !turfOn) { compose({ B: { turf: 1, pathway: 1 }, phase: 'el', noPlants: true }); ch++; } else if (su.turf === false && turfOn) { S.items = S.items.filter(o => o.old || (o.cat !== 'turf' && !(o.cat === 'pathway' && o.onTurf))); ch++; }
   S.items = S.items.filter(o => !o.pipe); suPipes();
-  if (su.tankScr && mumtyTanks()) { if (!S.items.some(o => o.mode === 'tank')) { const it2 = { cat: 'privacy', mode: 'tank', label: 'Screen on the stairs room', h: 4.5, w: 0, d: 0.3, x: 0, z: 0, rot: 0 }; S.items.push(it2); attach(it2, S.items.length - 1); if (!it2.w) S.items.pop(); } } else S.items = S.items.filter(o => !(o.mode === 'tank' && !o.old));
+  if (su.tankScr && (mumtyTanks() || su.tankMan)) { if (!S.items.some(o => o.mode === 'tank')) { const it2 = { cat: 'privacy', mode: 'tank', label: 'Screen on the stairs room', h: 4.5, w: 0, d: 0.3, x: 0, z: 0, rot: 0 }; S.items.push(it2); attach(it2, S.items.length - 1); if (!it2.w) S.items.pop(); } } else S.items = S.items.filter(o => !(o.mode === 'tank' && !o.old));
   suShaftCov(); try { suMst(); suWorks(); } catch (e) {}
   S.items.forEach((o, i) => { if (att(o)) try { attach(o, i); } catch (e) {} });
   const [mv, gone] = fitNew(); deckLevels(); cabFixAll(); su.dirty = false; su.b0 = null; bselSync(); su.elSig = suSig(); su.pf = pfAll();
@@ -1430,7 +1478,7 @@ function suCompose(ph) { exSync(); if (S.su) S.su.b0 = null;   // a fresh setup 
   const BE = {}; Object.keys(S.bsel).forEach(k => { if (!DECOR.has(k)) BE[k] = S.bsel[k]; });
   suOld(); S.items = S.items.filter(o => o.old);   // 246 / 249: what is already built (and kept) stands first — where the customer put it on 'as it stands'
   suPipes(); if (drawOn()) drawPlace(); else compose(Object.assign({ B: BE, phase: 'el' }, lay ? { lay } : {}));
-  if (su.tankScr && mumtyTanks() && !S.items.some(o => o.mode === 'tank')) { const it2 = { cat: 'privacy', mode: 'tank', label: 'Screen on the stairs room', h: 4.5, w: 0, d: 0.3, x: 0, z: 0, rot: 0 }; S.items.push(it2); attach(it2, S.items.length - 1); if (!it2.w) S.items.pop(); }
+  if (su.tankScr && (mumtyTanks() || su.tankMan) && !S.items.some(o => o.mode === 'tank')) { const it2 = { cat: 'privacy', mode: 'tank', label: 'Screen on the stairs room', h: 4.5, w: 0, d: 0.3, x: 0, z: 0, rot: 0 }; S.items.push(it2); attach(it2, S.items.length - 1); if (!it2.w) S.items.pop(); }
   suShaftCov();
   try { suMst(); suWorks(); } catch (e) {}
   try { parResplit(); } catch (e) {}
@@ -1671,7 +1719,7 @@ function suPaint() { if (S._noPaint) return; try { rccSync(); fl0Show(); } catch
     const BK = '<button type="button" class="pl-bk" data-su="back">← Back</button>'; Q = /pl-subar/.test(Q) ? Q.replace(/<div class="pl-subar">/g, '<div class="pl-subar">' + BK) : Q + '<div class="pl-subar">' + BK + '</div>';   // 284 (owner): Back beside Next on every step   // 282 (owner): one layout everywhere — the view on the left, every stage (and this question) in the panel on the right
     h = h.slice(0, b0) + `<div class="pl-u${m ? ' pl-u2' : ''}"><div class="pl-ul">${L}</div><aside class="pl-ur"><button type="button" class="pl-hdl" aria-label="Drag to make the view bigger or smaller"><i></i></button>${edOn() && q !== 'prop' ? editPanel(q, Q) : stagePanel(q, Q)}</aside></div>`; } }
   S._feQ = q; if (S.site.kind === 'ground') h = lawnWords(h);   // 293: a lawn goes through the same setup — its words say lawn
-  S._suPT = Date.now(); SUEL.innerHTML = h + '</div>'; if (S.suHi) SUEL.querySelectorAll('[data-su="hi:' + S.suHi[0] + ':' + S.suHi[1] + '"]').forEach(x => x.classList.add('pl-hion')); if (S.tk != null && !tankB((S.site.blocks || [])[S.tk])) S.tk = null; if (S.sel != null || S.tk != null) { const pk = SUEL.querySelector('#plPk'), key = (S.sel != null ? 'i' + S.sel : 't' + S.tk); if (pk && S._pkK !== key) { S._pkK = key; requestAnimationFrame(() => { const sc = pk.closest('.pl-ur') || pk.closest('.pl-su'); if (sc) { const top = pk.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 10; try { sc.scrollTo({ top: Math.max(0, top), behavior: 'smooth' }); } catch (e) { sc.scrollTop = top; } } }); } } else S._pkK = null; suPreview(q); sheetDrag(); if (q === 'flay' && S.fed) feBind();
+  S._suPT = Date.now(); SUEL.innerHTML = h + '</div>'; if (S.suHi) SUEL.querySelectorAll('[data-su="hi:' + S.suHi[0] + ':' + S.suHi[1] + '"]').forEach(x => x.classList.add('pl-hion')); if (S.tk != null && !tankB((S.site.blocks || [])[S.tk])) S.tk = null; if (S.sel != null || S.tk != null || S.rb != null) { const pk = SUEL.querySelector('#plPk'), key = (S.sel != null ? 'i' + S.sel : S.tk != null ? 't' + S.tk : 'r' + S.rb); if (pk && S._pkK !== key) { S._pkK = key; requestAnimationFrame(() => { const sc = pk.closest('.pl-ur') || pk.closest('.pl-su'); if (sc) { const top = pk.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 10; try { sc.scrollTo({ top: Math.max(0, top), behavior: 'smooth' }); } catch (e) { sc.scrollTop = top; } } }); } } else S._pkK = null; suPreview(q); sheetDrag(); if (q === 'flay' && S.fed) feBind();
   if (q === 'ab3d' || q === 'b3d' || q === 'e3d' || q === 'theme' || q === 'flay' || S.su3 === q) setTimeout(() => { const el = document.getElementById('suab3d'); if (!el) return; try { const bv = befView(q), L3 = bv ? bv.items : v3Items(q), ed3 = H2Q.includes(q); S._L3 = ed3 ? L3 : null;   /* 415 (owner): one 3D — the switcher's 3D is where things are picked and moved too (same card on the right as the 2D) */
     const mi = j => L3.indexOf(S.items[j]), sel = S.sel != null && ed3 ? mi(S.sel) : -1, mg = ed3 && S.suMv && S.sel != null ? grpOf(S.sel).map(mi).filter(j => j >= 0) : null;
     S3.show(el, { creepers: !bv && crOn(), roofOff: !!S.roofOff, site: bv ? bv.site : S.site, items: L3, sel: sel >= 0 ? sel : hiIdx(L3), cabinCfg, cabinLay, pergolaSku: 'MTO-PG-TW', noDrag: true, moveG: mg && mg.length ? mg : null, labels: !!S.lab, night: S.su3n || false, theme: bv ? 'natural' : (S.su && S.su.theme) || 'natural', fmix: !bv && S.su && S.su.fmix }, { view: '3d', on: ed3 ? ev => su3On(ev, L3) : () => {} });
@@ -1679,7 +1727,7 @@ function suPaint() { if (S._noPaint) return; try { rccSync(); fl0Show(); } catch
 }
 window.outrrSu3 = ev => su3On(ev, S._L3 || []);   /* test hook */
 function su3On(ev, L3) { if (!S.su || !S.su.on) return; const ri = ev.i == null ? null : S.items.indexOf(L3[ev.i]);   /* 415: taps / drags in the setup's 3D = the 2D plan's rules (suUp0) */
-  if (ev.t === 'sel') { if (ri != null && ri < 0) return; if (S.suMv && S.sel != null && (ri == null || !grpOf(S.sel).includes(ri))) { if (ri != null) { S.msg = 'Tap ✓ Done first, then pick the next thing'; suPaint(); } return; } if (ri === S.sel) return; S.sel = ri; S.tk = null; S.suMv = false; S.msg = ''; return suPaint(); }
+  if (ev.t === 'sel') { if (ri != null && ri < 0) return; if (S.suMv && S.sel != null && (ri == null || !grpOf(S.sel).includes(ri))) { if (ri != null) { S.msg = 'Tap ✓ Done first, then pick the next thing'; suPaint(); } return; } if (ri === S.sel) return; S.sel = ri; S.tk = null; S.rb = null; S.suMv = false; S.msg = ''; return suPaint(); }
   if (ev.t === 'move') { if (ri == null || ri < 0 || !S.suMv) return; const it = S.items[ri]; if (!it || it.lock || att(it)) return; const G = grpOf(ri); S.msg = '';
     SUD = { mv: true, drag: true, G, xs: G.map(j => [S.items[j].x, S.items[j].z]), dx: r2(ev.x - it.x), dz: r2(ev.z - it.z) }; S.sel = ri; S._noPaint = true; try { suUp0(); } catch (e) { console.warn(e); } finally { S._noPaint = false; }
     S.sel = S.items.indexOf(it); if (S.sel < 0) S.sel = null; try { if (S.su.thm && S.su.decorDone) themeFloor(S.su.thm); } catch (e) {} save(); suPaint(); } }
@@ -1794,7 +1842,7 @@ function propPlan() { const t = S.site, f = t.floor || {}, k = (S.su || {}).thm,
   return { site: t, items: S.items, su: S.su, name: S.pname, themeName: (THEMES6.find(z => z[0] === k) || [0, ''])[1], layoutName: flMat(k)[1] + ((S.su || {}).path === false ? '' : f.layout === 'curve' ? ', curved path' : ', straight path'), floorDesc: rows, who: (window.ACC && window.ACC.name) || '', ref: S.pid ? 'OP-' + String(S.pid).replace(/-/g, '').slice(0, 6).toUpperCase() : '' }; }
 async function propPaint() { const el = document.getElementById('ppRoot'); if (!el) return;
   if (!S._ppOk && window.acRequire && !window.ASSIST && !window.outrrPropTest && (window.OUTRR_SUPA || {}).url) return window.acRequire(() => { S._ppOk = 1; propPaint(); }, 'Sign in to see your proposal');
-  S._ppOk = 1; PPM = PPM || await import('./proposal.js?v=32'); const R = await propRates(), plan = propPlan(), E = PPM.estimate(plan, R); S.padd = S.padd || {};
+  S._ppOk = 1; PPM = PPM || await import('./proposal.js?v=33'); const R = await propRates(), plan = propPlan(), E = PPM.estimate(plan, R); S.padd = S.padd || {};
   const su = S.su || (S.su = {}), PS = su.prop || (su.prop = { t: {}, s: {} }); PS.t = PS.t || {}; PS.s = PS.s || {};   // 411 (owner): mix & match, client scope, removed — kept with the plan
   const snapSvg = sn => { try { return sn ? P2.svg(Object.assign({}, S.site, { blocks: sn.blocks, floor: null, railsOff: sn.railsOff }), { items: sn.items, road: ['front'] }) : ''; } catch (e) { return ''; } }, bef = snapSvg(liveSnap(false)), bas = rmAny() ? snapSvg(liveSnap(true)) : '';   // 284 (owner): before → base → after
   const hiT = S.phi ? PPM.things(plan).find(x => x.n === S.phi) : null, hiIdx = hiT ? hiT.idx : null;
@@ -2304,6 +2352,8 @@ function suClick0(e) { const b = e.target.closest('[data-su]'); if (!b || b.disa
     case 'again': S.suMenu = false; return askBox('Set up again?', 'Your layout, furniture and plants will be made fresh from your answers. Your roof and answers stay.', 'Set up again', 'Keep my layout', () => suMagic(SUQ[su.q] === 'eplan' ? 'el' : 'all'));   /* 393: asks first */
     case 'roof': return suRoof();
     case 'unsel': S.sel = null; S.suSz = false; S.suMv = false; S.msg = ''; break;
+    case 'rbp': { const bi = +a[1]; S.sel = null; S.tk = null; S.suMv = false; if (!['eplan', 'plan'].includes(SUQ[su.q]) && edOn()) { if (edGo('eplan')) { S.rb = bi; return; } } S.rb = bi; break; }
+    case 'rb': { const k = a[1]; if (k === 'ok') { S.rb = null; break; } if (k === 's') { rbToggle(a[2]); break; } if (k === 'm') { const U = rbUnion(); S.rb = U[0] ? S.site.blocks.indexOf(U[0]) : null; break; } if (k === 'go') { const bi = S.rb; if (edGo('eplan')) { S.rb = bi; return; } S.rb = bi; break; } break; }   /* 446 */
     case 'tk': { const bi = S.tk, b = bi != null && S.site.blocks[bi]; if (!b) break; const k = a[1];   /* 382: the water tank's toolbar */
       if (k === 'ok') { S.tk = null; S.tkMv = false; S.tkSz = false; S.msg = ''; break; } if (k === 'mv') { S.tkMv = !S.tkMv; if (S.tkMv) S.tkSz = false; break; } if (k === 'sz') { S.tkSz = !S.tkSz; if (S.tkSz) S.tkMv = false; break; }
       if (k === 'del') { tkDel(bi); S.msg = 'Removed. To keep it on the drawing but take it down, use Keep or take down'; suToast(S.msg); break; }
@@ -2339,10 +2389,10 @@ function suClick0(e) { const b = e.target.closest('[data-su]'); if (!b || b.disa
     case 'lyr': { const q = a[1]; S.edOpen = q === 'plan' ? (S.edOpen === 'dec' ? 'dec' : null) : (EDS.find(z => z[2] === q) || EDS[0])[0]; if (edGo(q)) return; break; }   /* 416: a layer chip — the viewer up to that stage, its section open */
     case 'eds': { const k = a[1]; if (S.edOpen === k) { S.edOpen = null; break; } S.edOpen = k; const tq = (EDS.find(z => z[0] === k) || [])[2]; if (tq && SUQ[su.q] !== tq && !(k === 'ex' && SUQ[su.q] === 'base') && edGo(tq)) return; break; }
     case 'edpk': case 'edpo': { let i; if (a[0] === 'edpo') i = +a[1]; else { const g = grpsOf(a[1]); if (!g.length) break; let n = a[2] != null ? +a[2] : (S._edpk && S._edpk[0] === a[1] ? (S._edpk[1] + 1) % g.length : g.findIndex(z => z.ix.includes(S.sel)) >= 0 ? (g.findIndex(z => z.ix.includes(S.sel)) + 1) % g.length : 0); S._edpk = [a[1], n]; i = g[n].ix[0]; }   /* 421 (owner): the right panel picks a thing on the left — 2D or 3D */
-      const it = S.items[i]; if (!it) break; S.suMv = false; S.tk = null; S.suSz = false; if (isDecor(it) && SUQ[su.q] !== 'plan' && su.done) { S.edOpen = 'dec'; if (edGo('plan')) { S.sel = i; return; } } S.sel = i; setTimeout(() => { try { const el = SUEL && SUEL.querySelector('.pl-su2d [data-it="' + i + '"]'); if (el) el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' }); } catch (e) {} }, 150); break; }
+      const it = S.items[i]; if (!it) break; S.suMv = false; S.tk = null; S.rb = null; S.suSz = false; if (isDecor(it) && SUQ[su.q] !== 'plan' && su.done) { S.edOpen = 'dec'; if (edGo('plan')) { S.sel = i; return; } } S.sel = i; setTimeout(() => { try { const el = SUEL && SUEL.querySelector('.pl-su2d [data-it="' + i + '"]'); if (el) el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' }); } catch (e) {} }, 150); break; }
     case 'edc': { const g = grpsOf(a[1]); if (!g.length) break; const fb = document.createElement('button'); fb.setAttribute('data-su', 'sdel:' + g[g.length - 1].ix[0]); return suClick0({ target: fb }); }
     case 'edg': su.green = a[1]; su.ddirty = true; if (suRefresh('plan')) return; draw(true); break;
-    case 'toprop': S.sel = null; S.suMv = false; S.tk = null; S.edOpen = null; try { if (su.thm) themeFloor(su.thm); flPlantsOff(); } catch (e) {} su.q = SUQ.indexOf('prop'); save(); break;   // 289: the other stages, behind "All steps"
+    case 'toprop': S.sel = null; S.suMv = false; S.tk = null; S.rb = null; S.edOpen = null; try { if (su.thm) themeFloor(su.thm); flPlantsOff(); } catch (e) {} su.q = SUQ.indexOf('prop'); save(); break;   // 289: the other stages, behind "All steps"
     case 'v3s': return stage3D(a[1]);
     case 'scradd': { const ex = S.items.find(o => o.cat === 'privacy' && o.mode === 'par'), it = { cat: 'privacy', mode: 'par', label: 'Screen on the parapet', sides: [a[1]], h: (ex && ex.h) || 3, w: 0, d: 0.3, x: 0, z: 0, rot: 0 }; S.items.push(it); splitPar();
       const ok = S.items.some(o => o.cat === 'privacy' && o.mode === 'par' && o.zone && (o.sides || [])[0] === a[1]); if (!ok) S.items = S.items.filter(o => o !== it); suSigNow(); draw(true); suPaint(); return suToast(ok ? 'Screen added on the ' + a[1] + ' wall ✓' : 'No free stretch on that wall', !ok); }
@@ -2450,8 +2500,8 @@ document.addEventListener('keydown', e => {   // 268 (owner): arrow keys nudge t
   if (!S.su || !S.su.on || S.sel == null || !['asbuilt', 'base', 'eplan', 'plan'].includes(SUQ[S.su.q]) || S.su.addK || S.su.edK) return; const tg = e.target; if (tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA' || tg.isContentEditable)) return;
   const k = { ArrowLeft: ['x', -1], ArrowRight: ['x', 1], ArrowUp: ['z', -1], ArrowDown: ['z', 1] }[e.key]; if (!k) return; e.preventDefault(); const it = S.items[S.sel]; if (!it || it.lock || att(it)) return; suDo(`mvp:${k[0]}:I${k[1] * (e.shiftKey ? 6 : 1)}`); });
 function suDown(e) { if (hOn()) S._hpre = hKey(); if (suPanDown(e)) return; const svg = SUEL.querySelector('.pl-su2d svg'); if (!svg || !svg.contains(e.target)) return; const g = e.target.closest && e.target.closest('[data-it]'), i = g ? +g.getAttribute('data-it') : null;
-  const gb = !g && e.target.closest && e.target.closest('[data-blk]'), bk0 = gb ? +gb.getAttribute('data-blk') : null, bk = bk0 != null && tankB((S.site.blocks || [])[bk0]) ? bk0 : null;
-  SUD = { i, bk, sx: e.clientX, sy: e.clientY, svg, mv: false }; try { SUD.pt = P2.toFt(svg, e); } catch (er) {}
+  const gb = !g && e.target.closest && e.target.closest('[data-blk]'), bk0 = gb ? +gb.getAttribute('data-blk') : null, bk = bk0 != null && tankB((S.site.blocks || [])[bk0]) ? bk0 : null, rbk = bk == null && bk0 != null && rbOk((S.site.blocks || [])[bk0]) ? bk0 : null;   /* 446 */
+  SUD = { i, bk, rbk, sx: e.clientX, sy: e.clientY, svg, mv: false }; try { SUD.pt = P2.toFt(svg, e); } catch (er) {}
   if (S.tk != null && S.tkMv && (bk === S.tk || i == null)) { const b = S.site.blocks[S.tk], p = P2.toFt(svg, e), gg = svg.querySelector(`[data-blk="${S.tk}"]`); if (!b || !p || !gg) return; e.preventDefault();   /* 382: a tank in Move mode — a press on it (or the open floor) drags it */
     Object.assign(SUD, { bk: S.tk, drag: true, tkd: true, p0: p, b0: [+b.x, +b.z], gs: [gg] }); try { svg.setPointerCapture(e.pointerId); } catch (er) {} const pop = SUEL.querySelector('.pl-tb'); if (pop) pop.style.visibility = 'hidden'; return; }
   if (S.sel == null || !S.suMv) return; const G = grpOf(S.sel); let i2 = i; if (i2 == null || !G.includes(i2)) { if (!(S.items[S.sel] && CAT[S.items[S.sel].cat] && CAT[S.items[S.sel].cat].kind === 'wall')) return; i2 = S.sel; SUD.i = i2; }   /* 379: a thin wall panel under / beside another thing — in Move mode a press anywhere drags it */   // 255: only in Move mode, only the picked thing (or its group) drags
@@ -2465,6 +2515,8 @@ function suUp0() { let b0 = ''; try { b0 = JSON.stringify(cabDoorBlock()); } cat
 function suUp00() { const D = SUD; SUD = null; if (!D) return;
   if (D.tkd) { if (D.mv) tkTry(D.bk, b => { b.x = D.b0[0] + (D.dx || 0); b.z = D.b0[1] + (D.dz || 0); }); return suPaint(); }   /* 382: a tank dropped */
   if (!D.mv && D.bk != null) { if (S.sel != null) { S.msg = 'Tap ✓ Done first, then pick the next thing'; return suPaint(); } S.tk = D.bk; S.tkMv = false; S.tkSz = false; S.msg = ''; return suPaint(); }
+  if (!D.mv && D.rbk != null && D.i == null) { if (S.sel != null) { S.msg = 'Tap ✓ Done first, then pick the next thing'; return suPaint(); } S.rb = D.rbk; S.tk = null; S.msg = ''; return suPaint(); }   /* 446: a room / lift / stairs room picked → its roof screen card */
+  if (!D.mv && S.rb != null) { S.rb = null; if (D.i == null) return suPaint(); }
   if (!D.mv && S.tk != null) { if (D.i == null && S.tkMv) return; S.tk = null; S.tkMv = false; S.tkSz = false; if (D.i == null) return suPaint(); }
   if (!D.mv) {   // a tap
     if (S.sel == null) { if (D.i == null && D.bk == null && D.pt) { const vis = [...D.svg.querySelectorAll('[data-it]')].map(g => +g.getAttribute('data-it')); let best = null; S.items.forEach((o, j) => { if (!o || o.cat !== 'pergola' || !vis.includes(j)) return; const f = foot(o); if (D.pt.x >= +o.x && D.pt.x <= +o.x + f[0] && D.pt.z >= +o.z && D.pt.z <= +o.z + f[1] && (best == null || f[0] * f[1] < foot(S.items[best])[0] * foot(S.items[best])[1])) best = j; }); if (best != null) D.i = best; }   /* 441 (owner: "already built wale select hoke tools nahi aa rahe"): a pergola with things under it was picked only by its thin edge — a tap on its open floor picks it too */
@@ -2596,7 +2648,7 @@ function stItems(k, q, noRows) {   /* 415 (owner): with noRows only the + Add bu
 function edOn() { const su = S.su; return !!(su && su.done && !su.addK && !su.edK && !S.fed); }
 const EDL = [['asbuilt', 'Roof as it is'], ['base', 'Base'], ['eplan', 'Main elements'], ['plan', 'Full design']], EDS = [['ex', 'Roof as it is', 'asbuilt'], ['el', 'Main elements', 'eplan'], ['dec', 'Furniture & plants', 'plan'], ['thm', 'Theme', 'theme'], ['fl', 'Floor', 'flay']];
 function layChips(q) { return '<div class="pl-lay"><span>Show up to</span>' + EDL.filter(z => z[0] !== 'base' || !suSkip('base')).map(z => `<button type="button" data-su="lyr:${z[0]}" class="${z[0] === q ? 'on' : ''}" aria-pressed="${z[0] === q}">${z[1]}</button>`).join('') + '</div>'; }
-function edGo(q) { const su = S.su, i = SUQ.indexOf(q); if (i < 0) return false; S.sel = null; S.suMv = false; S.tk = null; S.suSz = false; su.q = i; if (suRefresh(q)) return true; if (q === 'plan' && su.elPos && su.elPos !== suElPos()) { const m = decorFit(); su.elPos = suElPos(); if (m) setTimeout(() => suToast(m), 50); } return false; }
+function edGo(q) { const su = S.su, i = SUQ.indexOf(q); if (i < 0) return false; S.sel = null; S.suMv = false; S.tk = null; S.rb = null; S.suSz = false; su.q = i; if (suRefresh(q)) return true; if (q === 'plan' && su.elPos && su.elPos !== suElPos()) { const m = decorFit(); su.elPos = suElPos(); if (m) setTimeout(() => suToast(m), 50); } return false; }
 function edCats(dec) { const B = S.bsel || {}, terr = S.site.kind === 'terrace', has = k => grpsOf(k).length; return CATS.filter(c => (!c.lawn || !terr) && (designs(c).length || c.always || has(c.k)) && !NOADD.has(c.k) && (dec ? DECOR.has(c.k) && (has(c.k) || !['planter', 'plant', 'chair', 'table'].includes(c.k)) && (c.k !== 'stool' || has('bar')) : !DECOR.has(c.k) && !['turf', 'lights', 'planter'].includes(c.k) && (c.k !== 'rack' || has('bar')))); }
 function edCounts(dec) { const L = edCats(dec), on = L.filter(c => grpsOf(c.k).length), off = L.filter(c => !grpsOf(c.k).length); let h = '';
   const pk = c => { const g = grpsOf(c.k); return g.length > 1 ? `<div class="pl-edp">${g.map((z, n) => `<button type="button" data-su="edpk:${c.k}:${n}" class="${z.ix.includes(S.sel) ? 'on' : ''}">${esc(c.t)} ${n + 1}</button>`).join('')}</div>` : ''; };   /* 421 (owner): a tap on a thing here picks it on the plan / 3D */
@@ -2607,7 +2659,7 @@ function edBody(k) { const su = S.su || {}, row = ([t, v, ed]) => `<div class="p
   if (k === 'ex') { const R = suRemList(), chip = (c, on, tx) => `<button type="button" data-su="${c}" class="${on ? 'on' : ''}" aria-pressed="${!!on}">${tx}</button>`;
     const OL = S.items.map((o, j) => [o, j]).filter(([o]) => o && o.old && !att(o)), oln = OL.length ? '<p class="pl-edl">Already on the roof · tap one to pick it</p><div class="pl-edp">' + OL.map(([o, j]) => `<button type="button" data-su="edpo:${j}" class="${S.sel === j ? 'on' : ''}">${esc(String(o.label || (CAT[o.cat] || {}).t || o.cat).replace(/^Existing\s+/i, '').replace(/^./, m => m.toUpperCase()))}</button>`).join('') + '</div>' : '';
     return roofRows().map(row).join('') + oln + (R.length ? '<p class="pl-edl">Keep, refurbish or take down</p>' + R.map(z => `<div class="pl-rmr"><span><i>${P2.ico(z.ic)}</i>${esc(z.t)}</span><div class="pl-subig">${chip('rm:' + z.k + ':0', !(su.rm || {})[z.k] && !(su.rf || {})[z.k], 'Keep')}${chip('rm:' + z.k + ':2', !(su.rm || {})[z.k] && !!(su.rf || {})[z.k], 'Refurbish')}${chip('rm:' + z.k + ':1', !!(su.rm || {})[z.k], 'Take down')}</div></div>`).join('') : '') + `<button type="button" class="pl-sela" data-su="roof">Roof plan: doors, AC units, temp room, railing</button><p class="pl-sub" style="margin:6px 0 0">Size and structures are locked since you confirmed the roof.</p>`; }
-  if (k === 'el') { let h = edCounts(false); if (S.site.kind === 'terrace') { const rd = geo().road || [], has = sd => S.items.some(o => o.cat === 'privacy' && o.mode === 'par' && (o.sides || []).includes(sd)), free = ['back', 'left', 'right', 'front'].filter(sd => !rd.includes(sd) && !has(sd)); if (free.length) h += `<p class="pl-edl">Parapet screens</p><div class="pl-eda">${free.map(sd => `<button type="button" data-su="scradd:${sd}">+ ${sd} wall</button>`).join('')}</div>`; h += row(['North', su.north ? 'towards the ' + su.north.replace('-', ' ') : 'Not sure', 'want']); } return h; }
+  if (k === 'el') { let h = edCounts(false) + rbRows(); if (S.site.kind === 'terrace') { const rd = geo().road || [], has = sd => S.items.some(o => o.cat === 'privacy' && o.mode === 'par' && (o.sides || []).includes(sd)), free = ['back', 'left', 'right', 'front'].filter(sd => !rd.includes(sd) && !has(sd)); if (free.length) h += `<p class="pl-edl">Parapet screens</p><div class="pl-eda">${free.map(sd => `<button type="button" data-su="scradd:${sd}">+ ${sd} wall</button>`).join('')}</div>`; h += row(['North', su.north ? 'towards the ' + su.north.replace('-', ' ') : 'Not sure', 'want']); } return h; }
   if (k === 'dec') return edCounts(true) + '<p class="pl-edl">How green</p><div class="pl-edg">' + [['none', 'No plants'], ['light', 'Light'], ['balanced', 'Balanced'], ['lush', 'Lush']].map(z => `<button type="button" data-su="edg:${z[0]}" class="${(su.green || 'balanced') === z[0] ? 'on' : ''}">${z[1]}</button>`).join('') + '</div>';
   return ''; }
 function editPanel(q, Q) { const su = S.su, foot = bk => `<div class="pl-subar">${bk ? '<button type="button" class="pl-bk" data-su="lyr:plan">← Your design</button>' : ''}<button type="button" class="pl-go" data-su="toprop">See my proposal →</button></div>`;
@@ -2746,6 +2798,7 @@ window.outrrFitNew = () => { const r = fitNew(); return { r, cab: S.items.filter
 function cabDoorNote() { if (S.sel == null) return ''; const B = cabDoorBlock().filter(v => v.ci === S.sel || v.oi === S.sel); if (!B.length) return ''; const nm = o => (o.label || (CAT[o.cat] || {}).n || o.cat);
   return '<p class="pl-pkw">⚠ ' + esc(B.map(v => v.oi === S.sel ? 'This stands in front of the ' + nm(S.items[v.ci]) + '’s door' : nm(S.items[v.oi]) + ' stands in front of this cabin’s door').join(' · ')) + ' — keep 3 ft clear so the door can be used.</p>'; }
 function pickCard() {   /* 412 (owner): the picked thing's actions + size / move at the top of the right panel, like the customisers — no toolbar on the plan */
+  if (S.sel == null && S.tk == null && S.rb != null) { const c = rbCard(); return c ? '<div class="pl-pk" id="plPk">' + c + '</div>' : ''; }
   const tb = S.sel != null ? suPopHtml() : S.tk != null ? tkPop() : ''; if (!tb) return '';
   const sz0 = S.suSz, tz0 = S.tkSz; S.suSz = true; S.tkSz = true; let sz = ''; try { sz = S.sel != null ? suSzHtml() : tkSzHtml(); } catch (e) {} S.suSz = sz0; S.tkSz = tz0;
   const mv = S.sel != null && S.suMv ? suMvHtml() : '';

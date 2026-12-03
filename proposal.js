@@ -107,7 +107,7 @@ export function mergeRates(db) { const R = JSON.parse(JSON.stringify(RATES)); if
 export function things(plan) { const out = []; let n = 0;
   (plan.items || []).forEach((it, idx) => { if (!it || it.old) return; const k = key(it); if (!k) return; const rt = RATES.items[k] || {}; const q = qty(it, k);
     const [w, d] = foot(it), big = ['s', 'fu'].includes(rt.g) && !['chair', 'stool', 'table', 'decor'].includes(k);
-    const WH = { feature: 8, graffiti: 8, vgarden: 8, rack: 6, pipecover: 9, privacy: it.mode === 'tank' ? 6 : 3 }, wl = k === 'privacy' && it.zone ? Math.abs(it.zone[1] - it.zone[0]) : Math.max(w, d);   /* 445: a wall-type thing reads length × height (it showed its 7″ depth) */
+    const WH = { feature: 8, graffiti: 8, vgarden: 8, rack: 6, pipecover: 9, privacy: it.mode === 'tank' || it.mode === 'roof' ? 6 : 3 }, wl = k === 'privacy' && it.zone ? Math.abs(it.zone[1] - it.zone[0]) : Math.max(w, d);   /* 445: a wall-type thing reads length × height (it showed its 7″ depth) */
     out.push({ idx, k, it, q, n: big ? ++n : 0, label: it.label && !/^(Existing|undefined)/.test(it.label) ? it.label.replace(/ —.*$/, '') : rt.n, size: k in WH ? `${fi(wl)} long × ${fi(+it.h || WH[k])} high` : rt.u === 'nos' ? '' : w && d ? `${fi(w)} × ${fi(d)}` : '' }); });
   return out; }
 function key(it) { const c = it.cat;
@@ -129,7 +129,7 @@ function qty(it, k) { const [w, d] = foot(it), L = Math.max(w, d), h = +it.h || 
     case 'rack': return L * (h || 6);
     case 'feature': case 'graffiti': case 'vgarden': return L * (h || 8);
     case 'pipecover': return L * (h || 9);
-    case 'privacy': return (it.zone ? Math.abs(it.zone[1] - it.zone[0]) : L) * (h || (it.mode === 'tank' ? 6 : 3));
+    case 'privacy': return (it.zone ? Math.abs(it.zone[1] - it.zone[0]) : L) * (h || (it.mode === 'tank' || it.mode === 'roof' ? 6 : 3));
     case 'sofa': return Math.min(1.8, Math.max(0.6, (w * d) / 60));
     case 'dining': return Math.min(1.8, Math.max(0.6, L / 8));
     default: return 1; } }
