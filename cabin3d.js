@@ -503,7 +503,7 @@ function build(c, lay, opts) {
       if (/hpl/i.test(pj.under || '')) piece(pg, sf, 0, len, y - 0.62, y - 0.55, mat('hpl'), dep, dep / 2 + 0.1);
       if (/louver/i.test(pj.under || '')) for (let u = 0.25; u < len; u += 0.5) piece(pg, sf, u, u + 0.15, y - 0.7, y - 0.55, mat('hpl'), dep, dep / 2 + 0.1);
       const lyp = /hpl/i.test(pj.under || '') ? y - 0.645 : /louver/i.test(pj.under || '') ? y - 0.725 : y - 0.4;   // 188: lights sit on the underside, not in the air
-      for (let u = 1.5; u < len; u += 3) { const [lx, lz] = sf.at(u, dep / 2 + 0.1), l = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.04, 16), mat('light')); l.position.set(lx, lyp, lz); pg.add(l); }
+      const wb = (lay.walls || {})[side] || [], bw0 = wb.length ? len / wb.length : 4; for (let u = 1.5; u < len; u += 3) { const [lx, lz] = sf.at(u, dep / 2 + 0.1), [wx, wz] = sf.at(u, 0.04), [ox, oz] = sf.at(u, 1), bt = String(wb[Math.min(wb.length - 1, Math.floor(u / bw0))] || ''), l = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.04, 16), mat('light')); l.position.set(lx, lyp, lz); l.userData.pjl = { wx, wz, nx: ox - wx, nz: oz - wz, solid: !!bt && !/glass|door|window|slide|fold|open|cutx|gdoor/i.test(bt) };   /* 455: planner draws its pool on the floor + the wash on a solid wall below */ pg.add(l); }
     }
     // 188: where two projection sides meet, the corner square is built too (fascia, rafters, top, underside, a light)
     const y = H + 0.1, top = /glass/i.test(pj.top || '') ? mat('roofGlass') : mat('poly'), stp = /grid/i.test(design) ? 1.5 : 0.75, D = dep + 0.12;
@@ -514,7 +514,7 @@ function build(c, lay, opts) {
       for (let u = 0.3; u < D; u += stp) box(pg, 0.12, 0.35, D, x0 + sx * u, y - 0.2, cz, RF);
       box(pg, D + 0.2, 0.04, D + 0.2, cx, y + 0.04, cz, top);
       if (/hpl|louver/i.test(pj.under || '')) box(pg, D, 0.07, D, cx, y - 0.585, cz, mat('hpl'));
-      const l = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.04, 16), mat('light')); l.position.set(cx, /hpl/i.test(pj.under || '') ? y - 0.645 : /louver/i.test(pj.under || '') ? y - 0.725 : y - 0.4, cz); pg.add(l);
+      const l = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.04, 16), mat('light')); l.position.set(cx, /hpl/i.test(pj.under || '') ? y - 0.645 : /louver/i.test(pj.under || '') ? y - 0.725 : y - 0.4, cz); l.userData.pjl = {}; pg.add(l);
     }
   }
   // rain gutter with a downpipe at the end
