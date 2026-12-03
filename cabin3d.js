@@ -315,7 +315,7 @@ function build(c, lay, opts) {
   const tracks = Math.max(2, parseInt(lay.tracks || '2', 10) || 2);
   if (opts && opts.bare) {} else if (opts && opts.site && opts.site.kind === 'terrace') terrace(g, L, W, opts.site); else if (opts && opts.studio) { studio(g, L, W, lay, c); if (opts.look && opts.look.items && opts.look.items.length) { const lg = new THREE.Group(); lg.position.y = -0.6; g.add(lg); aroundOn(lg, { around: opts.look.items, nolab: true }, 0); } } else site(g, L, W);   // 299: Complete the look round the cabin   // 192: bare = the cabin alone (space planner)
   const PRE = new Set(g.children);   /* 361: the setting (terrace / studio) is never cut */
-  box(g, L + 0.6, 0.6, W + 0.6, L / 2, -0.3, W / 2, mat('deck')).userData.under = 1;
+  box(g, L, 0.6, W, L / 2, -0.3, W / 2, mat('deck')).userData.under = 1;   /* 453 (owner: "niche black deck jaisa border kyu"): the MS base runs flush under the walls — no 3.6″ ledge round the cabin */
   const ff = String(lay.floor || ''), FL = /wood|plank|laminate/i.test(ff) ? floorTex('wood') : /no finish|client/i.test(ff) ? mat('cement') : /vinyl/i.test(ff) ? floorTex('vinyl') : mat('floor');   // 188: floor finish
   box(g, L, 0.05, W, L / 2, 0.02, W / 2, FL, false).userData.under = 1;
   /* 428 (owner): the deck under the projection — MS frame + cement board at the cabin floor level, its own floor finish (lay.proj.floor, else the cabin's) */
