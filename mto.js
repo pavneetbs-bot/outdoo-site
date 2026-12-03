@@ -2742,7 +2742,7 @@
   };
   // 193j: things around the cabin / pergola in the designers — the planner's own things and rules (planner.js api) on a plan { site, items }; the design itself is the item marked _me
   var AR = { m: null, st: 0 };
-  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=463').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
+  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=464').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
   function arRe() { try { if (S && isPg(S.id)) p3Draw(); else mount3d(); } catch (e) {} }
   function arOn() { return !!(S && S.site && S.site.kind === 'terrace' && S.o && (isPg(S.id) || (S.studio && PRODS[S.id] && PRODS[S.id].cz.unit === 'cabin'))); }
   function arPlan() {
@@ -3248,7 +3248,7 @@
   var DSV = { t: null, key: '', list: null };
   var STG3 = [['concept', 'Conceptualisation'], ['proposal', 'Proposal'], ['transformation', 'Transformation']];
   function dsOn() { return !!(S && S.id && PRODS[S.id] && PRODS[S.id].cz && ((typeof P3 !== 'undefined' && P3.open) || CU.open || S.studio)); }
-  function dsIn() { try { return !!(window.acToken && localStorage.getItem('outrr_session')); } catch (e) { return false; } }
+  function dsIn() { if (window.ASSIST && window.ASSIST.token) return true;   /* 283: team mode saves on the lead / Team library */ try { return !!(window.acToken && localStorage.getItem('outrr_session')); } catch (e) { return false; } }
   function dsSave(now) {
     if (!dsOn() || !dsIn() || S.dsHold || S.lkChild) return;   /* 299: a Complete the look piece being set up is not a design of its own */ var b; try { b = propBody(); } catch (e) { return; } delete b._q; var typed = !S.did && S.dname ? S.dname : ''; if (typed) b.name = typed;   /* 395: the name typed for a new design */
     var key = JSON.stringify([S.id, S.did || '', b.cfg, b.name]); if (key === DSV.key && !now) return; clearTimeout(DSV.t);
@@ -4577,8 +4577,18 @@
       var before = MC.length, k0 = S.editK; addM(false); if (MC.length > before || (k0 && !S.editK)) { S.propAdded = true; propSave({ carted: true }); } return paint(); }
   }
   // saved to the account + emailed (197): one proposal per configuration; the same choices again update it
+  // 283 team mode (admin Design studio / CRM pass): plans + designs save on the lead or in the Team library, never in a login
+  var TMR = { design_save: function (a) { return ['sales_design_save', { p_id: a.p_id || null, p: a.p }]; }, my_proposals: function () { return ['sales_designs', {}]; },
+    proposal_save: function (a) { return ['sales_design_save', { p_id: (a.p && a.p.design_id) || null, p: Object.assign({}, a.p, { mark: 'proposal' }) }]; },
+    design_log: function (a) { return ['design_log', a]; }, my_plans: function () { return ['sales_plans', {}]; }, plan_get: function (a) { return ['sales_plan_get', { p_id: a.p_id }]; } };
   async function authRpc(fn, args) {
-    var t = window.acToken && await window.acToken(); if (!t) return null; var A = window.OUTRR_SUPA || {};
+    var at = window.ASSIST && window.ASSIST.token, A = window.OUTRR_SUPA || {};
+    if (at && TMR[fn]) { var m = TMR[fn](args || {}); m[1].p_token = at;
+      var rr = await fetch(A.url + '/rest/v1/rpc/' + m[0], { method: 'POST', headers: { apikey: A.anon, Authorization: 'Bearer ' + A.anon, 'Content-Type': 'application/json' }, body: JSON.stringify(m[1]) });
+      if (!rr.ok) { try { var er = await rr.json(); if (er && er.message && window.toast) toast(er.message); } catch (e) {} return null; }
+      var tx = await rr.text(), v = tx ? JSON.parse(tx) : true; if (fn === 'proposal_save' && v && v.id) v.no = v.no || ''; return v; }
+    if (at && /^(design_rename|design_duplicate|proposal_delete|plan_duplicate|plan_delete|plan_rename)$/.test(fn)) { if (window.toast) toast('In team mode, rename / copy / delete from the admin Design studio'); return null; }
+    var t = window.acToken && await window.acToken(); if (!t) return null;
     var r = await fetch(A.url + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: A.anon, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify(args || {}) });
     return r.ok ? r.text().then(function (x) { return x ? JSON.parse(x) : true; }) : null;   // 242: void functions (plan_delete) answer with no body
   }

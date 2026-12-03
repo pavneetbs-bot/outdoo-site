@@ -93,6 +93,8 @@ async function rpc(fn, args) {
   const j = await r.json().catch(() => null); if (!r.ok) throw new Error((j && j.message) || 'Could not save'); return j;
 }
 const assistTok = () => (window.ASSIST && window.ASSIST.token) || '';   // 196: Sales mode — saved on the CRM lead
+// 283: the rights in the team pass (null = a customer); tests may set window.outrrTeamTest / outrrSuperTest
+const teamRights = () => window.outrrTeamTest ? { disc: window.outrrSuperTest ? 15 : 8, book: true, pay: true, note: true } : window.ASSIST && window.ASSIST.token && window.ASSIST.rights ? window.ASSIST.rights : null;
 async function anonRpc(fn, args) {
   const C = window.OUTRR_SUPA || {}; if (!C.url) throw new Error('Not connected');
   const r = await fetch(C.url + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: C.anon, Authorization: 'Bearer ' + C.anon, 'Content-Type': 'application/json' }, body: JSON.stringify(args || {}) });
@@ -1847,19 +1849,19 @@ function propPlan() { const t = S.site, f = t.floor || {}, k = (S.su || {}).thm,
   return { site: t, items: S.items, su: S.su, name: S.pname, themeName: (THEMES6.find(z => z[0] === k) || [0, ''])[1], layoutName: flMat(k)[1] + ((S.su || {}).path === false ? '' : f.layout === 'curve' ? ', curved path' : ', straight path'), floorDesc: rows, who: (window.ACC && window.ACC.name) || '', ref: S.pid ? 'OP-' + String(S.pid).replace(/-/g, '').slice(0, 6).toUpperCase() : '' }; }
 async function propPaint() { const el = document.getElementById('ppRoot'); if (!el) return;
   if (!S._ppOk && window.acRequire && !window.ASSIST && !window.outrrPropTest && (window.OUTRR_SUPA || {}).url) return window.acRequire(() => { S._ppOk = 1; propPaint(); }, 'Sign in to see your proposal');
-  S._ppOk = 1; PPM = PPM || await import('./proposal.js?v=34'); const R = await propRates(), plan = propPlan(), E = PPM.estimate(plan, R); S.padd = S.padd || {};
+  S._ppOk = 1; PPM = PPM || await import('./proposal.js?v=35'); const R = await propRates(), plan = propPlan(), E = PPM.estimate(plan, R); S.padd = S.padd || {};
   const su = S.su || (S.su = {}), PS = su.prop || (su.prop = { t: {}, s: {} }); PS.t = PS.t || {}; PS.s = PS.s || {};   // 411 (owner): mix & match, client scope, removed — kept with the plan
   const snapSvg = sn => { try { return sn ? P2.svg(Object.assign({}, S.site, { blocks: sn.blocks, floor: null, railsOff: sn.railsOff }), { items: sn.items, road: ['front'] }) : ''; } catch (e) { return ''; } }, bef = snapSvg(liveSnap(false)), bas = rmAny() ? snapSvg(liveSnap(true)) : '';   // 284 (owner): before → base → after
   const hiT = S.phi ? PPM.things(plan).find(x => x.n === S.phi) : null, hiIdx = hiT ? hiT.idx : null;
   let aft = ''; try { aft = P2.svg(S.site, { items: S.items, north: su.north, road: ['front'], sel: hiIdx != null ? { k: 'it', i: hiIdx } : {} }); } catch (e) {}
   let fimg = ''; try { const fl = (S.site.floor || {}).lay; if (fl) fimg = layUrl(fl); } catch (e) {}
   const opt = { add: S.padd, view: S.pvw || '3d', hi: S.phi || 0, thumbs: S._pth || {}, big: S._pbig || {}, before: bef, base: bas, after: aft, floorImg: fimg };
-  if (S._team == null) { S._team = !!(window.ASSIST || window.outrrTeamTest); if (!S._team) rpc('is_admin').then(v => { if (v === true) { S._team = true; propPaint(); } }).catch(() => {}); }   /* 415: team notes per element */
-  opt.team = !!S._team; opt.tnEdit = S.tnEdit; opt.co = S._co; opt.ecoOpen = !!S.ecoOpen; opt.dscOpen = !!S.dscOpen;
-  if (S._team && S._super == null && !window.outrrTeamTest) { S._super = false; rpc('am_super').then(v => { if (v === true) { S._super = true; propPaint(); } }).catch(() => {}); }
-  opt.bk = S._bk || null; opt.assist = !!assistTok(); opt.booking = !!S._bking; opt.nobook = !!S.sh;   /* 275: Book now */
+  /* 283 (owner): team tools only with a team pass (admin Design studio / CRM) and only the rights in it — a staff login on the store gets nothing extra */
+  const TR = teamRights(); S._team = !!TR; opt.team = !!(TR && TR.note); opt.tnEdit = S.tnEdit; opt.co = S._co; opt.ecoOpen = !!S.ecoOpen; opt.dscOpen = !!S.dscOpen;
+  opt.bk = S._bk || null; opt.assist = !!assistTok(); opt.booking = !!S._bking; opt.nobook = !!S.sh || !!(TR && !TR.pay) || !!(window.ASSIST && window.ASSIST.lib);   /* 275: Book now · 283: not without the payment-link right / in the Team library */
+  opt.bkEd = !!(TR && TR.book); opt.who = !!TR;
   if (S.pid && S._bkFor !== S.pid && !S.sh) { S._bkFor = S.pid; bkLoad().then(() => { if (S._bk) propPaint(); }); }
-  opt.dmax = S._super || window.outrrSuperTest ? 15 : 8;   /* 417 (owner): discount — 8 % staff / Sales mode, 15 % super admin */
+  opt.dmax = TR ? +TR.disc || 0 : 0;   /* 417 → 283: the profile's discount right (Designer / Inside sales 8 %, super admin 15 %, CSP none) */
   let Q = null; try { Q = PPM.econ(plan, R, E, PS, S.padd); Q.later = PPM.laterOf(plan); opt.eco = PPM.econHtml(Q, { undo: (S.ecoH || []).length }); opt.ecoUp = Q.upto; } catch (e) { console.warn('[econ]', e); } S._eco = Q;   /* 413: make it economical */
   S._ppArgs = { plan, R, E, opt, aft };
   el.innerHTML = `<style>${PPM.CSS}${PPM.CSSX}</style>` + (S.ptab === 'det' ? PPM.page(plan, R, E, { tab: 'det', add: S.padd, co: S._co }) : PPM.live(plan, R, E, PS, opt));
@@ -1879,18 +1881,18 @@ async function propPaint() { const el = document.getElementById('ppRoot'); if (!
     else if (a[0] === 'eco') { const o = S._eco && S._eco.list.find(x => x.id === id); if (!o) return; ecoSnap(); PPM.ecoApply(S.items, PS, S.padd, o.d); ecoFix(); ev_('plan_eco', o.id.replace(/[\d:].*$/, '')); if (window.toast) window.toast('Done — saves ' + '₹' + o.save.toLocaleString('en-IN') + '. ↶ Undo is at the top of "Make it economical"'); keep(); }
     else if (a[0] === 'ecoundo') { const h = (S.ecoH || []).pop(); if (!h) return; S.items = JSON.parse(h.items); S.su.prop = JSON.parse(h.prop); S.padd = JSON.parse(h.padd); if (h.floor) S.site.floor = JSON.parse(h.floor); ecoFix(true); keep(); }
     else if (a[0] === 'ecoback') { const it = S.items[+a[1]]; if (!it) return; ecoSnap(); delete it.later; keep(); }
-    else if (a[0] === 'tn') { if (!S._team) return; S.tnEdit = +a[1]; propPaint(); setTimeout(() => { const t = el.querySelector(`[data-tnv="${a[1]}"]`); if (t) t.focus(); }, 30); }
+    else if (a[0] === 'tn') { if (!(teamRights() || {}).note) return; S.tnEdit = +a[1]; propPaint(); setTimeout(() => { const t = el.querySelector(`[data-tnv="${a[1]}"]`); if (t) t.focus(); }, 30); }
     else if (a[0] === 'tnx') { S.tnEdit = null; propPaint(); }
-    else if (a[0] === 'tns') { if (!S._team) return; const t = el.querySelector(`[data-tnv="${a[1]}"]`), it = S.items[+a[1]]; if (it && t) { const v = t.value.trim().slice(0, 400); if (v) it.tnote = v; else delete it.tnote; ev_('plan_tnote', it.cat); } S.tnEdit = null; keep(); }
+    else if (a[0] === 'tns') { if (!(teamRights() || {}).note) return; const t = el.querySelector(`[data-tnv="${a[1]}"]`), it = S.items[+a[1]]; if (it && t) { const v = t.value.trim().slice(0, 400); if (v) it.tnote = v; else delete it.tnote; ev_('plan_tnote', it.cat); } S.tnEdit = null; keep(); }
     else if (a[0] === 'book') propBook(plan, E);
     else if (a[0] === 'ecogo') { S.ecoOpen = !S.ecoOpen; propPaint(); if (S.ecoOpen) { ev_('plan_eco_open', ''); setTimeout(() => { const x = el.querySelector('#pxEco'); if (x) x.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); } }   /* 417 (owner): the ways to save open only on "Want it lower?" */
-    else if (a[0] === 'dsco') { if (!S._team) return; S.dscOpen = true; propPaint(); setTimeout(() => { const t = el.querySelector('[data-pp="dsc"]'); if (t) t.focus(); }, 30); } };
+    else if (a[0] === 'dsco') { if (!(+(teamRights() || {}).disc)) return; S.dscOpen = true; propPaint(); setTimeout(() => { const t = el.querySelector('[data-pp="dsc"]'); if (t) t.focus(); }, 30); } };
   el.oninput = ev => { const b = ev.target.closest('[data-pp^="ecs:"]'); if (!b) return; const i = +b.getAttribute('data-pp').slice(4); if (!S._ecs0 || S._ecs0.i !== i) { ecoSnap(); S._ecs0 = { i, it: JSON.stringify(S.items[i]), tw: JSON.stringify(S.items.filter((o, j) => j !== i && o.cat === 'deck' && S.items[i] && Math.abs(o.x - S.items[i].x) < 0.3 && Math.abs(o.z - S.items[i].z) < 0.3).map(o => S.items.indexOf(o))), tot: S._eco ? S._eco.total : 0 }; }
     clearTimeout(S._ecsT); const v = +b.value; S._ecsT = setTimeout(() => ecoSz(i, v, plan, R), 60); };
   el.onchange = ev => { const b = ev.target.closest('[data-pp]'); if (!b) return; const a = b.getAttribute('data-pp').split(':'); if (a[0] === 'ecs') { clearTimeout(S._ecsT); ecoSz(+a[1], +b.value, plan, R, true); return; }
-    if (a[0] === 'dsc' && S._team) { const mx = S._super || window.outrrSuperTest ? 15 : 8, v = Math.max(0, +String(b.value).replace(/[^\d.]/g, '') || 0); if (v > mx && window.toast) window.toast('Discount can be up to ' + mx + '%'); PS.disc = Math.min(mx, Math.round(v * 100) / 100); if (!PS.disc) delete PS.disc; S.dscOpen = false; ev_('plan_prop_disc', String(PS.disc || 0)); save(); propPaint(); return; }
+    if (a[0] === 'dsc' && S._team) { const mx = +(teamRights() || {}).disc || 0, v = Math.max(0, +String(b.value).replace(/[^\d.]/g, '') || 0); if (v > mx && window.toast) window.toast('Discount can be up to ' + mx + '%'); PS.disc = Math.min(mx, Math.round(v * 100) / 100); if (!PS.disc) delete PS.disc; S.dscOpen = false; ev_('plan_prop_disc', String(PS.disc || 0)); save(); propPaint(); return; }
     if (a[0] === 'who' && S._team) { const v = String(b.value || '').trim().slice(0, 80); if (v) PS.who = v; else delete PS.who; save(); propPaint(); return; }
-    if (a[0] === 'tok' && S._team) { const v = +String(b.value).replace(/[^\d]/g, '') || 0, M = PPM.mix(plan, E, PS, S.padd), bk = PPM.booking(M, Object.assign({}, PS, { tok: 0 })); if (!v || v >= bk.auto) delete PS.tok; else { PS.tok = Math.max(bk.lo, v); if (v < bk.lo && window.toast) window.toast('Booking amount can\'t be under 8% — set to ₹' + bk.lo.toLocaleString('en-IN')); } ev_('plan_prop_tok', String(PS.tok || 'auto')); save(); propPaint(); return; } if (a[0] === 'add') { if (a[1] === 'fd') { S.padd.fu = S.padd.pl = b.checked; } S.padd[a[1]] = b.checked; ev_('plan_prop_add', a[1]); propPaint(); } };
+    if (a[0] === 'tok' && (teamRights() || {}).book) { const v = +String(b.value).replace(/[^\d]/g, '') || 0, M = PPM.mix(plan, E, PS, S.padd), bk = PPM.booking(M, Object.assign({}, PS, { tok: 0 })); if (!v || v >= bk.auto) delete PS.tok; else { PS.tok = Math.max(bk.lo, v); if (v < bk.lo && window.toast) window.toast('Booking amount can\'t be under 8% — set to ₹' + bk.lo.toLocaleString('en-IN')); } ev_('plan_prop_tok', String(PS.tok || 'auto')); save(); propPaint(); return; } if (a[0] === 'add') { if (a[1] === 'fd') { S.padd.fu = S.padd.pl = b.checked; } S.padd[a[1]] = b.checked; ev_('plan_prop_add', a[1]); propPaint(); } };
   const v = document.getElementById('ppv'); if (v) { try { S3.show(v, { creepers: crOn(), roofOff: false, site: S.site, items: S.items, sel: hiIdx, cabinCfg, cabinLay, pergolaSku: 'MTO-PG-TW', noDrag: true, labels: false, ptags: PPM.tags(plan), theme: (S.su && S.su.theme) || 'natural', fmix: S.su && S.su.fmix }, { view: '3d', on: () => {} }); setTimeout(() => { try { S3.resize(); if (!S._ppHome) { S._ppHome = 1; S3.home(); } propThumbs(plan); } catch (e) {} }, 80); } catch (e) {} }
   if (!S._ppEv) { S._ppEv = 1; ev_('plan_proposal', E.lw ? 'lifewall' : 'outrr'); }
   markProp(); }
