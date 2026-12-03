@@ -1464,7 +1464,7 @@ function suRefresh(q2) {   // reaching a 2D plan: keep the layout, update only w
   if (msg) setTimeout(() => suToast(msg), 50); return false; }
 function suCompose(ph) { exSync(); if (S.su) S.su.b0 = null;   // a fresh setup from the answers — 245: ph 'el' = round 2 (the big pieces), 'decor' = round 3 on the kept layout, 'all' / none = both
   ph = ph || 'all'; if (ph === 'all') { suCompose('el'); return suCompose('decor'); }
-  const su = S.su; S.sel = null; S.bsel = Object.assign({}, S.bsel || {}); delete S.bsel.pathway; if (!drawOn()) S.bsel.feature = S.bsel.feature || 1; delete S.bsel.planter;
+  const su = S.su; S.sel = null; S.bsel = Object.assign({}, S.bsel || {}); delete S.bsel.pathway; if (!drawOn() && !su.noFeat) S.bsel.feature = S.bsel.feature || 1; delete S.bsel.planter;
   if (ph === 'decor') { const keep = S.items.filter(o => !DECOR.has(o.cat) || o.old || o.drawn); S.items = keep; const BD = {}; Object.keys(S.bsel).forEach(k => { if (DECOR.has(k) && k !== 'planter') BD[k] = Math.max(0, S.bsel[k] - S.items.filter(o => o.drawn && o.cat === k).length); if (!BD[k]) delete BD[k]; });   /* 368: what the drawing already has isn't added again */
     if (!su.flr) su.flr = 'keep';
     let lay = null; try { lay = (TM.layout ? TM.layout(S.site, 14) : [])[0] || null; } catch (e) {} S.site.light = su.light === 'none' ? '' : su.light;
@@ -2248,9 +2248,9 @@ function suClick0(e) { const b = e.target.closest('[data-su]'); if (!b || b.disa
     case 'mood': { const x = SETUPS.find(z => z.k === a[1]); if (x && S.bth === x.k && Object.keys(S.bsel || {}).length) { suStep(1); break; }   // 255: the same mood again (coming back) keeps what was picked
       su.dirty = true; S.bth = x ? x.k : null; S.bsel = {}; if (x) x.items.forEach(k => { if (CAT[k] && (designs(CAT[k]).length || CAT[k].always)) S.bsel[k] = 1; }); S.bsel.feature = 1; if (S.bsel.pergola) S.bsel.deck = 1; if (S.site.blocks.some(b2 => b2.type === 'ac') && designs(CAT.accover).length) S.bsel.accover = 1; if (S.bsel.turf) su.turf = true; delete S.bsel.dining; delete S.bsel.firepit; if (S.bsel.bar) S.bsel.stool = 1; delete S.bsel.bench;
       su.theme = { party: 'modern', spa: 'tropical', green: 'natural', yoga: 'natural', work: 'modern', chill: 'natural' }[S.bth] || su.theme; adv(); break; }
-    case 'bel': S.bsel = S.bsel || {}; if (S.bsel[a[1]]) delete S.bsel[a[1]]; else { S.bsel[a[1]] = 1; if (a[1] === 'pergola') S.bsel.deck = 1; } if (DECOR.has(a[1])) su.ddirty = true; else su.dirty = true; break;   // a pergola comes with a deck (untick it if not wanted)
+    case 'bel': S.bsel = S.bsel || {}; if (S.bsel[a[1]]) delete S.bsel[a[1]]; else { S.bsel[a[1]] = 1; if (a[1] === 'pergola') S.bsel.deck = 1; } if (a[1] === 'feature') su.noFeat = !S.bsel.feature; if (DECOR.has(a[1])) su.ddirty = true; else su.dirty = true; break;   // a pergola comes with a deck (untick it if not wanted)
     case 'pod': { const k = a[1], i = +a[2], f = a[3], v = a[4]; su.pod = su.pod || {}; const L = su.pod[k] = su.pod[k] || []; L[i] = Object.assign({}, PODQ[k], L[i] || {}); L[i][f] = f === 'wc' || f === 'racks' ? v === '1' : v; if (k === 'staffr' && f === 'wc') { const it = S.items.filter(o => o.cat === k && !o.old)[i]; if (it && Math.abs(it.d - 10.6) < 0.01 && (Math.abs(it.w - (v === '1' ? 10.6 : 14.6)) < 0.01 || Math.abs(it.w - 13.6) < 0.01)) { const i0 = S.items.indexOf(it), keep = it.w; it.w = v === '1' ? 14.6 : 10.6; if (!settle(it, i0)) it.w = keep; } } podSyncAll(); break; }   // 367
-    case 'bcnt': { const k = a[1], mx = { cabin: 3, wroom: 3, staffr: 3, sroom: 3, proom: 3, pergola: 3, bar: 3, jacuzzi: 2 }[k] || 6, v = (S.bsel[k] || 0) + (+a[2] || 0); if (v <= 0) delete S.bsel[k]; else S.bsel[k] = Math.min(mx, v); if (k === 'cabin') suCab(); if (DECOR.has(k)) su.ddirty = true; else su.dirty = true; break; }
+    case 'bcnt': { if (a[1] === 'feature') su.noFeat = (S.bsel.feature || 0) + (+a[2] || 0) <= 0; const k = a[1], mx = { cabin: 3, wroom: 3, staffr: 3, sroom: 3, proom: 3, pergola: 3, bar: 3, jacuzzi: 2 }[k] || 6, v = (S.bsel[k] || 0) + (+a[2] || 0); if (v <= 0) delete S.bsel[k]; else S.bsel[k] = Math.min(mx, v); if (k === 'cabin') suCab(); if (DECOR.has(k)) su.ddirty = true; else su.dirty = true; break; }
     case 'bshape': suBars()[+a[1]] = a[2]; su.dirty = true; break;
     case 'fbp': (su.fbp = su.fbp || [])[+a[1]] = a[2]; su.dirty = true; break;
     case 'wty': { const ws = suArr('wm', (S.bsel || {}).water || 0, 'cascade'), tys = ws.map(wType), k = a[1], n = tys.indexOf(k);
@@ -2475,7 +2475,7 @@ function haveSync() { const su = S.su; if (!su || S._hvs === su) return; S._hvs 
 function prefDrop(G) { const su = S.su; if (!su || !S.bsel) return; const seen = new Set();
   G.map(j => S.items[j]).filter(o => o && !o.old).forEach(it => { const k = it.cat, key = it.grp ? 'g' + it.grp : it; if (seen.has(key)) return; seen.add(key);
     const gs = []; S.items.forEach(o => { if (o && o.cat === k && !o.old) { const g = o.grp ? 'g' + o.grp : o; if (!gs.includes(g)) gs.push(g); } });
-    const n = gs.indexOf(key); if (S.bsel[k]) { S.bsel[k]--; if (!S.bsel[k]) delete S.bsel[k]; }
+    const n = gs.indexOf(key); if (S.bsel[k]) { S.bsel[k]--; if (!S.bsel[k]) delete S.bsel[k]; } if (k === 'feature' && !S.bsel.feature) su.noFeat = true;   /* 448: the customer took the feature wall off — never put back by itself */
     (PREFK[k] || []).forEach(a => { if (Array.isArray(su[a]) && n >= 0 && n < su[a].length) su[a].splice(n, 1); });
     if (k === 'cabin' && !S.bsel.cabin) delete su.cs; }); }
 function grpOf(i) { const it = S.items[i]; if (!it) return []; const out = [i];   // L seating = its two arms; a pergola = + the deck under it

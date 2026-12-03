@@ -2742,7 +2742,7 @@
   };
   // 193j: things around the cabin / pergola in the designers — the planner's own things and rules (planner.js api) on a plan { site, items }; the design itself is the item marked _me
   var AR = { m: null, st: 0 };
-  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=457').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
+  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=458').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
   function arRe() { try { if (S && isPg(S.id)) p3Draw(); else mount3d(); } catch (e) {} }
   function arOn() { return !!(S && S.site && S.site.kind === 'terrace' && S.o && (isPg(S.id) || (S.studio && PRODS[S.id] && PRODS[S.id].cz.unit === 'cabin'))); }
   function arPlan() {
@@ -5262,7 +5262,7 @@
           (MT() && MTK[mtKind(sb)] ? '<div class="tw-chips tw-sm2" style="width:100%;margin:4px 0"><span style="align-self:center;font-size:12px;color:#7A7268">It is a</span>' + ['mumty', 'room', 'toilet', 'tank', 'shaft', 'lift', 'counter'].map(function (k) { return chip('btype:' + k, mtKind(sb) === k, MTK[k][1]); }).join('') + '</div>' : '') +
           (sb.type === 'troom' ? '<div class="tw-chips tw-sm2" style="width:100%;margin:4px 0"><span style="align-self:center;font-size:12px;color:#7A7268">Walls of</span>' + chip('tmat:net', sb.mat !== 'pvc', 'Net (jaal)') + chip('tmat:pvc', sb.mat === 'pvc', 'PVC sheet') + '</div>' : '') + (sb.type === 'mumty' || sb.type === 'room' || sb.type === 'lift' || sb.type === 'troom' ? '<div class="tw-chips tw-sm2" style="width:100%;margin:4px 0"><span style="align-self:center;font-size:12px;color:#7A7268">Door</span>' + [['back', '⬆'], ['left', '⬅'], ['right', '➡'], ['front', '⬇ road side']].map(function (z) { return chip('pdoor:' + z[0], twDoor(t, sb) === z[0], z[1]); }).join('') + '</div>' : '') +
           '<button type="button" data-sp="w:brot" aria-label="Turn">↻</button><button type="button" data-sp="w:bdel" aria-label="Remove">🗑</button><button type="button" data-sp="w:bx" aria-label="Done">✓</button></div>';
-        h += '<div class="tw-chips tw-sm2 tw-add">' + (RL() ? ['troom', 'ac'] : ['mumty', 'lift', 'room', 'troom', 'shaft', 'ac']).map(function (k) { return chip('badd:' + k, false, '+ ' + IC[k]); }).join('') + '</div>' +
+        h += '<div class="tw-chips tw-sm2 tw-add">' + (RL() ? ['troom', 'ac'] : ['mumty', 'lift', 'room', 'troom', 'shaft', 'ac']).map(function (k) { return chip('badd:' + k, false, '+ ' + IC[k]); }).join('') + (RL() ? chip('rulk', st.ulkAsk, st.ulkAsk ? 'Tap again to unlock' : '🔓 Unlock to add stairs room / rooms') : '') + '</div>' +   /* 448: a locked roof with nothing built had no way to unlock */
           '<div class="tw-chips tw-sm2 tw-add">' + chip('ptank', t.tanks, 'Tanks on stairs') + [['3', 'Wall 3 ft'], ['4', 'Wall 4 ft+']].map(function (z) { return chip('ppar:' + z[0], a.par === z[0], z[1]); }).join('') + chip('rladd', st.rlAdd, '+ Railing') + chip('rlall', false, 'Railing all round') + '</div>';
         }
       }
@@ -5428,8 +5428,11 @@
         if (p[0] === 'bsel') st.sel = +p[1];
         else if (p[0] === 'bx') st.sel = null;
         else if (p[0] === 'badd') { var D0 = p[1] === 'lift' ? [+a.lw || 7, +a.ld || 7, 11] : p[1] === 'room' ? [+a.rw || 10, +a.rd || 10, 9] : p[1] === 'shaft' ? [+a.sw || 5, +a.sd || 6, 3] : TWD[p[1]], nb = { id: 'b' + Math.random().toString(36).slice(2, 8), type: p[1], w: D0[0], d: D0[1], h: D0[2], side: p[1] === 'ac' ? 'right' : 'free' }, ok = false; if (p[1] === 'troom') nb.mat = 'net';
-          for (var zz = 0.75; !ok && zz <= t.pd; zz += 1) for (var xx = 0.75; !ok && xx <= t.pw; xx += 1) { nb.x = p[1] === 'ac' ? t.pw - 0.75 - nb.w : xx; nb.z = zz; if (!twHit(t, nb, -1)) ok = true; }
-          if (ok) { t.blocks.push(nb); st.sel = t.blocks.length - 1; } else st.msg = 'No free space left for it'; }
+          /* 448 (owner: a small stairs room / room didn't go in a small space): the usual size first (both ways round), then smaller in 10 % steps down to the smallest it can be — never refused while any spot fits */
+          var MINB = { mumty: [4, 6], lift: [4, 4], room: [4, 4], shaft: [1.5, 1.5], troom: [4, 4], ac: [1.2, 3] }[p[1]] || [3, 3], W0 = nb.w, D1 = nb.d, smaller = false;
+          for (var sc = 1; !ok && sc >= 0.2; sc = Math.round((sc - 0.1) * 10) / 10) { [[W0, D1], [D1, W0]].forEach(function (wd) { if (ok) return; nb.w = Math.max(MINB[0], Math.round(wd[0] * sc * 2) / 2); nb.d = Math.max(MINB[1], Math.round(wd[1] * sc * 2) / 2);
+            for (var zz = 0.75; !ok && zz <= t.pd; zz += 0.5) for (var xx = 0.75; !ok && xx <= t.pw; xx += 0.5) { nb.x = p[1] === 'ac' ? t.pw - 0.75 - nb.w : xx; nb.z = zz; if (!twHit(t, nb, -1)) ok = true; } }); if (!ok) smaller = true; if (nb.w <= MINB[0] && nb.d <= MINB[1]) break; }
+          if (ok) { t.blocks.push(nb); st.sel = t.blocks.length - 1; if (smaller) st.msg = 'Added smaller (' + szTxt(nb.w) + ' × ' + szTxt(nb.d) + ') to fit — set its exact size'; } else st.msg = 'No free space left for it'; }
         else if (bi != null && t.blocks[bi]) { var b = t.blocks[bi];
           if (p[0] === 'blk') b.lock = !b.lock;
           else if (p[0] === 'bdel') { t.blocks.splice(bi, 1); st.sel = null; }
