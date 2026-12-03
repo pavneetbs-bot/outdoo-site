@@ -84,7 +84,18 @@ let S = null, EL = null, QUIET = false;
 function fresh() { const t = { kind: 'terrace', plot: '200', pw: 30, pd: 60, par: 3, corner: '', high: {}, tanks: true, blocks: [] }; defBlocks(t); return { v: 1, step: 0, site: t, items: [], sel: null, view: '3d' }; }
 function defBlocks(t) { t.blocks = []; const sm = t.pw <= 25; addBlock(t, 'mumty', sm ? 8 : 10, sm ? 16 : 18, 'left'); const m = t.blocks[0]; if (m) addBlock(t, 'lift', 6, 6, 'left', [PAR, Math.max(PAR, m.z - 6)]); addBlock(t, 'shaft', 3, 4, 'right'); }
 function load() { try { const v = JSON.parse(localStorage.getItem(KEY) || 'null'); if (v && v.v === 1 && v.site) return Object.assign({ sel: null, view: '3d', step: 0 }, v); } catch (e) {} return fresh(); }
-function save() { if (QUIET || tabRo) return; if (S.su && S.su.q != null) { S.su.qn = SUQ[S.su.q]; S.su._q7 = 1; } try { gTrack(); } catch (e) {} try { localStorage.setItem(KEY, JSON.stringify({ v: 1, step: S.step, site: S.site, items: S.items, su: S.su || null, bsel: S.bsel || null, pid: S.pid || null, pname: S.pname || '', source: S.source || '', ctabs: S.ctabs || [], sh: S.sh || null, link: S.link || null })); } catch (e) {} if (S.dirty !== false) cloudSoon(); }
+function save() { if (QUIET || tabRo) return; if (S.su && S.su.q != null) { S.su.qn = SUQ[S.su.q]; S.su._q7 = 1; } try { gTrack(); } catch (e) {} try { localStorage.setItem(KEY, JSON.stringify({ v: 1, step: S.step, site: S.site, items: S.items, su: S.su || null, bsel: S.bsel || null, pid: S.pid || null, pname: S.pname || '', source: S.source || '', ctabs: S.ctabs || [], sh: S.sh || null, link: S.link || null })); } catch (e) {} if (S.dirty !== false) { unsKeep(); cloudSoon(); } }
+/* 454 (MS NIKKI): a save the server refused (someone else held the plan) was lost without a word — keep an unsaved copy on this device until a save goes through, and offer it back on the next open */
+const UNS = id => 'outrr_unsaved_' + id, unsId = () => S && ((S.sh && S.sh.id) || S.pid);
+function unsKeep() { const id = unsId(); if (!id || vwOn()) return; try { localStorage.setItem(UNS(id), JSON.stringify({ at: Date.now(), site: S.site, items: S.items, su: S.su || null, bsel: S.bsel || null, base: S._sync || null })); } catch (e) {} }
+function unsDrop(id) { try { localStorage.removeItem(UNS(id || unsId())); } catch (e) {} }
+function unsGet(v) { try { return JSON.parse(localStorage.getItem(UNS(v && v.id)) || 'null'); } catch (e) { return null; } }   /* read before open() — opening saves and would overwrite it */
+function unsOffer(v, u) { const id = v && v.id; if (!id || !S) return; if (!u || !u.items) return unsDrop(id);
+  const srv = jst({ site: v.site, items: v.items || [] }); if (jst({ site: u.site, items: u.items }) === srv) return unsDrop(id);
+  if (Date.now() - u.at > 14 * 86400000) return unsDrop(id);
+  const t = new Date(u.at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  askBox('Unsaved changes on this device', 'Changes made here on ' + t + ' (' + (u.items || []).length + ' things on the plan) did not reach the saved plan — it was open somewhere else. Put them back?', 'Put them back', 'Keep the saved plan', () => { S.site = u.site; S.items = u.items; if (u.su) S.su = u.su; if (u.bsel) S.bsel = u.bsel; S.sel = null; try { cabFixAll(); } catch (e) {} S.dirty = true; save(); cloudSoon({}); if (S.su && S.su.on) suPaint(); else draw(true); }, () => unsDrop(id)); }
+window.outrrUns = () => { const id = unsId(); try { return JSON.parse(localStorage.getItem(UNS(id)) || 'null'); } catch (e) { return null; } };   // for tests
 // ---------------------------------------------------------------- 195: plans saved to the customer's account; sign-in asked 1 minute in
 const ev = (k, d) => { if (QUIET) return; try { if (window.otrack) window.otrack(k, d || {}); } catch (e) {} };
 async function rpc(fn, args) {
@@ -113,8 +124,8 @@ async function cloudSave(extra) {
     if (S.ro || (S.sh && S.sh.role !== 'edit')) return;   // 224: view only / someone else is editing
     if (S.sh) { pl.id = S.sh.id; delete pl.name; }
     const r = assistTok() ? await anonRpc('sales_plan_save', { p_token: assistTok(), p: pl }) : S.sh ? await rpc('shared_plan_save', { p: pl }) : await rpc('plan_save', { p: pl });
-    if (r && r.id) { S._sync = jst({ site: pl.site, items: pl.items }); S.pid = r.id; if (!S.sh) S.pname = r.name; S.saveErr = ''; S.savedAt = Date.now(); S.dirty = false; save(); S.dirty = true; paintSaved(); if (first) ev('plan_save', {});  markProp(); }
-  } catch (e) { S.saveErr = String(e.message || e); paintSaved(); } finally { cloudBusy = false; }
+    if (r && r.id) { S._sync = jst({ site: pl.site, items: pl.items }); S.pid = r.id; if (!S.sh) S.pname = r.name; S.saveErr = ''; S.savedAt = Date.now(); S.dirty = false; save(); S.dirty = true; if (jst({ site: S.site, items: S.items }) === S._sync) unsDrop(); paintSaved(); roBan(); if (first) ev('plan_save', {});  markProp(); }
+  } catch (e) { S.saveErr = String(e.message || e); const m = /^(.+) is editing this plan right now/.exec(S.saveErr); if (m) { S.ro = m[1]; lockAct = Date.now(); } unsKeep(); paintSaved(); roBan(); } finally { cloudBusy = false; }
 }
 function paintSaved() { const el = document.getElementById('plSv'); if (!el || !S) return;
   if (S.sh || S.ro) { const sh = S.sh;   // 224: a plan shared with me / someone else editing my plan
@@ -3793,7 +3804,7 @@ function askBox(t, p, ok, no, go, nogo) {   /* 393: a small confirm box (same lo
   d.addEventListener('click', e => { const b = e.target.closest('[data-x]'); if (e.target === d || b) { d.remove(); if (b && b.dataset.x === '1') go(); else if (nogo) nogo(); } }); document.body.appendChild(d); }
 function exitAsk(go) {   // 266 (owner): ✕ asks first
   const old = document.getElementById('plExit'); if (old) old.remove(); const d = document.createElement('div'); d.id = 'plExit'; d.className = 'pl-exit';
-  d.innerHTML = '<div><b>Are you sure you want to exit?</b><p>Your progress is saved — you can come back to it later.</p><div><button type="button" data-x="0">Stay</button><button type="button" class="pl-go" data-x="1">Exit</button></div></div>';
+  d.innerHTML = '<div><b>Are you sure you want to exit?</b><p>' + (S && (S.ro || S.saveErr) ? 'Your latest changes are NOT saved to the plan yet — they are kept on this device and offered back when you open it again.' : 'Your progress is saved — you can come back to it later.') + '</p><div><button type="button" data-x="0">Stay</button><button type="button" class="pl-go" data-x="1">Exit</button></div></div>';
   d.addEventListener('click', e => { const b = e.target.closest('[data-x]'); if (e.target === d || b) { d.remove(); if (b && b.dataset.x === '1') { try { save(); } catch (er) {} go(); } } }); document.body.appendChild(d); }
 function close() { lockGo(false); if (S) S.ro = null; roBan(); document.body.classList.remove('vw-on'); try { if (S && S.vwEye != null) { S.vwEye = null; S3.eye(false); } } catch (e) {} if (EL) EL.style.display = 'none'; document.body.style.overflow = ''; try { const u = new URL(location.href); if (u.searchParams.has('plan')) { u.searchParams.delete('plan'); history.replaceState(history.state, '', u.pathname + (u.search || '') + u.hash); } } catch (e) {} }
 
@@ -3866,17 +3877,17 @@ function setupFor(v) {   // 279 (owner): a plan saved before 231 has no setup in
   return { su: { done: true, decorDone: true, oldPlaced: true, cv: SUV, q: SUQ.indexOf('plan'), qn: 'plan', _q7: 1, have: {}, rm: {}, green: 'balanced', light: v.site.light || 'soft', on: false }, bsel: B, ctabs: [] }; }
 function doneOpen(su, items) { if (su && !su.done && suReached(su, items)) su.done = true; if (su && su.done) { su.left = false; su.on = false; su.rev = false; } return su || null; }   /* 415: opened from the account → a finished plan shows its proposal */
 async function openSaved(id, sales) {   // My account → Saved plans → Open; CRM → lead → Plans (Sales mode)
-  try { const v = sales ? await anonRpc('sales_plan_get', { p_token: assistTok(), p_id: id }) : await rpc('plan_get', { p_id: id }); if (!v) throw new Error('Plan not found');
+  try { const v = sales ? await anonRpc('sales_plan_get', { p_token: assistTok(), p_id: id }) : await rpc('plan_get', { p_id: id }); if (!v) throw new Error('Plan not found'); const u0 = unsGet(v);
     localStorage.setItem(KEY, JSON.stringify({ v: 1, step: v.step || 1, site: v.site, items: v.items || [], ...(x => ({ su: doneOpen(x.su, v.items), bsel: x.bsel || null, ctabs: x.ctabs || [] }))(setupFor(v)), pid: v.id, pname: v.name, source: v.source }));
-    open({ reload: true }); S._sync = jst({ site: v.site, items: v.items || [] }); if (!sales) lockGo(true);
+    open({ reload: true }); S._sync = jst({ site: v.site, items: v.items || [] }); if (!sales) lockGo(true); unsOffer(v, u0);
   } catch (e) { alert(e.message || 'Could not open the plan'); }
 }
 // 224: a plan someone shared with me (My account → Shared with me) — view, or edit when nobody else is editing; one editor at a time
 async function openShared(id) {
   try { const v = await rpc('shared_plan_get', { p_id: id }); if (!v) throw new Error('Plan not found');
-    if (v.role === 'owner') return openSaved(id);
+    if (v.role === 'owner') return openSaved(id); const u0 = unsGet(v);
     localStorage.setItem(KEY, JSON.stringify({ v: 1, step: v.step || 1, site: v.site, items: v.items || [], ...(x => ({ su: doneOpen(x.su, v.items), bsel: x.bsel || null, ctabs: x.ctabs || [] }))(setupFor(v)), pid: v.id, pname: v.name, source: v.source, sh: { id: v.id, role: v.role, owner: v.owner } }));
-    open({ reload: true }); S._sync = jst({ site: v.site, items: v.items || [] }); if (v.role === 'view') { Object.assign(S, { vwUpd: v.updated_at, vwTill: v.expires_at, vwEnd: null, vwOwnTh: undefined, vwTheme: null, vw2: false, vwMs: false, vwPts: [], vwEye: null, vwIn: null, sel: null, view: '3d' }); try { S3.eye(false); } catch (e) {} draw(false); } S.ro = v.role === 'edit' && v.editing ? v.editing : null; paintSaved(); if (v.role === 'edit') lockGo(true);
+    open({ reload: true }); S._sync = jst({ site: v.site, items: v.items || [] }); if (v.role === 'view') { Object.assign(S, { vwUpd: v.updated_at, vwTill: v.expires_at, vwEnd: null, vwOwnTh: undefined, vwTheme: null, vw2: false, vwMs: false, vwPts: [], vwEye: null, vwIn: null, sel: null, view: '3d' }); try { S3.eye(false); } catch (e) {} draw(false); } S.ro = v.role === 'edit' && v.editing ? v.editing : null; paintSaved(); if (v.role === 'edit') { lockGo(true); unsOffer(v, u0); }
   } catch (e) { alert(e.message || 'Could not open the plan'); }
 }
 let lockT = null, lockId = null;
@@ -3913,12 +3924,12 @@ async function lockFresh() {   /* 451: back after being idle — if someone else
 ['pointerdown', 'keydown', 'wheel'].forEach(e => addEventListener(e, lockWake, { capture: true, passive: true }));
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (lockTick) lockTick(); } else lockWake(); });
 function roBan() {   /* 451: 'X is editing' was only in the main header (hidden under the setup) — a banner everyone sees */
-  let d = document.getElementById('plRoBan'); const on = S && S.ro && EL && EL.style.display !== 'none'; if (!on) { if (d) d.remove(); return; }
+  let d = document.getElementById('plRoBan'); const on = S && (S.ro || S.saveErr) && EL && EL.style.display !== 'none'; if (!on) { if (d) d.remove(); return; }
   if (!d) { d = document.createElement('div'); d.id = 'plRoBan'; d.style.cssText = 'position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:2147483000;background:#9B2C22;color:#fff;border-radius:12px;padding:10px 14px;font:500 13px Inter,system-ui,sans-serif;display:flex;gap:10px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:92vw';
     d.innerHTML = '<span></span><button type="button" style="background:#fff;color:#9B2C22;border:0;border-radius:8px;padding:6px 10px;font:600 13px Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap">Try again</button>';
-    d.querySelector('button').onclick = () => { lockAct = Date.now(); lockGo(true); };
+    d.querySelector('button').onclick = () => { lockAct = Date.now(); if (S && !S.ro && S.saveErr) cloudSoon({}); lockGo(true); };
     document.body.appendChild(d); }
-  d.querySelector('span').textContent = S.ro + ' has this plan open on another screen — your changes here are NOT saved. Close it there (it frees itself after 10 minutes idle), then Try again.'; }
+  d.querySelector('span').textContent = !S.ro ? 'Not saved: ' + S.saveErr + ' — your changes are kept on this device. Try again.' : S.ro + ' has this plan open on another screen — your changes here are NOT saved. Close it there (it frees itself after 10 minutes idle), then Try again.'; }
 window.outrrRoBan = () => roBan();   // for tests
 addEventListener('pagehide', () => lockGo(false));
 window.outrrPlanFloor = (k, L) => { S.su = S.su || { green: 'balanced', have: {}, rm: {} }; S.su.flay = L; themeApply(k); };   // for tests
