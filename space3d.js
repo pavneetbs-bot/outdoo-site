@@ -8,7 +8,7 @@ import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
 import { cabinModel, plotModel, mumtyProj } from './cabin3d.js?v=308';
 import { pergolaModel } from './pergola3d.js?v=287';
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick, snappy, panOne, eveOn, eveOff, eveSky as eveSky3, EVE_SUN } from './real3d.js?v=4';
-import { outline, sofaLayout } from './plan2d.js?v=61';
+import { outline, sofaLayout } from './plan2d.js?v=62';
 import { plantModel } from './plants3d.js?v=4';
 import { layCanvas, layPeriod, layRot, SPECS as LSPEC } from './floorlay.js?v=12';
 import { studioFloor, wall as sWall, person as sPerson } from './studio3d.js?v=9';   // 294: the design studio setting (planters)
@@ -786,7 +786,7 @@ let SKYP = null; function skyEnv(pm, cb) { const go = () => SKYP.then(tx => { if
 function rend() { if (R.fx && R.fx.on) R.fx.comp.render(); else R.renderer.render(R.scene, R.cam); }
 function fxInit() { if (LITE || R.fxp || !window.Promise) return; R.fxp = Promise.all(['EffectComposer', 'RenderPass', 'GTAOPass', 'UnrealBloomPass', 'OutputPass'].map(n => import('./vendor/three/pp/' + n + '.js'))).then(([E, Rp, G, U, O]) => {
     const w = R.el.clientWidth || 600, h = R.el.clientHeight || 400, comp = new E.EffectComposer(R.renderer); comp.addPass(new Rp.RenderPass(R.scene, R.cam));
-    const ao = new G.GTAOPass(R.scene, R.cam, w, h); ao.blendIntensity = 0.8; ao.updateGtaoMaterial({ radius: 1.6, distanceExponent: 1.5, thickness: 1.5, scale: 1, samples: 12, distanceFallOff: 1 }); ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, rings: 2, samples: 12 }); comp.addPass(ao);
+    const ao = new G.GTAOPass(R.scene, R.cam, w, h); ao.blendIntensity = 0.8; ao.updateGtaoMaterial({ radius: 1.6, distanceExponent: 1.5, thickness: 1.5, scale: 1, samples: 12, distanceFallOff: 1 }); ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, rings: 2, samples: 12 }); comp.addPass(ao); { const r0 = ao.render.bind(ao); ao.render = function () { const L = []; R.scene.traverse(o => { if (o.isSprite && o.visible) { L.push(o); o.visible = false; } }); try { return r0.apply(null, arguments); } finally { L.forEach(o => { o.visible = true; }); } }; }   /* 456: labels (sprites) left out of the AO's own depth / normal renders — they came out as dark streaks */
     const bl = new U.UnrealBloomPass(new THREE.Vector2(w, h), 0.32, 0.5, 0.9); bl.enabled = false;   /* 416 (owner: night flicker / black boxes): bloom spread a NaN pixel into black rectangles — off */ comp.addPass(bl); comp.addPass(new O.OutputPass());
     R.fx = { comp, ao, bl, on: true }; size(); R.dirty = true; }).catch(e => { if (window.console) console.warn('fx', e); }); }
 onTex(() => { if (R) R.dirty = true; if (PV) PV.dirty = true; });/* 375: surface detail now lives in real3d.js (shared with the studios) */
@@ -1637,6 +1637,14 @@ function generic0(cat, w, d, h, it) {   // centred on (0, 0), on the floor; w al
 let EXT = null; function exTag() {   // 405: the small dark 'EXISTING' tag
   if (!EXT) { const cv = document.createElement('canvas'); cv.width = 256; cv.height = 72; const x = cv.getContext('2d'); x.fillStyle = 'rgba(91,82,72,.95)'; x.beginPath(); x.roundRect ? x.roundRect(4, 4, 248, 64, 26) : x.rect(4, 4, 248, 64); x.fill(); x.fillStyle = '#fff'; x.font = '700 34px Inter, Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('EXISTING', 128, 38); EXT = new THREE.CanvasTexture(cv); EXT.colorSpace = THREE.SRGBColorSpace; }
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: EXT, depthTest: false, transparent: true, toneMapped: false })); s.scale.set(3.4, 0.96, 1); s.renderOrder = 20; return s; }
+function nmTag(text) {   // 456: a cabin's name — dark pill, white text, never written to depth (AO drew a dark streak round it)
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 112; const x = cv.getContext('2d');
+  x.fillStyle = 'rgba(46,46,46,.92)'; x.beginPath(); x.roundRect ? x.roundRect(4, 4, 504, 104, 44) : x.rect(4, 4, 504, 104); x.fill();
+  x.fillStyle = '#FFFFFF'; let fs = 50; x.font = `700 ${fs}px Inter, Arial, sans-serif`; while (x.measureText(text).width > 460 && fs > 22) { fs -= 2; x.font = `700 ${fs}px Inter, Arial, sans-serif`; }
+  x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 256, 58);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, depthWrite: false, transparent: true, toneMapped: false, fog: false })); s.renderOrder = 30; s.userData.pbrNo = 1; return s;
+}
 function tag(text) {   // a small label above a placed thing
   const cv = document.createElement('canvas'); cv.width = 512; cv.height = 112; const x = cv.getContext('2d');
   x.fillStyle = 'rgba(255,255,255,.94)'; x.beginPath(); x.roundRect ? x.roundRect(4, 4, 504, 104, 40) : x.rect(4, 4, 504, 104); x.fill(); x.strokeStyle = '#C26445'; x.lineWidth = 5; x.stroke();
@@ -2197,6 +2205,7 @@ function drawItems(items, H, P) {   // 193j: the plan's things as 3D holders (al
     if ((it.cat === 'cabin' || it.pod) && !P.noTrim) try { cabJoinTrim(hd, it, P); } catch (e) { console.warn('cabJoinTrim', e); }
     const hit = new THREE.Mesh(new THREE.BoxGeometry(Math.max(it.w, 0.8), Math.max(+it.h || 3, 2), Math.max(it.d, 0.8)), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = Math.max(+it.h || 3, 2) / 2; hit.userData.hit = i; hd.add(hit);
     if (it.old && !(P.labels !== false && it.cat !== 'cabin' && !NOLABEL.has(it.cat))) { const tg = exTag(); tg.position.y = (it.cat === 'pergola' ? 10 : Math.max(+it.h || 1, it.ef ? 0.6 : 2.2)) + 0.9; hd.add(tg); }   /* 405 (owner): existing things say so in 3D too */
+    if ((it.cat === 'cabin' || it.pod) && it.nm && !P.noTrim) { const tg = nmTag(String(it.nm).slice(0, 40)); tg.scale.set(8.5, 1.85, 1); tg.position.y = Math.max(+it.h || 9, 8) + 2.4; tg.userData.cnm = 1; hd.add(tg); }   /* 456 (owner): the cabin's name / purpose above it */
     if (P.labels !== false && it.cat !== 'cabin' && !NOLABEL.has(it.cat)) { const tg = tag(it.label || it.cat); tg.position.y = (it.cat === 'pergola' ? 10 : Math.max(+it.h || 3, 3)) + 1.4; hd.add(tg); }
     if (P.sel === i) { const sz = [it.w + 0.6, Math.max(+it.h || 3, 1) + 0.4, it.d + 0.6], ln = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(...sz)), new THREE.LineBasicMaterial({ color: 0xC26445 })); ln.position.y = sz[1] / 2; hd.add(ln);
       const pl = new THREE.Mesh(new THREE.PlaneGeometry(it.w + 0.6, it.d + 0.6), new THREE.MeshBasicMaterial({ color: 0xC26445, transparent: true, opacity: 0.18, depthWrite: false })); pl.rotation.x = -Math.PI / 2; pl.position.y = 0.04; hd.add(pl); }
