@@ -109,7 +109,7 @@ export function things(plan) { const out = []; let n = 0;
     const [w, d] = foot(it), big = ['s', 'fu'].includes(rt.g) && !['chair', 'stool', 'table', 'decor'].includes(k);
     const WH = { feature: 8, graffiti: 8, vgarden: 8, rack: 6, pipecover: 9, privacy: it.mode === 'tank' || it.mode === 'roof' ? 6 : 3 }, wl = k === 'privacy' && it.zone ? Math.abs(it.zone[1] - it.zone[0]) : Math.max(w, d);   /* 445: a wall-type thing reads length × height (it showed its 7″ depth) */
     out.push({ idx, k, it, q, n: big ? ++n : 0, label: it.label && !/^(Existing|undefined)/.test(it.label) ? it.label.replace(/ —.*$/, '') : rt.n, size: k in WH ? `${fi(wl)} long × ${fi(+it.h || WH[k])} high` : rt.u === 'nos' ? '' : w && d ? `${fi(w)} × ${fi(d)}` : '' }); });
-  (plan.items || []).forEach(it => { if (!it || !it.arm || it.old) return; const x = out.find(o => o.it.wg === it.wg && o.k === 'feature'); if (!x) return; const a = qty(it, 'feature'); x.q += a; x.wrapQ = (x.wrapQ || 0) + a; });   /* 457: a feature wall's wrap arms are part of the same wall (one line, area added) */
+  (plan.items || []).forEach(it => { if (!it || !it.arm || it.old) return; const x = out.find(o => o.it.wg === it.wg && o.k === 'feature'); if (!x) return; const a = qty(it, 'feature'); x.q += a; x.wrapQ = (x.wrapQ || 0) + a; });   /* 458: a feature wall's wrap arms are part of the same wall (one line, area added) */
   out.forEach(x => { if (x.wrapQ) x.size = x.size + (x.it.wrap === 'u' ? ' · wraps 3 sides' : ' · L-shaped'); });
   return out; }
 function key(it) { const c = it.cat;
