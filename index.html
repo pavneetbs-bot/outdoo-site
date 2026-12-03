@@ -3017,8 +3017,13 @@ let curPid=null;
 var GAL = window.GAL || {}; window.GAL = GAL;
 var GALC = {};   // 187: sku → [[url, colour]] — photos that show one finish
 function pdColList(id){ const c=window.mtoColourOf&&mtoColourOf(id), l=(GALC[id]||[]).filter(g=>g[1]===c).map(g=>g[0]); return l.length?l:null; }
+function vGal(id){ const x=PRODS[id]; if(!x||!x.vg||(GAL[id]||[]).length>=4) return [];   // owner: a variant with only its own photo shows the rest of its group's photos (same colour only — another colour's photos would mislead)
+  const sib=vSibs(id).filter(i=>i!==id&&PRODS[i]&&(PRODS[i].vc||'')===(x.vc||'')).sort((a,b)=>(PRODS[b].vmn?1:0)-(PRODS[a].vmn?1:0)||(GAL[b]||[]).length-(GAL[a]||[]).length);
+  const out=[], put=u=>{ if(u&&out.length<8&&!out.includes(u)&&u!==IMGS[x.img]) out.push(u); }; sib.forEach(i=>[IMGS[PRODS[i].img], ...(GAL[i]||[])].forEach(put));
+  if(out.length<3) vSibs(id).filter(i=>i!==id&&PRODS[i]&&(PRODS[i].vc||'')!==(x.vc||'')).forEach(i=>(GAL[i]||[]).filter(u=>!(GALC[i]||[]).some(g=>g[0]===u)).forEach(put));   // other colours: only their extra photos (not their front photo, not photos tagged with a colour)
+  return out; }
 function pdThumbs(id){
-  const x=PRODS[id]; if(!x) return; const cl=pdColList(id); let list=(cl||[bigImg(IMGS[x.img],1600), ...(GAL[id]||[])]).filter(Boolean).filter((u,i,a)=>a.indexOf(u)===i);
+  const x=PRODS[id]; if(!x) return; const cl=pdColList(id); let list=(cl||[bigImg(IMGS[x.img],1600), ...(GAL[id]||[]), ...vGal(id)]).filter(Boolean).filter((u,i,a)=>a.indexOf(u)===i);
   { const ph=list.filter(u=>!isDrawImg(u)); if(ph.length&&ph.length<list.length){ const moved=list[0]!==ph[0]; list=ph.concat(list.filter(isDrawImg)); if(moved){ const im=document.getElementById('pdImg'); if(im) im.src=bigImg(list[0],1600); } } }   // drawings / exploded views never in front: photos first, drawings last
   if(/^MTO-PG-/.test(id)) list.push('/img/trust/pg-assurance.jpg?v=2');
   if(lpOf(x)) list.push('/img/trust/lp-assurance.jpg');   // 218/222: local nursery, delivered upright, 7-day replacement
