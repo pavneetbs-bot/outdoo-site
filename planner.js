@@ -2054,7 +2054,8 @@ function bkLinkBox(v) { const u = location.origin + '/#paybook=' + v.id, old = d
     if (x === 'wa') { window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank'); return; } d.remove(); });
   document.body.appendChild(d); }
 // 420 (owner): the 3D's light button goes round Day → Evening (sunset, lights on) → Night → Day; the icon shows the look now
-const todNext = v => !v ? 'eve' : v === 'eve' ? true : false, todIco = v => v === 'eve' ? '🌇' : v ? '🌙' : '☀️', todLbl = v => (v === 'eve' ? 'Evening' : v ? 'Night' : 'Day') + ' — tap for ' + (v === 'eve' ? 'night' : v ? 'day' : 'evening'), todMsg = v => v === 'eve' ? ['Setting the sun…', 'Switching on the lights…'] : v ? null : ['Back to daylight…'];
+let TODB = null; /* 467 (owner): the light button opens a small picker (Day / Evening / Night) beside it — mto.js outrrTodPick; no picker loaded = the old round */ const todPick = (b, cur, cb) => { b = b || EL.querySelector('[data-pl="night"]'); if (window.outrrTodPick && b) window.outrrTodPick(b, cur, cb); else cb(todNext(cur)); };
+const todNext = v => !v ? 'eve' : v === 'eve' ? true : false, todIco = v => v === 'eve' ? '🌇' : v ? '🌙' : '☀️', todLbl = v => (v === 'eve' ? 'Evening' : v ? 'Night' : 'Day') + ' — tap to change', todMsg = v => v === 'eve' ? ['Setting the sun…', 'Switching on the lights…'] : v ? null : ['Back to daylight…'];
 function ev_(k, r) { try { ev(k, { ref: r }); } catch (e) {} }
 function propPdf(plan, R, E) { let img = null; try { if (S3.ptagsShow) S3.ptagsShow(false); img = S3.snapshot(); if (S3.ptagsShow) S3.ptagsShow(true); } catch (e) {} const w = window.open('', '_blank'); if (!w) { if (window.toast) window.toast('Allow pop-ups to download the proposal'); return; }   /* 411 (owner): the PDF = a booklet — cover, summary, one page per item, scope / payment / notes */
   const A = S._ppArgs || { opt: {} }, opt = Object.assign({}, A.opt, { img, thumbs: S._pth || {}, big: S._pbig || {}, plan: A.aft || '' });
@@ -2337,7 +2338,7 @@ function slowMsg(code) { const a = String(code || '').split(':'), su = S.su || {
   if (a[0] === 'thm' && su.thm !== a[1]) return ['Applying the theme…', 'Re-dressing every element…', 'Laying the floor…']; if (a[0] === 'mpal' || a[0] === 'fmx') return ['Changing the colours…', 'Re-dressing every element…'];
   if (['fmat', 'grass', 'path', 'pcurve', 'plt'].includes(a[0])) return ['Laying the floor…']; if (a[0] === 'v23' && a[1] === '3') return ['Building your 3D view…', 'Placing everything…'];
   if (a[0] === 'toprop' || (a[0] === 'next' && q === 'flay')) return ['Preparing your proposal…', 'Pricing every element…', 'Taking pictures of your design…']; if (a[0] === 'next' && q === 'plan') return ['Opening the themes…', 'Building your 3D view…'];
-  if (a[0] === 'v3' && a[1] === 'night') return ['Changing the light…', 'Setting the mood…']; if (a[0] === 'v3' && a[1] === 'roof') return ['Opening the roof…']; return null; }
+  /* 467: the light button opens its picker first — the 3D shows its own message once a look is picked */ if (a[0] === 'v3' && a[1] === 'roof') return ['Opening the roof…']; return null; }
 function suClick(e) { const b = e.target.closest('[data-su]'); if (!b || b.disabled) return; const k0 = b.getAttribute('data-su').split(':')[0];
   if (e.type && !e._busy && !QUIET && window.outrrBusyRun) { const BM = slowMsg(b.getAttribute('data-su')); if (BM) { const code = b.getAttribute('data-su'); return window.outrrBusyRun(BM, () => { const b2 = document.createElement('button'); b2.setAttribute('data-su', code); suClick({ target: b2, type: 'click', _busy: 1 }); return new Promise(ok => setTimeout(ok, 350)); }); } }
   if (k0 === 'undo' || k0 === 'redo') return hGo(k0);
@@ -2463,7 +2464,7 @@ function suClick0(e) { const b = e.target.closest('[data-su]'); if (!b || b.disa
     case 'north': if (su.north === a[1] && a[1]) suStep(1); else { su.north = a[1]; adv(); } if (suRefresh(SUQ[su.q])) return; break;
     case 'v3': {   // 259 (owner): the setup's 3D can be looked round — zoom, move, top view, night — but nothing is edited there
       const k = a[1]; if (k === 'eye') { S.su3eye = S.su3eye == null ? 0 : null; su3Eye(); return; } if (k === 'spot') { if (S.su3eye != null) { S.su3eye += +a[2] || 1; su3Eye(); } return; } if (k === 'snd') { sndFlip(); su3Eye(); return; }   /* 461 */ if (S.su3eye != null && (k === 'home' || k === 'top')) { S.su3eye = null; su3Eye(); } if (k === 'zin') S3.zoom(0.8); else if (k === 'zout') S3.zoom(1.25); else if (k === 'home') { S3.home(); }
-      else if (k === 'pan') { S.su3pan = !!S3.panMode(!b.classList.contains('on')); b.classList.toggle('on', S.su3pan); } else if (k === 'night') { const on = todNext(S.su3n); S.su3n = on; b.classList.toggle('on', !!on); b.textContent = todIco(on); b.title = todLbl(on); S3.busy(() => S3.nightMode(on), todMsg(on)); }
+      else if (k === 'pan') { S.su3pan = !!S3.panMode(!b.classList.contains('on')); b.classList.toggle('on', S.su3pan); } else if (k === 'night') { todPick(b, S.su3n, on => { S.su3n = on; b.classList.toggle('on', !!on); b.textContent = todIco(on); b.title = todLbl(on); S3.busy(() => S3.nightMode(on), todMsg(on)); }); }
       else if (k === 'roof') { S.roofOff = S3.roofOff(!S.roofOff); const pb = SUEL && SUEL.querySelector('#plPk [data-su="v3:roof"]'); if (pb) { pb.classList.toggle('on', S.roofOff); pb.innerHTML = '<i>⌂</i>' + (S.roofOff ? 'Roof on' : 'Roof off'); } }
       else if (k === 'lab') { S.lab = !S.lab; return suPaint(); }
       else if (k === 'top') { const on = !b.classList.contains('on'); S.su3top = on; S3.topView(on); b.classList.toggle('on', on); } return; }
@@ -3653,16 +3654,26 @@ function vwDraw() {
 /* 461 (owner): eye level is the live view — the water runs and the leaves move (space3d), with the sound of water and the theme's music. Nothing plays outside eye level; 🔊 mutes it (kept on the device). */
 const SND = { ctx: null, wg: null, mu: null, src: '' }, SND_TH = { tropical: 'lounge-1', turkish: 'warm-1', santorini: 'lounge-2', modern: 'lounge-3', boho: 'warm-2', fusion: 'warm-3' };
 function sndMuted() { try { return localStorage.getItem('outrr_snd') === '0'; } catch (e) { return false; } }
-function sndStop() { try { if (SND.wg && SND.ctx) SND.wg.gain.setTargetAtTime(0, SND.ctx.currentTime, 0.15); if (SND.mu) SND.mu.pause(); } catch (e) {} }
+function sndVol() { try { const v = parseFloat(localStorage.getItem('outrr_vol')); return isFinite(v) ? Math.max(0, Math.min(1, v)) : 0.6; } catch (e) { return 0.6; } }
+function sndStop() { try { if (SND.wg && SND.ctx) SND.wg.gain.setTargetAtTime(0, SND.ctx.currentTime, 0.25); if (SND.mu) SND.mu.pause(); SND.on = false; } catch (e) {} }
+function sndLevel() { try { const v = sndVol(); if (SND.mu) SND.mu.volume = Math.min(1, 0.5 * v); if (SND.wg && SND.ctx) SND.wg.gain.setTargetAtTime(SND.on && SND.d < 1e8 ? v * Math.max(0.15, 0.5 / (1 + SND.d / 12)) : 0, SND.ctx.currentTime, 0.5); } catch (e) {} }   /* 467 (owner): one volume for both; the water always sits under the music */
+function sndWater() {   /* 467 (owner): a soft spa-like trickle, not a hiss — a low, rounded bed plus a few gentle 'bubbling' bands whose pitch drifts slowly; made in the browser, no file */
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; const c = SND.ctx = new AC(), n = c.sampleRate * 4, bf = c.createBuffer(1, n, c.sampleRate), ch = bf.getChannelData(0); let b0 = 0, b1 = 0, b2 = 0;
+  for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; b0 = 0.99765 * b0 + w * 0.0990460; b1 = 0.96300 * b1 + w * 0.2965164; b2 = 0.57000 * b2 + w * 1.0526913; ch[i] = (b0 + b1 + b2 + w * 0.1848) * 0.16; }   /* pink noise */
+  for (let i = 0; i < 2000; i++) { const t = i / 2000; ch[i] = ch[i] * t + ch[n - 2000 + i] * (1 - t); }   /* a seamless loop */
+  const src = c.createBufferSource(); src.buffer = bf; src.loop = true; SND.wg = c.createGain(); SND.wg.gain.value = 0; const out = c.createBiquadFilter(); out.type = 'lowpass'; out.frequency.value = 2600; out.Q.value = 0.3; out.connect(SND.wg); SND.wg.connect(c.destination);
+  const bed = c.createBiquadFilter(); bed.type = 'lowpass'; bed.frequency.value = 520; bed.Q.value = 0.4; const bg = c.createGain(); bg.gain.value = 0.55; src.connect(bed); bed.connect(bg); bg.connect(out);
+  [[640, 0.13, 150, 0.9], [910, 0.21, 220, 0.75], [1280, 0.17, 300, 0.6], [1750, 0.29, 380, 0.42], [2250, 0.11, 420, 0.25]].forEach(([f, r, dep, g], k) => { const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = 7; const lf = c.createOscillator(); lf.frequency.value = r; const ld = c.createGain(); ld.gain.value = dep; lf.connect(ld); ld.connect(bp.frequency); lf.start();
+    const gg = c.createGain(); gg.gain.value = g * 0.5; const la = c.createOscillator(); la.frequency.value = r * 0.37 + 0.05 + k * 0.03; const lg = c.createGain(); lg.gain.value = g * 0.35; la.connect(lg); lg.connect(gg.gain); la.start(); src.connect(bp); bp.connect(gg); gg.connect(out); });
+  src.start(); }
 function sndGo(pt) { if (!pt || sndMuted()) return sndStop();
-  try { let d = 1e9; (S.items || []).forEach(o => { if (!o || o.cat !== 'water' || o.later) return; const f = foot(o); d = Math.min(d, Math.hypot(+o.x + f[0] / 2 - pt[0], +o.z + f[1] / 2 - pt[1])); });   /* water: only with a water feature on the plan, louder near it */
-    if (d < 1e8) { const AC = window.AudioContext || window.webkitAudioContext; if (!SND.ctx && AC) { const c = SND.ctx = new AC(), n = c.sampleRate * 2, bf = c.createBuffer(1, n, c.sampleRate), ch = bf.getChannelData(0); let l = 0; for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; l = l * 0.6 + w * 0.4; ch[i] = l; }
-        const src = c.createBufferSource(); src.buffer = bf; src.loop = true; const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 500; const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 4200; SND.wg = c.createGain(); SND.wg.gain.value = 0; src.connect(hp); hp.connect(lp); lp.connect(SND.wg); SND.wg.connect(c.destination); src.start(); }
-      if (SND.ctx) { if (SND.ctx.state === 'suspended') SND.ctx.resume(); SND.wg.gain.setTargetAtTime(Math.max(0.015, 0.11 / (1 + d / 9)), SND.ctx.currentTime, 0.4); } } else if (SND.wg && SND.ctx) SND.wg.gain.setTargetAtTime(0, SND.ctx.currentTime, 0.15);
-    const th = (S.su && (S.su.thm || S.su.theme)) || '', f = SND_TH[th] || 'lounge-1', url = '/audio/' + f + '.mp3'; if (!SND.mu) { SND.mu = new Audio(); SND.mu.loop = true; SND.mu.volume = 0.2; SND.mu.preload = 'none'; } if (SND.src !== url) { SND.src = url; SND.mu.src = url; } const pr = SND.mu.play(); if (pr && pr.catch) pr.catch(() => {});
+  try { let d = 1e9; (S.items || []).forEach(o => { if (!o || o.cat !== 'water' || o.later) return; const f = foot(o); d = Math.min(d, Math.hypot(+o.x + f[0] / 2 - pt[0], +o.z + f[1] / 2 - pt[1])); });   /* water: only with a water feature on the plan, a little louder near it */
+    SND.d = d; SND.on = true; if (d < 1e8 && !SND.ctx) sndWater(); if (SND.ctx && SND.ctx.state === 'suspended') SND.ctx.resume();
+    const th = (S.su && (S.su.thm || S.su.theme)) || '', f = SND_TH[th] || 'lounge-1', url = '/audio/' + f + '.mp3'; if (!SND.mu) { SND.mu = new Audio(); SND.mu.loop = true; SND.mu.preload = 'none'; } if (SND.src !== url) { SND.src = url; SND.mu.src = url; } sndLevel(); const pr = SND.mu.play(); if (pr && pr.catch) pr.catch(() => {});
   } catch (e) {} }
+window.outrrVol = v => { try { localStorage.setItem('outrr_vol', String(Math.max(0, Math.min(1, +v / 100)))); } catch (e) {} sndLevel(); };
 function eyeOff3() { sndStop(); try { S3.eye(false); } catch (e) {} }
-function sndBtn(attr, code) { return `<button type="button" ${attr}="${code}" aria-label="${sndMuted() ? 'Sound on' : 'Sound off'}" title="${sndMuted() ? 'Sound on' : 'Sound off'}" style="font-size:16px">${sndMuted() ? '🔇' : '🔊'}</button>`; }
+function sndBtn(attr, code) { return `<button type="button" ${attr}="${code}" aria-label="${sndMuted() ? 'Sound on' : 'Sound off'}" title="${sndMuted() ? 'Sound on' : 'Sound off'}" style="font-size:16px">${sndMuted() ? '🔇' : '🔊'}</button>` + (sndMuted() ? '' : `<input type="range" min="0" max="100" step="5" value="${Math.round(sndVol() * 100)}" oninput="outrrVol(this.value)" aria-label="Volume" title="Volume" style="width:74px;accent-color:#C26445;margin:0 6px 0 2px">`); }
 function sndFlip() { try { localStorage.setItem('outrr_snd', sndMuted() ? '1' : '0'); } catch (e) {} }
 /* the same eye level in the designer's own 3D (the setup's 3D): 👁 in its tools */
 function su3Eye() { const el = document.getElementById('suab3d'); let bx = el && el.querySelector('.vw-eyw'); if (S.su3eye == null || !el) { S.su3eye = null; eyeOff3(); if (bx) bx.remove(); const tb = el && el.querySelector('[data-su="v3:eye"]'); if (tb) tb.classList.remove('on'); return; }
@@ -3676,7 +3687,7 @@ function vwAct(a) {   // the viewer's buttons; true = draw again
   switch (a[0]) {
     case 'close': VW.flush && VW.flush(); close(); return;
     case 'zin': case 'zout': case 'lab': return act(a);
-    case 'night': S.night = todNext(S.night); vwSeen(S.night === 'eve' ? 'evening' : S.night ? 'night' : 'day'); return S3.busy(() => draw(false), todMsg(S.night));
+    case 'night': todPick(TODB, S.night, v => { S.night = v; vwSeen(S.night === 'eve' ? 'evening' : S.night ? 'night' : 'day'); S3.busy(() => draw(false), todMsg(S.night)); }); return;
     case 'view': if (S.vwEye != null) { S.vwEye = null; eyeOff3(); } S.view = S.view === 'top' ? '3d' : 'top'; return true;
     case 'shretry': case 'shcopy': return;
     case 'vw':
@@ -3758,7 +3769,7 @@ function act(a) {   // one button's action on S; true = draw again
       m.innerHTML = '<div class="pl-ask2b"><h3>What do you want to change?</h3><button type="button" data-pl="p2:ab"><b>Roof as it stands</b><small>What is built there now, its size and shape, things to take down…</small></button><button type="button" data-pl="p2:el"><b>Main elements</b><small>Cabin, pergola, deck, bar, seating, feature wall, water…</small></button><button type="button" data-pl="p2:dec"><b>Furniture, plants &amp; decor</b><small>Sofas, dining, chairs, plants, lights…</small></button><button type="button" class="x" data-pl="p2:x">Cancel</button></div>'; m.style.display = 'flex'; return; }
     case 'p2': { const m = EL.querySelector('.pl-ask2'); if (m) m.style.display = 'none';   // 278 (owner): back to a stage — later steps only show their 2D plans, every answer kept
       if (a[1] === 'ab') suOpen(SUQ.indexOf('asbuilt')); else if (a[1] === 'el') suOpen(SUQ.indexOf('eplan')); else if (a[1] === 'dec') suOpen(SUQ.indexOf('plan')); return; }
-    case 'night': S.night = todNext(S.night); ev('plan_light', { ref: S.night === 'eve' ? 'evening' : S.night ? 'night' : 'day' }); return S3.busy(() => draw(false), todMsg(S.night));   // 268
+    case 'night': todPick(TODB, S.night, v => { S.night = v; ev('plan_light', { ref: S.night === 'eve' ? 'evening' : S.night ? 'night' : 'day' }); S3.busy(() => draw(false), todMsg(S.night)); }); return;   // 268
     case 'roof': S.roofOff = S3.roofOff(!S.roofOff); return draw(false);   // 400 (owner): see the beds / rooms inside a cabin
     case 'lab': S.lab = !S.lab; return draw(false);   // 263 (owner): names only when asked
     case 'pan': S.pan = !S.pan; S3.panMode(S.pan); return draw(false);

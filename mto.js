@@ -1991,7 +1991,7 @@
     if ((k = t.getAttribute('data-e3p')) != null) { if (!arr(lay.places)[S.psel]) return; cbPAct(k); return draw(); }
     if ((k = t.getAttribute('data-e3add')) != null) { S.psel = cbAdd(c, lay, k); S.sel3 = null; wzSyncRooms(c, lay); if (['cut', 'top'].indexOf(S.view3) < 0) S.v3 = S.view3 = 'cut'; return draw(); }
     if (t.hasAttribute('data-e3furn')) { var fi0 = FURN.map(function (f) { return f[0]; }).indexOf(S.furn || 'none'); S.furn = FURN[(fi0 + 1) % FURN.length][0]; cbStage(); return mount3d(); }
-    if (t.hasAttribute('data-e3night')) { S.night = todN(S.night); cbStage(); return mount3d(); }
+    if (t.hasAttribute('data-e3night')) { return window.outrrTodPick(t, S.night, function (v) { S.night = v; cbStage(); mount3d(); }); }
     if (t.hasAttribute('data-gi')) S.img = +t.getAttribute('data-gi'); else { S.v3 = S.view3 = t.getAttribute('data-wzv'); if (['cut', 'top'].indexOf(S.v3) < 0) S.psel = null; }
     cbStage(); mount3d();
   }
@@ -2763,7 +2763,7 @@
   };
   // 193j: things around the cabin / pergola in the designers — the planner's own things and rules (planner.js api) on a plan { site, items }; the design itself is the item marked _me
   var AR = { m: null, st: 0 };
-  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=499').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
+  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=500').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
   function arRe() { try { if (S && isPg(S.id)) p3Draw(); else mount3d(); } catch (e) {} }
   function arOn() { return !!(S && S.site && S.site.kind === 'terrace' && S.o && (isPg(S.id) || (S.studio && PRODS[S.id] && PRODS[S.id].cz.unit === 'cabin'))); }
   function arPlan() {
@@ -3446,6 +3446,15 @@
       (space ? '<button type="button" class="ds-hsp" data-' + k + '="space">📍 <span>See it in my space</span><span class="ds-hsm">My space</span></button>' : '') + (lp ? '' : '<button type="button" class="ds-hx" ' + a + ' aria-label="Close">✕</button>') + '</div>'; }
   // 421 (owner): every designer's light chip goes round Day → Evening (sunset sky, lights on) → Night; it shows the look now
   function todN(v) { return !v ? 'eve' : v === 'eve' ? true : false; }
+  /* 467 (owner): the light button asks which one — a small popover beside it (Day / Evening / Night), in the planner and every studio */
+  window.outrrTodPick = function (btn, cur, cb) { var old = document.getElementById('todPop'); if (old) { old.remove(); if (old._b === btn) return; } if (!btn) return; var r = btn.getBoundingClientRect(), d = document.createElement('div'); d.id = 'todPop'; d._b = btn;
+    var O = [[false, '\u2600\ufe0f', 'Day'], ['eve', '\ud83c\udf07', 'Evening'], [true, '\ud83c\udf19', 'Night']];
+    d.style.cssText = 'position:fixed;z-index:2147483000;background:#fff;border:1px solid #E4DED3;border-radius:14px;box-shadow:0 10px 30px rgba(30,26,22,.22);padding:6px;display:flex;flex-direction:column;gap:2px;font:500 14px Inter,system-ui,sans-serif;min-width:132px';
+    d.innerHTML = O.map(function (o, i) { var on = (cur || false) === o[0]; return '<button type="button" data-tod="' + i + '" style="display:flex;align-items:center;gap:9px;padding:9px 12px;border:0;border-radius:10px;cursor:pointer;text-align:left;font:inherit;color:#2E2E2E;background:' + (on ? '#FBEDE7' : 'transparent') + ';font-weight:' + (on ? 700 : 500) + '"><span style="font-size:17px">' + o[1] + '</span>' + o[2] + (on ? '<span style="margin-left:auto;color:#C26445">\u2713</span>' : '') + '</button>'; }).join('');
+    document.body.appendChild(d); var w = d.offsetWidth, h = d.offsetHeight, vw = window.innerWidth, vh = window.innerHeight, x = r.left - w - 8; if (x < 8) x = Math.min(vw - w - 8, r.right + 8); if (x < 8) x = 8; var y = Math.max(8, Math.min(vh - h - 8, r.top + r.height / 2 - h / 2)); if (r.left - w - 8 < 8 && r.right + 8 + w > vw) { x = Math.max(8, Math.min(vw - w - 8, r.left)); y = r.bottom + 6 + h > vh ? r.top - h - 6 : r.bottom + 6; } d.style.left = x + 'px'; d.style.top = y + 'px';
+    var close = function () { d.remove(); document.removeEventListener('pointerdown', out, true); }, out = function (e) { if (!d.contains(e.target) && e.target !== btn && !btn.contains(e.target)) close(); };
+    setTimeout(function () { document.addEventListener('pointerdown', out, true); }, 0);
+    d.addEventListener('click', function (e) { var t = e.target.closest('[data-tod]'); if (!t) return; e.stopPropagation(); var v = O[+t.getAttribute('data-tod')][0]; close(); if (v !== (cur || false)) cb(v); }); };
   function todT(v) { return v === 'eve' ? '🌇 Evening' : v ? '🌙 Night' : '☀ Day'; }
   var DS_PAN = false;
   function dsTools(k) { return '<div class="ds-z"><button type="button" data-' + k + 'z="pan" class="' + (DS_PAN ? 'on' : '') + '" aria-label="Move the model" title="Move: drag to slide the model (two fingers / right-drag always move it)">✋</button><button type="button" data-' + k + 'z="in" aria-label="Zoom in">+</button><button type="button" data-' + k + 'z="out" aria-label="Zoom out">−</button><button type="button" data-' + k + 'z="home" aria-label="Back to the start view">⌖</button></div>'; }
@@ -4324,7 +4333,7 @@
     var vw = document.getElementById('pg3Vw'); if (vw) { var ter = S.site && S.site.kind === 'terrace' && !S.pgW; vw.innerHTML = ter ? '<button type="button" data-p3v="turn" title="Turn it">↻ Turn</button><button type="button" data-p3v="' + (P3.top ? '3d' : 'top') + '">' + (P3.top ? '◱ 3D view' : '⬒ From the top') + '</button>' : ''; }   // 203: turn it / look from the top, on the 3D
     var ft = document.getElementById('pg3Ft'); if (ft) { ft.innerHTML = p3Ft(); ft.style.display = ''; } dsFit(ov); czSave();
     var cap = document.getElementById('pg3Cap'); if (cap) cap.textContent = q.l + ' × ' + q.w + ' ft · ' + q.height + ' clear · ' + (q.colour || '') + (q.cover && !/^open/i.test(q.cover) ? ' · ' + String(q.cover).split(' (')[0] : '') + (q.layout && !/free/i.test(q.layout) ? ' · ' + String(q.layout).split(' (')[0] : '');
-    var nb = document.getElementById('pg3Night'); if (nb) { nb.textContent = todT(P3.night); nb.title = 'Tap for ' + todT(todN(P3.night)).replace(/^\S+ /, '').toLowerCase(); }
+    var nb = document.getElementById('pg3Night'); if (nb) { nb.textContent = todT(P3.night); nb.title = 'Day, evening or night'; }
     if (P3.st === 2) { try { if (!P3.ev && window.Pergola3D.onEvent) { P3.ev = 1; window.Pergola3D.onEvent(pgEv); }
       window.Pergola3D.show(document.getElementById('pg3St'), S.id, q, { night: P3.night, site: tsOpts(), deck: S.o.deck ? deckSize() : false, studio: DS_SOLO && !S.site, look: DS_SOLO && !S.site && lookArr().length ? lookNow() : null, furn: DS_SOLO || (S.site && S.site.kind === 'terrace') ? '' : S.o.furn === 'lounge' ? 'sofa' : S.o.furn || '' }); window.Pergola3D.resize(); } catch (e) { if (window.console) console.warn(e); } lk2Sync(); return; }
     if (P3.st !== 0) return; P3.st = 1;
@@ -4351,7 +4360,7 @@
     var t = e.target.closest('button'); if (!t || !S) return; var o = S.o, m = PRODS[S.id].cz, a = t.getAttribute('data-p3');
     if (a === 'close') { if (S.fromPlan != null) { S.fromPlan = null; window.pg3Open(false); return window.outrrPlan && window.outrrPlan({ reload: true }); } S.spaceDone = false; S.pgS = 'size'; S.pgW = false; return window.pg3Open(false); }   // opened again → which space? asked again
     if (a === 'space') { window.pg3Open(false); return window.cbSpace(); }   /* 378 (owner): See it in my space in every designer */
-    if (a === 'night') { P3.night = todN(P3.night); return p3Draw(); }
+    if (a === 'night') { return window.outrrTodPick(document.getElementById('pg3Night') || t, P3.night, function (v) { P3.night = v; p3Draw(); }); }
     if (a === 'unlock') return window.mtoUnlock(function () { draw(); p3Draw(); });   // 390
     var z3 = t.getAttribute('data-p3z'); if (z3 === 'pan') { DS_PAN = !DS_PAN; t.classList.toggle('on', DS_PAN); if (window.Pergola3D && window.Pergola3D.panMode) window.Pergola3D.panMode(DS_PAN); return; } if (z3) { var PG = window.Pergola3D; if (PG) { if (z3 === 'home') { if (PG.home) PG.home(); } else if (PG.zoom) PG.zoom(z3 === 'in' ? 0.8 : 1.25); } return; }
     var pv = t.getAttribute('data-p3v'); if (pv) { if (pv === 'turn') { var tt = S.site, L0 = pgLay(), d0 = tsDims(tt, L0), mx = tt.cx + d0[0] / 2, mz = tt.cz + d0[1] / 2, k0 = [tt.cx, tt.cz, tt.rot]; tt.rot = ((+tt.rot || 0) + 90) % 360; var d1 = tsDims(tt, L0); tt.cx = Math.round((mx - d1[0] / 2) * 2) / 2; tt.cz = Math.round((mz - d1[1] / 2) * 2) / 2;
@@ -4802,7 +4811,7 @@
     var zc = t.getAttribute('data-cuz'); if (zc === 'pan') { DS_PAN = !DS_PAN; t.classList.toggle('on', DS_PAN); if (CU3.m && CU3.m.pvPan) CU3.m.pvPan(DS_PAN); return; } if (zc) { if (CU3.m) { if (zc === 'home') { if (CU3.m.pvHome) CU3.m.pvHome(); cu3dDraw(); } else if (CU3.m.pvZoom) CU3.m.pvZoom(zc === 'in' ? 0.8 : 1.25); } return; }   // 390
     if (t.getAttribute('data-cu') === 'unlock') return window.mtoUnlock(function () { draw(); cuDraw(); });
     var cs9 = t.getAttribute('data-custep'); if (cs9) { var kk = cs9.split(':')[0], dd = +cs9.split(':')[1], inp = document.querySelector('#cuOv [data-k="' + kk + '"]'); if (inp && /^=/.test(cs9.split(':')[1] || '')) { inp.value = Math.max(0.25, num(cs9.split(':')[1].slice(1)) || 0); inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); try { cuDraw(); } catch (x) {} return; }   /* 412 */ if (inp) { var v0 = num(inp.value) || num(S.o[kk]) || 0, sp = v0 < 6 ? 0.5 : 1; inp.value = Math.max(sp, Math.round((v0 + dd * sp) / sp) * sp); inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); } return; }   // 390: − / + on every size
-    if (t.hasAttribute('data-cunt')) { CU.night = todN(CU.night); t.classList.toggle('on', !!CU.night); t.textContent = todT(CU.night); var st5 = document.querySelector('#cuOv .cu-st'); if (st5) st5.classList.remove('photo'); return cu3dDraw(); }   // 421: Day → Evening → Night in every customiser
+    if (t.hasAttribute('data-cunt')) { return window.outrrTodPick(t, CU.night, function (v) { CU.night = v; t.classList.toggle('on', !!CU.night); t.textContent = todT(CU.night); var st5 = document.querySelector('#cuOv .cu-st'); if (st5) st5.classList.remove('photo'); cu3dDraw(); }); }   // 421: Day → Evening → Night in every customiser
     var sd = t.getAttribute('data-cuside'); if (sd) { CU.side = CU.side === 'back' ? 'front' : 'back'; t.textContent = CU.side === 'back' ? 'Front side' : 'Back side'; t.classList.toggle('on', CU.side === 'back'); var st4 = document.querySelector('#cuOv .cu-st'); if (st4) st4.classList.remove('photo'); return cu3dDraw(); }   // 295
     var vw = t.getAttribute('data-cuv'); if (vw) { var st3 = document.querySelector('#cuOv .cu-st'); if (st3) st3.classList.toggle('photo', vw === 'photo'); document.querySelectorAll('#cuOv [data-cuv]').forEach(function (b) { b.classList.toggle('on', b === t); }); if (vw === '3d') cu3dDraw(); return; }
     var pp = t.getAttribute('data-cupcs'); if (pp) { o.pcs = Math.max(1, Math.min(num(m.pcs && m.pcs.max) || 1, (num(o.pcs) || 1) + (+pp))); return draw(); }   // 199
