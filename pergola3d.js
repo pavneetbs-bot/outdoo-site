@@ -4,7 +4,11 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
+<<<<<<< HEAD
 import { plotModel } from './cabin3d.js?v=316';
+=======
+import { plotModel } from './cabin3d.js?v=318';
+>>>>>>> 7d6c53a (Deck under a pergola: no post base plates, 6in past the posts on open sides)
 import { studioFloor, person } from './studio3d.js?v=9';
 import { LT, skyEnv, fxInit, fxRender, fxSize, fxNight, nightTone, nightLights, dressTick, snappy, panOne, eveOn, eveOff, LITE } from './real3d.js?v=4';   // 375: the planner's realism in the pergola studio too   // 283: the design studio setting (shared with every designer)
 
@@ -215,7 +219,7 @@ function build(sku, o, bare) {   // 192: bare = the pergola alone (space planner
   // base plates
   g.children.filter(m => m.isMesh && m.material === F.frame && m.rotation.x === 0 && m.rotation.z === 0 && Math.abs(m.position.y - m.geometry.parameters.height / 2) < 0.01 && m.geometry.parameters.height >= top - 1)
     .forEach(m => { box(g, m.geometry.parameters.width + 0.25, 0.04, m.geometry.parameters.depth + 0.25, m.position.x, 0.14, m.position.z, F.frame).userData.plate = 1; });
-  return { g, L, W, H, top: ry + 2 };
+  return { g, L, W, H, top: ry + 2, ins: inset };
 }
 
 let R = null;
@@ -247,9 +251,9 @@ function setNight(md) {   // 420: false = day, true = night, 'eve' = evening (su
 }
 // 193f: on a terrace (opts.site: the studio's terrace — cx / cz = the pergola's corner, rot = where its front faces), with an optional deck and furniture to see it
 let FURN = null, FURN_LOADING = false, ITEMS = null, LAMP = null, LAST = null;
-function extras(g, L, W, opts, wall) {   // deck under it (fits the pergola unless sized) + a furniture set, both to see it; returns the pergola's lift
+function extras(g, L, W, opts, wall, ins) {   // deck under it (fits the pergola unless sized) + a furniture set, both to see it; returns the pergola's lift
   const dk = opts.deck, y0 = dk ? 0.6 : 0;
-  if (dk) { const dl = +dk.l || L + 1, dw = +dk.w || W + 1, x0 = L / 2 - dl / 2, z0 = wall ? -0.25 : W / 2 - dw / 2, nose = 0.15, th = 0.12, op = { front: 1, left: 1, right: 1, back: wall ? 0 : 1 };
+  if (dk) { const I = +ins || 0, dl = (!dk.auto && +dk.l) || L - 2 * I + 1, dw = (!dk.auto && +dk.w) || (wall ? W - I + 0.75 : W - 2 * I + 1), x0 = L / 2 - dl / 2, z0 = wall ? -0.25 : W / 2 - dw / 2,   /* 465 (owner): the deck runs 6″ past the posts on every open side */ nose = 0.15, th = 0.12, op = { front: 1, left: 1, right: 1, back: wall ? 0 : 1 };
     const ix0 = x0 + op.left * nose, ix1 = x0 + dl - op.right * nose, iz0 = z0 + op.back * nose, iz1 = z0 + dw - op.front * nose;
     box(g, ix1 - ix0, y0 - th, iz1 - iz0, (ix0 + ix1) / 2, (y0 - th) / 2, (iz0 + iz1) / 2, mat('dkb', { color: 0x3E3127, roughness: 0.95 }));   // the frame, set back under the nosing
     const n = Math.max(1, Math.round(dw / 0.47)); for (let k = 0; k < n; k++) box(g, dl, th, dw / n - 0.025, x0 + dl / 2, y0 - th / 2, z0 + dw * (k + 0.5) / n, mat(k % 2 ? 'dk1' : 'dk2', { color: k % 2 ? 0x8B6A4A : 0x7A5C40, roughness: 0.85 }));
@@ -288,7 +292,11 @@ export function show(el, sku, o, opts) {
   const t = opts.site && opts.site.kind === 'terrace' ? opts.site : null;
   const wantAr = t && Array.isArray(t.around) && t.around.some(Boolean);   // 193j: the plan's other things around it
   const LK = !t && opts.studio && opts.look && (opts.look.items.length || opts.look.pend) ? opts.look : null;   // 296: Complete the look
+<<<<<<< HEAD
   if ((opts.furn || wantAr || (LK && (LK.items.length || LK.ps))) && !FURN && !FURN_LOADING) { FURN_LOADING = true; import('./space3d.js?v=326').then(m => { FURN = m.generic; ITEMS = m.itemsGroup; LAMP = m.lampShade; R.key = ''; show.apply(null, LAST); }).catch(() => {}); }
+=======
+  if ((opts.furn || wantAr || (LK && (LK.items.length || LK.ps))) && !FURN && !FURN_LOADING) { FURN_LOADING = true; import('./space3d.js?v=328').then(m => { FURN = m.generic; ITEMS = m.itemsGroup; LAMP = m.lampShade; R.key = ''; show.apply(null, LAST); }).catch(() => {}); }
+>>>>>>> 7d6c53a (Deck under a pergola: no post base plates, 6in past the posts on open sides)
   const key = sku + '|' + JSON.stringify(o) + '|' + JSON.stringify(t) + '|' + (opts.deck ? 'd' + JSON.stringify(opts.deck) : '') + (opts.furn || '') + (FURN ? 'F' : '') + (LK ? JSON.stringify(LK) : '');
   if (key !== R.key) {
     const L0 = Math.max(6, +o.l || 12), W0 = Math.max(6, +o.w || 10), mode = t ? (t.place ? 'place' : 'site') : 'lawn';
@@ -300,22 +308,23 @@ export function show(el, sku, o, opts) {
       b = build(sku, o, true); root = new THREE.Group(); const L = b.L, W = b.W, wl = /wall/i.test(String(o.layout || ''));
       const M8 = LK ? 13 : 8; studioFloor(root, -M8, wl ? -1.05 : -M8, L + 2 * M8, W + (wl ? M8 + 1.05 : 2 * M8));
       if (wl) box(root, L + 10, Math.max(10, b.H + 2), 0.75, L / 2, Math.max(10, b.H + 2) / 2, -0.43, mat('studioWall', { color: 0xE9E5DE, roughness: 0.95 }));
-      const y0 = extras(root, L, W, opts, wl); b.g.position.y = y0; root.add(b.g); if (LK) person(root, LK.person ? LK.person.x : L / 2 + 2.5, LK.person ? LK.person.z : W + 4, -0.3); else person(root, L + 2.6, W * 0.7, -0.5);
+      const y0 = extras(root, L, W, opts, wl, b.ins); b.g.position.y = y0; root.add(b.g); if (LK) person(root, LK.person ? LK.person.x : L / 2 + 2.5, LK.person ? LK.person.z : W + 4, -0.3); else person(root, L + 2.6, W * 0.7, -0.5);
       if (LK && ITEMS) { [false, true].forEach(ins => { const li = LK.items.filter(i => !!i.in === ins); if (!li.length) return; try { const gi = ITEMS(li, { labels: false, site: { kind: 'lawn', light: '' } }).g; if (ins) gi.position.y = y0; gi.traverse(o => { if (o.userData && o.userData.nightOnly) o.visible = !!R.night; }); root.add(gi); } catch (e) { if (window.console) console.warn(e); } }); }
       if (LK && LK.pend) pendants(root, L, W, y0 + b.H, LK.ps, LK.pend); }
     else if (!t) {   // a lawn with a deck / furniture: the ground drawn here, the pergola lifted onto the deck
       b = build(sku, o, true); root = new THREE.Group(); const X = S(), L = b.L, W = b.W; box(root, L + 16, 0.1, W + 16, L / 2, -0.05, W / 2, X.ground);
       if (/wall/i.test(String(o.layout || ''))) box(root, L + 4, b.H + 3, 0.6, L / 2, (b.H + 3) / 2, -0.45, X.wall);
-      const y0 = extras(root, L, W, opts, /wall/i.test(String(o.layout || ''))); b.g.position.y = y0; root.add(b.g); }
+      const y0 = extras(root, L, W, opts, /wall/i.test(String(o.layout || '')), b.ins); b.g.position.y = y0; root.add(b.g); }
     else {
       root = new THREE.Group(); const plot = plotModel(t); plot.position.y = 0.6; root.add(plot);   // slab surface at y 0
       if (wantAr && ITEMS) { try { root.add(ITEMS(t.around, { sel: t.asel != null ? t.asel : null }).g); } catch (e) { if (window.console) console.warn(e); } }
       if (!t.place) { b = build(sku, o, true); const [fw, fd] = dims(t, b.L, b.W), hold = new THREE.Group(); hold.userData.pg = 1;
         hold.position.set(+t.cx + fw / 2, 0, +t.cz + fd / 2); hold.rotation.y = (+t.rot || 0) * Math.PI / 180; root.add(hold);
-        const inner = new THREE.Group(); inner.position.set(-b.L / 2, 0, -b.W / 2); hold.add(inner); const y0 = extras(inner, b.L, b.W, opts, /wall/i.test(String(o.layout || ''))); b.g.position.y = y0; inner.add(b.g);
+        const inner = new THREE.Group(); inner.position.set(-b.L / 2, 0, -b.W / 2); hold.add(inner); const y0 = extras(inner, b.L, b.W, opts, /wall/i.test(String(o.layout || '')), b.ins); b.g.position.y = y0; inner.add(b.g);
         const hit = new THREE.Mesh(new THREE.BoxGeometry(b.L, b.H + 1, b.W), new THREE.MeshBasicMaterial({ visible: false })); hit.position.set(b.L / 2, (b.H + 1) / 2, b.W / 2); hit.userData.pghit = 1; inner.add(hit);
         if (t.clash) { const ln = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(fw + 0.4, 0.2, fd + 0.4)), new THREE.LineBasicMaterial({ color: 0xE0352B })); ln.position.set(+t.cx + fw / 2, 0.1, +t.cz + fd / 2); root.add(ln); } }
     }
+    if (opts.deck && b) b.g.traverse(m => { if (m.userData && m.userData.plate) m.visible = false; });   // 465: no base plates on a deck
     R.group = root; R.scene.add(root); R.key = key; R.dims = dimsK; R.site = t; R.sku = sku; R.o = o; R.b = b;
     const L = b ? b.L : 12, W = b ? b.W : 10, H = b ? b.H : 8;
     if (t) { const c = t.place ? [t.pw / 2, t.pd / 2] : [+t.cx + dims(t, L, W)[0] / 2, +t.cz + dims(t, L, W)[1] / 2]; R.sun.position.set(c[0] + 18, 40, c[1] + 14); R.sunDay = R.sun.position.clone(); R.md = null; R.sun.target.position.set(c[0], 0, c[1]);
