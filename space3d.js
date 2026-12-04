@@ -8,7 +8,7 @@ import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
 import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline } from './cabin3d.js?v=327';
 import { pergolaModel } from './pergola3d.js?v=302';
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick, snappy, panOne, eveOn, eveOff, eveSky as eveSky3, EVE_SUN } from './real3d.js?v=4';
-import { outline, sofaLayout } from './plan2d.js?v=64';
+import { outline, sofaLayout } from './plan2d.js?v=65';
 import { plantModel, SWAY } from './plants3d.js?v=5';
 import { layCanvas, layPeriod, layRot, SPECS as LSPEC } from './floorlay.js?v=12';
 import { studioFloor, wall as sWall, person as sPerson } from './studio3d.js?v=9';   // 294: the design studio setting (planters)
@@ -1113,7 +1113,8 @@ let COVT = null; function coveStrip(g, bw, bd, x, z, y) { if (!R) return;   // 2
   [[1, 1, -Math.PI / 2], [1, -1, 0], [-1, -1, Math.PI / 2], [-1, 1, Math.PI]].forEach(([sx, sz, t0]) => { const m = new THREE.Mesh(new THREE.CircleGeometry(W0, 12, t0, Math.PI / 2), COVT.c); m.rotation.x = -Math.PI / 2; m.position.set(x + sx * bw / 2, (y || 0.03) - 0.001, z + sz * bd / 2); m.visible = !!R.night; m.userData.nightOnly = 1; g.add(m); R.nl.push(m); }); }   // 302 (owner): the glow turns round each corner instead of stopping square
 export { lampShade };
 const ROUNDC = new Set(['counter', 'bar', 'fbench', 'dining', 'table', 'bench']);/* 375: eased edges on tops / seats */
-export function generic(cat, w, d, h, it) { if (cat === 'counter' && it && (it.shape === 'L' || it.shape === 'U')) return counterLU(w, d, h, it);
+export function generic(cat, w, d, h, it) { if (cat === 'partition') cat = 'privacy';   /* 469: free-standing partition = the theme's partition screen */
+  if (cat === 'counter' && it && (it.shape === 'L' || it.shape === 'U')) return counterLU(w, d, h, it);
   const g = generic0(cat, w, d, h, it); if (ROUNDC.has(cat)) roundSlabs(g); try { econLook(g, cat, w, d, h, it); } catch (e) {} return g; }
 /* 429 (owner): an L / U food counter = straight counters joined at the corner — the main run along the back wall (its back = −z), the return arm(s) running to the front with their backs outward */
 const CTR_D = 2;
@@ -1817,8 +1818,7 @@ function model0(it, P) {   // the inner model, footprint w × d from (0, 0) to (
     else if (TK === 'modern') {   // 298 → 318 (owner: 'black louvres, profile lights, straight bars, some sticking out'): charcoal frame, black aluminium louvres, straight top bars carried past the frame (uneven), a warm LED profile under each bar + round the inner edge, hanging linear light bars
       const bl = mat('c_m_louv', 0x1F1F1F, { metalness: 0.5, roughness: 0.42 }), L = mLed(), ch = mChar(); for (let x = 0.6; x < w - 0.4; x += 0.42) { const lv = box(h, 0.05, 0.42, d - 0.5, x, y0 + H + 0.1, d / 2, bl, false); lv.rotation.z = 0.55; }
       [[w - 0.6, 0.06, w / 2, 0.32], [w - 0.6, 0.06, w / 2, d - 0.32], [0.06, d - 0.6, 0.32, d / 2], [0.06, d - 0.6, w - 0.32, d / 2]].forEach(([a, b, x, z]) => box(h, a, 0.04, b, x, y0 + H - 0.37, z, L, false));
-      const nb = w > 13 ? 4 : w > 8 ? 3 : 2, ex = [[1.6, 0.4], [0.3, 2.2], [1.1, 0.9], [0.5, 1.8]]; for (let k = 0; k < nb; k++) { const x = w * (k + 0.5) / nb, [a, b] = ex[k % 4], len = d + a + b, cz = (d + b - a) / 2; box(h, 0.2, 0.32, len, x, y0 + H + 0.44, cz, ch); box(h, 0.05, 0.03, len - 0.2, x, y0 + H + 0.27, cz, L, false); }
-      [[-1.2, 0.2], [w + 1.0, d - 0.2]].forEach(([x0, z]) => { const len = Math.abs(x0 - (x0 < 0 ? w - 0.2 : 0.2)); box(h, len, 0.28, 0.18, (x0 + (x0 < 0 ? w - 0.2 : 0.2)) / 2, y0 + H + 0.1, z, ch); });
+      const nb = w > 13 ? 4 : w > 8 ? 3 : 2; for (let k = 0; k < nb; k++) { const x = w * (k + 0.5) / nb, len = d - 0.1, cz = d / 2;   /* 469 (owner: 'Modern pergola normal, nikle hue dande nahi'): bars stay inside the frame */ box(h, 0.2, 0.32, len, x, y0 + H + 0.44, cz, ch); box(h, 0.05, 0.03, len - 0.2, x, y0 + H + 0.27, cz, L, false); }
       const nl = Math.max(1, Math.round(d / 7)); for (let k = 0; k < nl; k++) { const z = d * (k + 0.5) / nl, lw = Math.min(w * 0.55, 8); [-1, 1].forEach(e => { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 1.4, 4), mat('c_cord', 0x222222)); c.position.set(w / 2 + e * lw * 0.4, y0 + H - 0.9, z); h.add(c); }); box(h, lw, 0.1, 0.12, w / 2, y0 + H - 1.65, z, ch); box(h, lw - 0.1, 0.02, 0.07, w / 2, y0 + H - 1.71, z, L, false); } }
     h.userData.pg = { top: H + y0 }; return h; }
   if (it.cat === 'pergola') { try { const b = pergolaModel(/^MTO-PG-/.test(it.cfgId || it.pick || '') ? (it.cfgId || it.pick) : (P.pergolaSku || 'MTO-PG-OV'), pgO(it)), h = new THREE.Group(), y0 = it.deck ? 0.6 : 0;   // 193d: on a deck as high as a porta cabin's

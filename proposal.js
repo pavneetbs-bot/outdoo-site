@@ -115,6 +115,7 @@ export function things(plan) { const out = []; let n = 0;
   return out; }
 function key(it) { const c = it.cat;
   if (c === 'privacy') return it.pipe ? 'pipecover' : 'privacy';
+  if (c === 'partition') return 'privacy';   /* 469: a free-standing partition screen = a privacy screen line */
   if (c === 'planter') return it.frp ? 'planter_frp' : 'planter';
   if (c === 'water') return 'w_' + ({ rain: 'rain', geyser: 'geyser', cascade: 'cascade' }[it.mech] || 'wall');   // 264: the water mechanism is the numbered line; tank / wall / pump / lights follow it
   if (c === 'lights') return null; if (c === 'turf') return 'turf'; if (c === 'pathway') return null;

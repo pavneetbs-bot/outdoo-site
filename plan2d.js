@@ -7,7 +7,7 @@ const E = 0.75;   // parapet
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const f1 = v => (Math.round(v * 2) / 2).toString();
 export const ICON = { plant: '🌴', mumty: '🪜', lift: '🛗', room: '🚪', shaft: '⬛', ac: '❄️', cabin: '🏠', wroom: '🚿', sroom: '📦', proom: '🍳', staffr: '🛏️', pergola: '⛱️', sofa: '🛋️', swing: '🪢', dining: '🍽️', chair: '🪑', bench: '🪵', table: '🟫', bar: '🍸', planter: '🪴',
-  water: '⛲', sculpture: '🗿', deck: '🟧', railing: '🚧', privacy: '🎋', feature: '🧱', vgarden: '🌿', graffiti: '🎨', accover: '❄️', gate: '🚪', pathway: '🪨', turf: '🟩', firepit: '🔥', jacuzzi: '🛁', lights: '💡', umbrella: '☂️', fbench: '💺', counter: '🍳', shaftcover: '⬜' };
+  water: '⛲', sculpture: '🗿', deck: '🟧', railing: '🚧', privacy: '🎋', partition: '🎋', feature: '🧱', vgarden: '🌿', graffiti: '🎨', accover: '❄️', gate: '🚪', pathway: '🪨', turf: '🟩', firepit: '🔥', jacuzzi: '🛁', lights: '💡', umbrella: '☂️', fbench: '💺', counter: '🍳', shaftcover: '⬜' };
 // 245: line icons (24 × 24, stroke) everywhere instead of emojis — owner: "sare icons line icons banao"
 export const NORTHV = { back: [0, -1], front: [0, 1], left: [-1, 0], right: [1, 0], 'back-left': [-0.7071, -0.7071], 'back-right': [0.7071, -0.7071], 'front-left': [-0.7071, 0.7071], 'front-right': [0.7071, 0.7071] };   // 278: 4 sides + 4 corners
 export const ICO = {
@@ -20,7 +20,7 @@ export const ICO = {
   bar: 'M3 12h18v8H3z M3 15h18 M9 3h6l-3 4z M12 7v5', planter: 'M6 13h12l-1.5 8h-9z M12 13V9 M12 9c0-3-3-5-6-5 0 3 2 5 6 5 M12 10c0-3 3-5 6-5 0 3-2 5-6 5',
   water: 'M4 21h16 M6 21v-4h12v4 M12 17V8 M12 8c-2 3-5 3-6 1 M12 8c2 3 5 3 6 1 M12 3v2', sculpture: 'M8 21h8 M9 21v-3h6v3 M12 18c-3 0-4-3-3-6s4-3 3-7c3 2 4 5 3 8s-1 5-3 5',
   deck: 'M3 5h18v14H3z M3 9.7h18 M3 14.3h18 M9 5v4.7 M15 9.7v4.6 M9 14.3V19', railing: 'M3 6h18 M3 18h18 M5 6v12 M9 6v12 M13 6v12 M17 6v12 M21 6v12',
-  privacy: 'M4 3v18 M20 3v18 M4 6h16 M4 10h16 M4 14h16 M4 18h16', feature: 'M4 4h16v16H4z M8 4v16 M12 4v16 M16 4v16 M3 21h18',
+  privacy: 'M4 3v18 M20 3v18 M4 6h16 M4 10h16 M4 14h16 M4 18h16', partition: 'M4 3v18 M20 3v18 M4 6h16 M4 10h16 M4 14h16 M4 18h16', feature: 'M4 4h16v16H4z M8 4v16 M12 4v16 M16 4v16 M3 21h18',
   vgarden: 'M5 3h14v18H5z M8 8c1-2 3-2 3-2s-1 3-3 2 M16 12c-1-2-3-2-3-2s1 3 3 2 M8 16c1-2 3-2 3-2s-1 3-3 2', graffiti: 'M9 9h6v12H9z M10 9V6h4v3 M12 4v2 M17 5l2-1 M17 8h3 M17 11l2 1',
   accover: 'M3 7h18v10H3z M3 10h18 M3 13h18 M3 16h18', pathway: 'M3 17h5v3H3z M9.5 12h5v3h-5z M16 7h5v3h-5z', turf: 'M3 20h18 M5 20c0-4 1-6 2-8 M8 20c0-3-1-5-2-7 M11 20c0-5 1-8 3-10 M14 20c0-3 1-5 2-6 M18 20c0-4-1-6-2-8',
   counter: 'M3 10h18v10H3z M3 14h18 M8 3c0 2 2 2 2 5 M14 3c0 2 2 2 2 5', shaftcover: 'M4 6h16v12H4z M4 6l16 12 M20 6L4 18',
