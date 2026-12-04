@@ -5,8 +5,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline } from './cabin3d.js?v=326';
-import { pergolaModel } from './pergola3d.js?v=301';
+import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline } from './cabin3d.js?v=327';
+import { pergolaModel } from './pergola3d.js?v=302';
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick, snappy, panOne, eveOn, eveOff, eveSky as eveSky3, EVE_SUN } from './real3d.js?v=4';
 import { outline, sofaLayout } from './plan2d.js?v=64';
 import { plantModel, SWAY } from './plants3d.js?v=5';
@@ -1535,7 +1535,7 @@ function generic0(cat, w, d, h, it) {   // centred on (0, 0), on the floor; w al
     else if (themeKey() === 'modern' && it && (it.mode === 'par' || it.mode === 'tank' || it.mode === 'roof')) {   // 298 → 318 (owner: 'black louvres'): charcoal posts, black aluminium horizontal louvres (matching the pergola), up-lights at the foot
       const bl = mat('c_m_louvw', 0xEFEAE2, { metalness: 0.2, roughness: 0.5 }), np = Math.max(2, Math.round(w / 6) + 1); for (let i = 0; i < np; i++) box(g, 0.2, H, 0.2, -w / 2 + 0.1 + (w - 0.2) * i / (np - 1), H / 2, 0, K.frame);
       for (let y = 0.55; y < H - 0.25; y += 0.3) { const lv = box(g, w - 0.1, 0.26, 0.04, 0, y, 0, bl); lv.rotation.x = 0.6; }
-      for (let x = -w / 2 + 2; x < w / 2 - 1; x += 4) upLight(g, x, 0.45, 0.2, H); }
+      /* 466 (owner): no lights at the foot of a privacy screen in any theme */ }
     else if (themeKey() === 'modern') {   // 318 (owner: 'black frame + teak'): a free-standing partition = charcoal planter box base, black frame, vertical teak slats with gaps above, LED line in the top rail
       const ch = mChar(), tk = mTeak(), ph = Math.min(1.6, H * 0.28); pbox(g, w, 1.2, 0, 0, ph, mWW()); const np = Math.max(2, Math.round(w / 4) + 1);
       for (let i = 0; i < np; i++) box(g, 0.16, H - ph, 0.16, -w / 2 + 0.08 + (w - 0.16) * i / (np - 1), ph + (H - ph) / 2, 0, ch); box(g, w, 0.16, 0.2, 0, H, 0, ch); box(g, w, 0.12, 0.16, 0, ph + 0.06, 0, ch); box(g, w - 0.3, 0.03, 0.04, 0, H - 0.1, 0.1, mLed(), false); box(g, w - 0.3, 0.03, 0.04, 0, H - 0.1, -0.1, mLed(), false);
@@ -2268,7 +2268,7 @@ function drawItems(items, H, P) {   // 193j: the plan's things as 3D holders (al
         const sLt = themeKey() === 'santorini' ? 'profile' : (P.site || {}).scrLite || 'oneway';   /* 349 (owner): Santorini = built-in profile light; others pick one-way / profile / none */
         if ((P.site || {}).light !== '' && sLt !== 'none') { const gm = glow(LENS), bk = mat('lt_blk', 0x1E1E1E, { roughness: 0.45, metalness: 0.4 }), hh = +it.h || 3; let n = 0;
           const th = p.rotation.y, st = P.site || {}, mb = it.mode === 'tank' ? (st.blocks || []).find(b => b.type === 'mumty') : it.mode === 'roof' ? (st.blocks || []).find(b => b.id === it.bid) : null, rx = mb ? mb.x + mb.w / 2 : (+st.pw || 30) / 2, rz = mb ? mb.z + mb.d / 2 : (+st.pd || 60) / 2, tw = Math.sin(th) * (rx - p.position.x) + Math.cos(th) * (rz - p.position.z) >= 0, sn = mb ? (tw ? -1 : 1) : (tw ? 1 : -1);   /* 263 (owner): on the stairs room the lights face out, away from the tanks */   // 258 (owner): the lights always on the terrace side of the screen   // 245: one-way lights fixed on the screen's top rail — a black housing, the warm lens facing down, a soft wash on the screen
-          if (sLt === 'profile') { const pf = mat('pf_alu', 0xD9D4CB, { roughness: 0.5, metalness: 0.5 }), pr = new THREE.Mesh(new THREE.BoxGeometry(L - 0.3, 0.08, 0.1), pf); pr.position.set(0, hh - 0.16, 0.3 * sn); p.add(pr); const ls = new THREE.Mesh(new THREE.BoxGeometry(L - 0.4, 0.025, 0.06), gm); ls.position.set(0, hh - 0.21, 0.31 * sn); p.add(ls); const lb = new THREE.Mesh(new THREE.BoxGeometry(L - 0.4, 0.06, 0.03), gm); lb.position.set(0, 0.12, 0.3 * sn); p.add(lb);   /* an aluminium profile under the cap with a warm LED line + a base LED line */
+          if (sLt === 'profile') { const pf = mat('pf_alu', 0xD9D4CB, { roughness: 0.5, metalness: 0.5 }), pr = new THREE.Mesh(new THREE.BoxGeometry(L - 0.3, 0.08, 0.1), pf); pr.position.set(0, hh - 0.16, 0.3 * sn); p.add(pr); const ls = new THREE.Mesh(new THREE.BoxGeometry(L - 0.4, 0.025, 0.06), gm); ls.position.set(0, hh - 0.21, 0.31 * sn); p.add(ls);   /* an aluminium profile under the cap with a warm LED line + a base LED line */
             for (let u = -L / 2 + 1.5; u < L / 2 - 0.3; u += 3) { const wsh = new THREE.Mesh(new THREE.PlaneGeometry(3.4, Math.min(3.2, hh + 0.2)), washMat()); wsh.position.set(u, hh - 0.2 - Math.min(3.2, hh + 0.2) / 2, 0.22 * sn); if (sn < 0) wsh.rotation.y = Math.PI; wsh.renderOrder = 3; wsh.visible = !!(R && R.night); if (R) (R.nl || (R.nl = [])).push(wsh); else wsh.visible = false; p.add(wsh); } }
           else for (let u = -L / 2 + 2; u < L / 2 - 0.5; u += 4, n++) { const hs = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.16, 0.34), bk); hs.position.set(u, hh - 0.02, 0.3 * sn); p.add(hs); const ln = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.02, 0.2), gm); ln.position.set(u, hh - 0.11, 0.36 * sn); p.add(ln);
             const wsh = new THREE.Mesh(new THREE.PlaneGeometry(2.6, Math.min(3.2, hh + 0.2)), washMat()); wsh.position.set(u, hh - Math.min(3.2, hh + 0.2) / 2, 0.2 * sn); if (sn < 0) wsh.rotation.y = Math.PI; wsh.renderOrder = 3; wsh.visible = !!(R && R.night); if (R) (R.nl || (R.nl = [])).push(wsh); else wsh.visible = false; p.add(wsh); } } });   // 262 (owner: dark at night): a warm wash on the screen under every light — a glow, not a lamp, so it costs nothing
