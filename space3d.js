@@ -5,13 +5,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-<<<<<<< HEAD
-import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline } from './cabin3d.js?v=316';
-import { pergolaModel } from './pergola3d.js?v=291';
-=======
-import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline } from './cabin3d.js?v=318';
-import { pergolaModel } from './pergola3d.js?v=294';
->>>>>>> 7d6c53a (Deck under a pergola: no post base plates, 6in past the posts on open sides)
+import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline } from './cabin3d.js?v=321';
+import { pergolaModel } from './pergola3d.js?v=297';
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick, snappy, panOne, eveOn, eveOff, eveSky as eveSky3, EVE_SUN } from './real3d.js?v=4';
 import { outline, sofaLayout } from './plan2d.js?v=63';
 import { plantModel } from './plants3d.js?v=4';
