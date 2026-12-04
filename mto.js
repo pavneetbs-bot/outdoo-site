@@ -1186,8 +1186,8 @@
     try { var cv = document.createElement('canvas'); if (!(cv.getContext('webgl2') || cv.getContext('webgl'))) { C3.st = -1; return; } } catch (er) { C3.st = -1; return; }
     C3.st = 1;
     var ready = function () { C3.st = window.Cabin3D ? 2 : -1; if (S && S.pdp && document.getElementById('cbStage')) cbStage(); mount3d(); };   // 3D ready: show its views, furniture and edit bar
-    try { new Function('u', 'return import(u)')('/cabin3d.js?v=313').then(ready, function () { C3.st = -1; }); }   // dynamic import: not touched by the page's <head> changes
-    catch (er) { var sc = document.createElement('script'); sc.type = 'module'; sc.src = '/cabin3d.js?v=313'; sc.onload = ready; sc.onerror = function () { C3.st = -1; }; document.body.appendChild(sc); }
+    try { new Function('u', 'return import(u)')('/cabin3d.js?v=315').then(ready, function () { C3.st = -1; }); }   // dynamic import: not touched by the page's <head> changes
+    catch (er) { var sc = document.createElement('script'); sc.type = 'module'; sc.src = '/cabin3d.js?v=315'; sc.onload = ready; sc.onerror = function () { C3.st = -1; }; document.body.appendChild(sc); }
   }
   function wzIso(c, lay, small) {   // a 3D-looking sketch of the layout (front + right side), like the drawings
     var L = num(lay.L), W = num(lay.W), H = cbH(lay), bay = num(c.bay) || 4, C = 0.866, Sn = 0.5;
@@ -2695,7 +2695,7 @@
   // from the planner: open this cabin / pergola's designer on the plan's terrace, where it stands; "Save to my plan" brings it back
   window.mtoStudio = function (k) {   // 232: bottom nav "Design studio" → a porta cabin / pergola designer (space first), straight from anywhere
     var ids = Object.keys(PRODS || {}).filter(function (id) { var x = PRODS[id]; return x && x.cz && (k === 'cabin' ? x.cz.unit === 'cabin' : isPg(id)); });
-    var id = (k === 'cabin' ? ids.filter(function (z) { return /PORTA/i.test(z + ' ' + (PRODS[z].n || '')); })[0] : ids.filter(function (z) { return z === 'MTO-PG-TW'; })[0]) || ids[0]; if (!id) return false;
+    var id = (k === 'cabin' ? ids.filter(function (z) { return /PORTA/i.test(z + ' ' + (PRODS[z].n || '')); })[0] : ids.filter(function (z) { return z === 'MTO-PG-OV'; })[0] || ids.filter(function (z) { return z === 'MTO-PG-TW'; })[0]) || ids[0]; if (!id) return false;
     try { openProduct(id); } catch (e) { return false; }
     var n = 0; (function wait() { if (!S || S.id !== id || !S.o) { if (n++ < 80) return setTimeout(wait, 100); return; } window.mtoCustomise(); })();
     return true;
@@ -2727,7 +2727,7 @@
   window.mtoSwitchTab = function (i) {   // save this one into the plan, then open the other tab's design
     if (!S || S.fromPlan == null || i === S.fromPlan) return; var plan = null; try { plan = JSON.parse(localStorage.getItem('outrr_plan') || 'null'); } catch (e) {} if (!plan || !plan.items || !plan.items[i]) return;
     var idx = S.fromPlan, nu = planItem(), old = plan.items[idx] || {}; nu.lock = old.lock; if (nu.x == null && nu.bcx == null) { nu.x = old.x; nu.z = old.z; } plan.items[idx] = nu; if (S.site && S.site.kind === 'terrace') plan.site = siteOut(S.site); try { localStorage.setItem('outrr_plan', JSON.stringify(plan)); } catch (e) {}
-    var it = JSON.parse(JSON.stringify(plan.items[i])); if (it.cat === 'pergola' && !it.cfgId && !it.pick) it.pick = 'MTO-PG-TW'; S.fromPlan = null; try { if (S.studio) window.cbStudio(null); } catch (e) {} try { window.pg3Open(false); } catch (e) {} try { window.cuOpen(false); } catch (e) {} try { window.mtoClose(); } catch (e) {}
+    var it = JSON.parse(JSON.stringify(plan.items[i])); if (it.cat === 'pergola' && !it.cfgId && !it.pick) it.pick = PRODS['MTO-PG-OV'] ? 'MTO-PG-OV' : 'MTO-PG-TW'; S.fromPlan = null; try { if (S.studio) window.cbStudio(null); } catch (e) {} try { window.pg3Open(false); } catch (e) {} try { window.cuOpen(false); } catch (e) {} try { window.mtoClose(); } catch (e) {}
     setTimeout(function () { window.mtoFromPlan(i, it, plan.site); }, 50); };
   setInterval(function () { try { ptTabs(); } catch (e) {} }, 700);
   window.mtoBackToPlan = function () {   // write this design back into the plan item it came from, open the planner
@@ -2753,7 +2753,7 @@
   };
   // 193j: things around the cabin / pergola in the designers — the planner's own things and rules (planner.js api) on a plan { site, items }; the design itself is the item marked _me
   var AR = { m: null, st: 0 };
-  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=483').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
+  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=486').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
   function arRe() { try { if (S && isPg(S.id)) p3Draw(); else mount3d(); } catch (e) {} }
   function arOn() { return !!(S && S.site && S.site.kind === 'terrace' && S.o && (isPg(S.id) || (S.studio && PRODS[S.id] && PRODS[S.id].cz.unit === 'cabin'))); }
   function arPlan() {
@@ -4319,7 +4319,7 @@
       window.Pergola3D.show(document.getElementById('pg3St'), S.id, q, { night: P3.night, site: tsOpts(), deck: S.o.deck ? deckSize() : false, studio: DS_SOLO && !S.site, look: DS_SOLO && !S.site && lookArr().length ? lookNow() : null, furn: DS_SOLO || (S.site && S.site.kind === 'terrace') ? '' : S.o.furn === 'lounge' ? 'sofa' : S.o.furn || '' }); window.Pergola3D.resize(); } catch (e) { if (window.console) console.warn(e); } lk2Sync(); return; }
     if (P3.st !== 0) return; P3.st = 1;
     var ready = function () { P3.st = window.Pergola3D ? 2 : -1; p3Draw(); };
-    try { new Function('u', 'return import(u)')('/pergola3d.js?v=289').then(ready, function () { P3.st = -1; }); } catch (e) { P3.st = -1; }
+    try { new Function('u', 'return import(u)')('/pergola3d.js?v=291').then(ready, function () { P3.st = -1; }); } catch (e) { P3.st = -1; }
   }
   window.pg3Open = function (on) {
     if (!S || !isPg(S.id)) return; p3Css(); pgOrdSet(); var ov = document.getElementById('pg3');
@@ -4393,7 +4393,7 @@
   // The proposal = one page after "Done": final design (3D) + reference photo, plan and elevations with sizes, one spec list, the price,
   // what goes into it, technical specs, things around it, payment terms, how it's made, questions, then delivery + installation and Add to cart.
   // Each proposal is saved to the customer's account (My account → Proposals) and emailed (customer_proposals, 197).
-  var PG_D = { 'MTO-PG-AF': { leg: 'aframe', flush: true, over: 0, bover: 0, raf: [40, 120], gap: 200 }, 'MTO-PG-AL': { roof: 'louvre', over: 150 }, 'MTO-PG-BR': { leg: 'branch', post: 125, flush: true, over: 0, bover: 0, raf: [40, 100], gap: 120 }, 'MTO-PG-CA': { roof: 'barrel' }, 'MTO-PG-EG': { roof: 'grid', post: 125, flush: true, over: 0, bover: 0, raf: [40, 150], gap: 400 }, 'MTO-PG-FP': { leg: 'gate', flush: true, over: 0, bover: 0, raf: [40, 100], gap: 120 }, 'MTO-PG-FR': { roof: 'float', raf: [40, 100], gap: 120 }, 'MTO-PG-GB': { roof: 'gable' }, 'MTO-PG-HP': { roof: 'hip', post: 125 }, 'MTO-PG-IP': { post: 125, inset: 600, over: 600 }, 'MTO-PG-KB': { leg: 'knee', post: 125, over: 450, raf: [40, 120], gap: 150 }, 'MTO-PG-LD': { leg: 'ladder', post: 80, raf: [40, 120], gap: 130 }, 'MTO-PG-LP': { leg: 'lean', flush: true, over: 0, bover: 0, raf: [40, 100], gap: 120 }, 'MTO-PG-OV': { over: 300, bover: 300, raf: [40, 120], gap: 150 }, 'MTO-PG-PA': { post: 200, beam: [200, 200], over: 0, bover: 0, raf: [40, 150], gap: 150, flush: true }, 'MTO-PG-PB': { leg: 'pillar', raf: [40, 120], gap: 150 }, 'MTO-PG-PF': { leg: 'portal', post: 150, flush: true, over: 0, bover: 0, raf: [40, 100], gap: 120 }, 'MTO-PG-RH': { groups: 3, gap: 120, raf: [40, 120] }, 'MTO-PG-SO': { leg: 'sidetwin', flush: true, over: 0, bover: 0, beam: [100, 250], raf: [40, 100], gap: 150 }, 'MTO-PG-TP': { leg: 'mast', flush: true, over: 0, bover: 0, raf: [40, 100], gap: 120 }, 'MTO-PG-TT': { roof: 'tiers', raf: [40, 120], gap: 150 }, 'MTO-PG-TW': { leg: 'twin', post: 90, raf: [50, 150], gap: 280 }, 'MTO-PG-WC': { post: 200, beam: [100, 300], flush: true, over: 0, bover: 0, raf: [40, 100], gap: 150, clad: true }, 'MTO-PG-WV': { roof: 'wave' }, 'MTO-PG-XG': { roof: 'xgable', post: 125 } };
+  var PG_D = { 'MTO-PG-AF': { leg: 'aframe', flush: true, over: 0, bover: 0, raf: [40, 120], gap: 200 }, 'MTO-PG-AL': { roof: 'louvre', over: 150 }, 'MTO-PG-BR': { leg: 'branch', post: 125, flush: true, over: 0, bover: 0, raf: [40, 100], gap: 120 }, 'MTO-PG-CA': { roof: 'barrel' }, 'MTO-PG-EG': { roof: 'grid', post: 125, flush: true, over: 0, bover: 0, raf: [40, 150], gap: 400 }, 'MTO-PG-FP': { leg: 'gate', flush: true, over: 0, bover: 0, raf: [40, 100], gap: 120 }, 'MTO-PG-FR': { roof: 'float', raf: [40, 100], gap: 120 }, 'MTO-PG-GB': { roof: 'gable' }, 'MTO-PG-HP': { roof: 'hip', post: 125 }, 'MTO-PG-IP': { post: 125, inset: 600, over: 600 }, 'MTO-PG-KB': { leg: 'knee', post: 125, over: 450, raf: [40, 120], gap: 150 }, 'MTO-PG-LD': { leg: 'ladder', post: 80, raf: [40, 120], gap: 130 }, 'MTO-PG-LP': { leg: 'lean', flush: true, over: 0, bover: 0, raf: [40, 100], gap: 120 }, 'MTO-PG-OV': { over: 300, bover: 300, raf: [40, 120], gap: 260 }, 'MTO-PG-PA': { post: 200, beam: [200, 200], over: 0, bover: 0, raf: [40, 150], gap: 150, flush: true }, 'MTO-PG-PB': { leg: 'pillar', raf: [40, 120], gap: 150 }, 'MTO-PG-PF': { leg: 'portal', post: 150, flush: true, over: 0, bover: 0, raf: [40, 100], gap: 120 }, 'MTO-PG-RH': { groups: 3, gap: 120, raf: [40, 120] }, 'MTO-PG-SO': { leg: 'sidetwin', flush: true, over: 0, bover: 0, beam: [100, 250], raf: [40, 100], gap: 150 }, 'MTO-PG-TP': { leg: 'mast', flush: true, over: 0, bover: 0, raf: [40, 100], gap: 120 }, 'MTO-PG-TT': { roof: 'tiers', raf: [40, 120], gap: 150 }, 'MTO-PG-TW': { leg: 'twin', post: 90, raf: [50, 150], gap: 280 }, 'MTO-PG-WC': { post: 200, beam: [100, 300], flush: true, over: 0, bover: 0, raf: [40, 100], gap: 150, clad: true }, 'MTO-PG-WV': { roof: 'wave' }, 'MTO-PG-XG': { roof: 'xgable', post: 125 } };
   function pgSpec(id, q) {   // = pergola3d.js build(): posts, beams, rafters at this size (for the drawings and the numbers)
     var r = PG_D[id] || {}, ft = function (v) { return v / 304.8; }, L = +q.l || 12, W = +q.w || 10, H = parseFloat(q.height) || 8;
     var post = r.post || 100, beam = r.beam || [100, 200], raf = r.raf || [50, 150], gap = r.gap || 450, P = ft(post), inset = ft(r.inset || 0);
@@ -4850,7 +4850,7 @@
     });
   }
   window.mtoCanCz = function (id, cat) { var x = PRODS && PRODS[id]; if (!x || !x.cz) return false; if (cat === 'pergola') return isPg(id); if (cat === 'cabin') return x.cz.unit === 'cabin'; return isProp(id) && !isPg(id) && x.cz.unit !== 'cabin' && (!cat || cuCat(x, id) === cat); };   // 416
-  window.mtoCzFor = function (cat) { if (!cat || cat === 'cabin') return null; if (cat === 'pergola') return PRODS['MTO-PG-TW'] ? 'MTO-PG-TW' : null; var ids = Object.keys(PRODS || {}).filter(function (id) { return window.mtoCanCz(id, cat); }); return ids.filter(function (id) { return PRODS[id].oo !== false; })[0] || ids[0] || null; };
+  window.mtoCzFor = function (cat) { if (!cat || cat === 'cabin') return null; if (cat === 'pergola') return PRODS['MTO-PG-OV'] ? 'MTO-PG-OV' : PRODS['MTO-PG-TW'] ? 'MTO-PG-TW' : null; var ids = Object.keys(PRODS || {}).filter(function (id) { return window.mtoCanCz(id, cat); }); return ids.filter(function (id) { return PRODS[id].oo !== false; })[0] || ids[0] || null; };
   // 378: which planner thing a customiser design is (null = it has no place on a plan)
   function cuCat(x, id) { if (!x) return null; if (PCAT[x.col]) return PCAT[x.col]; id = String(id || '');
     if (/^MTO-BR-/.test(id)) return 'bar'; if (/^MTO-FW-/.test(id)) return 'feature'; if (isWtr(id)) return 'water'; if (/^MTO-VG-/.test(id)) return 'vgarden'; if (/^MTO-GF-/.test(id)) return 'graffiti';
@@ -4893,7 +4893,7 @@
   function cu3dDraw0() {   // 199b: the design in 3D at the customer's size, finish colour, pieces and light (space3d preview)
     var el = document.getElementById('cu3d'); if (!el || !S) return; var x = PRODS[S.id], m = x.cz, o = S.o, cp = document.getElementById('cuCap');
     if (cp) cp.textContent = [sizeTxt(m, o), o.colour, o.material && arr(m.materials).length > 1 ? o.material : ''].filter(Boolean).join(' · ') || short(x.n);   // the caption follows typing too
-    if (!CU3.m) { if (!CU3.st) { CU3.st = 1; new Function('u', 'return import(u)')('/space3d.js?v=323').then(function (mm) { CU3.m = mm; cu3dDraw(); }, function () { CU3.st = -1; var st3 = document.querySelector('#cuOv .cu-st'); if (st3) st3.classList.add('photo'); }); } return; }
+    if (!CU3.m) { if (!CU3.st) { CU3.st = 1; new Function('u', 'return import(u)')('/space3d.js?v=325').then(function (mm) { CU3.m = mm; cu3dDraw(); }, function () { CU3.st = -1; var st3 = document.querySelector('#cuOv .cu-st'); if (st3) st3.classList.add('photo'); }); } return; }
     if (CU3.m.pvTod) CU3.m.pvTod(CU.night || false);   // 421
     if (isFs(S.id)) { try { CU3.m.preview(el, [{ sku: S.id, m: m, o: o }], { studio: 'fs', look: lookNow() }); } catch (e) { if (window.console) console.warn(e); } cuFootSeen(); return; }   // 417
     if (isBn(S.id)) { try { CU3.m.preview(el, [{ code: S.id.slice(7), n: num(o.n) || seatLo(m) || 3 }], { studio: 'bench', look: lookNow() }); } catch (e) { if (window.console) console.warn(e); } cuFootSeen(); return; }   // 307
@@ -5202,7 +5202,7 @@
       return t;
     };
     var tw3d = function () { var el = d.querySelector('#tw3d'); if (!el) return; var go = function (mm) { try { if (!st.site) st.site = twSite(); var first = el.dataset.on !== '1'; el.dataset.on = '1'; mm.show(el, { site: st.site, items: [], measure: !!st.meas }, { view: st.meas ? 'top' : '3d', place: false, on: twEv }); setTimeout(function () { try { mm.resize(); if (first) mm.home(); } catch (e) {} }, 60); } catch (e) {} };
-      if (d._s3) return go(d._s3); new Function('u', 'return import(u)')('/space3d.js?v=323').then(function (mm) { d._s3 = mm; go(mm); }, function () {}); };
+      if (d._s3) return go(d._s3); new Function('u', 'return import(u)')('/space3d.js?v=325').then(function (mm) { d._s3 = mm; go(mm); }, function () {}); };
     var twSum = function () {   // 222: every answer under the 3D, each with Change
       var a = st.a, S0 = st.site, tc = function (ty) { if (!S0) return ty === 'lift' ? (a.lift ? a.lw + ' × ' + a.ld + ' ft' : '') : ty === 'room' ? (a.room ? (a.rn || 1) + ' × (' + a.rw + ' × ' + a.rd + ' ft)' : '') : (a.shaft ? (a.sn || 1) + ' × (' + a.sw + ' × ' + a.sd + ' ft)' : '');
         return S0.blocks.filter(function (o) { return o.type === ty; }).map(function (o) { return o.w + ' × ' + o.d + ' ft'; }).join(', '); };

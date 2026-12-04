@@ -5,8 +5,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline } from './cabin3d.js?v=313';
-import { pergolaModel } from './pergola3d.js?v=289';
+import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline } from './cabin3d.js?v=315';
+import { pergolaModel } from './pergola3d.js?v=291';
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick, snappy, panOne, eveOn, eveOff, eveSky as eveSky3, EVE_SUN } from './real3d.js?v=4';
 import { outline, sofaLayout } from './plan2d.js?v=63';
 import { plantModel } from './plants3d.js?v=4';
@@ -1796,7 +1796,7 @@ function model0(it, P) {   // the inner model, footprint w × d from (0, 0) to (
       [[-1.2, 0.2], [w + 1.0, d - 0.2]].forEach(([x0, z]) => { const len = Math.abs(x0 - (x0 < 0 ? w - 0.2 : 0.2)); box(h, len, 0.28, 0.18, (x0 + (x0 < 0 ? w - 0.2 : 0.2)) / 2, y0 + H + 0.1, z, ch); });
       const nl = Math.max(1, Math.round(d / 7)); for (let k = 0; k < nl; k++) { const z = d * (k + 0.5) / nl, lw = Math.min(w * 0.55, 8); [-1, 1].forEach(e => { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 1.4, 4), mat('c_cord', 0x222222)); c.position.set(w / 2 + e * lw * 0.4, y0 + H - 0.9, z); h.add(c); }); box(h, lw, 0.1, 0.12, w / 2, y0 + H - 1.65, z, ch); box(h, lw - 0.1, 0.02, 0.07, w / 2, y0 + H - 1.71, z, L, false); } }
     h.userData.pg = { top: H + y0 }; return h; }
-  if (it.cat === 'pergola') { try { const b = pergolaModel(/^MTO-PG-/.test(it.cfgId || it.pick || '') ? (it.cfgId || it.pick) : (P.pergolaSku || 'MTO-PG-TW'), pgO(it)), h = new THREE.Group(), y0 = it.deck ? 0.6 : 0;   // 193d: on a deck as high as a porta cabin's
+  if (it.cat === 'pergola') { try { const b = pergolaModel(/^MTO-PG-/.test(it.cfgId || it.pick || '') ? (it.cfgId || it.pick) : (P.pergolaSku || 'MTO-PG-OV'), pgO(it)), h = new THREE.Group(), y0 = it.deck ? 0.6 : 0;   // 193d: on a deck as high as a porta cabin's
     b.g.position.y = y0; b.g.traverse(o => { if (o.userData && o.userData.plate) o.position.y = 0.025; });   /* 424: base plates sit on the floor / deck */ h.add(b.g); if (it.deck && !deckUnder(it, P)) deckBoards(h, it.w, it.d, 0.6, it.w / 2, it.d / 2, mat('c_pdeck', 0x8B6A4A), mat('c_pdeck2', 0x7A5C40));
     h.userData.pg = { top: (+it.h || 8) + y0 }; return h; } catch (e) { /* fall back to a box */ } }
   const g = generic(it.cat, it.w, it.d, it.h, it); g.position.set(it.w / 2, 0, it.d / 2); const h = new THREE.Group(); h.add(g); return h;
