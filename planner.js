@@ -4,11 +4,11 @@
 // Rules: nothing goes over the parapet / boundary, nothing sits on another thing or on a block (decking is a floor: things
 // stand on it); railings / gates snap to the edge, wall-type things to the parapet or a block when near. Blocks on the roof
 // move only in step 1. Undo / redo. Saved in this browser (localStorage outrr_plan). Phase 2: pick the real design per item + cart.
-import * as S3 from './space3d.js?v=335';
+import * as S3 from './space3d.js?v=338';
 import { layUrl } from './floorlay.js?v=12';
 import * as P2 from './plan2d.js?v=64';
 import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=5';
-import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=323';
+import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=326';
 import * as TM from './terrace-match.js?v=5';
 
 const KEY = 'outrr_plan', PAR = 0.75;
@@ -3381,9 +3381,10 @@ function compose(opt) {   // 240: opt.lay = one of LifeWall's real layouts (thin
     const inFront = (r, i) => S.items.some((o, j) => { if (j === i || att(o) || NOFZ.has(o.cat) || !CAT[o.cat] || CAT[o.cat].kind === 'floor') return false; const q = rectI(o), F = FACE[((+o.rot || 0) % 360 + 360) % 360] || [0, 1], m = 4;   // 259 / 273 (owner): a planter never stands in front of any thing (feature walls, water, bar… too) — 4 ft clear in front, 1.5 ft all round
       if (hit(r, { x: q.x - 1.5, z: q.z - 1.5, w: q.w + 3, d: q.d + 3 }) && !['cabin', 'pergola'].includes(o.cat)) return true;
       const z = F[1] > 0 ? { x: q.x, z: q.z + q.d, w: q.w, d: m } : F[1] < 0 ? { x: q.x, z: q.z - m, w: q.w, d: m } : F[0] < 0 ? { x: q.x - m, z: q.z, w: m, d: q.d } : { x: q.x + q.w, z: q.z, w: m, d: q.d }; return hit(r, z); });
+    const byWall = r => { const cx = r.x + r.w / 2, cz = r.z + r.d / 2; return [[r.x + 0.03, cz, -1, 0], [r.x + r.w - 0.03, cz, 1, 0], [cx, r.z + 0.03, 0, -1], [cx, r.z + r.d - 0.03, 0, 1]].some(([x, z, ux, uz]) => { try { const dd = wallDist(x, z, ux, uz, 2); return dd != null && dd <= 1.5; } catch (e) { return false; } }); };
     const quiet = (tg, far, frp, role) => { const pl = real && !frp, it = newItem(pl ? 'plant' : 'planter'); if (!it) return; if (frp) Object.assign(it, { w: 5, d: 1.6, frp: true, label: 'FRP planter' }); if (pl) { it.h = HT[role || 'accent']; plantSet(it, species(role || 'accent', tg)); } const i = S.items.length; S.items.push(it); /* 258 (owner): rectangular FRP planters along the parapets */ const ctrI = o => { const r = rectI(o); return [r.x + r.w / 2, r.z + r.d / 2]; }, near = (x, z) => S.items.some((o, j) => j !== i && (o.cat === 'planter' || o.cat === 'plant') && d2(x, z, ...ctrI(o)) < gap);
       const ok = spotBest(it, i, (cx, cz) => -d2(cx, cz, tg[0], tg[1]) - (near(cx, cz) ? 50 : 0), frp ? [frp === 'v' ? 90 : 0] : [0], g.dz && Object.assign({ fr: g.fr }, g.dz));
-      if (!ok || near(...ctrI(it)) || d2(...ctrI(it), tg[0], tg[1]) > (LOAD ? Math.max(far || 4, 6.5) : far || 4) || all('pergola').some(o => hit(rectI(it), rectI(o))) || inFront(rectI(it), i)) { S.items.pop(); return; } flush(it, i); };   // never under the pergola
+      if (!ok || near(...ctrI(it)) || d2(...ctrI(it), tg[0], tg[1]) > (LOAD ? Math.max(far || 4, 6.5) : far || 4) || all('pergola').some(o => hit(rectI(it), rectI(o))) || inFront(rectI(it), i) || !byWall(rectI(it))) { S.items.pop(); return; } flush(it, i); };   /* 467 (owner: "plants randomly beech mein nahi — corners aur khali walls pe hi"): every plant / planter stands with a side within 1′ 6″ of the parapet or a roof block */   // never under the pergola
     const CRN = olOn() ? olCorners().map(([k, X, Z]) => [X + (k[1] === 'l' ? 1.2 : -1.2), Z + (k[0] === 'b' ? 1.2 : -1.2)]) : [[C1, C1], [t.pw - C1, C1], [C1, t.pd - C1], [t.pw - C1, t.pd - C1]]; CRN.forEach(tg => quiet(tg, null, null, 'corner'));
     if (LOAD && n0 == null) CRN.forEach(tg => { const sx = tg[0] < t.pw / 2 ? 1 : -1, sz = tg[1] < t.pd / 2 ? 1 : -1; quiet([tg[0] + sx * 3, tg[1]], 2.5, null, 'wall'); quiet([tg[0], tg[1] + sz * 3], 2.5, null, 'wall'); quiet([tg[0] + sx * 2.6, tg[1] + sz * 2.6], 2.5, null, 'accent'); });
     if (n0 != null) { for (let k = 0, u = 0; k < n0; k++, u++) { const s2 = [P + 1, P + 1 + (t.pd - 2 * P - 2) * (u + 0.5) / n0]; quiet(g.far === 'right' ? [t.pw - P - 1, s2[1]] : s2, 5); } return; }
