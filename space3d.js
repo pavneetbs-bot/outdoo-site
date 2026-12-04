@@ -171,7 +171,14 @@ function waterLib(g, w, d, code, K, wo) {
   }
   if (themeKey() === 'modern' && kind !== 'geyser') {   // 318 (owner: 'sheet waterfall wall'): a charcoal wall, a wide steel spillway, one clear sheet of water into the long black pool, a warm LED under the lip, the wall washed at night
     const ch = mChar(), wW = mWW(), zF = fz + ft / 2; box(g, w + 0.02, FH + 0.02, 0.05, 0, FH / 2, zF + 0.02, wW); box(g, w + 0.2, 0.1, ft + 0.3, 0, FH + 0.05, fz, ch);   /* 319: white wall, thin black cap, black pool */
-    const ly = Math.max(2.6, FH * 0.72), lw = w * 0.86; box(g, lw + 0.1, 0.07, 0.62, 0, ly, zF + 0.31, ss); box(g, lw, 0.03, 0.04, 0, ly - 0.06, zF + 0.58, led, false);
+    const ly = Math.max(2.6, FH * 0.72), lw = w * 0.86;
+    if (kind === 'casc') {   /* 462 (owner): Modern cascade = 2 ft steel spillways side by side (3 on a 10 ft wall), more as the wall gets longer, each with its own sheet */
+      const nN = Math.max(1, Math.round(lw / 2.9)), nw = Math.min(2, lw / nN - 0.2), gp = (lw - nN * nw) / nN;
+      box(g, lw + 0.3, ly - 1.3, 0.04, 0, (ly + 1.4) / 2, zF + 0.06, mat('c_m_stn', 0x7E7A74, { roughness: 0.5 }));
+      for (let k = 0; k < nN; k++) { const x = -lw / 2 + gp / 2 + k * (nw + gp) + nw / 2; box(g, nw + 0.1, 0.07, 0.62, x, ly, zF + 0.31, ss); box(g, nw, 0.03, 0.04, x, ly - 0.06, zF + 0.58, led, false);
+        const sk = new THREE.Mesh(new THREE.PlaneGeometry(nw - 0.05, ly - 1.45), sheet); sk.position.set(x, (ly + 1.45) / 2, zF + 0.61); g.add(sk); }
+      uw(zF + 0.1); return; }
+    box(g, lw + 0.1, 0.07, 0.62, 0, ly, zF + 0.31, ss); box(g, lw, 0.03, 0.04, 0, ly - 0.06, zF + 0.58, led, false);
     box(g, lw + 0.3, ly - 1.3, 0.04, 0, (ly + 1.4) / 2, zF + 0.06, mat('c_m_stn', 0x7E7A74, { roughness: 0.5 }));   /* 319: stone panel behind the sheet so the water reads on the white wall */
     const sg = new THREE.Mesh(new THREE.PlaneGeometry(lw - 0.05, ly - 1.45), sheet); sg.position.set(0, (ly + 1.45) / 2, zF + 0.61); g.add(sg);
     uw(zF + 0.1); return; }
