@@ -25,8 +25,8 @@
     document.head.appendChild(css);
     var b = document.createElement('div'); b.id = 'asBar';
     if (team) {
-      var can = ['edit design'].concat(r.note ? ['team notes'] : [], +r.disc ? ['discount up to ' + (+r.disc) + '%'] : [], r.book ? ['booking amount'] : [], r.pay ? ['payment link'] : ['no payment link']);
-      b.innerHTML = '<span class="tg">TEAM MODE</span><span><b>' + esc(d.staff) + '</b></span><span>For: <b>' + (d.lib ? 'Team library' : esc(d.name || d.phone) + '</b> (' + esc(d.lead_no) + ')') + (d.lib ? '</b>' : '') + '</span>' +
+      var can = r.ro ? ['view only — use Open in the admin to edit'] : ['edit design'].concat(r.note ? ['team notes'] : [], +r.disc ? ['discount up to ' + (+r.disc) + '%'] : [], r.book ? ['booking amount'] : [], r.pay ? ['payment link'] : ['no payment link']);
+      b.innerHTML = '<span class="tg">TEAM MODE</span><span><b>' + esc(d.staff) + '</b></span><span>For: <b>' + (d.lib ? (r.ro ? 'View only' : 'Team library') : esc(d.name || d.phone) + '</b> (' + esc(d.lead_no) + ')') + (d.lib ? '</b>' : '') + '</span>' +
         '<span class="mu">Can: ' + esc(can.join(' · ')) + '</span><span class="mu">Pass till ' + esc(when(d.expires_at)) + '</span><button type="button" onclick="assistExit()">Exit team mode</button>';
     } else b.innerHTML = '<span>SALES MODE</span><span>Ordering for <b>' + esc(d.name || d.phone) + '</b> · ' + esc(d.phone) + (d.city ? ' · ' + esc(d.city) : '') + ' · ' + esc(d.lead_no) + '</span>' +
       '<span>by ' + esc(d.staff) + ' (' + (d.role === 'csp' ? 'CSP' : 'inside sales') + ')</span><button type="button" onclick="assistExit()">Exit sales mode</button>';
@@ -39,7 +39,7 @@
     if ((m = h.match(/splan=new:(terrace|lawn)/))) return wait(function () { return !!window.outrrPlan; }, function () { window.outrrPlan(); });   // the space picker: A new space → lawn / terrace → roof
     if ((m = h.match(/studio=(pergola|cabin)/))) return wait(function () { return !!window.studioGo; }, function () { window.studioGo(m[1]); });
     if ((m = h.match(/sdesign=([0-9a-f-]{36})/))) return wait(function () { return !!(window.mtoOpenDesign && window.PRODS && Object.keys(window.PRODS).length); }, function () {
-      window._supaRpc('sales_design_get', { p_token: tok, p_id: m[1] }).then(function (r) { if (r) window.mtoOpenDesign(r); else alert('This design is not open for this team link.'); }); });
+      window._supaRpc('sales_design_get', { p_token: tok, p_id: m[1] }).then(function (r) { if (r && window.ASSIST && window.ASSIST.rights && window.ASSIST.rights.ro && window.mtoOpenProposal) window.mtoOpenProposal(r.sku, r.cfg, r.pincode); else if (r) window.mtoOpenDesign(r); else alert('This design is not open for this team link.'); }); });
   }
   function prefill() {
     var d = window.ASSIST; if (!d || d.lib) return; var set = function (id, v) { var e = document.getElementById(id); if (e && !e.value && v) { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); } };
