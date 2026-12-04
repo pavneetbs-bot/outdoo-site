@@ -4454,7 +4454,7 @@
       '<button type="button" data-p3="proj-same">Yes — same space<small>The pergola goes on that ' + (p.site && p.site.kind === 'ground' ? 'lawn' : 'terrace') + ', with the things around it</small></button>' +
       '<button type="button" data-p3="proj-new">No — another project<small>A different home or client: start fresh (your plan stays saved)</small></button></div>';
   }
-  function pgSnap() { try { var r = window.Pergola3D && window.Pergola3D._r && window.Pergola3D._r(); if (r && r.renderer) { r.renderer.render(r.scene, r.cam); S.snap = r.renderer.domElement.toDataURL('image/jpeg', 0.86); } } catch (e) {} }
+  function pgSnap() { try { var r = window.Pergola3D && window.Pergola3D._r && window.Pergola3D._r(); if (r && r.renderer) { r.renderer.render(r.scene, r.cam); S.snap = window.outrrWMShot ? window.outrrWMShot(r.renderer.domElement, 'image/jpeg', 0.86) : r.renderer.domElement.toDataURL('image/jpeg', 0.86); } } catch (e) {} }
   function refPhoto(x) { var c = S.o.colour, im = ''; try { var gc = window.GALC && GALC[S.id]; if (gc && c) { var hit = gc.filter(function (g) { return g && g[1] === c; })[0]; if (hit) im = hit[0]; }
     if (!im && c) arr(x.cz.materials).forEach(function (mm) { arr(mm.colours).forEach(function (cc) { if (!im && cc.name === c && cc.img) im = cc.img; }); }); } catch (e) {} return im || IMGS[x.img] || ''; }
   function pgParts(id, q, m, sp) {   // what goes into it, with the numbers for this size

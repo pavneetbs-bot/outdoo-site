@@ -6,7 +6,11 @@ import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
 import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline } from './cabin3d.js?v=311';
+<<<<<<< Updated upstream
 import { pergolaModel } from './pergola3d.js?v=288';
+=======
+import { pergolaModel } from './pergola3d.js?v=287';
+>>>>>>> Stashed changes
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick, snappy, panOne, eveOn, eveOff, eveSky as eveSky3, EVE_SUN } from './real3d.js?v=4';
 import { outline, sofaLayout } from './plan2d.js?v=63';
 import { plantModel } from './plants3d.js?v=4';
@@ -2303,7 +2307,7 @@ export function pvHome() { if (!PV) return; PV.vk = ''; PV.span = 0; PV.key = ''
 export function _pvCam() { return PV ? [PV.cam.position.toArray().map(v => +v.toFixed(1)), PV.controls.target.toArray().map(v => +v.toFixed(1)), PV.vk, PV.cam.aspect] : null; }
 export function pvFoot() { return PV && PV.foot ? PV.foot : null; }   // 378: the studio design's real footprint (Complete the look)
 export function ptagsShow(on) { if (!R || !R.scene) return; R.scene.traverse(o => { if (o.userData && o.userData.ptag) o.visible = !!on; }); R.dirty = true; }   // 411: the proposal's item close-ups are taken without the number labels
-export function snapshot() { if (R) { if (R.fx) R.fx.ao.enabled = true; rend(); } return R ? R.renderer.domElement.toDataURL('image/jpeg', 0.85) : null; }
+export function snapshot() { if (R) { if (R.fx) R.fx.ao.enabled = true; rend(); } return R ? (window.outrrWMShot ? window.outrrWMShot(R.renderer.domElement, 'image/jpeg', 0.85) : R.renderer.domElement.toDataURL('image/jpeg', 0.85)) : null; }   /* 459: outrr mark */
 
 // ---- picking and dragging: items (step 2) or the blocks already on the roof (step 1)
 function rayAt(e) { const r = R.renderer.domElement.getBoundingClientRect(); R.ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), R.cam); return R.ray; }
