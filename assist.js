@@ -16,7 +16,11 @@
   function when(t) { try { return new Date(t).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }); } catch (e) { return ''; } }
   function bar(d) {
     var css = document.createElement('style'), team = d.mode === 'team', r = d.rights || {};
-    css.textContent = '#asBar{position:sticky;top:0;z-index:9999;background:' + (team ? '#1F3A5F' : '#2E2E2E') + ';color:#fff;font:13px/1.4 Inter,system-ui,sans-serif;padding:8px 14px;display:flex;gap:6px 14px;align-items:center;flex-wrap:wrap}' +
+    /* 468 (owner: "phone pe banner bohot bada"): one slim line fixed on top (ⓘ shows the rights); every full-screen view starts below it (--asb) */
+    css.textContent = '#asBar{position:fixed;top:0;left:0;right:0;z-index:99999;background:' + (team ? '#1F3A5F' : '#2E2E2E') + ';color:#fff;font:12.5px/1.35 Inter,system-ui,sans-serif;padding:5px 10px;padding-top:calc(5px + env(safe-area-inset-top));display:flex;gap:4px 10px;align-items:center;flex-wrap:wrap;box-sizing:border-box}' +
+      '#asBar .ln{display:flex;gap:8px;align-items:center;min-width:0;flex:1;white-space:nowrap;overflow:hidden}#asBar .ln span{overflow:hidden;text-overflow:ellipsis}#asBar .more{display:none;width:100%;font-size:12px}#asBar.open .more{display:block}#asBar .inf{margin:0!important;background:none!important;border:1px solid rgba(255,255,255,.5)!important;color:#fff!important;width:24px;height:24px;border-radius:50%!important;padding:0!important;font:700 12px Inter,sans-serif!important;flex:none}' +
+      'body.assist{padding-top:var(--asb,0px)}body.assist #plOv,body.assist .pg3-ov,body.assist .pp-ov,body.assist .sp-ov,body.assist .mto-ov{top:var(--asb,0px)!important}body.assist .pl-u{height:calc(100dvh - 57px - var(--asb,0px))}' +
+      'body.assist.cb-studio{--cbsh:calc(60px + var(--asb,0px))}body.assist .cbs-hd{padding-top:var(--asb,0px)!important}@media(max-width:899px){body.assist.cb-studio{--cbsh:calc(96px + var(--asb,0px))}body.assist.cb-studio:has(#cbsSteps:empty){--cbsh:calc(56px + var(--asb,0px))}body.assist .cbs-hd{padding-top:calc(6px + var(--asb,0px))!important}}' +
       '#asBar b{color:' + (team ? '#fff' : '#F2B49C') + '}#asBar .tg{background:#fff;color:' + (team ? '#1F3A5F' : '#2E2E2E') + ';font-weight:700;font-size:11px;padding:2px 7px;border-radius:4px}#asBar .mu{color:#C8D6EA}#asBar button{margin-left:auto;background:' + (team ? '#fff' : '#BE5633') + ';color:' + (team ? '#1F3A5F' : '#fff') + ';border:0;border-radius:8px;padding:6px 12px;font:inherit;font-weight:600;cursor:pointer}' +
       '#asDone{position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px}' +
       '#asDone .bx{background:#fff;border-radius:16px;max-width:520px;width:100%;padding:22px;font:14px/1.5 Inter,system-ui,sans-serif}#asDone input{width:100%;padding:10px;border:1px solid #DDD5C8;border-radius:10px;font:inherit}' +
@@ -26,11 +30,15 @@
     var b = document.createElement('div'); b.id = 'asBar';
     if (team) {
       var can = r.ro ? ['view only — use Open in the admin to edit'] : ['edit design'].concat(r.note ? ['team notes'] : [], +r.disc ? ['discount up to ' + (+r.disc) + '%'] : [], r.book ? ['booking amount'] : [], r.pay ? ['payment link'] : ['no payment link']);
-      b.innerHTML = '<span class="tg">TEAM MODE</span><span><b>' + esc(d.staff) + '</b></span><span>For: <b>' + (d.lib ? (r.ro ? 'View only' : 'Team library') : esc(d.name || d.phone) + '</b> (' + esc(d.lead_no) + ')') + (d.lib ? '</b>' : '') + '</span>' +
-        '<span class="mu">Can: ' + esc(can.join(' · ')) + '</span><span class="mu">Pass till ' + esc(when(d.expires_at)) + '</span><button type="button" onclick="assistExit()">Exit team mode</button>';
-    } else b.innerHTML = '<span>SALES MODE</span><span>Ordering for <b>' + esc(d.name || d.phone) + '</b> · ' + esc(d.phone) + (d.city ? ' · ' + esc(d.city) : '') + ' · ' + esc(d.lead_no) + '</span>' +
-      '<span>by ' + esc(d.staff) + ' (' + (d.role === 'csp' ? 'CSP' : 'inside sales') + ')</span><button type="button" onclick="assistExit()">Exit sales mode</button>';
+      b.innerHTML = '<div class="ln"><span class="tg">TEAM</span><span><b>' + esc(d.staff) + '</b> · ' + (d.lib ? (r.ro ? 'View only' : 'Team library') : '<b>' + esc(d.name || d.phone) + '</b> (' + esc(d.lead_no) + ')') + '</span></div>' +
+        '<button type="button" class="inf" title="What this pass can do" onclick="this.parentNode.classList.toggle(\'open\')">i</button><button type="button" onclick="assistExit()">Exit</button>' +
+        '<div class="more"><span class="mu">Can: ' + esc(can.join(' · ')) + ' · Pass till ' + esc(when(d.expires_at)) + '</span></div>';
+    } else b.innerHTML = '<div class="ln"><span class="tg">SALES</span><span>For <b>' + esc(d.name || d.phone) + '</b> · ' + esc(d.lead_no) + '</span></div>' +
+      '<button type="button" class="inf" title="Details" onclick="this.parentNode.classList.toggle(\'open\')">i</button><button type="button" onclick="assistExit()">Exit</button>' +
+      '<div class="more"><span class="mu">' + esc(d.phone) + (d.city ? ' · ' + esc(d.city) : '') + ' · by ' + esc(d.staff) + ' (' + (d.role === 'csp' ? 'CSP' : 'inside sales') + ')</span></div>';
     document.body.insertBefore(b, document.body.firstChild); document.body.classList.add('assist');
+    var fitB = function () { document.documentElement.style.setProperty('--asb', b.offsetHeight + 'px'); };
+    fitB(); try { new ResizeObserver(fitB).observe(b); } catch (e) { addEventListener('resize', fitB); }
   }
   // what the admin asked to open (#splan=new:terrace, #studio=pergola, #sdesign=<id>); #splan=<id> is index.html's
   function route() {
