@@ -115,18 +115,18 @@ async function anonRpc(fn, args) {
 const signedIn = () => { try { return !!localStorage.getItem('outrr_session'); } catch (e) { return false; } };
 const pinNow = () => { try { return (JSON.parse(localStorage.getItem('outrr_addr') || '{}').pincode) || ''; } catch (e) { return ''; } };
 let cloudT = null, cloudBusy = false;
-function cloudSoon(extra) { if (!S || S.ro || tabRo || (S.sh && S.sh.role !== 'edit') || (!assistTok() && (!signedIn() || !priceOk()))) return; clearTimeout(cloudT); cloudT = setTimeout(() => cloudSave(extra), extra ? 0 : 3000); }
+function cloudSoon(extra) { if (!S || S.ro || tabRo || (S.limBlock && !S.pid) || (S.sh && S.sh.role !== 'edit') || (!assistTok() && (!signedIn() || !priceOk()))) return; clearTimeout(cloudT); cloudT = setTimeout(() => cloudSave(extra), extra ? 0 : 3000); }
 async function cloudSave(extra) {
   if (cloudBusy || !S) return; cloudBusy = true;
   try {
     const est = S.step === 2 ? exact().t : total().t, first = !S.pid;
     const pl = Object.assign({ id: S.pid || null, name: S.pid ? undefined : S.pname || undefined, kind: S.site.kind === 'terrace' ? 'terrace' : 'lawn', site: S.site, items: S.items, step: S.step,
-      setup: { su: S.su || null, bsel: S.bsel || null, ctabs: S.ctabs || [] }, est: Math.round(est || 0), pincode: pinNow(), device: innerWidth < 760 ? 'mobile' : 'desktop', source: S.source || 'planner' }, extra || {});
+      setup: { su: S.su || null, bsel: S.bsel || null, ctabs: S.ctabs || [] }, est: Math.round(est || 0), pincode: pinNow(), device: innerWidth < 760 ? 'mobile' : 'desktop', dev: window.outrrDev ? window.outrrDev() : '', source: S.source || 'planner' }, extra || {});   /* 287: device id for the one-project rule */
     if (S.ro || (S.sh && S.sh.role !== 'edit')) return;   // 224: view only / someone else is editing
     if (S.sh) { pl.id = S.sh.id; delete pl.name; }
     const r = assistTok() ? await anonRpc('sales_plan_save', { p_token: assistTok(), p: pl }) : S.sh ? await rpc('shared_plan_save', { p: pl }) : await rpc('plan_save', { p: pl });
     if (r && r.id) { S._sync = jst({ site: pl.site, items: pl.items }); S.pid = r.id; if (!S.sh) S.pname = r.name; S.saveErr = ''; S.savedAt = Date.now(); S.dirty = false; save(); S.dirty = true; if (jst({ site: S.site, items: S.items }) === S._sync) unsDrop(); paintSaved(); roBan(); if (first) ev('plan_save', {});  markProp(); }
-  } catch (e) { S.saveErr = String(e.message || e); const m = /^(.+) is editing this plan right now/.exec(S.saveErr); if (m) { S.ro = m[1]; lockAct = Date.now(); } unsKeep(); paintSaved(); roBan(); } finally { cloudBusy = false; }
+  } catch (e) { S.saveErr = String(e.message || e); if (window.outrrLimit && window.outrrLimit(S.saveErr)) S.limBlock = true, S.saveErr = 'Not saved — ' + window.outrrLimitText(S.saveErr) + ' Kept on this device.'; const m = /^(.+) is editing this plan right now/.exec(S.saveErr); if (m) { S.ro = m[1]; lockAct = Date.now(); } unsKeep(); paintSaved(); roBan(); } finally { cloudBusy = false; }
 }
 function paintSaved() { const el = document.getElementById('plSv'); if (!el || !S) return;
   if (S.sh || S.ro) { const sh = S.sh;   // 224: a plan shared with me / someone else editing my plan
@@ -3678,9 +3678,10 @@ function act(a) {   // one button's action on S; true = draw again
       S.items.push(it2); attach(it2, S.items.length - 1); S.sel = S.items.length - 1; if (!it2.w) S.msg = m === 'tank' ? 'Add the mumty (with tanks) in step 1 first' : 'No free parapet on those sides — pick others'; break; }
     case 'askx': S.ask = null; break;
     case 'rename': { if (S.sh) return; const nm = prompt('Name this plan', S.pname || ''); if (nm && nm.trim()) { S.pname = nm.trim().slice(0, 120); if (S.pid && !assistTok()) rpc('plan_rename', { p_id: S.pid, p_name: S.pname }).then(paintSaved).catch(() => {}); save(); } paintSaved(); try { if (S.su && S.su.on) suPaint(); } catch (e) {} return; }   // 273: own plans only (a shared plan is renamed by its owner)
-    case 'newplan': if (!confirm('Start a new plan? This one stays saved in your account.')) return; lockGo(false); { const v = S.view; S = fresh(); S.view = v; S.hist = []; S.hi = -1; S.pid = null; S.pname = ''; } setTimeout(needName, 50); break;
+    case 'newplan': if (!confirm('Start a new plan? This one stays saved in your account.')) return; if (signedIn() && !assistTok() && window.outrrRoom) { window.outrrRoom('plan').then(ok => { if (ok && act(['newplan2']) === true) draw(); }); return; }   /* 287: one plan per account */
+    case 'newplan2': lockGo(false); { const v = S.view; S = fresh(); S.view = v; S.hist = []; S.hi = -1; S.pid = null; S.pname = ''; } setTimeout(needName, 50); break;
     case 'shretry': lockGo(true); return;
-    case 'shcopy': rpc('shared_plan_copy', { p_id: S.sh.id }).then(r => { if (r && r.id) { lockGo(false); openSaved(r.id); } }).catch(e => alert(e.message)); return;
+    case 'shcopy': rpc('shared_plan_copy', { p_id: S.sh.id }).then(r => { if (r && r.id) { lockGo(false); openSaved(r.id); } }).catch(e => { if (!(window.outrrLimit && window.outrrLimit(e.message))) alert(e.message); }); return;
     case 'lock': if (it) it.lock = !it.lock; break;
     case 'prop': if (it) { save(); const same = S.items.filter(o => o.cfgId === it.cfgId && JSON.stringify(o.cfg || {}) === JSON.stringify(it.cfg || {}) && o.w === it.w && o.d === it.d).length; const ok = window.mtoPropFromPlan(JSON.parse(JSON.stringify(it)), same); if (ok) { close(); return; } } break;   // 199
     case 'ctab': popAt(null); { const el = document.getElementById('plPop'); if (el) { el.dataset.stick = ''; el.style.display = 'none'; } } openTab(+a[1]); return;

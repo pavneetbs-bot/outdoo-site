@@ -189,14 +189,27 @@
           <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" style="padding:8px 14px" onclick="acPropOpen('${p.id}')">Open</button>${p.stage !== 'concept' ? `<button class="btn ghost" style="padding:8px 12px" onclick="acPropSee('${p.id}')">Proposal</button>` : ''}<button class="btn ghost" style="padding:8px 12px" onclick="acPropRen('${p.id}')">Rename</button><button class="btn ghost" style="padding:8px 12px" onclick="acPropDup('${p.id}')">Duplicate</button><button class="btn ghost" style="padding:8px 12px" onclick="acShare('proposal','${p.id}')">Share</button><button class="btn ghost" style="padding:8px 12px" onclick="acPropDel('${p.id}')">Delete</button></div>
         </div></div>` }).join('') : '<div class="ac-empty"><p>No designs yet.</p><p class="mut sm">Customise a pergola, cabin, planter, bar or feature wall — it saves itself here as you go.</p></div>')
     drawProposals.list = list
+    { const bb = $('acBody'); if (bb) addTrash(bb, 'proposal', drawProposals) }
     if (window._acPropWant) { const w = window._acPropWant; window._acPropWant = null; if (list.some(x => x.id === w)) acPropSee(w) }
   }
   const propRow = id => (drawProposals.list || []).find(x => x.id === id)
   window.acPropOpen = id => { const p = propRow(id); if (!p) return; if (window.mtoOpenDesign) mtoOpenDesign(p); else if (window.mtoOpenProposal) mtoOpenProposal(p.sku, p.cfg, p.pincode) }
   window.acPropSee = id => { const p = propRow(id); if (p && window.mtoOpenProposal) mtoOpenProposal(p.sku, p.cfg, p.pincode, p) }
   window.acPropRen = async id => { const p = propRow(id), n = prompt('Name this design', p ? p.name : ''); if (n == null || !n.trim()) return; try { await rpc('design_rename', { p_id: id, p_name: n.trim() }); drawProposals() } catch (e) { say(e.message) } }
-  window.acPropDup = async id => { try { await rpc('design_duplicate', { p_id: id }); drawProposals() } catch (e) { say(e.message) } }
-  window.acPropDel = async id => { if (!confirm('Delete this design?')) return; try { await rpc('proposal_delete', { p_id: id }); drawProposals() } catch (e) { say(e.message) } }
+  window.acPropDup = async id => { try { await rpc('design_duplicate', { p_id: id }); drawProposals() } catch (e) { if (!(window.outrrLimit && window.outrrLimit(e.message))) say(e.message) } }
+  window.acPropDel = async id => { if (!confirm('Delete this design? You can bring it back from Deleted below for 180 days.')) return; try { await rpc('proposal_delete', { p_id: id }); drawProposals() } catch (e) { say(e.message) } }
+  // 287: nothing is lost — deleted plans / designs stay 180 days under "Deleted" with Bring back
+  async function addTrash(b, kind, redraw) {
+    let t = []; try { t = (await rpc('my_trash') || []).filter(x => x.kind === kind) } catch (e) { return }
+    if (!t.length || !b.isConnected) return
+    const el = document.createElement('div'); el.style.marginTop = '18px'
+    el.innerHTML = `<details><summary class="mut sm" style="cursor:pointer;font-weight:600">Deleted (${t.length}) — kept 180 days</summary>` + t.map(x => `<div class="ac-order" style="padding:12px 16px;opacity:.85"><div style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap">
+      <div><b>${esc(x.name)}</b><div class="mut sm">Deleted ${d8(x.deleted_at, true)} by ${esc(x.by)}</div></div>
+      <button class="btn ghost" style="padding:8px 12px" data-tr="${x.id}">Bring back</button></div></div>`).join('') + '</details>'
+    el.addEventListener('click', async e => { const bt = e.target.closest('[data-tr]'); if (!bt) return; bt.disabled = true
+      try { await rpc('trash_restore', { p_id: +bt.getAttribute('data-tr') }); say('Brought back'); redraw() } catch (er) { bt.disabled = false; if (!(window.outrrLimit && window.outrrLimit(er.message))) say(er.message) } })
+    b.appendChild(el)
+  }
 
   // ---------------------------------------------------------------- 195: saved plans ("Plan your space")
   const CATN = { cabin: 'Cabin', pergola: 'Pergola', sofa: 'Sofa set', swing: 'Swing', dining: 'Dining set', chair: 'Chairs', bench: 'Bench', table: 'Table', bar: 'Bar counter', planter: 'Planter', water: 'Water feature', sculpture: 'Sculpture', deck: 'Decking', railing: 'Railing', privacy: 'Privacy screen', feature: 'Feature wall', vgarden: 'Vertical garden', graffiti: 'Graffiti art', accover: 'AC cover', gate: 'Gate' }
@@ -213,11 +226,12 @@
           <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" style="padding:8px 14px" onclick="acPlanOpen('${p.id}')">Open</button>
             <button class="btn ghost" style="padding:8px 12px" onclick="acPlanRename('${p.id}')">Rename</button><button class="btn ghost" style="padding:8px 12px" onclick="acShare('plan','${p.id}')">Share</button><button class="btn ghost" style="padding:8px 12px" onclick="acPlanDup('${p.id}')">Duplicate</button><button class="btn ghost" style="padding:8px 12px" onclick="acPlanDel('${p.id}')">Delete</button></div>
         </div></div>`).join('') : '<div class="ac-empty"><p>No plans yet.</p><p class="mut sm">Set up your terrace or lawn, place a cabin, a pergola, seating, planters… and see it in 3D with prices.</p></div>')
+    addTrash(b, 'plan', drawPlans)
   }
   window.acPlanOpen = id => { if (window.outrrPlan) outrrPlan({ load: id }) }
   window.acPlanRename = async id => { const nm = prompt('Name this plan'); if (!nm || !nm.trim()) return; try { await rpc('plan_rename', { p_id: id, p_name: nm.trim() }); drawPlans() } catch (e) { say(e.message) } }
-  window.acPlanDup = async id => { try { await rpc('plan_duplicate', { p_id: id }); drawPlans(); say('Copy made — change it without touching the first one') } catch (e) { say(e.message) } }   // 216
-  window.acPlanDel = async id => { if (!confirm('Delete this plan?')) return; try { await rpc('plan_delete', { p_id: id }); drawPlans() } catch (e) { say(e.message) } }
+  window.acPlanDup = async id => { try { await rpc('plan_duplicate', { p_id: id }); drawPlans(); say('Copy made — change it without touching the first one') } catch (e) { if (!(window.outrrLimit && window.outrrLimit(e.message))) say(e.message) } }   // 216
+  window.acPlanDel = async id => { if (!confirm('Delete this plan? You can bring it back from Deleted below for 180 days.')) return; try { await rpc('plan_delete', { p_id: id }); drawPlans() } catch (e) { say(e.message) } }
 
   // ---------------------------------------------------------------- 224: sharing a plan / proposal with another outrr account
   async function drawShared() {
