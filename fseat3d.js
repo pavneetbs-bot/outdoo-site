@@ -5,7 +5,7 @@
 // the wall is behind (−z). Also used by the planner for a fixed seating item customised in this studio.
 import * as THREE from './vendor/three/three.module.min.js';
 import { studioFloor, wall as sWall, person } from './studio3d.js?v=9';
-import { plantModel } from './plants3d.js?v=4';
+import { plantModel } from './plants3d.js?v=5';
 import { rboxGeo } from './real3d.js?v=4';
 
 const M = {};

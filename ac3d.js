@@ -6,7 +6,7 @@
 // Units: feet, y up; the wall is behind (−z).
 import * as THREE from './vendor/three/three.module.min.js';
 import { studioFloor, wall as sWall, person } from './studio3d.js?v=9';
-import { plantModel } from './plants3d.js?v=4';
+import { plantModel } from './plants3d.js?v=5';
 
 const M = {};
 const mt = (k, o) => M[k] || (M[k] = new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.6 }, o)));

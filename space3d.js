@@ -9,7 +9,7 @@ import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline } from './cabin
 import { pergolaModel } from './pergola3d.js?v=298';
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick, snappy, panOne, eveOn, eveOff, eveSky as eveSky3, EVE_SUN } from './real3d.js?v=4';
 import { outline, sofaLayout } from './plan2d.js?v=64';
-import { plantModel } from './plants3d.js?v=4';
+import { plantModel, SWAY } from './plants3d.js?v=5';
 import { layCanvas, layPeriod, layRot, SPECS as LSPEC } from './floorlay.js?v=12';
 import { studioFloor, wall as sWall, person as sPerson } from './studio3d.js?v=9';   // 294: the design studio setting (planters)
 import { railStudio, railSpec } from './rail3d.js?v=3';   // 309
@@ -70,7 +70,18 @@ let WSA = null; function wSheetA() { if (WSA) return WSA; const c = document.cre
   for (let i = 0; i < 90; i++) { const xx = (i * 37) % 64, yy = (i * 71) % 256, l = 20 + (i % 5) * 14; x.fillStyle = `rgba(255,255,255,${0.25 + (i % 4) * 0.12})`; x.fillRect(xx, yy, 1 + (i % 2), l); if (yy + l > 256) x.fillRect(xx, 0, 1 + (i % 2), yy + l - 256); }
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 1.5);
   WSA = new THREE.MeshStandardMaterial({ map: t, color: 0xDDF4FB, transparent: true, opacity: 0.62, roughness: 0.05, metalness: 0.05, emissive: 0x2E6F86, emissiveIntensity: 0.22, side: THREE.DoubleSide, depthWrite: false }); return WSA; }
-function pvAnim(f) { if (PV) (PV.anim || (PV.anim = [])).push(f); }
+let LIVEQ = null, FLOW = null;   /* 461 (owner): live view at eye level — water runs, jets pulse, leaves sway; nothing moves (and nothing extra is drawn) outside it */
+function pvAnim(f) { if (LIVEQ) LIVEQ.push(f); else if (PV) (PV.anim || (PV.anim = [])).push(f); }
+function flowTex() { if (FLOW) return FLOW; const c = document.createElement('canvas'); c.width = 64; c.height = 256; const x = c.getContext('2d'); x.fillStyle = 'rgba(255,255,255,0.6)'; x.fillRect(0, 0, 64, 256);
+  for (let i = 0; i < 90; i++) { const xx = (i * 37) % 64, yy = (i * 71) % 256, l = 20 + (i % 5) * 14; x.fillStyle = `rgba(255,255,255,${0.3 + (i % 4) * 0.14})`; x.fillRect(xx, yy, 1 + (i % 2), l); if (yy + l > 256) x.fillRect(xx, 0, 1 + (i % 2), yy + l - 256); }
+  FLOW = new THREE.CanvasTexture(c); FLOW.wrapS = FLOW.wrapT = THREE.RepeatWrapping; FLOW.repeat.set(3, 1.5); FLOW.colorSpace = THREE.SRGBColorSpace; return FLOW; }
+function liveScan(on) {   /* the falling water of every water feature (see-through, bluish, upright) takes a running streak texture while live */
+  if (!R) return; (R.liveM || []).forEach(m => { m.map = null; m.needsUpdate = true; }); R.liveM = []; if (!on || !R.group || !R.P) return; const bb = new THREE.Box3(), sz = new THREE.Vector3(), seen = new Set();
+  R.group.traverse(hd => { const i = hd.userData ? hd.userData.it : null; if (i == null) return; const it = (R.P.items || [])[i]; if (!it || it.cat !== 'water') return;
+    hd.traverse(o => { if (!o.isMesh || !o.geometry || !o.geometry.attributes.uv) return; const m = o.material; if (!m || Array.isArray(m) || seen.has(m) || !m.transparent || m.map || !m.color || m.blending !== THREE.NormalBlending || !(m.opacity < 0.95)) return; const c = m.color; if (!(c.b > c.r + 0.03 && c.g > c.r)) return;
+      bb.setFromObject(o).getSize(sz); if (sz.y < 0.5) return; seen.add(m); m.map = flowTex(); m.needsUpdate = true; R.liveM.push(m); }); });  try { window.__live3 = { mats: R.liveM.length, anim: (R.animL || []).length }; } catch (e) {} }
+function liveSet(on) { if (!R) return; R.liveOn = !!on; SWAY.a.value = on ? 1 : 0; liveScan(on); R.dirty = true; }
+function liveTick(t) { const tm = (t || 0) / 1000; SWAY.t.value = tm; if (FLOW) FLOW.offset.y = (tm * 0.9) % 1; (R.animL || []).forEach(f => { try { f(tm); } catch (e) {} }); }
 const W_FIN = [[/zellige/i, 'zellige'], [/stacked stone/i, 'stack'], [/granite/i, 'granite'], [/slate/i, 'slate'], [/cement/i, 'cement'], [/corten/i, 'corten'], [/mirror/i, 'mirror'], [/wpc/i, 'wpc'], [/marble/i, 'marble'], [/glass mosaic/i, 'gmos'], [/concrete/i, 'concrete'], [/glass/i, 'glass'], [/vertical garden/i, 'green']];
 export function wFin(name) { const r = W_FIN.find(p => p[0].test(String(name || ''))); return r ? r[1] : ''; }
 function waterLib(g, w, d, code, K, wo) {
@@ -86,7 +97,7 @@ function waterLib(g, w, d, code, K, wo) {
   if (kind === 'geyser') { const H = code === 'TG-CUBE1' ? 2 : 1.5, wall = 0.25; box(g, w, H, d, 0, H / 2, 0, FM); box(g, w - wall * 2, 0.04, d - wall * 2, 0, H + 0.01, 0, wat); [[w + 0.15, 0.2, 0, d / 2], [w + 0.15, 0.2, 0, -d / 2], [0.2, d + 0.15, w / 2, 0], [0.2, d + 0.15, -w / 2, 0]].forEach(([a, b, x, z]) => box(g, a, 0.12, b, x, H + 0.06, z, fin === 'stack' ? K.stone : FM));
     const n = ex.length, pts = code === 'TG-QUINT' ? [[0, 0], [-w / 4, -d / 4], [w / 4, -d / 4], [-w / 4, d / 4], [w / 4, d / 4]] : ex.map((_, k) => [-w / 2 + w * (k + 0.5) / n, 0]), foam = mat('c_wfoam', 0xF7FBFC, { transparent: true, opacity: 0.85, roughness: 0.6, emissive: 0x8FB8C8, emissiveIntensity: 0.15 });
     pts.forEach(([x, z], k) => { const hh = ex[k] || 2; const j = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.22, hh, 10), foam); j.position.set(x, H + hh / 2, z); g.add(j); const t = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 6), foam); t.position.set(x, H + hh, z); g.add(t);
-      if (wo.anim) pvAnim(tm => { const s0 = 0.86 + 0.14 * Math.sin(tm * 5.2 + k * 1.7); j.scale.y = s0; j.position.y = H + hh * s0 / 2; t.position.y = H + hh * s0; t.scale.setScalar(0.9 + 0.2 * Math.sin(tm * 7 + k)); }); const l = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.03, 10), led); l.position.set(x, H - 0.22, z); g.add(l);
+      if (wo.anim || LIVEQ) pvAnim(tm => { const s0 = 0.86 + 0.14 * Math.sin(tm * 5.2 + k * 1.7); j.scale.y = s0; j.position.y = H + hh * s0 / 2; t.position.y = H + hh * s0; t.scale.setScalar(0.9 + 0.2 * Math.sin(tm * 7 + k)); }); const l = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.03, 10), led); l.position.set(x, H - 0.22, z); g.add(l);
       const gj = new THREE.Sprite(haloMat()); gj.scale.set(1.1, hh + 0.9, 1); gj.position.set(x, H + hh / 2, z); nightOnly(gj, g); const gt = new THREE.Sprite(haloMat()); gt.scale.set(1.3, 1.3, 1); gt.position.set(x, H + hh, z); nightOnly(gt, g); }); return; }   // 266 (owner): lit from under, the jets glow at night
   const bd = code.startsWith('WC') ? 2 : 1.5, FH = wo.H ? Math.max(3, Math.min(14, +wo.H)) : 7.5, kH = FH / 7.5, ft = 0.8, fz = -d / 2 + ft / 2, bz = fz + ft / 2 + bd / 2;   // face 10 × 6 ft on an 18 in basin; the basin in front
   const trough = z0 => { box(g, w, 1.3, bd, 0, 0.65, z0, K.stone); const rm = 0.25; box(g, w + 0.1, 0.35, rm, 0, 1.47, z0 + bd / 2 - rm / 2 + 0.05, K.stone); box(g, w + 0.1, 0.35, rm, 0, 1.47, z0 - bd / 2 + rm / 2 - 0.05, K.stone); [-1, 1].forEach(a => box(g, rm, 0.35, bd, a * (w / 2 - rm / 2 + 0.05), 1.47, z0, K.stone));   // 263: an open basin — the water and pebbles show
@@ -815,7 +826,7 @@ function ensure(el) {
   const cv = renderer.domElement; cv.style.touchAction = 'none';
   cv.addEventListener('pointerdown', pDown); window.addEventListener('pointermove', pMove); window.addEventListener('pointerup', pUp);
   controls.addEventListener('change', () => { R.dirty = true; if (cam.position.y < 1.4) cam.position.y = 1.4; });   // 266: never under the floor R.dirty = true; R.t0 = 0;
-  size(); fxInit(); const loop = t => { R.raf = requestAnimationFrame(loop); const moved = controls.update(); if (moved || R.dirty || (t || 0) - R.t0 > 700 || R.aoDue) { R.dirty = false; R.t0 = t || 0; if (R.fx) { R.fx.ao.enabled = !moved && !R.night; R.aoDue = !!moved && !R.night; }   /* 410: no AO at night (flicker on every move / stop, glow sprites drawn as solid ovals) */ rend(); } }; loop();   /* 374: AO is left out while the view moves and drawn once it stops */
+  size(); fxInit(); const loop = t => { R.raf = requestAnimationFrame(loop); const moved = controls.update(), live = R.liveOn && (t || 0) - (R.lt || 0) > (LITE ? 48 : 30);   /* 461: live (eye level) = about 20 frames a second on phones, 30 on desktop */ if (moved || R.dirty || (t || 0) - R.t0 > 700 || R.aoDue || live) { R.dirty = false; R.t0 = t || 0; if (R.liveOn) { R.lt = t || 0; liveTick(t); } if (R.fx) { R.fx.ao.enabled = !moved && !R.night && !R.liveOn; R.aoDue = !!moved && !R.night && !R.liveOn; }   /* 410: no AO at night (flicker on every move / stop, glow sprites drawn as solid ovals) */ rend(); } }; loop();   /* 374: AO is left out while the view moves and drawn once it stops */
   window.addEventListener('resize', size);
 }
 /* 374 phase 3 — real sky reflections, soft contact shadows (GTAO) + a little bloom on lamps at night (desktop only), and surface detail (normal + roughness maps, CC0 Poly Haven) on plain materials */
@@ -2295,8 +2306,8 @@ export function show(el, P, opts) {
   opts = opts || {}; ensure(el); R.dirty = true; R.P = P; if (P.roofOff != null) R.roofOff = !!P.roofOff; R.place = !!opts.place; R.on = opts.on || null; THEME = P.theme || 'natural'; setPalette(THEME === 'modern' ? (P.mpal || (P.site || {}).mpal) : 'charcoal'); night(P.night === 'eve' ? 'eve' : !!P.night);   // 223: a screen may take the 3D's events for itself (the terrace wizard)
   const t = P.site || {}, key = JSON.stringify([t, P.items, P.sel, P.bad, P.labels, P.measure, P.theme, P.fmix, P.ptags, !!P.creepers]), dims = [t.kind, t.pw, t.pd].join('x');
   if (key !== R.key) {
-    let G = null; try { G = build(P); } catch (e) { console.error('[space3d] build failed', e && e.stack || e); }   /* 369: a failed build used to leave an empty (blank) view */
-    if (G) { pbrDress(G); if (R.group) { R.scene.remove(R.group); R.group.traverse(o => { if (o.geometry) o.geometry.dispose(); }); } R.group = G; R.scene.add(R.group); R.key = key; }
+    let G = null; R.animL = []; LIVEQ = R.animL; try { G = build(P); } catch (e) { console.error('[space3d] build failed', e && e.stack || e); }   /* 369: a failed build used to leave an empty (blank) view */
+    if (G) { pbrDress(G); if (R.group) { R.scene.remove(R.group); R.group.traverse(o => { if (o.geometry) o.geometry.dispose(); }); } R.group = G; R.scene.add(R.group); R.key = key; if (R.liveOn) liveScan(true); } LIVEQ = null;
     const pw = +t.pw || 30, pd = +t.pd || 60; R.sun.position.set(pw / 2 + 40, 80, pd / 2 + 30); R.sun.target.position.set(pw / 2, 0, pd / 2);
     { const md = R.tod; R.tod = null; night(md === 'eve' ? 'eve' : md === 'night'); }   /* 420: the new build's lamps / leaves / sun follow the look */
   }
@@ -2317,7 +2328,7 @@ export function eye(on, p, a, y) {   /* 400: eye level — stand at p [x, z] loo
   if (!R) return; const C = R.controls;
   if (on) { if (!R.eyeK) R.eyeK = { min: C.minDistance, pol: C.maxPolarAngle, pan: C.enablePan }; R.view = '3d'; C.enableRotate = true; C.minDistance = 0.05; C.maxPolarAngle = Math.PI * 0.94; C.enablePan = false; const h = y || 5.3; R.cam.position.set(p[0], h, p[1]); C.target.set(p[0] - Math.sin(a) * 0.6, h, p[1] - Math.cos(a) * 0.6); }
   else if (R.eyeK) { C.minDistance = R.eyeK.min; C.maxPolarAngle = R.eyeK.pol; C.enablePan = R.eyeK.pan; R.eyeK = null; if (R.P) camHome(R.P.site || {}, R.view); }
-  C.update(); R.dirty = true; }
+  C.update(); R.dirty = true; if (!!on !== !!R.liveOn) liveSet(!!on); }
 export function home() { if (R) R.dirty = true; if (R && R.P) camHome(R.P.site || {}, R.view); }
 export function resize() { size(); }
 export function azimuth() { try { return R && R.controls ? R.controls.getAzimuthalAngle() : 0; } catch (e) { return 0; } }   // 278: for the planner's compass

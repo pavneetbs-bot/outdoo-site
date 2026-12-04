@@ -56,6 +56,19 @@ export const hasPlant = k => !!SP[String(k || '').replace(/^LP-/, '').toUpperCas
 export function plantSpread(key, h) { const s = SP[String(key).replace(/^LP-/, '').toUpperCase()]; return Math.max(1, Math.round((s ? s.spread : 0.7) * (+h || 3) * 2) / 2); }
 
 let T = null; const GEO = {}, MAT = {};
+/* 461 (owner): a light breeze — leaves sway a little, only while a viewer switches it on (eye level). One shared clock + strength for every plant. */
+export const SWAY = { t: { value: 0 }, a: { value: 0 } };
+function sway(m) { if (m.userData.sway) return m; m.userData.sway = 1; m.onBeforeCompile = sh => { sh.uniforms.uSwT = SWAY.t; sh.uniforms.uSwA = SWAY.a;
+  sh.vertexShader = 'uniform float uSwT;\nuniform float uSwA;\n' + sh.vertexShader.replace('#include <project_vertex>', `vec4 mvPosition = vec4( transformed, 1.0 );
+#ifdef USE_INSTANCING
+  mvPosition = instanceMatrix * mvPosition;
+  float swH = clamp( mvPosition.y, 0.0, 7.0 );
+  float swP = uSwT * 1.5 + modelMatrix[3][0] * 0.7 + modelMatrix[3][2] * 0.9;
+  mvPosition.x += uSwA * swH * ( 0.018 * sin( swP ) + 0.006 * sin( swP * 2.7 + mvPosition.y * 1.9 + mvPosition.z * 2.3 ) );
+  mvPosition.z += uSwA * swH * ( 0.013 * cos( swP * 0.8 ) + 0.006 * sin( swP * 3.1 + mvPosition.x * 2.1 ) );
+#endif
+mvPosition = modelViewMatrix * mvPosition;
+gl_Position = projectionMatrix * mvPosition;`); }; m.customProgramCacheKey = () => 'sway1'; return m; }
 const mat = (c, o) => { const k = c + '|' + JSON.stringify(o || {}); return MAT[k] || (MAT[k] = new T.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.85, side: T.DoubleSide }, o || {}))); };
 // a leaf lying along +x (length 1, width 1), flat in the x-y plane
 function leafGeo(kind) { if (GEO[kind]) return GEO[kind]; const s = new T.Shape();
@@ -74,7 +87,7 @@ const ballGeo = () => GEO.ball || (GEO.ball = new T.IcosahedronGeometry(1, 0));
 // instanced batches: one InstancedMesh per (geometry, material) with a colour per instance
 function Batch() { this.b = {}; }
 Batch.prototype.add = function (geo, key, m4, col, mo) { const b = this.b[key] || (this.b[key] = { geo, mo, list: [] }); b.list.push([m4.clone(), col]); };
-Batch.prototype.build = function (g) { Object.values(this.b).forEach(b => { if (!b.list.length) return; const im = new T.InstancedMesh(b.geo, mat(0xffffff, b.mo), b.list.length);
+Batch.prototype.build = function (g) { Object.values(this.b).forEach(b => { if (!b.list.length) return; const im = new T.InstancedMesh(b.geo, sway(mat(0xffffff, b.mo)), b.list.length);
   const c = new T.Color(); b.list.forEach(([m, col], i) => { im.setMatrixAt(i, m); im.setColorAt(i, c.setHex(col)); }); im.castShadow = true; im.receiveShadow = true; g.add(im); }); };
 
 const V = (x, y, z) => new T.Vector3(x, y, z), UP = () => V(0, 1, 0);

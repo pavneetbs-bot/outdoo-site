@@ -4,10 +4,10 @@
 // Rules: nothing goes over the parapet / boundary, nothing sits on another thing or on a block (decking is a floor: things
 // stand on it); railings / gates snap to the edge, wall-type things to the parapet or a block when near. Blocks on the roof
 // move only in step 1. Undo / redo. Saved in this browser (localStorage outrr_plan). Phase 2: pick the real design per item + cart.
-import * as S3 from './space3d.js?v=333';
+import * as S3 from './space3d.js?v=335';
 import { layUrl } from './floorlay.js?v=12';
 import * as P2 from './plan2d.js?v=64';
-import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=4';
+import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=5';
 import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=323';
 import * as TM from './terrace-match.js?v=5';
 
@@ -1835,10 +1835,11 @@ function suPaint() { if (S._noPaint) return; requestAnimationFrame(pxFt); try { 
     h = h.slice(0, b0) + `<div class="pl-u${m ? ' pl-u2' : ''}"><div class="pl-ul">${L}</div><aside class="pl-ur"><button type="button" class="pl-hdl" aria-label="Drag to make the view bigger or smaller"><i></i></button>${edOn() && q !== 'prop' ? editPanel(q, Q) : stagePanel(q, Q)}</aside></div>`; } }
   S._feQ = q; if (S.site.kind === 'ground') h = lawnWords(h);   // 293: a lawn goes through the same setup — its words say lawn
   S._suPT = Date.now(); SUEL.innerHTML = h + '</div>'; if (S.suHi) SUEL.querySelectorAll('[data-su="hi:' + S.suHi[0] + ':' + S.suHi[1] + '"]').forEach(x => x.classList.add('pl-hion')); if (S.tk != null && !tankB((S.site.blocks || [])[S.tk])) S.tk = null; if (S.sel != null || S.tk != null || S.rb != null) { const pk = SUEL.querySelector('#plPk'), key = (S.sel != null ? 'i' + S.sel : S.tk != null ? 't' + S.tk : 'r' + S.rb); if (pk && S._pkK !== key) { S._pkK = key; requestAnimationFrame(() => { const sc = pk.closest('.pl-ur') || pk.closest('.pl-su'); if (sc) { const top = pk.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 10; try { sc.scrollTo({ top: Math.max(0, top), behavior: 'smooth' }); } catch (e) { sc.scrollTop = top; } } }); } } else S._pkK = null; suPreview(q); sheetDrag(); if (q === 'flay' && S.fed) feBind();
+  if (S.su3eye != null && !(q === 'ab3d' || q === 'b3d' || q === 'e3d' || q === 'theme' || q === 'flay' || S.su3 === q)) { S.su3eye = null; eyeOff3(); }   /* 461: eye level ends with the 3D */
   if (q === 'ab3d' || q === 'b3d' || q === 'e3d' || q === 'theme' || q === 'flay' || S.su3 === q) setTimeout(() => { const el = document.getElementById('suab3d'); if (!el) return; try { const bv = befView(q), L3 = bv ? bv.items : v3Items(q), ed3 = H2Q.includes(q); S._L3 = ed3 ? L3 : null;   /* 415 (owner): one 3D — the switcher's 3D is where things are picked and moved too (same card on the right as the 2D) */
     const mi = j => L3.indexOf(S.items[j]), sel = S.sel != null && ed3 ? mi(S.sel) : -1, mg = ed3 && S.suMv && S.sel != null && mv3Ok(S.sel) ? grpOf(S.sel).map(mi).filter(j => j >= 0) : null;
     S3.show(el, { creepers: !bv && crOn(), roofOff: !!S.roofOff, site: bv ? bv.site : S.site, items: L3, sel: sel >= 0 ? sel : hiIdx(L3), cabinCfg, cabinLay, pergolaSku: 'MTO-PG-OV', noDrag: true, moveG: mg && mg.length ? mg : null, labels: !!S.lab, night: S.su3n || false, theme: bv ? 'natural' : (S.su && S.su.theme) || 'natural', fmix: !bv && S.su && S.su.fmix }, { view: '3d', on: ed3 ? ev => su3On(ev, L3) : () => {} });
-    S3.panMode(!!S.su3pan); /* 255: taps here stay here (the planner's own handler redrew the main 3D and took the canvas away → blank) */ const k3 = q + (bv ? 'b' : ''), fst = S._v3k !== k3; S._v3k = k3; setTimeout(() => { try { S3.resize(); if (fst) { S3.home(); if (S.su3top) S3.topView(true); } } catch (e) {} }, 80); } catch (e) { console.error('[planner] setup 3D', e && e.stack || e); } }, 30);
+    S3.panMode(!!S.su3pan); /* 255: taps here stay here (the planner's own handler redrew the main 3D and took the canvas away → blank) */ const k3 = q + (bv ? 'b' : ''), fst = S._v3k !== k3; S._v3k = k3; setTimeout(() => { try { S3.resize(); if (fst) { S3.home(); if (S.su3top) S3.topView(true); } } catch (e) {} }, 80); setTimeout(su3EyeSync, 40); } catch (e) { console.error('[planner] setup 3D', e && e.stack || e); } }, 30);
 }
 window.outrrSu3 = ev => su3On(ev, S._L3 || []);   /* test hook */
 function su3On(ev, L3) { if (!S.su || !S.su.on) return; const ri = ev.i == null ? null : S.items.indexOf(L3[ev.i]);   /* 415: taps / drags in the setup's 3D = the 2D plan's rules (suUp0) */
@@ -1905,7 +1906,7 @@ function mpalHtml() { const su = S.su || {}; if (su.thm !== 'modern') return '';
 function fuHtml() { const su = S.su || {}; if (su.thm !== 'fusion') return ''; const has = g => S.items.some(o => !o.old && (FU_IN[g] || [g]).includes(o.cat)), G = FU_G.filter(([g]) => has(g)); if (!G.length) return '';
   return '<p class="pl-h" style="margin:14px 0 2px">Mix your own</p><p class="pl-sub" style="margin:0 0 6px">Pick the look of each element — at most 3 in one theme.</p>' + G.map(([g, n]) => `<p class="pl-h" style="margin:10px 0 4px;font-size:13px">${n}</p><div class="pl-sucs">` + (FU_MIXN[g] ? [['fusion', FU_MIXN[g]]] : []).concat(FU_TH).map(([k, l]) => `<button type="button" class="pl-chip${fuPick(g) === k ? ' on' : ''}" data-su="fmx:${g}:${k}">${l}</button>`).join('') + '</div>').join(''); }
 const TH_PAINT = { boho: 0xEFE8DD, tropical: 0xB9B6AF, turkish: 0xF1E8D8, santorini: 0xFAFAF7, modern: 0xEFE9DF, fusion: 0xEFE8DD };   // the walls' paint per theme
-const V3T = () => '<div class="pl-ab3t"><button type="button" data-su="v3:pan" class="' + (S.su3pan ? 'on' : '') + '" aria-label="Move the view" title="Move the view">✋</button><button type="button" data-su="v3:top" class="' + (S.su3top ? 'on' : '') + '" aria-label="Top view" title="Top view">▦</button><button type="button" data-su="v3:lab" class="' + (S.lab ? 'on' : '') + '" aria-label="Show names" title="Show names">🏷</button><button type="button" data-su="v3:night" class="' + (S.su3n ? 'on' : '') + '" aria-label="' + todLbl(S.su3n) + '" title="' + todLbl(S.su3n) + '">' + todIco(S.su3n) + '</button><button type="button" data-su="v3:home" aria-label="Whole space" title="Whole space">⌖</button></div>';
+const V3T = () => '<div class="pl-ab3t"><button type="button" data-su="v3:pan" class="' + (S.su3pan ? 'on' : '') + '" aria-label="Move the view" title="Move the view">✋</button><button type="button" data-su="v3:top" class="' + (S.su3top ? 'on' : '') + '" aria-label="Top view" title="Top view">▦</button><button type="button" data-su="v3:lab" class="' + (S.lab ? 'on' : '') + '" aria-label="Show names" title="Show names">🏷</button><button type="button" data-su="v3:night" class="' + (S.su3n ? 'on' : '') + '" aria-label="' + todLbl(S.su3n) + '" title="' + todLbl(S.su3n) + '">' + todIco(S.su3n) + '</button><button type="button" data-su="v3:eye" class="' + (S.su3eye != null ? 'on' : '') + '" aria-label="Eye level — live view" title="Eye level — live view">👁</button><button type="button" data-su="v3:home" aria-label="Whole space" title="Whole space">⌖</button></div>';
 const THPOOL = {   // plants per theme (what the 3D catalogue has; sun / semi-shade)
   tropical: { corner: { S: ['BANANA', 'TRAVELLER', 'FISHTAIL', 'FOXTAIL'], SS: ['ARECA', 'FISHTAIL', 'RHAPIS'] }, wall: { S: ['BIRDPARADISE', 'CROTON', 'HIBISCUS', 'IXORA', 'BANANA'], SS: ['SONGOFINDIA', 'CORDYLINE', 'SCHEFFLERA', 'CROTON'] }, accent: { S: ['BIRDPARADISE', 'BANANA', 'CROTON', 'TRAVELLER'], SS: ['SCHEFFLERA', 'BIRDPARADISE', 'CORDYLINE', 'SONGOFINDIA'] } },   // 293 (owner): loaded tropical
   turkish: { corner: { S: ['OLIVE', 'PHOENIX', 'ARECA'], SS: ['ARECA', 'RHAPIS'] }, wall: { S: ['BOUGAINVILLEA', 'MADHUMALTI', 'MOGRA', 'KANER'], SS: ['MOGRA', 'CHANDNI'] }, accent: { S: ['OLIVE', 'ADENIUM', 'CYCAS', 'KANER'], SS: ['CHANDNI', 'MOGRA'] }, olive: { S: ['OLIVE'], SS: ['OLIVE'] } },   // 294 (owner): Turkish — olives in pairs, bougainvillea, palms, jasmine
@@ -2461,7 +2462,7 @@ function suClick0(e) { const b = e.target.closest('[data-su]'); if (!b || b.disa
     case 'flr': if (su.flr === a[1]) { suStep(1); if (suRefresh(SUQ[su.q])) return; break; } su.flr = a[1]; su.turf = a[1] === 'garden'; adv(); break;
     case 'north': if (su.north === a[1] && a[1]) suStep(1); else { su.north = a[1]; adv(); } if (suRefresh(SUQ[su.q])) return; break;
     case 'v3': {   // 259 (owner): the setup's 3D can be looked round — zoom, move, top view, night — but nothing is edited there
-      const k = a[1]; if (k === 'zin') S3.zoom(0.8); else if (k === 'zout') S3.zoom(1.25); else if (k === 'home') { S3.home(); }
+      const k = a[1]; if (k === 'eye') { S.su3eye = S.su3eye == null ? 0 : null; su3Eye(); return; } if (k === 'spot') { if (S.su3eye != null) { S.su3eye += +a[2] || 1; su3Eye(); } return; } if (k === 'snd') { sndFlip(); su3Eye(); return; }   /* 461 */ if (S.su3eye != null && (k === 'home' || k === 'top')) { S.su3eye = null; su3Eye(); } if (k === 'zin') S3.zoom(0.8); else if (k === 'zout') S3.zoom(1.25); else if (k === 'home') { S3.home(); }
       else if (k === 'pan') { S.su3pan = !!S3.panMode(!b.classList.contains('on')); b.classList.toggle('on', S.su3pan); } else if (k === 'night') { const on = todNext(S.su3n); S.su3n = on; b.classList.toggle('on', !!on); b.textContent = todIco(on); b.title = todLbl(on); S3.busy(() => S3.nightMode(on), todMsg(on)); }
       else if (k === 'roof') { S.roofOff = S3.roofOff(!S.roofOff); const pb = SUEL && SUEL.querySelector('#plPk [data-su="v3:roof"]'); if (pb) { pb.classList.toggle('on', S.roofOff); pb.innerHTML = '<i>⌂</i>' + (S.roofOff ? 'Roof on' : 'Roof off'); } }
       else if (k === 'lab') { S.lab = !S.lab; return suPaint(); }
@@ -3610,6 +3611,7 @@ function vwSeen(k) { VW.seen.add(String(k).slice(0, 40)); }
 function vwDate(s) { try { return new Date(s).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return ''; } }
 function vwList() { const out = []; (S.items || []).forEach((it, i) => { if (!it || it.att || it.mode === 'tank' || it.mode === 'par' || it.mode === 'mst' || it.cat === 'pathway') return; const c = CAT[it.cat] || {}; out.push({ i, n: it.cat === 'feature' ? 'Feature wall' : it.label || c.t || it.cat, s: (() => { try { return itSpec(it); } catch (e) { return ''; } })(), cab: it.cat === 'cabin' || !!it.pod, old: !!it.old }); }); return out; }
 function vwSpots() { const t = S.site || {}, pw = +t.pw || 30, pd = +t.pd || 40, m = 3.2; const L = [['From the front', [pw / 2, pd - m], 0], ['From the back', [pw / 2, m], Math.PI], ['From the left', [m, pd / 2], -Math.PI / 2], ['From the right', [pw - m, pd / 2], Math.PI / 2], ['In the middle', [pw / 2, pd / 2], 0]];
+  (S.items || []).forEach(o => { if (!o || o.cat !== 'water' || o.later || L.length > 7) return; const f = foot(o), cx = +o.x + f[0] / 2, cz = +o.z + f[1] / 2; let dx = pw / 2 - cx, dz = pd / 2 - cz; const n = Math.hypot(dx, dz) || 1, r = Math.min(13, n); dx /= n; dz /= n; L.push(['By the water feature', [cx + dx * r, cz + dz * r], Math.atan2(dx, dz)]); });   /* 461: a spot facing each water feature */
   if (S.vwIn != null && S.items[S.vwIn]) { const it = S.items[S.vwIn], f = foot(it); L.unshift(['Inside the ' + ((CAT[it.cat] || {}).t || 'cabin').toLowerCase(), [+it.x + f[0] / 2, +it.z + Math.max(f[1] / 2, f[1] - 2)], 0, 5.9]); } return L; }
 function vwItems() { return S.vwIn == null ? S.items : S.items.map((o, i) => i === S.vwIn ? Object.assign({}, o, { vin: true }) : o); }
 function vwPanel() { const su = S.su || {}, sh = S.sh, own = S.vwOwnTh, cur = su.thm || su.theme, L = vwList();
@@ -3624,7 +3626,7 @@ function vwTools() { const B = (a, on, t, x, id) => `<button type="button" data-
     (S.vw2 ? '' : B('vw:eye', S.vwEye != null, 'Eye level', '👁', 'vwTe') + B('view', S.view === 'top', S.view === 'top' ? '3D view' : 'Top view', S.view === 'top' ? '🧊' : '▦') + B('zin', 0, 'Zoom in', '+') + B('zout', 0, 'Zoom out', '−') + B('vw:home', 0, 'Whole space', '⌖') + B('night', !!S.night, todLbl(S.night), todIco(S.night), 'vwTn') + B('lab', !!S.lab, 'Show names', '🏷')) +
     B('vw:tour', 0, 'Quick tour', '?', 'vwTq'); }
 function vwBar() { const box = EL.querySelector('.pl-3d'); if (!box) return; let el = box.querySelector('.vw-eyw'); if (!el) { el = document.createElement('div'); el.className = 'vw-eyw'; box.appendChild(el); } if (S.vwEye == null || S.vw2) { el.innerHTML = ''; return; } const L = vwSpots(), k = Math.min(S.vwEye, L.length - 1);
-  el.innerHTML = `<div class="vw-eb"><button type="button" data-pl="vw:spot:-1" aria-label="Previous spot">‹</button><span>👁 ${esc(L[k][0])}<small>Drag to look around</small></span><button type="button" data-pl="vw:spot:1" aria-label="Next spot">›</button><button type="button" data-pl="vw:eye" class="vw-ex">Exit</button></div>`; }
+  el.innerHTML = `<div class="vw-eb"><button type="button" data-pl="vw:spot:-1" aria-label="Previous spot">‹</button><span>👁 ${esc(L[k][0])}<small>Drag to look around</small></span><button type="button" data-pl="vw:spot:1" aria-label="Next spot">›</button>${sndBtn('data-pl', 'vw:snd')}<button type="button" data-pl="vw:eye" class="vw-ex">Exit</button></div>`; }
 function vwWm() { const box = EL.querySelector('.pl-3d'); if (!box) return; let w = box.querySelector('.vw-wm'); if (window.ASSIST && window.ASSIST.token) { if (w) w.remove(); return; }   /* 293: no email mark in team mode */ if (!w) { w = document.createElement('div'); w.className = 'vw-wm'; w.setAttribute('aria-hidden', 'true'); box.appendChild(w); }
   const m = esc(vwMail() || 'View only'), tx = `${m} · view only · outrr`; if (w.dataset.t !== tx) { w.dataset.t = tx; w.innerHTML = Array.from({ length: 40 }, () => `<span>${tx}</span>`).join(''); } }
 function vw2d() { const box = EL.querySelector('.pl-3d'); if (!box) return; let d = box.querySelector('.vw-2d'); if (!S.vw2) { if (d) d.remove(); return; } if (!d) { d = document.createElement('div'); d.className = 'vw-2d'; box.insertBefore(d, box.querySelector('.vw-wm')); }
@@ -3648,23 +3650,44 @@ function vwDraw() {
   try { S3.show(document.getElementById('pl3d'), { creepers: crOn(), site: S.site, items: vwItems(), roofOff: S.vwIn != null, sel: S.sel, cabinCfg, cabinLay, pergolaSku: 'MTO-PG-OV', noDrag: true, theme: su.theme || 'natural', fmix: su.fmix, night: S.night || false, labels: !!S.lab }, { view: S.view }); } catch (e) { if (window.console) console.warn(e); }
   vwPoll(); if (!S.vwTourDone) { S.vwTourDone = true; let seen = false; try { seen = !!localStorage.getItem('outrr_vw_tour'); } catch (e) {} if (!seen) setTimeout(() => vwTour(0), 700); }
 }
-function vwEyeGo() { const L = vwSpots(); if (S.vwEye == null) { S3.eye(false); return; } S.vwEye = ((S.vwEye % L.length) + L.length) % L.length; const s = L[S.vwEye]; S3.eye(true, s[1], s[2], s[3]); vwBar(); }
+/* 461 (owner): eye level is the live view — the water runs and the leaves move (space3d), with the sound of water and the theme's music. Nothing plays outside eye level; 🔊 mutes it (kept on the device). */
+const SND = { ctx: null, wg: null, mu: null, src: '' }, SND_TH = { tropical: 'lounge-1', turkish: 'warm-1', santorini: 'lounge-2', modern: 'lounge-3', boho: 'warm-2', fusion: 'warm-3' };
+function sndMuted() { try { return localStorage.getItem('outrr_snd') === '0'; } catch (e) { return false; } }
+function sndStop() { try { if (SND.wg && SND.ctx) SND.wg.gain.setTargetAtTime(0, SND.ctx.currentTime, 0.15); if (SND.mu) SND.mu.pause(); } catch (e) {} }
+function sndGo(pt) { if (!pt || sndMuted()) return sndStop();
+  try { let d = 1e9; (S.items || []).forEach(o => { if (!o || o.cat !== 'water' || o.later) return; const f = foot(o); d = Math.min(d, Math.hypot(+o.x + f[0] / 2 - pt[0], +o.z + f[1] / 2 - pt[1])); });   /* water: only with a water feature on the plan, louder near it */
+    if (d < 1e8) { const AC = window.AudioContext || window.webkitAudioContext; if (!SND.ctx && AC) { const c = SND.ctx = new AC(), n = c.sampleRate * 2, bf = c.createBuffer(1, n, c.sampleRate), ch = bf.getChannelData(0); let l = 0; for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; l = l * 0.6 + w * 0.4; ch[i] = l; }
+        const src = c.createBufferSource(); src.buffer = bf; src.loop = true; const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 500; const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 4200; SND.wg = c.createGain(); SND.wg.gain.value = 0; src.connect(hp); hp.connect(lp); lp.connect(SND.wg); SND.wg.connect(c.destination); src.start(); }
+      if (SND.ctx) { if (SND.ctx.state === 'suspended') SND.ctx.resume(); SND.wg.gain.setTargetAtTime(Math.max(0.015, 0.11 / (1 + d / 9)), SND.ctx.currentTime, 0.4); } } else if (SND.wg && SND.ctx) SND.wg.gain.setTargetAtTime(0, SND.ctx.currentTime, 0.15);
+    const th = (S.su && (S.su.thm || S.su.theme)) || '', f = SND_TH[th] || 'lounge-1', url = '/audio/' + f + '.mp3'; if (!SND.mu) { SND.mu = new Audio(); SND.mu.loop = true; SND.mu.volume = 0.2; SND.mu.preload = 'none'; } if (SND.src !== url) { SND.src = url; SND.mu.src = url; } const pr = SND.mu.play(); if (pr && pr.catch) pr.catch(() => {});
+  } catch (e) {} }
+function eyeOff3() { sndStop(); try { S3.eye(false); } catch (e) {} }
+function sndBtn(attr, code) { return `<button type="button" ${attr}="${code}" aria-label="${sndMuted() ? 'Sound on' : 'Sound off'}" title="${sndMuted() ? 'Sound on' : 'Sound off'}" style="font-size:16px">${sndMuted() ? '🔇' : '🔊'}</button>`; }
+function sndFlip() { try { localStorage.setItem('outrr_snd', sndMuted() ? '1' : '0'); } catch (e) {} }
+/* the same eye level in the designer's own 3D (the setup's 3D): 👁 in its tools */
+function su3Eye() { const el = document.getElementById('suab3d'); let bx = el && el.querySelector('.vw-eyw'); if (S.su3eye == null || !el) { S.su3eye = null; eyeOff3(); if (bx) bx.remove(); const tb = el && el.querySelector('[data-su="v3:eye"]'); if (tb) tb.classList.remove('on'); return; }
+  const L = vwSpots(); S.su3eye = ((S.su3eye % L.length) + L.length) % L.length; const s = L[S.su3eye]; if (S.su3top) { S.su3top = false; S3.topView(false); } S._eyeK = S._v3k; S3.eye(true, s[1], s[2], s[3]); sndGo(s[1]);
+  if (!bx) { bx = document.createElement('div'); bx.className = 'vw-eyw'; bx.style.cssText = 'bottom:auto;top:0'; el.appendChild(bx); } const tb = el.querySelector('[data-su="v3:eye"]'); if (tb) tb.classList.add('on');
+  bx.innerHTML = `<div class="vw-eb" style="bottom:auto;top:14px"><button type="button" data-su="v3:spot:-1" aria-label="Previous spot">‹</button><span>👁 ${esc(s[0])}<small>Drag to look around</small></span><button type="button" data-su="v3:spot:1" aria-label="Next spot">›</button>${sndBtn('data-su', 'v3:snd')}<button type="button" data-su="v3:eye" class="vw-ex">Exit</button></div>`; }
+function su3EyeSync() { if (!S || S.su3eye == null) return; const el = document.getElementById('suab3d'); if (!el || S._eyeK !== S._v3k) { S.su3eye = null; return su3Eye(); } if (!el.querySelector('.vw-eyw')) su3Eye(); }
+function vwEyeGo() { const L = vwSpots(); if (S.vwEye == null) { eyeOff3(); return; } S.vwEye = ((S.vwEye % L.length) + L.length) % L.length; const s = L[S.vwEye]; S3.eye(true, s[1], s[2], s[3]); sndGo(s[1]); vwBar(); }
 function vwAct(a) {   // the viewer's buttons; true = draw again
   const k = a[1];
   switch (a[0]) {
     case 'close': VW.flush && VW.flush(); close(); return;
     case 'zin': case 'zout': case 'lab': return act(a);
     case 'night': S.night = todNext(S.night); vwSeen(S.night === 'eve' ? 'evening' : S.night ? 'night' : 'day'); return S3.busy(() => draw(false), todMsg(S.night));
-    case 'view': if (S.vwEye != null) { S.vwEye = null; S3.eye(false); } S.view = S.view === 'top' ? '3d' : 'top'; return true;
+    case 'view': if (S.vwEye != null) { S.vwEye = null; eyeOff3(); } S.view = S.view === 'top' ? '3d' : 'top'; return true;
     case 'shretry': case 'shcopy': return;
     case 'vw':
-      if (k === 'home') { if (S.vwEye != null) { S.vwEye = null; S3.eye(false); vwBar(); return true; } return S3.home(); }
-      if (k === '2d') { S.vw2 = !S.vw2; if (S.vw2) { vwSeen('2d'); if (S.vwEye != null) { S.vwEye = null; S3.eye(false); } } else { S.vwMs = false; S.vwPts = []; } return true; }
+      if (k === 'home') { if (S.vwEye != null) { S.vwEye = null; eyeOff3(); vwBar(); return true; } return S3.home(); }
+      if (k === '2d') { S.vw2 = !S.vw2; if (S.vw2) { vwSeen('2d'); if (S.vwEye != null) { S.vwEye = null; eyeOff3(); } } else { S.vwMs = false; S.vwPts = []; } return true; }
       if (k === 'ms') { S.vwMs = !S.vwMs; S.vwPts = []; if (S.vwMs) { S.vw2 = true; vwSeen('measure'); } return true; }
-      if (k === 'eye') { if (S.vwEye != null) { S.vwEye = null; S3.eye(false); vwBar(); return true; } S.vwEye = 0; S.vw2 = false; S.vwMs = false; if (S.view === 'top') { S.view = '3d'; draw(false); } vwSeen('eye'); vwEyeGo(); return true; }
+      if (k === 'eye') { if (S.vwEye != null) { S.vwEye = null; eyeOff3(); vwBar(); return true; } S.vwEye = 0; S.vw2 = false; S.vwMs = false; if (S.view === 'top') { S.view = '3d'; draw(false); } vwSeen('eye'); vwEyeGo(); return true; }
       if (k === 'spot') { if (S.vwEye == null) return; S.vwEye += +a[2] || 1; vwEyeGo(); return; }
+      if (k === 'snd') { sndFlip(); if (S.vwEye != null) vwEyeGo(); return; }
       if (k === 'sel') { const i = +a[2]; S.sel = S.sel === i ? null : i; return true; }
-      if (k === 'in') { const i = +a[2], it = S.items[i]; if (!it) return; if (S.vwIn === i) { S.vwIn = null; S.sel = null; S3.home(); return true; } S.vwIn = i; S.sel = null; S.vw2 = false; vwSeen('inside'); if (S.vwEye != null) { S.vwEye = null; S3.eye(false); } if (S.view === 'top') S.view = '3d'; draw(false);
+      if (k === 'in') { const i = +a[2], it = S.items[i]; if (!it) return; if (S.vwIn === i) { S.vwIn = null; S.sel = null; S3.home(); return true; } S.vwIn = i; S.sel = null; S.vw2 = false; vwSeen('inside'); if (S.vwEye != null) { S.vwEye = null; eyeOff3(); } if (S.view === 'top') S.view = '3d'; draw(false);
         const f = foot(it), cx = +it.x + f[0] / 2, cz = +it.z + f[1] / 2, m = Math.max(f[0], f[1]); S3.look([cx, m * 1.35 + 9, cz + m * 1.1 + 5], [cx, 1, cz]); return; }
       if (k === 'th') { const th = a[2]; if (!th || (S.su && (S.su.thm || S.su.theme) === th)) return; vwSeen('theme:' + th); if (th === S.vwOwnTh) { S.vwTheme = null; vwFetch(true); return; } S.vwTheme = th; try { themeApply(th, true); } catch (e) { console.warn(e); } return true; }
       if (k === 'tour') { vwSeen('tour'); vwTour(0); return; }
@@ -3686,7 +3709,7 @@ function vwPoll() { if (VW.t || assistTok()) return; VW.at = Date.now();
   const tick = async (fin) => { if (!vwOn() || !EL || EL.style.display === 'none') { clearInterval(VW.t); VW.t = null; return; }
     const now = Date.now(), vis = !document.hidden; if (vis) VW.sec += Math.min(60, (now - VW.at) / 1000); VW.at = now; const secs = Math.round(VW.sec); VW.sec -= secs;
     let r = null; try { r = await rpc('shared_view_ping', { p_id: S.sh.id, p_secs: secs, p_seen: Array.from(VW.seen) }); } catch (e) { return; } if (fin || !r) return;
-    if (r.ok === false) { S.vwEnd = r.msg || 'This share has ended'; clearInterval(VW.t); VW.t = null; S3.eye(false); draw(false); return; }
+    if (r.ok === false) { S.vwEnd = r.msg || 'This share has ended'; clearInterval(VW.t); VW.t = null; eyeOff3(); draw(false); return; }
     if (r.role && r.role !== 'view') { clearInterval(VW.t); VW.t = null; return openShared(S.sh.id); }
     if (r.updated_at && r.updated_at !== S.vwUpd) vwFetch(!S.vwUpd); };
   VW.flush = () => tick(true); VW.t = setInterval(() => tick(false), 20000); }
@@ -4015,7 +4038,7 @@ function exitAsk(go) {   // 266 (owner): ✕ asks first
   const old = document.getElementById('plExit'); if (old) old.remove(); const d = document.createElement('div'); d.id = 'plExit'; d.className = 'pl-exit';
   d.innerHTML = '<div><b>Are you sure you want to exit?</b><p>' + (S && (S.ro || S.saveErr) ? 'Your latest changes are NOT saved to the plan yet — they are kept on this device and offered back when you open it again.' : 'Your progress is saved — you can come back to it later.') + '</p><div><button type="button" data-x="0">Stay</button><button type="button" class="pl-go" data-x="1">Exit</button></div></div>';
   d.addEventListener('click', e => { const b = e.target.closest('[data-x]'); if (e.target === d || b) { d.remove(); if (b && b.dataset.x === '1') { try { save(); } catch (er) {} go(); } } }); document.body.appendChild(d); }
-function close() { lockGo(false); if (S) S.ro = null; roBan(); document.body.classList.remove('vw-on'); try { if (S && S.vwEye != null) { S.vwEye = null; S3.eye(false); } } catch (e) {} if (EL) EL.style.display = 'none'; document.body.style.overflow = ''; try { const u = new URL(location.href); if (u.searchParams.has('plan')) { u.searchParams.delete('plan'); history.replaceState(history.state, '', u.pathname + (u.search || '') + u.hash); } } catch (e) {} }
+function close() { lockGo(false); if (S) S.ro = null; roBan(); document.body.classList.remove('vw-on'); try { if (S && (S.vwEye != null || S.su3eye != null)) { S.vwEye = null; S.su3eye = null; eyeOff3(); } sndStop(); } catch (e) {} if (EL) EL.style.display = 'none'; document.body.style.overflow = ''; try { const u = new URL(location.href); if (u.searchParams.has('plan')) { u.searchParams.delete('plan'); history.replaceState(history.state, '', u.pathname + (u.search || '') + u.hash); } } catch (e) {} }
 
 function putPieces(list) {   // 199: each piece takes a placeholder's spot (same kind, no design yet), else a free spot in a row; things already there stay
   if (list[0] && list[0].cat === 'privacy' && list[0].mode === 'par') {   // 211: a parapet / boundary-wall screen design takes the plan's parapet screen (or goes on the parapet)
@@ -4089,7 +4112,7 @@ async function openSaved(id, sales) {   // My account → Saved plans → Open; 
   try { const v = sales ? await anonRpc('sales_plan_get', { p_token: assistTok(), p_id: id }) : await rpc('plan_get', { p_id: id }); if (!v) throw new Error('Plan not found'); const u0 = unsGet(v);
     const ro = !!(sales && window.ASSIST && window.ASSIST.rights && window.ASSIST.rights.ro);   /* 289: View in the admin = a view-only team pass */
     localStorage.setItem(KEY, JSON.stringify({ v: 1, step: v.step || 1, site: v.site, items: v.items || [], ...(x => ({ su: doneOpen(x.su, v.items), bsel: x.bsel || null, ctabs: x.ctabs || [] }))(setupFor(v)), pid: v.id, pname: v.name, source: v.source, sh: ro ? { id: v.id, role: 'view', owner: 'View only · team mode' } : null }));
-    open({ reload: true }); S._sync = jst({ site: v.site, items: v.items || [] }); if (ro) { Object.assign(S, { vwUpd: v.updated_at, vwTill: null, vwEnd: null, vwOwnTh: undefined, vwTheme: null, vw2: false, vwMs: false, vwPts: [], vwEye: null, vwIn: null, sel: null, view: '3d' }); try { S3.eye(false); } catch (e) {} draw(false); return; } if (!sales) lockGo(true); unsOffer(v, u0);
+    open({ reload: true }); S._sync = jst({ site: v.site, items: v.items || [] }); if (ro) { Object.assign(S, { vwUpd: v.updated_at, vwTill: null, vwEnd: null, vwOwnTh: undefined, vwTheme: null, vw2: false, vwMs: false, vwPts: [], vwEye: null, vwIn: null, sel: null, view: '3d' }); try { eyeOff3(); } catch (e) {} draw(false); return; } if (!sales) lockGo(true); unsOffer(v, u0);
   } catch (e) { alert(e.message || 'Could not open the plan'); }
 }
 // 224: a plan someone shared with me (My account → Shared with me) — view, or edit when nobody else is editing; one editor at a time
@@ -4097,7 +4120,7 @@ async function openShared(id) {
   try { const v = await rpc('shared_plan_get', { p_id: id }); if (!v) throw new Error('Plan not found');
     if (v.role === 'owner') return openSaved(id); const u0 = unsGet(v);
     localStorage.setItem(KEY, JSON.stringify({ v: 1, step: v.step || 1, site: v.site, items: v.items || [], ...(x => ({ su: doneOpen(x.su, v.items), bsel: x.bsel || null, ctabs: x.ctabs || [] }))(setupFor(v)), pid: v.id, pname: v.name, source: v.source, sh: { id: v.id, role: v.role, owner: v.owner } }));
-    open({ reload: true }); S._sync = jst({ site: v.site, items: v.items || [] }); if (v.role === 'view') { Object.assign(S, { vwUpd: v.updated_at, vwTill: v.expires_at, vwEnd: null, vwOwnTh: undefined, vwTheme: null, vw2: false, vwMs: false, vwPts: [], vwEye: null, vwIn: null, sel: null, view: '3d' }); try { S3.eye(false); } catch (e) {} draw(false); } S.ro = v.role === 'edit' && v.editing ? v.editing : null; paintSaved(); if (v.role === 'edit') { lockGo(true); unsOffer(v, u0); }
+    open({ reload: true }); S._sync = jst({ site: v.site, items: v.items || [] }); if (v.role === 'view') { Object.assign(S, { vwUpd: v.updated_at, vwTill: v.expires_at, vwEnd: null, vwOwnTh: undefined, vwTheme: null, vw2: false, vwMs: false, vwPts: [], vwEye: null, vwIn: null, sel: null, view: '3d' }); try { eyeOff3(); } catch (e) {} draw(false); } S.ro = v.role === 'edit' && v.editing ? v.editing : null; paintSaved(); if (v.role === 'edit') { lockGo(true); unsOffer(v, u0); }
   } catch (e) { alert(e.message || 'Could not open the plan'); }
 }
 let lockT = null, lockId = null;
@@ -4132,7 +4155,7 @@ async function lockFresh() {   /* 451: back after being idle — if someone else
     if (jst({ site: v.site, items: v.items || [] }) === S._sync) return; clearTimeout(cloudT);
     await (sh && sh.role !== 'owner' ? openShared(id) : openSaved(id)); suToast('Loaded the latest version — someone changed this plan while you were away'); } catch (e) {} }
 ['pointerdown', 'keydown', 'wheel'].forEach(e => addEventListener(e, lockWake, { capture: true, passive: true }));
-document.addEventListener('visibilitychange', () => { if (document.hidden) { if (lockTick) lockTick(); } else lockWake(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { sndStop(); if (lockTick) lockTick(); } else lockWake(); });
 function roBan() {   /* 451: 'X is editing' was only in the main header (hidden under the setup) — a banner everyone sees */
   let d = document.getElementById('plRoBan'); const on = S && (S.ro || S.saveErr) && EL && EL.style.display !== 'none'; if (!on) { if (d) d.remove(); return; }
   if (!d) { d = document.createElement('div'); d.id = 'plRoBan'; d.style.cssText = 'position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:2147483000;background:#9B2C22;color:#fff;border-radius:12px;padding:10px 14px;font:500 13px Inter,system-ui,sans-serif;display:flex;gap:10px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:92vw';
