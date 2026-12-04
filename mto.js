@@ -88,6 +88,7 @@
     if (cbBigOn()) { Lmax = Math.max(Lmax, 80); Wmax = Math.max(Wmax, 40); }   /* 433 (owner: Amanpreet's 23′ 11″ × 20′ 8″ cabin — every option in the customiser said 'not possible here'): a cabin from the planner may be bigger than the catalogue (268: up to 80 × 40, confirmed by our team) — it was refused here as 'Width must be 4 to 20 ft', so no option could be priced */
     var L = num(lay.L), W = num(lay.W);
     var in12 = function (v) { return v != null && Math.abs(v * 12 - Math.round(v * 12)) <= 0.001; };   /* 394 (owner): feet + inches (= _mto_cabin 261) */
+    if (lay._sub === '1' && lay._free) { Lmin = Math.min(Lmin, 2); Wmin = Math.min(Wmin, 2); }   /* 462: a shallow planner wing */
     if (L == null || !in12(L) || L < Lmin || L > Lmax) return { ok: false, error: 'Length must be ' + Lmin + ' to ' + Lmax + ' ft' };
     if (W == null || !in12(W) || W < Wmin || W > Wmax) return { ok: false, error: 'Width must be ' + Wmin + ' to ' + Wmax + ' ft' };
     if (!((num(c.shell) || 0) > 0) || !arr(c.bays).length) return { ok: false, error: 'This design is not ready to order yet' };
@@ -158,7 +159,7 @@
         lines.push({ name: 'Pergola projection ' + dep + ' ft deep · ' + plen + ' ft (' + psd.join(', ') + ')' + (ncor ? ' + ' + ncor + ' corner' + (ncor > 1 ? 's' : '') : '') + ' · ' + [nm(pdz), nm(ptp), nm(pun)].filter(function (x) { return x != null; }).join(', ') + ' · lights included', amount: a2 }); total += a2; }
       pj = { sides: psd, design: nm(pdz), top: nm(ptp), under: nm(pun) };
       /* 428 (owner): a deck under the projection — factory-made MS frame + 18 mm cement board, its own floor finish (default = the cabin's) */
-      if (plen > 0 && lp.floor !== 'none' && isObj(c.proj.deck) && arr(c.floors).length) { var pfl = pick(c.floors, lp.floor || lay.floor), par = Math.round((plen * dep + ncor * dep * dep) * 100) / 100;
+      if (false && plen > 0 && lp.floor !== 'none' && isObj(c.proj.deck) && arr(c.floors).length) { var pfl = pick(c.floors, lp.floor || lay.floor), par = Math.round((plen * dep + ncor * dep * dep) * 100) / 100;
         a2 = rnd(par * ((num(c.proj.deck.rate) || 0) + (num(pfl && pfl.rate) || 0))); lines.push({ name: 'Deck under the projection · ' + par + ' sq ft · MS frame + 18 mm cement board · ' + nm(pfl), amount: a2 }); total += a2; pj.floor = nm(pfl); pj.deck = par; }
     }
     // 188: floor finish (always one), wall finish + shade per wall, deck profile light per side
@@ -212,7 +213,7 @@
     if (rx > 0) { a2 = rnd(rx); lines.push({ name: 'Bigger rooms · ' + rxs.join(', '), amount: a2 }); total += a2; }
     var wout = null, wg = lay.wing;   /* 255: an L / T cabin — the wing is priced like a cabin of its own (= _mto_cabin) */
     if (lay._sub !== '1' && wg && typeof wg === 'object' && SIDES.indexOf(wg.side) >= 0) {
-      var cb2 = cabin(c, { L: wg.L, W: wg.W, walls: wg.walls, roof: lay.roof, height: lay.height, hclear: lay.hclear, panel: lay.panel, glass: lay.glass, frame: lay.frame, floor: lay.floor, ceiling_type: lay.ceiling_type, wall_fin: lay.wall_fin, tracks: lay.tracks, full_doors: lay.full_doors, sdoor: lay.sdoor, winsz: (function () { var r = {}, o = isObj(lay.winsz) ? lay.winsz : {}; for (var kk in o) if (kk.indexOf('w_') === 0) r[kk.slice(2)] = o[kk]; return r; })(), items: (num((lay.items || {}).ceiling) || 0) > 0 ? { ceiling: 1 } : {}, _sub: '1' });
+      var cb2 = cabin(c, { L: wg.L, W: wg.W, walls: wg.walls, roof: lay.roof, height: lay.height, hclear: lay.hclear, panel: lay.panel, glass: lay.glass, frame: lay.frame, floor: lay.floor, ceiling_type: lay.ceiling_type, wall_fin: lay.wall_fin, tracks: lay.tracks, full_doors: lay.full_doors, sdoor: lay.sdoor, winsz: (function () { var r = {}, o = isObj(lay.winsz) ? lay.winsz : {}; for (var kk in o) if (kk.indexOf('w_') === 0) r[kk.slice(2)] = o[kk]; return r; })(), items: (num((lay.items || {}).ceiling) || 0) > 0 ? { ceiling: 1 } : {}, _sub: '1', _free: !!wg.free });
       if (!cb2.ok) return { ok: false, error: 'Wing: ' + (cb2.error || 'check it') };
       cb2.lines.forEach(function (x) { if ((num(x.amount) || 0) !== 0 || !/^Spec/.test(x.name)) lines.push({ name: 'Wing · ' + x.name, amount: x.amount }); });
       total += cb2.total; fl += cb2.floor; wout = { side: wg.side, at: Math.max(Math.floor(num(wg.at) || 0), 0), n: Math.floor(num(wg.n) || 2), d: Math.floor(num(wg.d) || 8), shape: wg.shape, L: cb2.L, W: cb2.W, walls: cb2.layout.walls };
@@ -574,6 +575,7 @@
   try { document.addEventListener('toggle', function (e) { var d = e.target; if (!d || !d.classList || !d.classList.contains('cb-cat') || !S) return; var nm = d.getAttribute('data-cbcg'); if (d.open) { S.cbCatOpen = nm; document.querySelectorAll('details.cb-cat[open]').forEach(function (x) { if (x !== d) x.open = false; }); } else if (S.cbCatOpen === nm) S.cbCatOpen = null; }, true); } catch (e) {}   /* 420: one group open at a time */
   window.mtoCbExtFix = function (c, lay) { try { cbExtFix(c, lay); } catch (e) { if (window.console) console.warn(e); } };
   function cbSync(c, lay) {   // quantities follow what is placed
+    if (lay && lay.proj && typeof lay.proj === 'object') lay.proj.floor = 'none';   /* 462: no deck under the projection (owner) */
     try { cbExtFix(c, lay); } catch (e) {}
     arr(lay.places).forEach(function (p) { if (/part$/.test(p.key)) cbJoin(c, lay, p); });   /* 399: partition corners always flush (old plans too) */
     var items = {}, k; for (k in (lay.items || {})) items[k] = lay.items[k];
@@ -1046,9 +1048,10 @@
     var o = lay && lay.wing; if (!o || typeof o !== 'object' || SIDES.indexOf(o.side) < 0) return null;
     var bay = num(c.bay) || 4, n0 = cbN(c, lay, o.side), len0 = cbLen(c, lay, o.side); if (n0 < 3) return null;
     o.n = Math.max(2, Math.min(n0 - 1, Math.floor(num(o.n) || 2))); o.at = Math.max(0, Math.min(n0 - o.n, Math.floor(num(o.at) || 0)));
-    o.d = Math.max(num(c.W && c.W.min) || 8, Math.min(num(c.W && c.W.max) || 20, Math.round(num(o.d) || 8)));
+    o.d = o.free ? Math.max(2, Math.min(40, Math.round((num(o.d) || 8) * 12) / 12)) : Math.max(num(c.W && c.W.min) || 8, Math.min(num(c.W && c.W.max) || 20, Math.round(num(o.d) || 8)));   /* 462: a wing made in the planner by stretching up to a stairs room may be shallow (2 ft+, to the inch) */
     var u0 = o.at * bay, u1 = o.at + o.n >= n0 ? len0 : Math.min((o.at + o.n) * bay, len0), ln = u1 - u0, Lm = num(lay.L), Wm = num(lay.W), hz = o.side === 'front' || o.side === 'back';
-    if (ln < (num(c.L && c.L.min) || 8)) { o.n = Math.min(n0 - 1, o.n + 1); u1 = o.at + o.n >= n0 ? len0 : Math.min((o.at + o.n) * bay, len0); ln = u1 - u0; }   /* 377: a wing running to the end of its side takes the last (odd-sized) bay too */
+    if (o.free && num(o.u0) != null && num(o.u1) != null) { u0 = Math.max(0, Math.min(len0 - 2, num(o.u0))); u1 = Math.max(u0 + 2, Math.min(len0, num(o.u1))); ln = u1 - u0; }   /* 462: a planner wing runs exactly beside the stairs room (its open bays = the whole bays inside it) */
+    if (!o.free && ln < (num(c.L && c.L.min) || 8)) { o.n = Math.min(n0 - 1, o.n + 1); u1 = o.at + o.n >= n0 ? len0 : Math.min((o.at + o.n) * bay, len0); ln = u1 - u0; }   /* 377: a wing running to the end of its side takes the last (odd-sized) bay too */
     o.L = hz ? ln : o.d; o.W = hz ? o.d : ln;
     var x = o.side === 'front' || o.side === 'back' ? u0 : o.side === 'right' ? Lm : -o.d, y = o.side === 'front' ? Wm : o.side === 'back' ? -o.d : Wm - u1;
     return { o: o, side: o.side, shared: WG_SH[o.side], at: o.at, n: o.n, x: x, y: y, L: o.L, W: o.W, u0: u0, u1: u1 };
@@ -1186,8 +1189,8 @@
     try { var cv = document.createElement('canvas'); if (!(cv.getContext('webgl2') || cv.getContext('webgl'))) { C3.st = -1; return; } } catch (er) { C3.st = -1; return; }
     C3.st = 1;
     var ready = function () { C3.st = window.Cabin3D ? 2 : -1; if (S && S.pdp && document.getElementById('cbStage')) cbStage(); mount3d(); };   // 3D ready: show its views, furniture and edit bar
-    try { new Function('u', 'return import(u)')('/cabin3d.js?v=322').then(ready, function () { C3.st = -1; }); }   // dynamic import: not touched by the page's <head> changes
-    catch (er) { var sc = document.createElement('script'); sc.type = 'module'; sc.src = '/cabin3d.js?v=322'; sc.onload = ready; sc.onerror = function () { C3.st = -1; }; document.body.appendChild(sc); }
+    try { new Function('u', 'return import(u)')('/cabin3d.js?v=323').then(ready, function () { C3.st = -1; }); }   // dynamic import: not touched by the page's <head> changes
+    catch (er) { var sc = document.createElement('script'); sc.type = 'module'; sc.src = '/cabin3d.js?v=323'; sc.onload = ready; sc.onerror = function () { C3.st = -1; }; document.body.appendChild(sc); }
   }
   function wzIso(c, lay, small) {   // a 3D-looking sketch of the layout (front + right side), like the drawings
     var L = num(lay.L), W = num(lay.W), H = cbH(lay), bay = num(c.bay) || 4, C = 0.866, Sn = 0.5;
@@ -1330,7 +1333,7 @@
   // 202: the terrace one kind of question at a time — Quick: Space → Road → Staircase room; Detailed: Space → Roads → Boundary wall → Corners → On the roof
   // 216: closest real terraces (as built) for the answers so far, fitted live — terrace-match.js (same as the planner)
   var TMM = null, TMP = null;
-  var P2M = null; function p2Get(cb) { if (P2M) return P2M; new Function('u', 'return import(u)')('/plan2d.js?v=63').then(function (m) { P2M = m; if (cb) cb(); }, function () {}); return null; }   // 234: the 2D plan / CAD dimensions
+  var P2M = null; function p2Get(cb) { if (P2M) return P2M; new Function('u', 'return import(u)')('/plan2d.js?v=64').then(function (m) { P2M = m; if (cb) cb(); }, function () {}); return null; }   // 234: the 2D plan / CAD dimensions
   function tmGet() { if (!TMP) TMP = new Function('u', 'return import(u)')('/terrace-match.js?v=5').then(function (m) { return m.load().then(function () { TMM = m; }); }).catch(function () {}); return TMM; }
   function tsTpl() {
     var t = S.site, M = tmGet(), btn = function (attr, isOn, txt) { return '<button type="button" ' + attr + ' class="' + (isOn ? 'on' : '') + '" aria-pressed="' + !!isOn + '">' + txt + '</button>'; };
@@ -1620,7 +1623,7 @@
         h += '<p class="wz-lbl wz-nb">Projection over the walls · ' + fi(num(P.depth) || 1.5).replace("'-", '′ ').replace('"', '″') + ' deep — on which walls?</p><div class="wz-tabs">' + WZ_SIDES.map(function (sd) { var on = sides.indexOf(sd[0]) >= 0; return '<button type="button" data-wzpj="' + sd[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '">' + (on ? '✓ ' : '') + sd[1] + '</button>'; }).join('') + '</div>';
         var pset = function (key, list, lbl, attr) { list = arr(list); if (!list.length) return ''; return '<p class="wz-lbl wz-nb">' + lbl + '</p>' + wzCards(list.map(function (x) { return [x.name, x.name, '']; }), lp[key] || list[0].name, attr, function (x) { return wzTry(c, lay, function (l2) { l2.proj = Object.assign({}, l2.proj); l2.proj[key] = x[0]; }); }); };
         if (!lay.use && sides.length) h += pset('design', P.designs, 'Pergola design', 'data-wzpd') + pset('top', P.tops, 'Cover on top', 'data-wzpt') + pset('under', P.unders, 'Underneath', 'data-wzpu');   /* 368: a pod keeps only a small projection over the door */
-        if (sides.length && P.deck && typeof P.deck === 'object' && arr(c.floors).length) { var FLP = arr(c.floors); h += '<p class="wz-lbl wz-nb">Deck under the projection — its floor</p>' + wzCards([['none', 'No deck', 'the terrace floor runs under it']].concat(FLP.map(function (x) { return [x.name, x.name, rs(num(P.deck.rate) + num(x.rate)) + ' / sq ft']; })), lp.floor || lay.floor || FLP[0].name, 'data-wzpf', function (x) { return wzTry(c, lay, function (l2) { l2.proj = Object.assign({}, l2.proj); l2.proj.floor = x[0]; }); }) + '<p class="wz-sub" style="margin-top:4px">Factory-made MS frame + 18 mm cement board, level with the cabin floor</p>'; }   /* 428 */
+        if (false && sides.length && P.deck && typeof P.deck === 'object' && arr(c.floors).length) { var FLP = arr(c.floors); h += '<p class="wz-lbl wz-nb">Deck under the projection — its floor</p>' + wzCards([['none', 'No deck', 'the terrace floor runs under it']].concat(FLP.map(function (x) { return [x.name, x.name, rs(num(P.deck.rate) + num(x.rate)) + ' / sq ft']; })), lp.floor || lay.floor || FLP[0].name, 'data-wzpf', function (x) { return wzTry(c, lay, function (l2) { l2.proj = Object.assign({}, l2.proj); l2.proj.floor = x[0]; }); }) + '<p class="wz-sub" style="margin-top:4px">Factory-made MS frame + 18 mm cement board, level with the cabin floor</p>'; }   /* 428 */
         h += '<div class="wz-note">💡 Lights under the projection are always included.</div>';
       }
       if (num(c.deck_light) && !lay.use) {   // 188 · 368: not on pods
@@ -2606,6 +2609,13 @@
     bad.forEach(function (sd) { var f = cbBay(c, 'puf') ? 'puf' : cbFill(c); lay.walls[sd] = lay.walls[sd].map(function (k) { return isD(k) ? f : k; }); });
     if (!has) { var sd = ['front', 'right', 'left', 'back'].filter(function (q) { return open.indexOf(q) >= 0; }).sort(function (a, b) { return cbN(c, lay, b) - cbN(c, lay, a); })[0], n = cbN(c, lay, sd); cbSet(c, lay, sd, Math.max(0, Math.floor((n - 1) / 2)), dk); }
     try { cbSync(c, lay); } catch (e) {} return true; };
+  window.mtoCabParts = function (id, lay) { var x = PRODS[id], c = x && x.cz && x.cz.cabin; if (!c || !lay) return null; var g = lay.wing ? cbWing(c, lay) : null; return { main: { x: 0, y: 0, L: num(lay.L) || 12, W: num(lay.W) || 10 }, wing: g ? { x: g.x, y: g.y, L: g.L, W: g.W, side: g.side, u0: g.u0, u1: g.u1 } : null, bb: cbBBox(c, lay), bay: num(c.bay) || 4 }; };   /* 462: main box + wing in the cabin's own feet (x along L, y to the front) */
+  window.mtoCabWing = function (id, lay, w) {   /* 462: put / take off a wing on a planner cabin — w = {side, end: 'start' | 'end', len (ft along), d (ft deep)}; null = no wing */
+    var x = PRODS[id], c = x && x.cz && x.cz.cabin; if (!c || !lay || !lay.walls) return null; var l = cbClone(lay); delete l.wing; cbShapeFix(c, l);
+    if (w) { var bay = num(c.bay) || 4, n0 = cbN(c, l, w.side), len0 = cbLen(c, l, w.side); if (n0 < 3) return null; var n, at;
+      var ln = Math.min(len0 - 2, Math.floor(num(w.len) * 12 + 0.001) / 12), u0 = w.end === 'end' ? len0 - ln : 0, u1 = w.end === 'end' ? len0 : ln; at = Math.ceil(u0 / bay - 0.01); n = (u1 >= len0 - 0.01 ? n0 : Math.floor(u1 / bay + 0.01)) - at;
+      if (n < 2 || n > n0 - 1) return null; l.wing = { side: w.side, shape: 'L', at: at, n: n, d: num(w.d), free: true, u0: u0, u1: u1 }; if (!cbWing(c, l)) return null; cbShapeFix(c, l); cbWing(c, l); cbShapeFix(c, l); }
+    arr(l.places).forEach(function (p) { cbClamp(c, l, p); }); cbSync(c, l); return l; };
   window.mtoCabBBox = function (id, lay) { var x = PRODS[id], c = x && x.cz && x.cz.cabin; return c && lay ? cbBBox(c, lay) : null; };   /* 368: an L / T cabin's whole floor box (main box + wing) */
   window.mtoCabinDraw = function (id, L, W, shape) {
     var r = window.mtoCabinSize(id, null, L, W, true); if (!r || !r.lay) return null; var x = PRODS[id], c = x.cz.cabin, lay = r.lay, bay = num(c.bay) || 4; shape = shape || {};
@@ -2753,7 +2763,7 @@
   };
   // 193j: things around the cabin / pergola in the designers — the planner's own things and rules (planner.js api) on a plan { site, items }; the design itself is the item marked _me
   var AR = { m: null, st: 0 };
-  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=496').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
+  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=497').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
   function arRe() { try { if (S && isPg(S.id)) p3Draw(); else mount3d(); } catch (e) {} }
   function arOn() { return !!(S && S.site && S.site.kind === 'terrace' && S.o && (isPg(S.id) || (S.studio && PRODS[S.id] && PRODS[S.id].cz.unit === 'cabin'))); }
   function arPlan() {
@@ -4893,7 +4903,7 @@
   function cu3dDraw0() {   // 199b: the design in 3D at the customer's size, finish colour, pieces and light (space3d preview)
     var el = document.getElementById('cu3d'); if (!el || !S) return; var x = PRODS[S.id], m = x.cz, o = S.o, cp = document.getElementById('cuCap');
     if (cp) cp.textContent = [sizeTxt(m, o), o.colour, o.material && arr(m.materials).length > 1 ? o.material : ''].filter(Boolean).join(' · ') || short(x.n);   // the caption follows typing too
-    if (!CU3.m) { if (!CU3.st) { CU3.st = 1; new Function('u', 'return import(u)')('/space3d.js?v=332').then(function (mm) { CU3.m = mm; cu3dDraw(); }, function () { CU3.st = -1; var st3 = document.querySelector('#cuOv .cu-st'); if (st3) st3.classList.add('photo'); }); } return; }
+    if (!CU3.m) { if (!CU3.st) { CU3.st = 1; new Function('u', 'return import(u)')('/space3d.js?v=333').then(function (mm) { CU3.m = mm; cu3dDraw(); }, function () { CU3.st = -1; var st3 = document.querySelector('#cuOv .cu-st'); if (st3) st3.classList.add('photo'); }); } return; }
     if (CU3.m.pvTod) CU3.m.pvTod(CU.night || false);   // 421
     if (isFs(S.id)) { try { CU3.m.preview(el, [{ sku: S.id, m: m, o: o }], { studio: 'fs', look: lookNow() }); } catch (e) { if (window.console) console.warn(e); } cuFootSeen(); return; }   // 417
     if (isBn(S.id)) { try { CU3.m.preview(el, [{ code: S.id.slice(7), n: num(o.n) || seatLo(m) || 3 }], { studio: 'bench', look: lookNow() }); } catch (e) { if (window.console) console.warn(e); } cuFootSeen(); return; }   // 307
@@ -5202,7 +5212,7 @@
       return t;
     };
     var tw3d = function () { var el = d.querySelector('#tw3d'); if (!el) return; var go = function (mm) { try { if (!st.site) st.site = twSite(); var first = el.dataset.on !== '1'; el.dataset.on = '1'; mm.show(el, { site: st.site, items: [], measure: !!st.meas }, { view: st.meas ? 'top' : '3d', place: false, on: twEv }); setTimeout(function () { try { mm.resize(); if (first) mm.home(); } catch (e) {} }, 60); } catch (e) {} };
-      if (d._s3) return go(d._s3); new Function('u', 'return import(u)')('/space3d.js?v=332').then(function (mm) { d._s3 = mm; go(mm); }, function () {}); };
+      if (d._s3) return go(d._s3); new Function('u', 'return import(u)')('/space3d.js?v=333').then(function (mm) { d._s3 = mm; go(mm); }, function () {}); };
     var twSum = function () {   // 222: every answer under the 3D, each with Change
       var a = st.a, S0 = st.site, tc = function (ty) { if (!S0) return ty === 'lift' ? (a.lift ? a.lw + ' × ' + a.ld + ' ft' : '') : ty === 'room' ? (a.room ? (a.rn || 1) + ' × (' + a.rw + ' × ' + a.rd + ' ft)' : '') : (a.shaft ? (a.sn || 1) + ' × (' + a.sw + ' × ' + a.sd + ' ft)' : '');
         return S0.blocks.filter(function (o) { return o.type === ty; }).map(function (o) { return o.w + ' × ' + o.d + ' ft'; }).join(', '); };

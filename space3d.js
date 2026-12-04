@@ -5,10 +5,10 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline } from './cabin3d.js?v=322';
+import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline } from './cabin3d.js?v=323';
 import { pergolaModel } from './pergola3d.js?v=298';
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick, snappy, panOne, eveOn, eveOff, eveSky as eveSky3, EVE_SUN } from './real3d.js?v=4';
-import { outline, sofaLayout } from './plan2d.js?v=63';
+import { outline, sofaLayout } from './plan2d.js?v=64';
 import { plantModel } from './plants3d.js?v=4';
 import { layCanvas, layPeriod, layRot, SPECS as LSPEC } from './floorlay.js?v=12';
 import { studioFloor, wall as sWall, person as sPerson } from './studio3d.js?v=9';   // 294: the design studio setting (planters)
@@ -1713,9 +1713,9 @@ function model(it, P) { CUR_P = P || null; CUR_LAY = (((P || {}).site || {}).flo
   if (it.cat !== 'graffiti') { const bd = Math.min(+it.d || 0.3, 0.3); box(g, +it.w, low + 0.15, bd, +it.w / 2, (low + 0.15) / 2, bd / 2, mat('c_bksp', 0xE9E4DA, { roughness: 0.85 })); }
   return g; }
 /* 433 (owner: "cabin ke bahar louver hatana ho to sirf paint; kisi wall pe rakhna kisi se hatana; graffiti / VG / FW bhi"): it.ofin {front|back|left|right: theme | paint | gf | vg | fw} — a side that isn't 'theme' keeps the plain painted wall (like a parapet side), and gf / vg / fw put that panel on its longest solid stretch */
-function cabOfin(g, it) { const OF = it.ofin || {}; if (!Object.keys(OF).length) return null; g.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(g.matrixWorld).invert(), W = [], body = new THREE.Box3();
+function cabOfin(g, it) { const OF = it.ofin || {}, LY0 = it.layout || {}, PG = new Set(LY0.pgj || []), TC = new Set((LY0.touch || []).filter(sd => !PG.has(sd)).concat(Object.keys(LY0.bw || {}).filter(sd => (LY0.bw[sd] || []).length))); if (!Object.keys(OF).length && !TC.size) return null; g.updateMatrixWorld(true);   /* 462 (owner): a side against the parapet / a wall = paint only — no cladding, no lights */ const inv = new THREE.Matrix4().copy(g.matrixWorld).invert(), W = [], body = new THREE.Box3();
   g.traverse(o => { if (o.isMesh && o.userData.inF != null) { const b = new THREE.Box3().setFromObject(o).applyMatrix4(inv); W.push([o, b]); body.union(b); } }); if (body.isEmpty()) return null; const C = body.getCenter(new THREE.Vector3()), S = { front: [], back: [], left: [], right: [] };
-  W.forEach(([o, b]) => { const sx = b.max.x - b.min.x, sz = b.max.z - b.min.z, sd = sx < sz ? ((b.min.x + b.max.x) / 2 < C.x ? 'left' : 'right') : ((b.min.z + b.max.z) / 2 < C.z ? 'back' : 'front'); S[sd].push([o, b]); if (OF[sd] && OF[sd] !== 'theme') o.userData.par = 1; });
+  W.forEach(([o, b]) => { const sx = b.max.x - b.min.x, sz = b.max.z - b.min.z, sd = sx < sz ? ((b.min.x + b.max.x) / 2 < C.x ? 'left' : 'right') : ((b.min.z + b.max.z) / 2 < C.z ? 'back' : 'front'); S[sd].push([o, b]); if ((OF[sd] && OF[sd] !== 'theme') || TC.has(sd)) o.userData.par = 1; });
   return { S, body }; }
 function cabOfPanels(g, it, P, R) { const OF = it.ofin || {}; if (!R) return; const CAT2 = { gf: ['graffiti', 0.08], vg: ['vgarden', 0.7], fw: ['feature', 0.5] };
   Object.keys(OF).forEach(sd => { const k = CAT2[OF[sd]]; if (!k || !R.S[sd] || !R.S[sd].length) return; const ax = sd === 'front' || sd === 'back' ? 'x' : 'z', iv = R.S[sd].map(([o, b]) => [b.min[ax], b.max[ax], b]).sort((a, c) => a[0] - c[0]), runs = [];
