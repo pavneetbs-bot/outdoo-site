@@ -504,7 +504,7 @@ function build(c, lay, opts) {
       if (/hpl/i.test(pj.under || '')) piece(pg, sf, 0, len, y - 0.62, y - 0.55, mat('hpl'), dep, dep / 2 + 0.1);
       if (/louver/i.test(pj.under || '')) for (let u = 0.25; u < len; u += 0.5) piece(pg, sf, u, u + 0.15, y - 0.7, y - 0.55, mat('hpl'), dep, dep / 2 + 0.1);
       const lyp = /hpl/i.test(pj.under || '') ? y - 0.645 : /louver/i.test(pj.under || '') ? y - 0.725 : y - 0.4;   // 188: lights sit on the underside, not in the air
-      const wb = (lay.walls || {})[side] || [], bw0 = wb.length ? len / wb.length : 4; for (let u = 1.5; u < len; u += 3) { const [lx, lz] = sf.at(u, dep / 2 + 0.1), [wx, wz] = sf.at(u, 0.04), [ox, oz] = sf.at(u, 1), bt = String(wb[Math.min(wb.length - 1, Math.floor(u / bw0))] || ''), l = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.04, 16), mat('light')); l.position.set(lx, lyp, lz); l.userData.pjl = { wx, wz, nx: ox - wx, nz: oz - wz, solid: !!bt && !/glass|door|window|slide|fold|open|cutx|gdoor/i.test(bt) };   /* 455: planner draws its pool on the floor + the wash on a solid wall below */ pg.add(l); }
+      const wb = (lay.walls || {})[side] || [], bw0 = wb.length ? len / wb.length : 4; for (let u = 1.5; u < len; u += 3) { const [lx, lz] = sf.at(u, dep / 2 + 0.1), [wx, wz] = sf.at(u, 0.04), [ox, oz] = sf.at(u, 1), bt = String(wb[Math.min(wb.length - 1, Math.floor(u / bw0))] || ''), l = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.04, 16), mat('light')); l.position.set(lx, lyp, lz); l.userData.pjl = { wx, wz, nx: ox - wx, nz: oz - wz, solid: !!bt && bt !== '-' && !/glass|door|window|slide|fold|open|cutx|gdoor/i.test(bt) };   /* 455: planner draws its pool on the floor + the wash on a solid wall below */ pg.add(l); }
     }
     // 188: where two projection sides meet, the corner square is built too (fascia, rafters, top, underside, a light)
     const y = H + 0.1, top = /glass/i.test(pj.top || '') ? mat('roofGlass') : mat('poly'), stp = /grid/i.test(design) ? 1.5 : 0.75, D = dep + 0.12;
@@ -779,7 +779,7 @@ function drawPlot(tg, t) {
 // 193j: things around the cabin (sofa, planters, a pergola…) drawn by space3d's own models, loaded the first time they're needed
 let AROUND = null, AROUND_LOADING = false;
 function aroundOn(tg, t, y) {
-  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=325').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
+  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=326').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
   try { const r = AROUND(t.around, { sel: t.asel != null ? t.asel : null, labels: !t.nolab }); r.g.position.y = y; tg.add(r.g); } catch (e) { if (window.console) console.warn(e); }
 }
 function itemAt(hits) { const h = hits[0]; if (!h) return null; let o = h.object, hd = null; while (o) { if (hd == null && o.userData && o.userData.it != null) hd = o; if (o.name === 'planitems') return hd; o = o.parent; } return null; }
