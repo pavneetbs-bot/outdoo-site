@@ -182,7 +182,7 @@ function lightCount(plan) { const t = plan.site || {}, lv = t.light || 'soft', f
     else if (full && (c === 'plant' || c === 'planter')) o.lt_spike += it.frp ? 2 : 1;
     else if (c === 'cabin' || c === 'wroom' || c === 'staffr' || c === 'sroom' || c === 'proom') o.lt_twoway += 2; });
   (t.blocks || []).filter(b => b.type === 'mumty' || b.type === 'room' || b.type === 'lift').filter(b => !(t.gone || []).includes(b.id)).forEach(b => { o.lt_twoway += full ? Math.max(2, Math.round(2 * (b.w + b.d) / 8)) : 2; });
-  const f = t.floor || {}; if (f.plights !== false) { const pl = (f.zones || []).filter(z => z.run && !z.eonly).reduce((a, z) => a + Math.max(+z.w || 0, +z.d || 0), 0); o.lt_inflr += Math.floor(pl / 5); }
+  const f = t.floor || {}; if (f.plights === 2) { const pl = (f.zones || []).filter(z => z.run && !z.eonly).reduce((a, z) => a + Math.max(+z.w || 0, +z.d || 0), 0); o.lt_inflr += Math.floor(pl / 5); }
   return o; }
 
 // the estimate for one tier
