@@ -8,7 +8,7 @@ import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
 import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline } from './cabin3d.js?v=310';
 import { pergolaModel } from './pergola3d.js?v=287';
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick, snappy, panOne, eveOn, eveOff, eveSky as eveSky3, EVE_SUN } from './real3d.js?v=4';
-import { outline, sofaLayout } from './plan2d.js?v=62';
+import { outline, sofaLayout } from './plan2d.js?v=63';
 import { plantModel } from './plants3d.js?v=4';
 import { layCanvas, layPeriod, layRot, SPECS as LSPEC } from './floorlay.js?v=12';
 import { studioFloor, wall as sWall, person as sPerson } from './studio3d.js?v=9';   // 294: the design studio setting (planters)
@@ -219,6 +219,10 @@ function ropeMat(pw, ph) {   // 261: woven rope (vertical cords with gaps) as a 
     for (let i = 0; i < 4; i++) { const gr = x.createLinearGradient(i * 16, 0, i * 16 + 11, 0); gr.addColorStop(0, '#9C8464'); gr.addColorStop(0.5, '#D8C6A4'); gr.addColorStop(1, '#9C8464'); x.fillStyle = gr; x.fillRect(i * 16, 0, 11, 64); x.fillStyle = 'rgba(80,60,40,.35)'; for (let j = 0; j < 64; j += 6) x.fillRect(i * 16, j, 11, 1.5); }
     ROPE_TX = new THREE.CanvasTexture(c); ROPE_TX.wrapS = ROPE_TX.wrapT = THREE.RepeatWrapping; if ('colorSpace' in ROPE_TX) ROPE_TX.colorSpace = THREE.SRGBColorSpace; }
   const t = ROPE_TX.clone(); t.needsUpdate = true; t.repeat.set(Math.max(1, pw * 7 / 4), Math.max(1, ph * 2)); return (ROPE_M[k] = new THREE.MeshStandardMaterial({ map: t, alphaTest: 0.4, transparent: false, side: THREE.DoubleSide, roughness: 0.9 })); }
+const BRK = {}; function brickTex() { if (BRK.t) return BRK.t; const c = document.createElement('canvas'); c.width = 256; c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#B9AE9E'; x.fillRect(0, 0, 256, 256);   /* 458: 2 bricks × 4 courses = 1′ 6″ × 1′ (9″ × 3″ with mortar) */
+  let sd = 7; const rnd = () => (sd = (sd * 9301 + 49297) % 233280) / 233280; for (let r = 0; r < 4; r++) { const off = r % 2 ? -64 : 0; for (let k = -1; k < 3; k++) { const L = 54 + rnd() * 26 | 0, G = 108 + rnd() * 30 | 0, B = 70 + rnd() * 22 | 0; x.fillStyle = `rgb(${L + 110},${B},${B - 22})`; x.fillRect(off + k * 128 + 3, r * 64 + 3, 122, 58); x.fillStyle = 'rgba(0,0,0,' + (0.05 + rnd() * 0.08).toFixed(2) + ')'; x.fillRect(off + k * 128 + 3, r * 64 + 3 + 30 + rnd() * 20, 122, 6); void G; } }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; if ('colorSpace' in t) t.colorSpace = THREE.SRGBColorSpace; return (BRK.t = t); }
+function brickMat(w, h) { const t = brickTex().clone(); t.needsUpdate = true; t.repeat.set(Math.max(0.3, w / 1.5), Math.max(0.3, h / 1)); return new THREE.MeshStandardMaterial({ map: t, roughness: 0.92 }); }
 function box(g, w, h, d, x, y, z, m, sh = true) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = sh; b.receiveShadow = true; g.add(b); return b; }
 // 275 (owner): theme shapes — lanterns, pendants, globes, arches, reed roof, curtains (used by the simple pergola, fire pit, umbrella, swing, fixed seating)
 function greyTex() {   // 292: grey textured plaster for the tropical cabin
@@ -1354,6 +1358,8 @@ function generic0(cat, w, d, h, it) {   // centred on (0, 0), on the floor; w al
     if (themeKey() === 'tropical' && pq % 3 !== 1) { const sg = mat('c_tsph', 0x7E7C77, { roughness: 0.95 }), a0 = (pq % 8) * 0.785;   // 293 (owner): grey stone spheres + a low leafy pot beside the plants
       [[1.15, 0.32], [1.5, 0.22]].forEach(([rr, sr], k) => { const sp = new THREE.Mesh(new THREE.SphereGeometry(sr, 14, 10), sg); sp.position.set(Math.cos(a0 + k * 0.7) * rr, sr * 0.9, Math.sin(a0 + k * 0.7) * rr); sp.castShadow = !LITE; g.add(sp); });
       if (pq % 3 === 0) { const lo = noSh(plantModel(THREE, TROP_LF[pq % TROP_LF.length], 1.6, { pot: 'pot', seed: 3 })); lo.position.set(Math.cos(a0 + 2.6) * 1.3, 0, Math.sin(a0 + 2.6) * 1.3); g.add(lo); } }
+  } else if (cat === 'bwall') {   // 458 (owner): an existing brick wall — exposed brick, a plastered top
+    const ht = Math.max(0.5, Math.min(14, +it.h || 4)), bm = brickMat(w, ht); box(g, w, ht - 0.06, d, 0, (ht - 0.06) / 2, 0, bm); box(g, w + 0.03, 0.06, d + 0.03, 0, ht - 0.03, 0, mat('bw_top', 0xB9B1A4, { roughness: 0.95 }));
   } else if (cat === 'planter' && it && it.pm) {   // 405 (owner): an existing planter as it is built — civil (brick + plaster, a coping on top) or fabricated (thin MS box on a recessed base)
     const ht = Math.max(1, Math.min(4, +it.h || 2));
     if (it.pm === 'fab') { const ms = mat('pm_ms', 0x3C3F42, { metalness: 0.55, roughness: 0.45 }); box(g, w - 0.12, 0.25, d - 0.12, 0, 0.125, 0, mat('pm_toe', 0x1E1F20)); pbox(g, w, d, 0, 0, ht, ms);
