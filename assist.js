@@ -36,7 +36,7 @@
   function route() {
     var h = String(window.__aHash || location.hash || ''), m;
     var wait = function (ok, go, n) { n = n || 0; if (ok()) return go(); if (n < 80) setTimeout(function () { wait(ok, go, n + 1); }, 250); };
-    if ((m = h.match(/splan=new:(terrace|lawn)/))) return wait(function () { return !!window.outrrPlan; }, function () { window.outrrPlan(); });   // the space picker: A new space → lawn / terrace → roof
+    if ((m = h.match(/splan=new:(terrace|lawn)/))) return wait(function () { return !!(window.outrrPlan && window.mtoSpaceAsk); }, function () { window.outrrPlan({ ask: m[1] }); });   // the space picker: A new space → lawn / terrace → roof
     if ((m = h.match(/studio=(pergola|cabin)/))) return wait(function () { return !!window.studioGo; }, function () { window.studioGo(m[1]); });
     if ((m = h.match(/sdesign=([0-9a-f-]{36})/))) return wait(function () { return !!(window.mtoOpenDesign && window.PRODS && Object.keys(window.PRODS).length); }, function () {
       window._supaRpc('sales_design_get', { p_token: tok, p_id: m[1] }).then(function (r) { if (r && window.ASSIST && window.ASSIST.rights && window.ASSIST.rights.ro && window.mtoOpenProposal) window.mtoOpenProposal(r.sku, r.cfg, r.pincode); else if (r) window.mtoOpenDesign(r); else alert('This design is not open for this team link.'); }); });
