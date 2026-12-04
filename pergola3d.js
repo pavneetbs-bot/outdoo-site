@@ -4,7 +4,7 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { plotModel } from './cabin3d.js?v=321';
+import { plotModel } from './cabin3d.js?v=322';
 import { studioFloor, person } from './studio3d.js?v=9';
 import { LT, skyEnv, fxInit, fxRender, fxSize, fxNight, nightTone, nightLights, dressTick, snappy, panOne, eveOn, eveOff, LITE } from './real3d.js?v=4';   // 375: the planner's realism in the pergola studio too   // 283: the design studio setting (shared with every designer)
 
@@ -249,9 +249,9 @@ function setNight(md) {   // 420: false = day, true = night, 'eve' = evening (su
 let FURN = null, FURN_LOADING = false, ITEMS = null, LAMP = null, LAST = null;
 function extras(g, L, W, opts, wall, ins) {   // deck under it (fits the pergola unless sized) + a furniture set, both to see it; returns the pergola's lift
   const dk = opts.deck, y0 = dk ? 0.6 : 0;
-  if (dk) { const I = +ins || 0, dl = (!dk.auto && +dk.l) || L - 2 * I + 1, dw = (!dk.auto && +dk.w) || (wall ? W - I + 0.75 : W - 2 * I + 1), x0 = L / 2 - dl / 2, z0 = wall ? -0.25 : W / 2 - dw / 2,   /* 465 (owner): the deck runs 6″ past the posts on every open side */ nose = 0.15, th = 0.12, op = { front: 1, left: 1, right: 1, back: wall ? 0 : 1 };
+  if (dk) { const I = +ins || 0, dl = (!dk.auto && +dk.l) || L - 2 * I + 1, dw = (!dk.auto && +dk.w) || (wall ? W - I + 0.75 : W - 2 * I + 1), x0 = L / 2 - dl / 2, z0 = wall ? -0.25 : W / 2 - dw / 2,   /* 465 (owner): the deck runs 6″ past the posts on every open side */ nose = 0.04, th = 0.12, op = { front: 1, left: 1, right: 1, back: wall ? 0 : 1 };
     const ix0 = x0 + op.left * nose, ix1 = x0 + dl - op.right * nose, iz0 = z0 + op.back * nose, iz1 = z0 + dw - op.front * nose;
-    box(g, ix1 - ix0, y0 - th, iz1 - iz0, (ix0 + ix1) / 2, (y0 - th) / 2, (iz0 + iz1) / 2, mat('dkb', { color: 0x3E3127, roughness: 0.95 }));   // the frame, set back under the nosing
+    box(g, ix1 - ix0, y0 - th, iz1 - iz0, (ix0 + ix1) / 2, (y0 - th) / 2, (iz0 + iz1) / 2, mat('dk1', { color: 0x8B6A4A, roughness: 0.85 }));   // 466 (owner): the skirting = the deck's own boards (like the planner), set back only under a ½″ nosing
     const n = Math.max(1, Math.round(dw / 0.47)); for (let k = 0; k < n; k++) box(g, dl, th, dw / n - 0.025, x0 + dl / 2, y0 - th / 2, z0 + dw * (k + 0.5) / n, mat(k % 2 ? 'dk1' : 'dk2', { color: k % 2 ? 0x8B6A4A : 0x7A5C40, roughness: 0.85 }));
     const cv = mat('cove', { color: 0xFFE2BE, emissive: LT.k27, emissiveIntensity: R && R.night ? 2.5 : 0.25 }), yc = y0 - th - 0.05;   // cove light under the nosing
     if (op.front) box(g, ix1 - ix0, 0.05, 0.05, (ix0 + ix1) / 2, yc, iz1 + 0.04, cv); if (op.back) box(g, ix1 - ix0, 0.05, 0.05, (ix0 + ix1) / 2, yc, iz0 - 0.04, cv);
@@ -288,7 +288,7 @@ export function show(el, sku, o, opts) {
   const t = opts.site && opts.site.kind === 'terrace' ? opts.site : null;
   const wantAr = t && Array.isArray(t.around) && t.around.some(Boolean);   // 193j: the plan's other things around it
   const LK = !t && opts.studio && opts.look && (opts.look.items.length || opts.look.pend) ? opts.look : null;   // 296: Complete the look
-  if ((opts.furn || wantAr || (LK && (LK.items.length || LK.ps))) && !FURN && !FURN_LOADING) { FURN_LOADING = true; import('./space3d.js?v=331').then(m => { FURN = m.generic; ITEMS = m.itemsGroup; LAMP = m.lampShade; R.key = ''; show.apply(null, LAST); }).catch(() => {}); }
+  if ((opts.furn || wantAr || (LK && (LK.items.length || LK.ps))) && !FURN && !FURN_LOADING) { FURN_LOADING = true; import('./space3d.js?v=332').then(m => { FURN = m.generic; ITEMS = m.itemsGroup; LAMP = m.lampShade; R.key = ''; show.apply(null, LAST); }).catch(() => {}); }
   const key = sku + '|' + JSON.stringify(o) + '|' + JSON.stringify(t) + '|' + (opts.deck ? 'd' + JSON.stringify(opts.deck) : '') + (opts.furn || '') + (FURN ? 'F' : '') + (LK ? JSON.stringify(LK) : '');
   if (key !== R.key) {
     const L0 = Math.max(6, +o.l || 12), W0 = Math.max(6, +o.w || 10), mode = t ? (t.place ? 'place' : 'site') : 'lawn';
