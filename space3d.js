@@ -173,10 +173,20 @@ function waterLib(g, w, d, code, K, wo) {
     const ch = mChar(), wW = mWW(), zF = fz + ft / 2; box(g, w + 0.02, FH + 0.02, 0.05, 0, FH / 2, zF + 0.02, wW); box(g, w + 0.2, 0.1, ft + 0.3, 0, FH + 0.05, fz, ch);   /* 319: white wall, thin black cap, black pool */
     const ly = Math.max(2.6, FH * 0.72), lw = w * 0.86;
     if (kind === 'casc') {   /* 462 (owner): Modern cascade = 2 ft steel spillways side by side (3 on a 10 ft wall), more as the wall gets longer, each with its own sheet */
-      const nN = Math.max(1, Math.round(lw / 2.9)), nw = Math.min(2, lw / nN - 0.2), gp = (lw - nN * nw) / nN;
-      box(g, lw + 0.3, ly - 1.3, 0.04, 0, (ly + 1.4) / 2, zF + 0.06, mat('c_m_stn', 0x7E7A74, { roughness: 0.5 }));
-      for (let k = 0; k < nN; k++) { const x = -lw / 2 + gp / 2 + k * (nw + gp) + nw / 2; box(g, nw + 0.1, 0.07, 0.62, x, ly, zF + 0.31, ss); box(g, nw, 0.03, 0.04, x, ly - 0.06, zF + 0.58, led, false);
-        const sk = new THREE.Mesh(new THREE.PlaneGeometry(nw - 0.05, ly - 1.45), sheet); sk.position.set(x, (ly + 1.45) / 2, zF + 0.61); g.add(sk); }
+      const nN = Math.max(1, Math.round(lw / 2.9)), nw = Math.min(2, lw / nN - 0.2), gp = (lw - nN * nw) / nN, ch2 = mChar();
+      /* 463 (owner): ledge-stone panel behind the water, a black U pelmet (two side posts + a top beam with an LED wash), water leaving each nozzle in a curve and thinning as it falls */
+      const pw = Math.max(0.3, Math.min(0.55, (w - lw) / 2)), pd = 0.95, yb = 1.5, pT = FH - 0.05;
+      texPlane(g, null, w - 2 * pw, pT - yb, Math.max(1, (w - 2 * pw) / 6), Math.max(1, (pT - yb) / 6), -(w - 2 * pw) / 2, yb, zF + 0.05, ledgeMat());
+      [-1, 1].forEach(a => box(g, pw, pT - yb + 0.4, pd, a * (w / 2 - pw / 2), (yb + pT + 0.4) / 2, zF + pd / 2, ch2));
+      box(g, w, 0.45, pd, 0, pT + 0.2, zF + pd / 2, ch2); box(g, w - 2 * pw, 0.03, 0.05, 0, pT - 0.04, zF + pd - 0.1, led, false);
+      { const nW = Math.max(2, Math.round((w - 2 * pw) / 2.6)); for (let k = 0; k < nW; k++) { const wm = new THREE.Mesh(new THREE.PlaneGeometry(2.4, Math.min(3.4, pT - ly + 0.6)), washMat()); wm.position.set(-(w - 2 * pw) / 2 + (w - 2 * pw) * (k + 0.5) / nW, pT - Math.min(3.4, pT - ly + 0.6) / 2, zF + 0.08); nightOnly(wm, g); } }
+      [-1, 1].forEach(a => box(g, 0.03, pT - yb, 0.04, a * (w / 2 - pw - 0.02), (yb + pT) / 2, zF + pd - 0.05, led, false));
+      const fall = (x, wd) => { const N = 18, z0 = zF + 0.64, D = Math.min(1.25, bd - 0.7), h0 = ly - 0.04, h1 = 1.47, P = [], I = [];
+        for (let i = 0; i <= N; i++) { const t = i / N, y = h0 - (h0 - h1) * t, z = z0 + D * Math.sqrt(t) * (1 - 0.15 * t), hw = wd / 2 * (1 - 0.4 * Math.pow(t, 0.8)); P.push(x - hw, y, z, x + hw, y, z); if (i) I.push(2 * i - 2, 2 * i - 1, 2 * i, 2 * i - 1, 2 * i + 1, 2 * i); }
+        const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setIndex(I); geo.computeVertexNormals();
+        const uvA = []; for (let i = 0; i <= N; i++) uvA.push(0, 1 - i / N, 1, 1 - i / N); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvA, 2)); g.add(new THREE.Mesh(geo, sheet));
+        const fo = new THREE.Mesh(new THREE.CircleGeometry(1, 20), mat('c_wfoam2', 0xF4FAFC, { transparent: true, opacity: 0.6, roughness: 0.5 })); fo.rotation.x = -Math.PI / 2; fo.scale.set(wd * 0.36, 0.22, 1); fo.position.set(x, h1 + 0.01, Math.min(z0 + D * 0.85, zF + bd - 0.45)); g.add(fo); };
+      for (let k = 0; k < nN; k++) { const x = -lw / 2 + gp / 2 + k * (nw + gp) + nw / 2; box(g, nw + 0.1, 0.09, 0.66, x, ly, zF + 0.33, ss); box(g, nw, 0.03, 0.04, x, ly - 0.07, zF + 0.6, led, false); fall(x, nw - 0.06); }
       uw(zF + 0.1); return; }
     box(g, lw + 0.1, 0.07, 0.62, 0, ly, zF + 0.31, ss); box(g, lw, 0.03, 0.04, 0, ly - 0.06, zF + 0.58, led, false);
     box(g, lw + 0.3, ly - 1.3, 0.04, 0, (ly + 1.4) / 2, zF + 0.06, mat('c_m_stn', 0x7E7A74, { roughness: 0.5 }));   /* 319: stone panel behind the sheet so the water reads on the white wall */
