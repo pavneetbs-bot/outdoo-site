@@ -5,8 +5,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline } from './cabin3d.js?v=330';
-import { pergolaModel } from './pergola3d.js?v=303';
+import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline } from './cabin3d.js?v=332';
+import { pergolaModel } from './pergola3d.js?v=305';
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick, snappy, panOne, eveOn, eveOff, eveSky as eveSky3, EVE_SUN } from './real3d.js?v=4';
 import { outline, sofaLayout } from './plan2d.js?v=65';
 import { plantModel, SWAY } from './plants3d.js?v=5';
@@ -2321,7 +2321,7 @@ function drawItems(items, H, P) {   // 193j: the plan's things as 3D holders (al
     if (it.box) {   // 193d: an AC cover sitting over its unit
       const hd = new THREE.Group(); hd.userData.it = i; items.add(hd); H[i] = hd; const bx = it.box, gm = generic('accover', bx.w, bx.d, bx.h); gm.position.set(bx.x + bx.w / 2, 0, bx.z + bx.d / 2); hd.add(gm);
       const hb = new THREE.Mesh(new THREE.BoxGeometry(bx.w, bx.h, bx.d), new THREE.MeshBasicMaterial({ visible: false })); hb.position.set(bx.x + bx.w / 2, bx.h / 2, bx.z + bx.d / 2); hb.userData.hit = i; hd.add(hb);
-      if (P.sel === i) { const ln = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(bx.w + 0.3, bx.h + 0.2, bx.d + 0.3)), new THREE.LineBasicMaterial({ color: 0xC26445 })); ln.position.set(bx.x + bx.w / 2, bx.h / 2, bx.z + bx.d / 2); hd.add(ln); }
+      { const ln = selTag(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(bx.w + 0.3, bx.h + 0.2, bx.d + 0.3)), new THREE.LineBasicMaterial({ color: 0xC26445 })), i, P); ln.position.set(bx.x + bx.w / 2, bx.h / 2, bx.z + bx.d / 2); hd.add(ln); }
       return;
     }
     if (it.segs) {   // a screen fixed on the parapet / round the tanks: pieces in plot coordinates
@@ -2333,7 +2333,7 @@ function drawItems(items, H, P) {   // 193j: the plan's things as 3D holders (al
           const runs = []; let r0 = null; for (let u = -L / 2 + 0.5; u <= L / 2 - 0.5 + 1e-6; u += 1) { const f = !busy(u); if (f && r0 == null) r0 = u; if ((!f || u + 1 > L / 2 - 0.5) && r0 != null) { const r1 = f ? u : u - 1; if (r1 - r0 >= 2) runs.push([r0 - 0.4, r1 + 0.4]); r0 = null; } }
           runs.forEach(([a0, a1]) => { const bg = new THREE.Group(); bg.position.set((a0 + a1) / 2, -(+sg.y || 0), v0); p.add(bg); pbox(bg, a1 - a0, BD, 0, 0, 1.4, C().wood2); }); }
         const hb = new THREE.Mesh(new THREE.BoxGeometry(L, +it.h || 3, 0.8), new THREE.MeshBasicMaterial({ visible: false })); hb.position.y = (+it.h || 3) / 2; hb.userData.hit = i; p.add(hb);
-        if (P.sel === i) { const ln = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(L + 0.2, (+it.h || 3) + 0.2, 0.6)), new THREE.LineBasicMaterial({ color: 0xC26445 })); ln.position.y = (+it.h || 3) / 2; p.add(ln); }
+        { const ln = selTag(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(L + 0.2, (+it.h || 3) + 0.2, 0.6)), new THREE.LineBasicMaterial({ color: 0xC26445 })), i, P); ln.position.y = (+it.h || 3) / 2; p.add(ln); }
         if (!k && P.labels !== false && !it.old) { const tg = tag(it.label || 'Privacy screen'); tg.position.y = (+it.h || 3) + 1.4; p.add(tg); }
         if (!k && it.old && P.labels !== false) { const tg = exTag(exName(it)); tg.position.y = (+it.h || 3) + 0.9; p.add(tg); }   /* 405 */
         const sLt = themeKey() === 'santorini' ? 'profile' : (P.site || {}).scrLite || 'oneway';   /* 349 (owner): Santorini = built-in profile light; others pick one-way / profile / none */
@@ -2354,8 +2354,8 @@ function drawItems(items, H, P) {   // 193j: the plan's things as 3D holders (al
     if (it.old && P.labels !== false) { const tg = exTag(exName(it)); tg.position.y = (it.cat === 'pergola' ? 10 : Math.max(+it.h || 1, it.ef ? 0.6 : 2.2)) + 0.9; hd.add(tg); }   /* 405 / 460 (owner): 'EXISTING · Pergola', only while names are on */
     if ((it.cat === 'cabin' || it.pod) && it.nm && !P.noTrim) { const tg = nmTag(String(it.nm).slice(0, 40)); tg.scale.set(8.5, 1.85, 1); tg.position.y = Math.max(+it.h || 9, 8) + 2.4; tg.userData.cnm = 1; hd.add(tg); }   /* 456 (owner): the cabin's name / purpose above it */
     if (P.labels !== false && !it.old && it.cat !== 'cabin' && !NOLABEL.has(it.cat)) { const tg = tag(it.label || it.cat); tg.position.y = (it.cat === 'pergola' ? 10 : Math.max(+it.h || 3, 3)) + 1.4; hd.add(tg); }
-    if (P.sel === i) { const sz = [it.w + 0.6, Math.max(+it.h || 3, 1) + 0.4, it.d + 0.6], ln = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(...sz)), new THREE.LineBasicMaterial({ color: 0xC26445 })); ln.position.y = sz[1] / 2; hd.add(ln);
-      const pl = new THREE.Mesh(new THREE.PlaneGeometry(it.w + 0.6, it.d + 0.6), new THREE.MeshBasicMaterial({ color: 0xC26445, transparent: true, opacity: 0.18, depthWrite: false })); pl.rotation.x = -Math.PI / 2; pl.position.y = 0.04; hd.add(pl); }
+    { const sz = [it.w + 0.6, Math.max(+it.h || 3, 1) + 0.4, it.d + 0.6], ln = selTag(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(...sz)), new THREE.LineBasicMaterial({ color: 0xC26445 })), i, P); ln.position.y = sz[1] / 2; hd.add(ln);
+      const pl = new THREE.Mesh(new THREE.PlaneGeometry(it.w + 0.6, it.d + 0.6), new THREE.MeshBasicMaterial({ color: 0xC26445, transparent: true, opacity: 0.18, depthWrite: false })); pl.rotation.x = -Math.PI / 2; pl.position.y = 0.04; selTag(pl, i, P); hd.add(pl); }
     if (P.bad === i) { const pl = new THREE.Mesh(new THREE.PlaneGeometry(it.w + 0.4, it.d + 0.4), new THREE.MeshBasicMaterial({ color: 0xE0352B, transparent: true, opacity: 0.3, depthWrite: false })); pl.rotation.x = -Math.PI / 2; pl.position.y = 0.05; hd.add(pl); }
     if (it.cat === 'pergola' && Array.isArray(it.att) && it.att.length) {   // 193d: fixed to a wall on those sides — those posts go, a ledger beam closes the gap
       hd.updateMatrixWorld(true); const gone = [], v = new THREE.Vector3(), inZ = (q, z) => q.x >= z.x - 0.05 && q.x <= z.x + z.w + 0.05 && q.z >= z.z - 0.05 && q.z <= z.z + z.d + 0.05;
@@ -2373,7 +2373,7 @@ function drawItems(items, H, P) {   // 193j: the plan's things as 3D holders (al
 export function itemsGroup(list, P) {
   const PR = () => (typeof PRODS !== 'undefined' ? PRODS : window.PRODS) || {}, g = new THREE.Group(); g.name = 'planitems'; const H = [];
   const P2 = Object.assign({ cabinCfg: it => ((PR()[it.sku] || {}).cz || {}).cabin, cabinLay: it => { const c = ((PR()[it.sku] || {}).cz || {}).cabin; return (it.layout && (!it.lsku || it.lsku === it.sku) ? it.layout : null) || (c && c.layout) || {}; } }, P || {}, { items: list, noTrim: true });
-  drawItems(g, H, P2); return { g, holders: H };
+  const s0 = SELL; drawItems(g, H, P2); SELL = s0; return { g, holders: H };
 }
 function camHome(t, view) {
   const pw = +t.pw || 30, pd = +t.pd || 60, d = Math.max(pw, pd), C = R.controls; C.target.set(pw / 2, 0, pd / 2);
@@ -2382,16 +2382,20 @@ function camHome(t, view) {
     R.cam.position.set(pw / 2 + d * 0.3 * k, (d * 0.62 + 6) * k, pd / 2 + (pd / 2 + d * 0.32) * k); C.enableRotate = true; }
   C.update();
 }
+/* 475 (owner: the 3D blinked on a normal tap): the picked outline is made for every thing and only shown / hidden — picking no longer rebuilds the whole scene */
+let SELL = [];
+function selTag(o, i, P) { o.userData.selOf = i; o.visible = P.sel === i; SELL.push(o); return o; }
+function selShow(sel) { for (const o of SELL) o.visible = o.userData.selOf === sel; }
 export function show(el, P, opts) {
   opts = opts || {}; ensure(el); R.dirty = true; R.P = P; if (P.roofOff != null) R.roofOff = !!P.roofOff; R.place = !!opts.place; R.on = opts.on || null; THEME = P.theme || 'natural'; setPalette(THEME === 'modern' ? (P.mpal || (P.site || {}).mpal) : 'charcoal'); night(P.night === 'eve' ? 'eve' : !!P.night);   // 223: a screen may take the 3D's events for itself (the terrace wizard)
-  const t = P.site || {}, key = JSON.stringify([t, P.items, P.sel, P.bad, P.labels, P.measure, P.theme, P.fmix, P.ptags, !!P.creepers]), dims = [t.kind, t.pw, t.pd].join('x');
+  const t = P.site || {}, key = JSON.stringify([t, P.items, P.bad, P.labels, P.measure, P.theme, P.fmix, P.ptags, !!P.creepers]), dims = [t.kind, t.pw, t.pd].join('x');
   if (key !== R.key) {
-    let G = null; R.animL = []; LIVEQ = R.animL; try { G = build(P); } catch (e) { console.error('[space3d] build failed', e && e.stack || e); }   /* 369: a failed build used to leave an empty (blank) view */
+    let G = null; R.animL = []; LIVEQ = R.animL; const SL0 = SELL; SELL = []; try { G = build(P); } catch (e) { console.error('[space3d] build failed', e && e.stack || e); } if (!G) SELL = SL0;   /* 369: a failed build used to leave an empty (blank) view */
     if (G) { pbrDress(G); if (R.group) { R.scene.remove(R.group); R.group.traverse(o => { if (o.geometry) o.geometry.dispose(); }); } R.group = G; R.scene.add(R.group); R.key = key; if (R.liveOn) { liveScan(true); try { fireScan(true); } catch (e) {} } } LIVEQ = null;
     const pw = +t.pw || 30, pd = +t.pd || 60; R.sun.position.set(pw / 2 + 40, 80, pd / 2 + 30); R.sun.target.position.set(pw / 2, 0, pd / 2);
     { const md = R.tod; R.tod = null; night(md === 'eve' ? 'eve' : md === 'night'); }   /* 420: the new build's lamps / leaves / sun follow the look */
   }
-  roofApply();
+  roofApply(); selShow(P.sel);
   if (dims !== R.dims || (opts.view || '3d') !== R.view) { R.dims = dims; R.view = opts.view || '3d'; camHome(t, R.view); }
 }
 export function onEvent(f) { HANDLER = f; }
