@@ -4,7 +4,7 @@
 // Rules: nothing goes over the parapet / boundary, nothing sits on another thing or on a block (decking is a floor: things
 // stand on it); railings / gates snap to the edge, wall-type things to the parapet or a block when near. Blocks on the roof
 // move only in step 1. Undo / redo. Saved in this browser (localStorage outrr_plan). Phase 2: pick the real design per item + cart.
-import * as S3 from './space3d.js?v=341';
+import * as S3 from './space3d.js?v=342';
 import { layUrl } from './floorlay.js?v=12';
 import * as P2 from './plan2d.js?v=65';
 import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=5';
@@ -2136,9 +2136,10 @@ function propPv(id) { let o = document.getElementById('ppPv'); S.ppv = id || nul
 function propThumbs(plan) { const key = JSON.stringify([S.items, (S.su || {}).theme, (S.su || {}).fmix, (S.site || {}).floor]); if (S._pthKey === key || S._pthBusy) return; S._pthBusy = 1;
   setTimeout(async () => { const th = {}, bg = {}, small = (src, w) => new Promise(res => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'), k = w / im.width; c.width = w; c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', 0.8)); }; im.onerror = () => res(''); im.src = src; });
     const vv = document.getElementById('ppv'), cov = vv && vv.parentNode ? document.createElement('div') : null; if (cov) { cov.className = 'pp-cov'; cov.style.cssText = 'position:absolute;inset:0;z-index:5;background:#EFEBE4;display:flex;align-items:center;justify-content:center;font:500 13px Inter,system-ui,sans-serif;color:#6B6459;border-radius:inherit'; cov.textContent = 'Preparing the pictures of each element…'; if (getComputedStyle(vv.parentNode).position === 'static') vv.parentNode.style.position = 'relative'; vv.parentNode.appendChild(cov); }   /* 451 (MS NIKKI): the close-ups were being taken on the visible 3D — it looked zoomed into a screen */
-    try { if (S3.ptagsShow) S3.ptagsShow(false); for (const x of PPM.things(plan).filter(z => z.n)) { const it = x.it, r = (+it.rot || 0) % 180, w = r ? +it.d : +it.w, d = r ? +it.w : +it.d, h = Math.max(+it.h || 3, 2), cx = +it.x + w / 2, cz = +it.z + d / 2, D = Math.max(w, d, h) * 1.25 + 5;
+    const gone = () => !vv || !vv.isConnected || !EL || EL.style.display === 'none' || document.hidden; let cut = false;   /* 473 (owner: iPhone / iPad jam on the design screen): stop when the proposal is left, one close-up per frame */
+    try { if (S3.ptagsShow) S3.ptagsShow(false); for (const x of PPM.things(plan).filter(z => z.n)) { await new Promise(r => setTimeout(r, matchMedia('(pointer:coarse)').matches ? 120 : 16)); if (gone()) { cut = true; break; } const it = x.it, r = (+it.rot || 0) % 180, w = r ? +it.d : +it.w, d = r ? +it.w : +it.d, h = Math.max(+it.h || 3, 2), cx = +it.x + w / 2, cz = +it.z + d / 2, D = Math.max(w, d, h) * 1.25 + 5;
         S3.look([cx + D * 0.75, h * 0.6 + D * 0.65, cz + D * 0.95], [cx, h * 0.4, cz]); const u = S3.snapshot(); if (!u) continue; th[x.n] = await small(u, 220); bg[x.n] = await small(u, 900); } } catch (e) {}
-    try { if (S3.ptagsShow) S3.ptagsShow(true); S3.home(); } catch (e) {} if (cov) cov.remove(); S._pth = th; S._pbig = bg; S._pthKey = key; S._pthBusy = 0;
+    try { if (S3.ptagsShow) S3.ptagsShow(true); if (!cut) S3.home(); } catch (e) {} if (cov) cov.remove(); S._pthBusy = 0; if (cut) return; S._pth = th; S._pbig = bg; S._pthKey = key;
     document.querySelectorAll('#ppRoot [data-pqn]').forEach(b => { const n = +b.getAttribute('data-pqn'), i = b.querySelector('img,.pq-noimg'); if (n && th[n] && i) i.outerHTML = `<img src="${th[n]}" alt="">`; });
     document.querySelectorAll('#ppRoot .px-th').forEach(b => { const n = +((b.querySelector('span') || {}).textContent || 0); if (n && th[n]) { const i = b.querySelector('img,i'); if (i) i.outerHTML = `<img src="${th[n]}" alt="">`; } });
     if (S._ppArgs) { S._ppArgs.opt.thumbs = th; S._ppArgs.opt.big = bg; } if (S.ppv) propPv(S.ppv); }, 500); }
