@@ -122,9 +122,10 @@ function key(it) { const c = it.cat;
   if (c === 'lights') return null; if (c === 'turf') return 'turf'; if (c === 'pathway') return null;
   if (c === 'works') return 'works';
   return RATES.items[c] ? c : null; }
+function shpArea(it) { const P = it.shp.P, C = it.shp.C || [], Q = []; P.forEach((a, m) => { const b = P[(m + 1) % P.length], s0 = +C[m] || 0; Q.push(a); if (Math.abs(s0) < 0.02) return; const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1, cx = (a[0] + b[0]) / 2 + dz / L * 2 * s0, cz = (a[1] + b[1]) / 2 - dx / L * 2 * s0; for (let k = 1; k < 12; k++) { const t = k / 12, u = 1 - t; Q.push([u * u * a[0] + 2 * u * t * cx + t * t * b[0], u * u * a[1] + 2 * u * t * cz + t * t * b[1]]); } }); return shoe(Q); }   /* 481: a shaped deck / pergola = its own area */
 function qty(it, k) { const [w, d] = foot(it), L = Math.max(w, d), h = +it.h || 0;
   switch (k) {
-    case 'cabin': case 'pergola': case 'deck': case 'shaftcover': case 'turf': case 'wroom': case 'staffr': case 'sroom': case 'proom': return w * d;
+    case 'cabin': case 'pergola': case 'deck': case 'shaftcover': case 'turf': case 'wroom': case 'staffr': case 'sroom': case 'proom': return it.shp && Array.isArray(it.shp.P) && (k === 'pergola' || k === 'deck') ? shpArea(it) : w * d;
     case 'bar': return it.shape === 'L' ? w + d : it.shape === 'curve' ? L * 1.3 : L;
     case 'fbench': return it.shape === 'curve' ? L * 1.57 : L;
     case 'counter': if (it.shape === 'L' || it.shape === 'U') { const aL = Math.max(0, (+it.d || 0) - 2); return (+it.w || 0) + (it.shape === 'U' ? 2 : 1) * aL; } return L;   /* 429: L / U counter = main run + arm(s) */
