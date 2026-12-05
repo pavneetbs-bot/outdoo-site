@@ -216,7 +216,7 @@ export function calc(plan, R, tier, brandLW, dpFix) { const t = plan.site || {},
     add(k, x.q, x.size, x.n); });
   // floor from the floor layout (laying only — tiles / stone by you), PCC under every new floor
   let feat = 0, deck = 0, turf = 0, grav = 0, stones = 0, bed = 0, rugs = 0;
-  (f.zones || []).forEach(z => { if (z.eonly || z.s === '#edge') return; const a = z.k === 'prug' ? z.w * z.d : z.k === 'circ' ? Math.PI * z.r * z.r : z.k === 'poly' ? shoe(z.pts) : z.k === 'inlay' ? Math.PI * (z.w / 2) * (z.w / 2) : 0;
+  (f.zones || []).forEach(z => { if (z.eonly || z.s === '#edge') return; const a = z.k === 'prug' ? z.w * z.d : z.k === 'circ' ? Math.PI * z.r * z.r : z.k === 'poly' ? Math.max(0, shoe(z.pts) - (z.holes || []).reduce((t, hh) => t + shoe(hh), 0)) : z.k === 'inlay' ? Math.PI * (z.w / 2) * (z.w / 2) : 0;
     if (z.k === 'stone') stones++; else if (z.k === 'bed') bed += Math.max(z.w, z.d); else if (z.k === 'rug') rugs++; else if (z.k === 'poly' && z.s === 'turf') turf += a; else if (z.k === 'poly' && z.s === 'peb') grav += a; else if (z.wpc) deck += a; else if (z.k !== 'inlay') feat += a; });
   if (f.border && f.border.w) feat += per * f.border.w;
   const cabA = (plan.items || []).reduce((a, it) => a + (it && !it.old && /^(cabin|wroom|staffr|sroom|proom)$/.test(it.cat) ? (+it.w || 0) * (+it.d || 0) + Math.ceil(+it.fillArea || 0) : 0), 0);   /* 428: no floor laying / PCC under a cabin or pod (its own floor + the projection deck are in its price) */
