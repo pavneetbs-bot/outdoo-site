@@ -8,7 +8,7 @@ import * as S3 from './space3d.js?v=343';
 import { layUrl } from './floorlay.js?v=12';
 import * as P2 from './plan2d.js?v=65';
 import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=5';
-import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=329';
+import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=330';
 import * as TM from './terrace-match.js?v=5';
 
 const KEY = 'outrr_plan', PAR = 0.75;
