@@ -4,7 +4,7 @@
 // Rules: nothing goes over the parapet / boundary, nothing sits on another thing or on a block (decking is a floor: things
 // stand on it); railings / gates snap to the edge, wall-type things to the parapet or a block when near. Blocks on the roof
 // move only in step 1. Undo / redo. Saved in this browser (localStorage outrr_plan). Phase 2: pick the real design per item + cart.
-import * as S3 from './space3d.js?v=343';
+import * as S3 from './space3d.js?v=344';
 import { layUrl } from './floorlay.js?v=12';
 import * as P2 from './plan2d.js?v=65';
 import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=5';
@@ -2607,7 +2607,7 @@ function suClick0(e) { const b = e.target.closest('[data-su]'); if (!b || b.disa
     case 'meas': su.meas = !su.meas; break;
     case 'menu': S.suMenu = !S.suMenu; break;
     case 'wn': su.north = a[1] || ''; su.dirty = true; break;   /* 393 */
-    case 'v23': { const q0 = SUQ[su.q], own3 = q0 === 'theme' || (q0 === 'flay' && !S.fed); S.su3 = a[1] === '3' && !own3 ? q0 : null; S.su2v = a[1] === '2' && own3 ? q0 : null; const k0 = a[2] === 'mv' ? S.sel : null; S.sel = k0; S.suMv = k0 != null; break; }   /* 393 / 397 */
+    case 'v23': { const q0 = SUQ[su.q], own3 = q0 === 'theme' || (q0 === 'flay' && !S.fed); S.su3 = a[1] === '3' && !own3 ? q0 : null; S.su2v = a[1] === '2' && own3 ? q0 : null; const ck = S.sel != null && S.items[S.sel] && (S.items[S.sel].cat === 'cabin' || S.items[S.sel].pod) && !S.items[S.sel].old, k0 = a[2] === 'mv' || ck ? S.sel : null; S.sel = k0; S.suMv = a[2] === 'mv' && k0 != null; break; }   /* 393 / 397 */   /* 480: a picked cabin stays picked (its panel stays open) when the view switches */
     case 'ret': { const far = su.far || 0, fb = document.createElement('button'); fb.setAttribute('data-su', 'next'); S.suMenu = false;   /* 393 (owner): back to where you were in one tap */
       const go = k => { for (let n = 0; n < 80 && S.su && S.su.q < far && !S.magic; n++) { const q0 = S.su.q, e0 = S.su.exq; suClick0({ target: fb }); if (S.su.q === q0 && S.su.exq === e0) return; } if (S.magic && k < 60) setTimeout(() => go(k + 1), 400); };   /* 397: a "creating" screen on the way doesn't stop it */
       go(0); return; }
@@ -2848,7 +2848,7 @@ function arrHtml(it) {   // one thing: front / back, lock, group, select more
 const ugOn = i => { const it = S.items[i]; return !!(it && it.ug && grpOf(i).length > 1); };   /* 462: a group the customer made */
 function gBox(G) { const R = G.map(j => rectI(S.items[j])), x = Math.min(...R.map(r => r.x)), z = Math.min(...R.map(r => r.z)); return { x, z, w: Math.max(...R.map(r => r.x + r.w)) - x, d: Math.max(...R.map(r => r.z + r.d)) - z }; }
 const selR = i => ugOn(i) ? gBox(grpOf(i)) : rectI(S.items[i]);
-function rzOk(i) { if (ugOn(i)) return !grpOf(i).some(j => S.items[j].lock || att(S.items[j])); const it = S.items[i]; if (!it || it.lock || it.segs || it.box || att(it) || it.cat === 'mstair' || it.shape === 'curve') return false; const G = grpOf(i); if (G.length > 1 && !G.every(j => j === i || S.items[j].cat === 'deck')) return false; const c = CAT[it.cat] || {}; return !!((c.size && c.size !== 'fixed') || it.cat === 'cabin' || SZOK.has(it.cat)); }
+function rzOk(i) { if (ugOn(i)) return !grpOf(i).some(j => S.items[j].lock || att(S.items[j])); const it = S.items[i]; if (!it || it.lock || it.segs || it.box || att(it) || it.cat === 'mstair' || it.cat === 'cabin' || it.shape === 'curve') return false;   /* 480 (owner): a cabin's size / shape only by Shape · corners */ const G = grpOf(i); if (G.length > 1 && !G.every(j => j === i || S.items[j].cat === 'deck')) return false; const c = CAT[it.cat] || {}; return !!((c.size && c.size !== 'fixed') || it.cat === 'cabin' || SZOK.has(it.cat)); }
 function rzKeys(it) { if (S.sel != null && ugOn(S.sel)) return ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w']; const c = CAT[it.cat] || {}; if (c.kind === 'wall' && it.cat !== 'cabin') { const r = rectI(it); return r.w >= r.d ? ['w', 'e'] : ['n', 's']; } return ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w']; }
 function hdSvg() { if (shpOn()) return shpSvg(); if (S.sel == null || !S.su || !H2Q.includes(SUQ[S.su.q]) || !rzOk(S.sel) || msOn()) return ''; const it = S.items[S.sel], r = selR(S.sel), t = S.site, px = S._pxft || 12, hs = Math.max(0.4, Math.min(Math.min(r.w, r.d) * 0.45 + 0.3, (matchMedia('(pointer:coarse)').matches ? 20 : 13) / px));
   const P = { nw: [r.x, r.z], n: [r.x + r.w / 2, r.z], ne: [r.x + r.w, r.z], e: [r.x + r.w, r.z + r.d / 2], se: [r.x + r.w, r.z + r.d], s: [r.x + r.w / 2, r.z + r.d], sw: [r.x, r.z + r.d], w: [r.x, r.z + r.d / 2] }, CU = { nw: 'nwse', se: 'nwse', ne: 'nesw', sw: 'nesw', n: 'ns', s: 'ns', e: 'ew', w: 'ew' };
@@ -3317,6 +3317,7 @@ function pickCard() {   /* 412 (owner): the picked thing's actions + size / move
   if (S.tbHelp == null) { try { S.tbHelp = localStorage.getItem('outrr_tbhelp') === '1'; } catch (e) { S.tbHelp = false; } }
   if (S.sel != null && msOn()) return msCard();
   if (shpOn()) return shpCard();
+  if (cpWant()) return '';   /* 480: a cabin's options are in its own panel on the plan */
   const tb = S.sel != null ? suPopHtml() : S.tk != null ? tkPop() : ''; if (!tb) return '';
   const sz0 = S.suSz, tz0 = S.tkSz; S.suSz = true; S.tkSz = true; let sz = ''; try { sz = S.sel != null ? suSzHtml() : tkSzHtml(); } catch (e) {} S.suSz = sz0; S.tkSz = tz0;
   const mv = S.sel != null && S.suMv && !(S.items[S.sel] || {}).park ? suMvHtml() : '';
@@ -4404,3 +4405,70 @@ export const api = {
 };
 window.outrrRz = (i, k, g) => { S.sel = i; const r0 = rectI(S.items[i]), R = Object.assign({}, r0); if (k === 'e') R.w += g; if (k === 'w') { R.x -= g; R.w += g; } if (k === 's') R.d += g; if (k === 'n') { R.z -= g; R.d += g; } rzApply({ rz: k, r0, R, mv: true, keep: JSON.stringify(S.items[i]) }); return { it: S.items[i], msg: S.msg }; };   /* 462: tests */
 window.outrrCabParts = i => cabParts(S.items[i]);
+/* 480 (owner): the cabin customiser lives on the plan — pick a cabin / pod → a floating panel on the left with the customiser's sections (all closed, one open at a time), every change goes straight onto this cabin; Size & shape = Shape · corners on the plan. Right panel has no cabin actions; Move · Turn · Remove · Roof off · Done = right-click (long-press on phones) on any thing */
+let CABP = null, CMENU = null;
+function cpWant() { if (!S || !S.su || !S.su.on || !EL || EL.style.display === 'none' || S.sel == null || msOn() || vwOn() || shpOn() || S.su.addK || S.su.edK || !window.mtoFromPlan) return null; const it = S.items[S.sel]; if (!it || it.old || it.park || !(it.cat === 'cabin' || it.pod) || !PR()[it.sku] || !(PR()[it.sku].cz || {}).cabin) return null; return it; }
+function cpSig(it) { const L = it.layBase || it.layout || {}; return JSON.stringify([L, (it.layout || {}).L, (it.layout || {}).W]); }
+function cpEl() { if (CABP && CABP.parentNode === EL) return CABP; CABP = document.createElement('div'); CABP.id = 'plCab'; CABP.innerHTML = '<div class="pc-top"></div><div class="pc-slot"></div><div class="pc-ft"></div>'; EL.appendChild(CABP); cpCss();
+  CABP.addEventListener('click', e => { const t = e.target.closest && e.target.closest('[data-su],[data-cpx],[data-wzgo]'); if (!t) return; if (t.hasAttribute('data-cpx')) { const k = t.getAttribute('data-cpx'); S.cpOpen = S.cpOpen === k ? null : k; if (S.cpOpen && window.mtoCabHostClose) window.mtoCabHostClose(); cpTop(); return; } if (t.hasAttribute('data-wzgo')) { if (S.cpOpen) { S.cpOpen = null; cpTop(); } return; } suClick(e); });
+  CABP.addEventListener('input', e => { if (e.target.getAttribute && e.target.getAttribute('data-cnm')) onInput(e); });
+  return CABP; }
+function cpClose() { if (EL) EL.classList.remove('pl-cpon'); try { if (window.mtoCabHostOff) window.mtoCabHostOff(); } catch (e) {} S.cpIt = null; S.cpQ = null; if (CABP) CABP.style.display = 'none'; }
+function cabSync() { const it = cpWant(); if (!it) { if (S && S.cpIt) cpClose(); return; } cpEl();
+  if (S.cpIt !== it || (cpSig(it) !== S.cpSig && Date.now() - (S.cpT || 0) > 1200)) { const fresh = S.cpIt !== it; try { if (S.cpIt && window.mtoCabHostOff) window.mtoCabHostOff(); } catch (e) {} S.cpIt = it; S.cpT = Date.now(); if (fresh) { S.cpQ = null; S.cpOpen = null; } S.cpSig = cpSig(it);
+    const slot = CABP.querySelector('.pc-slot'); slot.innerHTML = '<p class="pc-ld">Opening the cabin’s options…</p>'; try { window.mtoFromPlan(S.items.indexOf(it), JSON.parse(JSON.stringify(it)), JSON.parse(JSON.stringify(S.site)), { el: slot, cb: cabLive }); } catch (e) { console.warn(e); } }
+  CABP.style.display = ''; if (!EL.classList.contains('pl-cpon')) { EL.classList.add('pl-cpon'); setTimeout(() => { try { window.dispatchEvent(new Event('resize')); } catch (e) {} }, 60); } cpTop(); }
+function cabLive(nu, q) { if (q) S.cpQ = q; const it = S.cpIt; if (!nu) return cpTop(); if (!it || S.items.indexOf(it) < 0) return;
+  const ld = CABP && CABP.querySelector('.pc-ld'); if (ld) ld.remove(); const keep = it.layout || {}, lay = nu.layout;
+  ['L', 'W', 'wing', 'cut', 'open', 'ext', 'blk', '_exs'].forEach(k => { if (keep[k] !== undefined) lay[k] = keep[k]; else delete lay[k]; });   // size / shape belong to the plan
+  if (JSON.stringify(lay) === JSON.stringify(it.layBase || null) && JSON.stringify(nu.ofin || {}) === JSON.stringify(it.ofin || {})) return cpTop();
+  it.layout = lay; it.sku = nu.sku; it.lsku = nu.sku; if (it.cat === 'cabin') { it.layBase = JSON.parse(JSON.stringify(lay)); it.custom = true; } else it.podOwn = true;
+  if (nu.ofin && Object.keys(nu.ofin).length) it.ofin = nu.ofin; else delete it.ofin;
+  try { cabFixAll(); } catch (e) { console.warn(e); } S.cpSig = cpSig(it); save(); suPaint(); }
+function cpFit(it) { const b = []; if (it.cat !== 'cabin') return b;
+  if (!it.lock && H2Q.includes(SUQ[S.su.q])) b.push(['cshp', '✏', 'Shape · corners', 'Drag its corners — the cabin fills exactly that area']);
+  else if (!it.lock) b.push(['v23:2', '✏', 'Shape · corners', 'Open the 2D plan to move its corners']);
+  if ((it.cabTouch || []).length) b.push(['cjd', '🚪', (it.joinDoor || []).length ? 'Door between ✓' : 'Door between the cabins', '']);
+  if (it.fill) b.push(['fjoin', it.fillOff ? '⊞' : '▣', it.fillOff ? 'Join the gap to the cabin' : 'Close the gap (solid)', '']);
+  if (it.cj) b.push(['cjl', '↧', 'Make it ' + ftLbl(it.cj.low) + ' tall', 'so it fits under the chajja'], ['cjm', '⇥', 'Move clear of the chajja', ''], ['cjc', '✂', 'Cut the roof ledge', '']); else if (it.hcap) b.push(['cjr', '↥', 'Standard height', '']);
+  if (!it.lock) { const c = cabDoorTo(it) || cabDoorNear(it); if (c) b.push(c.on ? ['cdo', '🚪', 'Room door opens inside ✓', 'tap to keep it outside'] : ['cdi', '🚪', BLKD[c.M.type][0].toUpperCase() + BLKD[c.M.type].slice(1) + ' door into the cabin', '']); }
+  return b; }
+function cpTop() { if (!CABP || !S.cpIt) return; const it = S.cpIt, L = it.layout || {}, nm = it.nm || (it.pod ? ({ wash: 'Washroom', store: 'Storage room', staff: 'Staff room', pantry: 'Pantry' })[it.pod] || 'Pod' : 'Cabin'), sec = (k, t, sum, body) => `<div class="hs-s${S.cpOpen === k ? ' on' : ''}"><button type="button" class="hs-h" data-cpx="${k}" aria-expanded="${S.cpOpen === k}"><span><b>${t}</b>${sum && S.cpOpen !== k ? '<small>' + esc(sum) + '</small>' : ''}</span><i>${S.cpOpen === k ? '▴' : '▾'}</i></button>${S.cpOpen === k ? '<div class="hs-b">' + body + '</div>' : ''}</div>`;
+  const sz = L.L ? ftLbl(L.L) + ' × ' + ftLbl(L.W) : '', fit = cpFit(it);
+  CABP.querySelector('.pc-top').innerHTML = `<div class="pc-hd"><span><small>${it.pod ? 'Room on the roof' : 'Porta cabin'}</small><b>${esc(nm)}</b></span><button type="button" class="pc-x" data-su="unsel" title="Close" aria-label="Close">✕</button></div>` +
+    (S.suMv ? '<div class="pc-mv">✥ Moving — drag it on the plan <button type="button" data-su="mv">✓ Done</button></div>' : '') +
+    '<div class="hs-ss">' + sec('nm', it.pod ? 'Name' : 'What is it for', it.nm || 'Not named yet', cnmHtml()) + sec('fit', 'Size & shape', sz + (it.fill && !it.fillOff ? ' · fills the space' : ''), `<p class="pc-sz">${sz}${it.fillSq ? ' <small>+ ' + Math.round(it.fillSq) + ' sq ft joined</small>' : ''}</p>` + fit.map(([c, ic, t, h]) => `<button type="button" class="pc-b" data-su="${c}"><i>${ic}</i><span><b>${t}</b>${h ? '<small>' + h + '</small>' : ''}</span></button>`).join('') + '<p class="pc-nt">Right-click the cabin (long-press on a phone) to Move, Turn or Remove it.</p>') + '</div>';
+  const q = S.cpQ; CABP.querySelector('.pc-ft').innerHTML = q && q.ok ? `<span>This ${it.pod ? 'room' : 'cabin'}</span><b>${rs(q.total)}</b>` : q && q.error ? `<span>${esc(q.error)}</span>` : ''; }
+function cpCss() { if (document.getElementById('plCabCss')) return; const st = document.createElement('style'); st.id = 'plCabCss';
+  st.textContent = '#plCab{position:absolute;left:12px;top:64px;bottom:14px;width:360px;max-width:calc(100% - 24px);z-index:60;display:flex;flex-direction:column;background:#F6F1EA;border:1px solid #E2D6C4;border-radius:16px;box-shadow:0 10px 32px rgba(46,46,46,.18);overflow:hidden;font-family:Inter,system-ui,sans-serif}' +
+    '#plCab{overflow-y:auto!important}#plCab .pc-top{padding:12px 12px 0}#plCab .pc-slot{flex:1 0 auto;padding:8px 12px 12px}#plCab .pc-ft{position:sticky;bottom:0;margin-top:auto}#plCab .pc-hd{display:flex;align-items:center;gap:10px;margin-bottom:10px}#plCab .pc-hd span{flex:1}#plCab .pc-hd small{display:block;font-size:11px;color:#8A8278;text-transform:uppercase;letter-spacing:.05em}#plCab .pc-hd b{font-size:17px;color:#2E2E2E}' +
+    '#plCab .pc-x{border:0;background:#EDE5DA;width:34px;height:34px;border-radius:50%;font-size:15px;cursor:pointer}#plCab .pc-mv{display:flex;align-items:center;gap:8px;justify-content:space-between;background:#FDF0E3;color:#8A4B12;border-radius:10px;padding:8px 10px;font-size:12.5px;margin-bottom:8px}#plCab .pc-mv button{border:0;background:#BE5633;color:#fff;border-radius:16px;padding:6px 12px;font-weight:600;cursor:pointer}' +
+    '#plCab .pc-sz{margin:8px 0;font-size:15px;font-weight:600}#plCab .pc-sz small{font-weight:400;color:#7A7268}#plCab .pc-b{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:10px;align-items:center;width:100%;padding:9px 10px;margin-top:6px;border:1px solid #E7DDCF;border-radius:10px;background:#fff}#plCab .pc-b:hover{border-color:#BE5633}#plCab .pc-b i{font-style:normal;width:22px;text-align:center}#plCab .pc-b b{display:block;font-size:13px}#plCab .pc-b small{display:block;font-size:11.5px;color:#7A7268}' +
+    '#plCab .pc-nt{margin:10px 0 0;font-size:11.5px;color:#8A8278}#plCab .pc-ld{color:#8A8278;font-size:13px}#plCab .pc-ft{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-top:1px solid #E2D6C4;background:#fff;font-size:13px;color:#5E574F}#plCab .pc-ft:empty{display:none}#plCab .pc-ft b{font-size:16px;color:#2E2E2E}' +
+    '#plCab .pl-cnm .pl-pkh{display:none}#plOv.pl-cpon .pl-ul{padding-left:378px;box-sizing:border-box}@media (max-width:760px){#plOv.pl-cpon .pl-ul{padding-left:0}}' + '#plCab .pl-cnm{margin-top:6px}#plCab .pl-cnm input{width:100%;box-sizing:border-box;margin-top:8px}' +
+    '@media (max-width:760px){#plCab{left:0;right:0;top:auto;bottom:0;width:auto;max-width:none;height:46dvh;border-radius:16px 16px 0 0}#plOv.pl-cpon .pl-ul{padding-bottom:46dvh}}' +
+    '#plCm{position:fixed;z-index:9500;background:#fff;border:1px solid #E2D6C4;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:6px;min-width:180px;font-family:Inter,system-ui,sans-serif}#plCm button{all:unset;box-sizing:border-box;display:flex;gap:10px;align-items:center;width:100%;padding:9px 12px;border-radius:8px;font-size:13.5px;cursor:pointer;color:#2E2E2E}#plCm button:hover{background:#F6F1EA}#plCm button i{font-style:normal;width:18px;text-align:center}#plCm .dl{color:#B3261E}#plCm hr{border:0;border-top:1px solid #EFE7DC;margin:4px 0}#plCm .t{padding:6px 12px 4px;font-size:11px;color:#8A8278;text-transform:uppercase;letter-spacing:.05em}';
+  document.head.appendChild(st); }
+/* the right-click / long-press menu, Canva-like */
+function cmHide() { if (CMENU) { CMENU.remove(); CMENU = null; } }
+function cmShow(x, y) { cmHide(); if (!S || S.sel == null) return; const it = S.items[S.sel]; if (!it) return; const in3 = !!(S.su && S.su3 === SUQ[S.su.q]), B = [];
+  if (!it.segs && !it.box && !it.lock) B.push(in3 && !mv3Ok(S.sel) ? ['v23:2:mv', '✥', 'Move on the 2D plan'] : ['mv', '✥', S.suMv ? 'Stop moving' : 'Move']);
+  if (!att(it) && !it.segs && !it.lock) B.push(['rot', '↻', 'Turn']);
+  if ((it.cat === 'cabin' || it.pod) && in3) B.push(['v3:roof', '⌂', S.roofOff ? 'Roof on' : 'Roof off']);
+  CMENU = document.createElement('div'); CMENU.id = 'plCm'; cpCss();
+  CMENU.innerHTML = `<div class="t">${esc(it.nm || it.label || (CAT[it.cat] || {}).t || 'Picked')}</div>` + B.map(([c, ic, t]) => `<button type="button" data-su="${c}"><i>${ic}</i>${t}</button>`).join('') + '<hr><button type="button" class="dl" data-su="del"><i>🗑</i>Remove</button><button type="button" data-su="unsel"><i>✓</i>Done</button>';
+  document.body.appendChild(CMENU); const r = CMENU.getBoundingClientRect(); CMENU.style.left = Math.max(6, Math.min(x, innerWidth - r.width - 6)) + 'px'; CMENU.style.top = Math.max(6, Math.min(y, innerHeight - r.height - 6)) + 'px';
+  CMENU.addEventListener('click', e => { if (!e.target.closest('[data-su]')) return; suClick(e); cmHide(); }); }
+function cmPick(e) { const t = e.target; if (!S || !S.su || !S.su.on || vwOn() || !t.closest) return false; const g = t.closest('.pl-su2d [data-it]');
+  if (g) { const i = +g.getAttribute('data-it'); if (S.items[i] && S.sel !== i && !S.suMv) { S.sel = i; S.tk = null; S.rb = null; S.msel = null; S.msg = ''; suPaint(); } return true; }
+  if (t.closest('.pl-su2d')) return S.sel != null;
+  if (t.tagName === 'CANVAS' && t.closest('#plOv')) { if (S.suMv) return S.sel != null; try { if (S3 && S3.pickAt) S3.pickAt(e.clientX, e.clientY); } catch (er) {} return true; }
+  return false; }
+document.addEventListener('contextmenu', e => { if (!EL || EL.style.display === 'none' || !e.target.closest || !e.target.closest('#plOv') || e.target.closest('#plCab,input,textarea')) return; if (!cmPick(e)) return; e.preventDefault(); const x = e.clientX, y = e.clientY; setTimeout(() => cmShow(x, y), 90); }, true);
+let LP = null;
+document.addEventListener('pointerdown', e => { if (CMENU && !e.target.closest('#plCm')) cmHide(); if (e.pointerType !== 'touch' || !EL || EL.style.display === 'none' || !e.target.closest || !e.target.closest('#plOv') || e.target.closest('#plCab') || !(e.target.closest('.pl-su2d') || e.target.tagName === 'CANVAS')) return; const x = e.clientX, y = e.clientY;
+  LP = { x, y, fired: false, t: setTimeout(() => { if (LP) LP.fired = true; try { navigator.vibrate && navigator.vibrate(15); } catch (er) {} }, 520) }; }, true);
+document.addEventListener('pointermove', e => { if (LP && !LP.fired && Math.hypot(e.clientX - LP.x, e.clientY - LP.y) > 10) { clearTimeout(LP.t); LP = null; } }, true);
+document.addEventListener('pointerup', e => { if (!LP) return; clearTimeout(LP.t); const l = LP; LP = null; if (l.fired) setTimeout(() => { if (S && S.sel != null) cmShow(l.x, l.y); }, 120); }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') cmHide(); });
+{ const p0 = suPaint, d0 = draw, c0 = close; suPaint = function () { const r = p0.apply(this, arguments); try { cabSync(); } catch (e) { console.warn(e); } return r; }; draw = function () { const r = d0.apply(this, arguments); try { cabSync(); } catch (e) { console.warn(e); } return r; }; close = function () { cmHide(); try { cpClose(); } catch (e) {} return c0.apply(this, arguments); }; }

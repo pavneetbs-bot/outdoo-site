@@ -2439,6 +2439,9 @@ function pDown(e) { if (R) R.dirty = true;
   if (i != null && f) { const it = R.P.items[i]; R.drag = { kind: 'item', i, obj: R.holders[i], f0: f.clone(), x0: +it.x, z0: +it.z, moved: false, fixed: mvG ? false : !!(it.segs || it.box || it.lock || R.P.noDrag), pos0: R.holders[i].position.clone(), grp: (mvG || [i]).filter(j => R.holders[j]).map(j => ({ o: R.holders[j], p0: R.holders[j].position.clone() })), snap: mvG ? 4 : 2 }; R.controls.enabled = false; e.preventDefault(); }
   else R.tapEmpty = true;
 }
+export function pickAt(cx, cy) {   /* 480: the planner's right-click picks the thing under the pointer (no pointer events faked) */
+  if (!R || !R.group || R.place || !R.renderer) return null; const ray = rayAt({ clientX: cx, clientY: cy }), hits = ray.intersectObjects(R.holders.filter(Boolean), true), h = hits.find(z => z.object.userData.hit != null) || hits[0];
+  let i = null; if (h) { let o = h.object; while (o && o.userData.it == null) o = o.parent; if (o) i = o.userData.it; } const H = R.on || HANDLER; if (H) H({ t: 'sel', i }); return i; }
 let HOV = { i: null, t: 0 };
 function pHover(e) {   // 248: hovering a pergola / cabin → the planner shows a 'Customise' popover there
   if (!R || !R.group || R.place || R.drag || e.pointerType !== 'mouse' || !R.renderer) return; const now = Date.now(); if (now - HOV.t < 70) return; HOV.t = now;
