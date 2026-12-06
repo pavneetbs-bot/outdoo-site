@@ -2334,7 +2334,7 @@
   function gal(id) { var x = PRODS[id]; return [IMGS[x.img]].concat((window.GAL && GAL[id]) || []).filter(Boolean).filter(function (u, i, a) { return a.indexOf(u) === i; }); }
 
   function draw() {
-    if (S && S.host) { clearTimeout(HOST_T); HOST_T = setTimeout(hostPush, 60); }   /* 480 */
+    if (S && S.host && S.hostK !== 'pg') { clearTimeout(HOST_T); HOST_T = setTimeout(hostPush, 60); }   /* 480 */
     if (S.lkChild) { if (CU.open) cuDraw(); return; }   // 299: a Complete the look piece's own customiser — never the product page under it
     if (PRODS[S.id] && PRODS[S.id].cz && PRODS[S.id].cz.unit === 'cabin') cbParFix(PRODS[S.id].cz, S.o);   /* 314 */
     if (S.pdp) return drawPdp();   // 159: Made to Order on the regular product page
@@ -2721,7 +2721,7 @@
       if (cb9) { if (it.layout && (it.lsku || it.sku) === id) S.o.layout = cbClone(it.layout);
         if (ter) { t.rot = planRot(it.rot); var F = tsFoot(t, S.o.layout), f = (+it.rot || 0) % 180 ? [it.d, it.w] : [it.w, it.d]; t.cx = Math.round((it.x + f[0] / 2 - F.L / 2) * 2) / 2; t.cz = Math.round((it.z + f[1] / 2 - F.W / 2) * 2) / 2; }
         S.site = null; S.planSite = t; S.fromPlan = idx; S.siteDone = true; S.cbsInit = true; S.planLock = true; S.ofin = it.ofin ? JSON.parse(JSON.stringify(it.ofin)) : {}; S.ofinT = (function () { try { var pl = JSON.parse(localStorage.getItem('outrr_plan') || 'null'); return pl && pl.su && pl.su.theme || ''; } catch (e) { return ''; } })(); S.ofTouch = (it.layout && it.layout.touch) || []; if (S.o && S.o.layout) delete S.o.layout.bw;   /* 444: the plan's walls aren't in the studio */ try { var cP = PRODS[id].cz.cabin; cbDefaults(cP, S.o.layout); S.wz = wzRead(cP, S.o.layout); } catch (e) {} S.wz.step = 2; S.wz.max = 6; S.wz.adv = false; S.cq = 0; if (hostO && hostO.el) hostOn(hostO); else window.cbStudio(true); }   /* 364 (owner): the planner opens the whole cabin customiser after Size — size / shape are set on the plan */
-      else if (isPg(id)) { S.o.l = it.w; S.o.w = it.d; S.o.deck = !!it.deck; S.site = null; S.planSite = t; S.fromPlan = idx; S.pgW = false; S.proj = 'same'; window.pg3Open(true); }   /* 416 (owner): the pergola studio itself, like the cabin — not the plan's terrace */
+      else if (isPg(id)) { S.o.l = it.w; S.o.w = it.d; S.o.deck = !!it.deck; S.site = null; S.planSite = t; S.fromPlan = idx; S.pgW = false; S.proj = 'same'; if (hostO && hostO.el) pgHostOn(hostO); else window.pg3Open(true); }   /* 482: or in the planner's floating panel */   /* 416 (owner): the pergola studio itself, like the cabin — not the plan's terrace */
       else { var mz = PRODS[id].cz, o9 = S.o; if (!(it.cfg && it.cfgId === id)) { if (mz.unit === 'area') { o9.l = num(it.w); o9.w = mz.round ? num(it.w) : num(it.d); } else if (mz.unit === 'face') { o9.w = num(it.w); if (num(it.h) > 1) o9.h = num(it.h); } else if (mz.unit === 'length') o9.l = num(it.w); }
         if (isFs(id) && !(it.cfg && it.cfgId === id)) { var run9 = num(it._run) || num(it.w) || 8; o9.n = Math.max(2, Math.round(run9 / 2)); var gs9 = Object.assign({}, o9.groups), op9 = function (gn, re) { var g = arr(mz.groups).filter(function (z) { return z.name === gn; })[0], c = g && arr(g.options).filter(function (z) { return re.test(z.name); })[0]; if (c) gs9[gn] = c.name; };   /* 417: the plan's fixed seating — its run, shape, back and planters */
           op9('Shape', it._shape === 'L' ? /^l/i : it.shape === 'curve' ? /curv/i : /straight/i); if (it.noback) op9('Backrest', /no back/i); if (it.plant) op9('Planter', it.plant === 'both' ? /behind.*ends|both/i : it.plant === 'back' ? /^behind/i : /^at the ends/i); o9.groups = gs9; }
@@ -2737,30 +2737,42 @@
     var k0 = 'pt' + S.fromPlan; if (el.getAttribute('data-k') === k0) return; el.setAttribute('data-k', k0);   /* 393 (owner): one clear way back — "Your plan › Cabin 1" + Done */
     el.innerHTML = '<span><u>Your plan ›</u> <b>' + esc(nm(S.fromPlan)) + '</b><em> · changes go straight into your plan</em></span><button type="button" data-pt="plan">✓ Done — back to my plan</button>'; }
   /* 480 (owner): the cabin customiser inside the planner — a floating panel on the plan, sections like SketchUp (all closed, one open at a time); every change goes straight onto the plan's cabin. Size / shape stay on the plan (Shape · corners) */
-  var HOST_T = 0, HOST_HIDE = { 'Size & shape': 1, 'Complete the look': 1, 'Your pod': 1, 'Your cabin': 1 };
+  var HOST_T = 0, HOST_HIDE = { 'Size & shape': 1, 'Size & layout': 1, 'Complete the look': 1, 'Your pod': 1, 'Your cabin': 1, 'Back to my plan': 1, 'Your proposal': 1 };
   function hostStages(stages, cur, body, go) {
     return '<div class="hs-ss">' + stages.map(function (s, i) { if (HOST_HIDE[s.t]) return ''; var on = i === cur && S.hostOpen;
       return '<div class="hs-s' + (on ? ' on' : '') + '"><button type="button" class="hs-h" ' + (on ? 'data-hx="1"' : 'data-' + go + '="' + esc(s.k) + '"') + ' aria-expanded="' + on + '"><span><b>' + esc(s.t) + '</b>' + (s.sum && !on ? '<small>' + esc(s.sum) + '</small>' : '') + '</span><i>' + (on ? '▴' : '▾') + '</i></button>' + (on ? '<div class="hs-b">' + body + '</div>' : '') + '</div>'; }).join('') + '</div>';
   }
   function hostOn(o) {
     var cfg = document.getElementById('mtoCfg'); if (!cfg) return; if (!S._hostRet) S._hostRet = { p: cfg.parentNode, n: cfg.nextSibling };
-    S.host = o.el; S.hostCb = o.cb; S.hostOpen = !!o.open; S.studio = true; S.dsHold = true; S.hostLast = ''; o.el.appendChild(cfg); document.body.classList.add('cb-host'); hostCss();
-    if (!o.el.dataset.hw) { o.el.dataset.hw = 1; o.el.addEventListener('click', function (e) { if (!S || !S.host) return; var t = e.target.closest && e.target.closest('[data-hx],[data-wzgo]'); if (!t) return;
+    S.host = o.el; S.hostK = 'cab'; S.hostCb = o.cb; S.hostOpen = !!o.open; S.studio = true; S.dsHold = true; S.hostLast = ''; o.el.appendChild(cfg); document.body.classList.add('cb-host'); hostCss();
+    if (!o.el.dataset.hw) { o.el.dataset.hw = 1; o.el.addEventListener('click', function (e) { if (!S || !S.host || S.hostK === 'pg') return; var t = e.target.closest && e.target.closest('[data-hx],[data-wzgo]'); if (!t) return;
       if (t.hasAttribute('data-hx')) { e.stopPropagation(); S.hostOpen = false; draw(); return; } S.hostOpen = true; S.cq = 0; setTimeout(function () { var b = o.el.querySelector('.hs-s.on'); if (b && b.scrollIntoView) b.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 30); }, true); }
   }
   function hostPush() { if (!S || !S.host || !S.hostCb || !S.o || !S.o.layout) return; var c = PRODS[S.id] && PRODS[S.id].cz && PRODS[S.id].cz.cabin; if (!c) return;
     var lay = cbClone(S.o.layout), key = JSON.stringify([lay, S.ofin || {}]); var q = null; try { q = window.mtoCabin(c, lay); } catch (e) {} if (key === S.hostLast) { try { S.hostCb(null, q); } catch (e) {} return; } S.hostLast = key;
     try { S.hostCb({ sku: S.id, layout: lay, ofin: S.ofin ? JSON.parse(JSON.stringify(S.ofin)) : {} }, q); } catch (e) { console.warn(e); } }
   window.mtoCabHostOff = function () { if (!S || !S.host) return; clearTimeout(HOST_T); try { hostPush(); } catch (e) {} var cfg = document.getElementById('mtoCfg'), r = S._hostRet;
-    if (cfg && r && r.p) { try { r.p.insertBefore(cfg, r.n && r.n.parentNode === r.p ? r.n : null); } catch (e) { r.p.appendChild(cfg); } } S._hostRet = null; S.host = null; S.hostCb = null; S.studio = false; S.dsHold = false; S.fromPlan = null; S.planLock = false; document.body.classList.remove('cb-host'); try { draw(); } catch (e) {} };
-  window.mtoCabHostClose = function () { if (S && S.host && S.hostOpen) { S.hostOpen = false; draw(); } };
+    if (cfg && r && r.p) { try { r.p.insertBefore(cfg, r.n && r.n.parentNode === r.p ? r.n : null); } catch (e) { r.p.appendChild(cfg); } } S._hostRet = null; if (S.hostK === 'pg' && S.host) S.host.innerHTML = ''; S.host = null; S.hostK = null; S.hostCb = null; S.studio = false; S.dsHold = false; S.fromPlan = null; S.planLock = false; document.body.classList.remove('cb-host'); try { pgOrdSet(); draw(); } catch (e) {} };
+  /* 482 (owner): the pergola customiser in the planner's floating panel too — Look (height, finish, colour, roof, frame, ceiling) + Extras (add-ons, deck switch); size / shape stay on the plan */
+  function pgHostOn(o) {
+    S.host = o.el; S.hostK = 'pg'; S.hostCb = o.cb; S.hostOpen = !!o.open; S.dsHold = true; S.hostLast = ''; S.pgS = 'look'; S.pq = 0; pgOrdSet(); p3Css(); hostCss();
+    if (!o.el.dataset.pw) { o.el.dataset.pw = 1; o.el.addEventListener('click', function (e) { if (!S || !S.host || S.hostK !== 'pg') return; var t = e.target.closest && e.target.closest('button'); if (!t) return;
+      if (t.hasAttribute('data-hx')) { e.stopPropagation(); S.hostOpen = false; return p3Draw(); }
+      if (t.hasAttribute('data-p3s')) { S.hostOpen = true; setTimeout(function () { var b = o.el.querySelector('.hs-s.on'); if (b && b.scrollIntoView) b.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 30); }
+      p3Click(e); }); }
+    p3Draw(); }
+  function pgHostPush() { if (!S || !S.host || S.hostK !== 'pg' || !S.hostCb) return; var ci = planItem(), q = null; try { q = priceR(S.id, PRODS[S.id].cz, S.o, PCT); } catch (e) {}
+    var nu = { pick: ci.pick, cfgId: ci.cfgId, cfg: ci.cfg, label: ci.label, deck: ci.deck, h: ci.h }, key = JSON.stringify(nu);
+    if (key === S.hostLast) { try { S.hostCb(null, q); } catch (e) {} return; } var first = !S.hostLast; S.hostLast = key; if (first) { try { S.hostCb(null, q); } catch (e) {} return; }   // opening changes nothing on the plan
+    try { S.hostCb(nu, q); } catch (e) { console.warn(e); } }
+  window.mtoCabHostClose = function () { if (S && S.host && S.hostOpen) { S.hostOpen = false; if (S.hostK === 'pg') p3Draw(); else draw(); } };
   window.mtoCabHostLay = function () { return S && S.host && S.o && S.o.layout ? cbClone(S.o.layout) : null; };
   function hostCss() { if (document.getElementById('hostCss')) return; var st = document.createElement('style'); st.id = 'hostCss';
     st.textContent = 'html body.cb-host #plCab #mtoCfg{position:static!important;display:block!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;background:transparent!important;height:auto!important;width:auto!important;max-width:none!important;overflow:visible!important}' +
       'html body.cb-host #plCab #mtoCfg .wz-nav,html body.cb-host #plCab #mtoCfg .ds-life,html body.cb-host #plCab #mtoCfg .wz-stc,html body.cb-host #plCab #mtoCfg .wz-steps,html body.cb-host #plCab #mtoCfg .cq-qh,html body.cb-host #plCab #mtoCfg .mto-ttl,html body.cb-host #plCab #mtoCfg .mto-sub{display:none!important}' +
       '.hs-ss{display:flex;flex-direction:column;gap:8px}.hs-s{background:#fff;border:1px solid #E7DDCF;border-radius:12px;overflow:hidden}.hs-s.on{border-color:#BE5633;box-shadow:0 2px 10px rgba(190,86,51,.12)}' +
       '.hs-h{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;width:100%;padding:11px 13px}.hs-h span{flex:1;min-width:0}.hs-h b{display:block;font:600 14px Inter,system-ui,sans-serif;color:#2E2E2E}.hs-h small{display:block;margin-top:2px;font:12px Inter,system-ui,sans-serif;color:#7A7268;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hs-h i{font-style:normal;color:#8A8278;font-size:12px}.hs-h:hover{background:#FBF7F2}' +
-      '.hs-b{padding:2px 13px 14px;border-top:1px solid #F0E8DD}.hs-b .cbs-o{display:block!important;height:auto!important;overflow:visible!important;padding:0!important}.hs-b .cbs-o>*{max-width:none!important;width:auto!important}.hs-b .wz-cards{flex-wrap:wrap}';
+      '#plCab .pgh .pg3-sh{display:none}#plCab .pgh .pq-cards{display:grid;grid-template-columns:1fr 1fr;gap:8px}#plCab .pgh .pq-add{grid-column:1/-1}' + '.hs-b{padding:2px 13px 14px;border-top:1px solid #F0E8DD}.hs-b .cbs-o{display:block!important;height:auto!important;overflow:visible!important;padding:0!important}.hs-b .cbs-o>*{max-width:none!important;width:auto!important}.hs-b .wz-cards{flex-wrap:wrap}';
     document.head.appendChild(st); }
   window.mtoSwitchTab = function (i) {   // save this one into the plan, then open the other tab's design
     if (!S || S.fromPlan == null || i === S.fromPlan) return; var plan = null; try { plan = JSON.parse(localStorage.getItem('outrr_plan') || 'null'); } catch (e) {} if (!plan || !plan.items || !plan.items[i]) return;
@@ -2791,7 +2803,7 @@
   };
   // 193j: things around the cabin / pergola in the designers — the planner's own things and rules (planner.js api) on a plan { site, items }; the design itself is the item marked _me
   var AR = { m: null, st: 0 };
-  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=520').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
+  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=521').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
   function arRe() { try { if (S && isPg(S.id)) p3Draw(); else mount3d(); } catch (e) {} }
   function arOn() { return !!(S && S.site && S.site.kind === 'terrace' && S.o && (isPg(S.id) || (S.studio && PRODS[S.id] && PRODS[S.id].cz.unit === 'cabin'))); }
   function arPlan() {
@@ -3499,7 +3511,7 @@
       stages.map(function (s, i) { return '<i class="' + (i < cur ? 'd' : i === cur ? 'c' : '') + '"></i>'; }).join('') + '</div></div>' + all + '<div class="ds-aq">' + body + '</div></div>';
   }
   var PG_ORD = DS_SOLO ? ['size', 'look', 'extras', 'ctl'] : ['size', 'look', 'extras', 'around'];
-  function pgOrdSet() { PG_ORD = S && S.fromPlan != null ? ['size', 'look'] : DS_SOLO ? ['size', 'look', 'extras', 'ctl'] : ['size', 'look', 'extras', 'around']; }   /* 451 (owner): opened from the plan = only size + look (roof, frame, ceiling, colour) — deck, add-ons and Complete the look are done on the plan */   // 299: Complete the look is its own stage
+  function pgOrdSet() { PG_ORD = S && S.host && S.hostK === 'pg' ? ['look', 'extras'] : S && S.fromPlan != null ? ['size', 'look'] : DS_SOLO ? ['size', 'look', 'extras', 'ctl'] : ['size', 'look', 'extras', 'around']; }   /* 451 (owner): opened from the plan = only size + look (roof, frame, ceiling, colour) — deck, add-ons and Complete the look are done on the plan */   // 299: Complete the look is its own stage
   function pgStep() { var k = S.pgS === 'design' || !S.pgS ? 'size' : S.pgS; return PG_ORD.indexOf(k) >= 0 ? k : 'size'; }
   function p3Steps() {   // Terrace → Size → Look → Extras → Around → Proposal (the proposal only from the last step)
     var terr = S.site && S.site.kind === 'terrace', cur = S.pgW ? 0 : PG_ORD.indexOf(pgStep()) + 1, L = [terr ? 'Terrace' : 'Space', 'Size', 'Look', 'Extras', 'Around', 'Proposal'], K = ['site'].concat(PG_ORD);
@@ -4318,6 +4330,7 @@
         (hg ? '<p class="pq-sub">' + esc(hg.name) + ' <small>floor to the underside of the beams</small></p><div class="pq-chips">' + arr(hg.options).filter(function (y) { return y.name; }).map(function (y) { return '<button type="button" class="' + (y.name === gv(hg) ? 'on' : '') + '" data-p3g="' + esc(hg.name) + '" data-v="' + esc(y.name) + '">' + esc(y.name.split(' (')[0]) + '</button>'; }).join('') + '</div>' : '')]);
       gs.filter(function (g) { return /layout/i.test(g.name); }).forEach(function (g) { L.push(['How does it stand?', on ? 'On its own posts, or fixed to a wall — drag it next to the mumty and it fixes itself to it' : 'On its own posts, or fixed to a wall', cards(g, gv(g))]); });
     } else if (k === 'look') {
+      if (S.host) gs.filter(function (g) { return /height/i.test(g.name); }).forEach(function (g) { L.push(['Height', 'Floor to the underside of the beams', cards(g, gv(g))]); });   /* 482: size is on the plan, the height here */
       var mats = arr(m.materials).filter(function (y) { return y.name; }), mat = mats.filter(function (y) { return y.name === o.material; })[0] || mats[0], cols = arr(mat && mat.colours);
       if (mats.length > 1) L.push([(m.labels && m.labels.material) || 'Finish', 'What it is made and clad in', '<div class="pq-cards">' + mats.map(function (y) { return '<button type="button" class="' + (y === mat ? 'on' : '') + '" data-p3m="' + esc(y.name) + '"><b>' + esc(y.name) + '</b></button>'; }).join('') + '</div>']);
       if (cols.length) L.push(['Colour', esc(o.colour || ''), '<div class="pq-sw">' + cols.map(function (c) { return '<button type="button" class="' + (c.name === o.colour ? 'on' : '') + '" data-p3c="' + esc(c.name) + '"><i style="background:' + (c.hex2 ? 'linear-gradient(135deg,' + c.hex + ' 50%,' + c.hex2 + ' 50%)' : c.hex || '#999') + '"></i>' + esc(c.name) + '</button>'; }).join('') + '</div>']);
@@ -4327,6 +4340,7 @@
       L.push(['Extras', adds.length ? 'Optional — tap to add, tap again to remove' : 'No extras for this design', '<div class="pq-cards">' + adds.map(function (a) { var on2 = arr(o.addons).indexOf(a.name) >= 0, ns = +a.sides || 0, cur = pgSides(a);
         return '<div class="pq-add' + (on2 ? ' on' : '') + '"><button type="button" class="' + (on2 ? 'on' : '') + '" data-p3a="' + esc(a.name) + '"><b>' + (on2 ? '✓ ' : '+ ') + esc(a.name) + '</b>' + (ok && +a.price ? '<small>' + rs(a.price) + (a.charge === 'unit' ? ' / ' + UW(m.unit) : '') + '</small>' : '') + '</button>' +
           (on2 && ns ? '<div class="pq-sides"><span>' + (ns > 1 ? 'Which ' + ns + ' sides?' : 'Which side?') + '</span>' + SD.filter(function (sd) { return !(wallLay && sd[0] === 'back'); }).map(function (sd) { return '<button type="button" class="' + (cur.indexOf(sd[0]) >= 0 ? 'on' : '') + '" data-p3sd="' + esc(a.name) + '|' + sd[0] + '">' + sd[1] + '</button>'; }).join('') + '</div>' : '') + '</div>'; }).join('') + '</div>']);
+      if (S.host) { L.push(['Deck under it?', 'A raised wooden deck under the pergola — its size follows the pergola on your plan', '<div class="pq-cards"><button type="button" class="' + (!S.o.deck ? 'on' : '') + '" data-p3x="deck"' + (S.o.deck ? '' : ' disabled') + '><b>No deck</b></button><button type="button" class="' + (S.o.deck ? 'on' : '') + '" data-p3x="deck"' + (S.o.deck ? ' disabled' : '') + '><b>Deck under it</b></button></div>']); return [['Anything extra?', 'Optional — tap to add, tap again to remove', L.map(function (z, i) { return (i ? '<p class="pq-sub" style="margin-top:18px"><b>' + esc(z[0]) + '</b>' + (z[1] ? ' <small>' + z[1] + '</small>' : '') + '</p>' : '') + z[2]; }).join('')]]; }   /* 482: a switch only on the plan */
       var dl = ok && S.o.deck ? deckLine() : null, ds = deckSize();
       L.push(['Deck floor under it?', 'A raised wooden deck — fits the pergola by itself, with a nosing and cove light on the open sides', '<div class="pq-cards"><button type="button" class="' + (!S.o.deck ? 'on' : '') + '" data-p3x="deck"' + (S.o.deck ? '' : ' disabled') + '><b>No deck</b></button><button type="button" class="' + (S.o.deck ? 'on' : '') + '" data-p3x="deck"' + (S.o.deck ? ' disabled' : '') + '><b>+ Deck floor</b><small>' + ds.l + ' × ' + ds.w + ' ft</small></button></div>' +
         (S.o.deck ? '<div class="pq-sz">' + ['l', 'w'].map(function (kk) { return '<div><span>Deck ' + (kk === 'l' ? 'length' : 'width') + '</span>' + szcHtml('data-p3dk', kk, ds[kk], { mode: 'set', min: 4, max: 40, lbl: 'Deck ' + kk }) + '</div>'; }).join('') + '</div>' + (S.o.dk ? '<button type="button" class="pg3-bk" data-p3dk="fit">↺ Fit it to the pergola again</button>' : '') : '') +
@@ -4357,6 +4371,7 @@
     return dsStages([{ k: 'size', t: 'Size & layout', sum: SUM.size }, { k: 'look', t: 'Look', sum: SUM.look }, { k: 'extras', t: 'Extras', sum: SUM.extras }, { k: 'ctl', t: 'Complete the look', sum: SUM.ctl }, { k: 'prop', t: S.fromPlan != null ? 'Back to my plan' : 'Your proposal' }].filter(function (z) { return z.k === 'prop' || PG_ORD.indexOf(z.k) >= 0; }), PG_ORD.indexOf(k), h, 'p3s');
   }
   function p3Draw() {
+    if (S && S.host && S.hostK === 'pg' && isPg(S.id)) { S.host.innerHTML = '<div class="pgh">' + p3Panel() + '</div>'; clearTimeout(HOST_T); HOST_T = setTimeout(pgHostPush, 40); return; }   /* 482 */
     var ov = document.getElementById('pg3'); if (!ov || !P3.open || !S || !isPg(S.id)) return; var q = pgOpts();
     var pn = document.getElementById('pg3Pn'); if (pn) pn.innerHTML = p3Panel();
     var vw = document.getElementById('pg3Vw'); if (vw) { var ter = S.site && S.site.kind === 'terrace' && !S.pgW; vw.innerHTML = ter ? '<button type="button" data-p3v="turn" title="Turn it">↻ Turn</button><button type="button" data-p3v="' + (P3.top ? '3d' : 'top') + '">' + (P3.top ? '◱ 3D view' : '⬒ From the top') + '</button>' : ''; }   // 203: turn it / look from the top, on the 3D
