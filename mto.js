@@ -4061,7 +4061,8 @@
         h += '<text x="' + (r.x + r.w / 2) + '" y="' + (r.z + r.d / 2 + fs * 0.35) + '" font-size="' + fs + '" text-anchor="middle" fill="#2E2E2E" pointer-events="none">' + esc(t) + '</text>'; }
       h += '</g>'; });
     if (LK2.meas) its.forEach(function (it) { if (it === sel) return; var r = lkR(it); h += lk2Dim(r.x, r.z, r.x + r.w, r.z, -sw(12), fiS(r.w), ppf, '#6B6660') + lk2Gaps(r, G, ppf, '#6B6660'); });
-    var bb = G.kind === 'pergola' || !G.solid.length ? { x: 0, z: 0, w: G.L, d: G.W } : G.solid.reduce(function (a, r) { var x0 = Math.min(a.x, r.x), z0 = Math.min(a.z, r.z); return { x: x0, z: z0, w: Math.max(a.x + a.w, r.x + r.w) - x0, d: Math.max(a.z + a.d, r.z + r.d) - z0 }; }, G.solid[0]);
+    var bb = G.kind === 'cabin' && S.o.layout && cbExt(S.o.layout).length ? (function () { var x0 = 0, z0 = 0, x1 = G.L, z1 = G.W; cbExt(S.o.layout).forEach(function (r) { r.P.forEach(function (q) { var t = cbExtXY(S.o.layout, r.side, q[0], q[1]); x0 = Math.min(x0, t[0]); z0 = Math.min(z0, t[1]); x1 = Math.max(x1, t[0]); z1 = Math.max(z1, t[1]); }); }); return { x: x0, z: z0, w: x1 - x0, d: z1 - z0 }; })()   /* 488: a shaped cabin's overall size */
+      : G.kind === 'pergola' || !G.solid.length ? { x: 0, z: 0, w: G.L, d: G.W } : G.solid.reduce(function (a, r) { var x0 = Math.min(a.x, r.x), z0 = Math.min(a.z, r.z); return { x: x0, z: z0, w: Math.max(a.x + a.w, r.x + r.w) - x0, d: Math.max(a.z + a.d, r.z + r.d) - z0 }; }, G.solid[0]);
     h += lk2Dim(bb.x, bb.z, bb.x + bb.w, bb.z, -sw(22) - (G.zmin != null && bb.z - G.zmin < 1.5 ? 1.2 : 0), fiS(bb.w), ppf) + (bb.d >= 1 ? lk2Dim(bb.x + bb.w, bb.z, bb.x + bb.w, bb.z + bb.d, sw(22), fiS(bb.d), ppf) : '');
     if (sel) { var r = lkR(sel), col = bad ? '#C0392B' : '#C26445'; h += lk2Dim(r.x, r.z, r.x + r.w, r.z, -sw(14), fiS(r.w), ppf, col) + lk2Dim(r.x, r.z, r.x, r.z + r.d, -sw(14), fiS(r.d), ppf, col) + lk2Gaps(r, G, ppf, col); }
     cv.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + V.x + ' ' + V.z + ' ' + V.w + ' ' + V.h + '" width="' + cw + '" height="' + ch + '" font-family="Inter,sans-serif">' + h + '</svg>';
@@ -4197,7 +4198,7 @@
       if (gW * ppf > 40) o += '<text x="' + (gx + gL / 2) + '" y="' + (gy + gW / 2 + 4 / ppf) + '" font-size="' + 10 / ppf + '" text-anchor="middle" fill="#8A8378" pointer-events="none">Wing · ' + gL + ' × ' + gW + ' ft</text>';
     }
     o += cbMeas2(c, lay, ppf);
-    if (W * ppf > 60) o += '<text x="' + L / 2 + '" y="' + (W + T + 16 / ppf) + '" font-size="' + 9.5 / ppf + '" text-anchor="middle" fill="#6A6258" letter-spacing="' + 1.5 / ppf + '" pointer-events="none">FRONT</text>';
+    var fz9 = W; XR.forEach(function (r) { r.P.forEach(function (q) { fz9 = Math.max(fz9, cbExtXY(lay, r.side, q[0], q[1])[1]); }); }); if (W * ppf > 60) o += '<text x="' + L / 2 + '" y="' + (fz9 + T + 16 / ppf) + '" font-size="' + 9.5 / ppf + '" text-anchor="middle" fill="#6A6258" letter-spacing="' + 1.5 / ppf + '" pointer-events="none">FRONT</text>';
     return o;
   }
   function cbDoor2(pl, x, y, w, dd, ppf, st, on) {   /* 358: a partition door on the plan = the opening (frame 50 mm each side) + the leaf and its swing */
