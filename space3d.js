@@ -8,7 +8,7 @@ import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
 import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline } from './cabin3d.js?v=333';
 import { pergolaModel } from './pergola3d.js?v=306';
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick, snappy, panOne, eveOn, eveOff, eveSky as eveSky3, EVE_SUN } from './real3d.js?v=4';
-import { outline, sofaLayout } from './plan2d.js?v=68';
+import { outline, sofaLayout } from './plan2d.js?v=69';
 import { plantModel, SWAY } from './plants3d.js?v=5';
 import { layCanvas, layPeriod, layRot, SPECS as LSPEC } from './floorlay.js?v=13';
 import { studioFloor, wall as sWall, person as sPerson } from './studio3d.js?v=10';   // 294: the design studio setting (planters)
