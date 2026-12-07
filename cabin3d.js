@@ -263,9 +263,11 @@ function roofSheet(roof, lay, L, W, H, CG) {   /* 419 → 420: grey trapezoidal 
   let lo = 1e9, hi = -1e9; for (const S of PS) for (const q of S) { const v = ax ? q[1] : q[0]; lo = Math.min(lo, v); hi = Math.max(hi, v); }
   const pt = (a, b) => ax ? [b, a] : [a, b];
   const quad = (Q) => { const sh = new THREE.Shape(Q.map(q => new THREE.Vector2(q[0], -q[1]))), gm = new THREE.ShapeGeometry(sh); gm.rotateX(-Math.PI / 2); const ms = new THREE.Mesh(gm, SM); ms.position.y = y + 0.03; ms.receiveShadow = true; ms.userData.noclip = 1; roof.add(ms); };
-  for (let a = lo; a < hi - 0.02; a += P) { const a1 = Math.min(hi, a + P), A = lineIv(PS, ax ? 1 : 0, a + 0.01), B = lineIv(PS, ax ? 1 : 0, a1 - 0.01);
+  const CU = []; for (let a = lo; a < hi - 0.02; a += P) CU.push(a); for (const S of PS) for (const q of S) { const v = ax ? q[1] : q[0]; if (v > lo + 0.02 && v < hi - 0.02) CU.push(v); } CU.push(hi); CU.sort((m, n) => m - n);   /* 488 (owner: "roof ke edges distorted"): the sheet strips also break at every corner of the shape — a strip spanning a step was drawn as a slanted quad (triangles at the edges) */
+  for (let i = 0; i < CU.length - 1; i++) { const a = CU[i], a1 = CU[i + 1]; if (a1 - a < 0.02) continue; const A = lineIv(PS, ax ? 1 : 0, a + 0.005), B = lineIv(PS, ax ? 1 : 0, a1 - 0.005);
     if (A.length === B.length) A.forEach((v, k) => quad([pt(a, v[0]), pt(a1, B[k][0]), pt(a1, B[k][1]), pt(a, v[1])]));
-    else lineIv(PS, ax ? 1 : 0, (a + a1) / 2).forEach(v => quad([pt(a, v[0]), pt(a1, v[0]), pt(a1, v[1]), pt(a, v[1])]));
+    else lineIv(PS, ax ? 1 : 0, (a + a1) / 2).forEach(v => quad([pt(a, v[0]), pt(a1, v[0]), pt(a1, v[1]), pt(a, v[1])])); }
+  for (let a = lo; a < hi - 0.02; a += P) { const a1 = Math.min(hi, a + P);
     if (a1 < hi - 0.15) for (const v of lineIv(PS, ax ? 1 : 0, a1)) { const len = v[1] - v[0]; if (len < 0.05) continue; const [cx, cz] = pt(a1, (v[0] + v[1]) / 2); box(roof, ax ? len : 0.26, 0.085, ax ? 0.26 : len, cx, y + 0.03 + 0.0425, cz, SM, false); } }
 }
 function cabEdges(lay, L, W, CG) { const XR = extRuns(lay, L, W); if (!XR.length) return null;   /* 420 → 474 (owner: Ashutosh's shaped cabin — trim lines ran across the roof where the pieces meet): the trim follows the outline of the whole unit — every edge of the box + the joined gaps, kept only where one side is the cabin and the other open air */

@@ -1253,8 +1253,8 @@
     try { var cv = document.createElement('canvas'); if (!(cv.getContext('webgl2') || cv.getContext('webgl'))) { C3.st = -1; return; } } catch (er) { C3.st = -1; return; }
     C3.st = 1;
     var ready = function () { C3.st = window.Cabin3D ? 2 : -1; if (S && S.pdp && document.getElementById('cbStage')) cbStage(); mount3d(); };   // 3D ready: show its views, furniture and edit bar
-    try { new Function('u', 'return import(u)')('/cabin3d.js?v=334').then(ready, function () { C3.st = -1; }); }   // dynamic import: not touched by the page's <head> changes
-    catch (er) { var sc = document.createElement('script'); sc.type = 'module'; sc.src = '/cabin3d.js?v=334'; sc.onload = ready; sc.onerror = function () { C3.st = -1; }; document.body.appendChild(sc); }
+    try { new Function('u', 'return import(u)')('/cabin3d.js?v=335').then(ready, function () { C3.st = -1; }); }   // dynamic import: not touched by the page's <head> changes
+    catch (er) { var sc = document.createElement('script'); sc.type = 'module'; sc.src = '/cabin3d.js?v=335'; sc.onload = ready; sc.onerror = function () { C3.st = -1; }; document.body.appendChild(sc); }
   }
   function wzIso(c, lay, small) {   // a 3D-looking sketch of the layout (front + right side), like the drawings
     var L = num(lay.L), W = num(lay.W), H = cbH(lay), bay = num(c.bay) || 4, C = 0.866, Sn = 0.5;
@@ -4008,7 +4008,7 @@
   function lk2Say(t) { LK2.msg = t; var m = document.querySelector('.lk2-msg'); if (m) { m.textContent = t; m.classList.toggle('on', !!t); clearTimeout(LK2.mt); LK2.mt = setTimeout(function () { LK2.msg = ''; m.classList.remove('on'); }, 2600); } }
   function lk2View(R, cw, ch) {   // the part of the plan on screen (feet): everything + 2.5 ft, at the zoom and pan
     var G = R.G, x0 = -1.5, z0 = -1.5, x1 = G.L + 1.5, z1 = G.W + 1.5;
-    G.walls.forEach(function (w) { z0 = Math.min(z0, w.z - 0.8); x0 = Math.min(x0, w.x - 0.8); }); R.items.forEach(function (i) { var r = lkR(i); x0 = Math.min(x0, r.x); z0 = Math.min(z0, r.z); x1 = Math.max(x1, r.x + r.w); z1 = Math.max(z1, r.z + r.d); });
+    G.walls.forEach(function (w) { z0 = Math.min(z0, w.z - 0.8); x0 = Math.min(x0, w.x - 0.8); }); if (G.kind === 'cabin' && S.o && S.o.layout) cbExt(S.o.layout).forEach(function (r) { r.P.forEach(function (q) { var t = cbExtXY(S.o.layout, r.side, q[0], q[1]); x0 = Math.min(x0, t[0] - 1); z0 = Math.min(z0, t[1] - 1.5); x1 = Math.max(x1, t[0] + 1); z1 = Math.max(z1, t[1] + 1); }); });   /* 488: a shaped cabin fits on screen */ R.items.forEach(function (i) { var r = lkR(i); x0 = Math.min(x0, r.x); z0 = Math.min(z0, r.z); x1 = Math.max(x1, r.x + r.w); z1 = Math.max(z1, r.z + r.d); });
     x0 -= 1.5; z0 -= 1.5; x1 += 1.5; z1 += 1.5; var top = 56, bot = LK2.sel ? (LK2.sz ? 190 : 120) : 62, ah = Math.max(80, ch - top - bot), bw = x1 - x0, bh = z1 - z0, a = cw / ah;   // fit it between the top buttons and the toolbar
     if (bw / bh < a) bw = bh * a; else bh = bw / a; var f = bh / ah;
     if (!LK2.base || !LK2.drag && !LK2.dg) LK2.base = { cx: (x0 + x1) / 2, cz: (z0 + z1) / 2 + (bot - top) / 2 * f, bw: bw, bh: ch * f };
@@ -4097,7 +4097,7 @@
       var r = p.r || [-1, -1, 1, 1], b = p.b || r; out.push({ key: k, x: +p.x, z: +p.z, ry: +p.ry || 0, w: r[2] - r[0], d: r[3] - r[1], r: [p.x + r[0], p.z + r[1], p.x + r[2], p.z + r[3]], body: [p.x + b[0], p.z + b[1], p.x + b[2], p.z + b[3]], park: true }); });
     return out; }
   /* 418 (owner): a gap the planner joined into the cabin (lay.ext {side: [[[u, d]…]…]}) — shown on the 2D, its floor counts as inside */
-  function cbExt(lay) { var out = [], E = lay && lay.ext; if (!E || typeof E !== 'object') return out; SIDES.forEach(function (sd) { arr(E[sd]).forEach(function (P) { if (!Array.isArray(P) || P.length < 2) return; var Q = P.map(function (q) { return [num(q[0]), Math.max(0, Math.min(4, num(q[1])))]; }).sort(function (a, b) { return a[0] - b[0]; }); if (Q[Q.length - 1][0] - Q[0][0] > 0.5) out.push({ side: sd, P: Q, u0: Q[0][0], u1: Q[Q.length - 1][0] }); }); }); return out; }
+  function cbExt(lay) { var out = [], E = lay && lay.ext; if (!E || typeof E !== 'object') return out; SIDES.forEach(function (sd) { arr(E[sd]).forEach(function (P) { if (!Array.isArray(P) || P.length < 2) return; var Q = P.map(function (q) { return [num(q[0]), Math.max(0, Math.min(80, num(q[1])))];   /* 488: a fitted cabin's joined area can be deep (was capped at 4 ft — the 2D drew it smaller than the 3D) */ }).sort(function (a, b) { return a[0] - b[0]; }); if (Q[Q.length - 1][0] - Q[0][0] > 0.5) out.push({ side: sd, P: Q, u0: Q[0][0], u1: Q[Q.length - 1][0] }); }); }); return out; }
   function cbExtXY(lay, sd, u, d) { var L = num(lay.L), W = num(lay.W); return sd === 'back' ? [u, -d] : sd === 'front' ? [u, W + d] : sd === 'left' ? [-d, W - u] : [L + d, W - u]; }
   function cbExtD(R, sd, u) { for (var i = 0; i < R.length; i++) { var r = R[i]; if (r.side !== sd || u < r.u0 - 0.01 || u > r.u1 + 0.01) continue; for (var k = 0; k < r.P.length - 1; k++) { var a = r.P[k], b = r.P[k + 1]; if (u >= a[0] - 0.01 && u <= b[0] + 0.01) { var t = b[0] - a[0] > 1e-6 ? (u - a[0]) / (b[0] - a[0]) : 0; return a[1] + (b[1] - a[1]) * Math.max(0, Math.min(1, t)); } } } return 0; }
   function cbExtIn(lay, x, z) { var L = num(lay.L), W = num(lay.W), R = cbExt(lay), sd, u, d; if (!R.length) return false; if (z < 0) { sd = 'back'; u = x; d = -z; } else if (z > W) { sd = 'front'; u = x; d = z - W; } else if (x < 0) { sd = 'left'; u = W - z; d = -x; } else if (x > L) { sd = 'right'; u = W - z; d = x - L; } else return false; return d <= cbExtD(R, sd, u); }
