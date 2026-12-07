@@ -6,11 +6,14 @@
   var KEY = 'outrr_assist', q = null;
   try { q = new URLSearchParams(location.search).get('assist'); } catch (e) {}
   if (q && /^[0-9a-f]{48}$/.test(q)) { try { sessionStorage.setItem(KEY, q); } catch (e) {} try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {} }
-  var tok = null; try { tok = sessionStorage.getItem(KEY); } catch (e) {}
+  var tok = null, LK = 'outrr_team_pass', carried = false; try { tok = sessionStorage.getItem(KEY); } catch (e) {}
+  /* 469 (owner: "naye tab mei team mode nahi"): the last TEAM edit pass is kept on this browser till it ends — a new tab / copied
+     link / bookmark opens in team mode too. Sales mode (orders for a customer) and view-only passes stay in their own tab. */
+  if (!tok) { try { var lp = JSON.parse(localStorage.getItem(LK) || 'null'); if (lp && lp.t && lp.exp > Date.now()) { tok = lp.t; carried = true; sessionStorage.setItem(KEY, tok); } else if (lp) localStorage.removeItem(LK); } catch (e) {} }
   if (!tok) return;
   window.ASSIST = { token: tok };
   var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-  function exit(why) { try { sessionStorage.removeItem(KEY); } catch (e) {} window.ASSIST = null; var b = document.getElementById('asBar'); if (b) b.remove(); document.body.classList.remove('assist');
+  function exit(why) { try { sessionStorage.removeItem(KEY); var lp = JSON.parse(localStorage.getItem(LK) || 'null'); if (lp && lp.t === tok) localStorage.removeItem(LK); } catch (e) {} window.ASSIST = null; var b = document.getElementById('asBar'); if (b) b.remove(); document.body.classList.remove('assist');
     if (why) alert(why); }
   window.assistExit = function () { exit(); location.href = location.pathname; };
   function when(t) { try { return new Date(t).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }); } catch (e) { return ''; } }
@@ -56,7 +59,8 @@
   var start = function () {
     if (!window._supaRpc) return setTimeout(start, 200);
     window._supaRpc('sales_session', { p_token: tok }).then(function (d) {
-      if (!d) return exit('This team link has expired. Open it again from the admin.');
+      if (!d) return exit(carried ? null : 'This team link has expired. Open it again from the admin.');
+      try { if (d.mode === 'team' && !(d.rights || {}).ro) localStorage.setItem(LK, JSON.stringify({ t: tok, exp: new Date(d.expires_at).getTime() })); } catch (e) {}
       // rights: a Sales mode pass (CRM → Order for this customer) keeps the old tools; a team pass has exactly the profile's
       var r = d.rights || {}; d.rights = d.mode === 'team' ? r : Object.assign({ disc: r.super ? 15 : 8, book: true, pay: true, note: true }, r, { pay: true });
       if (d.lib) d.name = 'Team library';   // ASSIST.name = "the pass is live" for the older checks
