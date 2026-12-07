@@ -150,7 +150,7 @@
     var pj = null;
     if (isObj(c.proj)) {
       var ps0 = lay.proj && Array.isArray(lay.proj.sides) ? lay.proj.sides : null, psd = ['front', 'right', 'back', 'left'].filter(function (x) { return ps0 && ps0.indexOf(x) >= 0; });
-      if (!psd.length && c.proj.required === true && lay._sub !== '1') return { ok: false, error: 'Choose where the pergola projection goes' };
+      if (!psd.length && c.proj.required === true && lay._sub !== '1' && !cbBigOn()) return { ok: false, error: 'Choose where the pergola projection goes' };
       var lp = lay.proj || {}, pdz = pick(c.proj.designs, lp.design), ptp = pick(c.proj.tops, lp.top), pun = pick(c.proj.unders, lp.under);
       var plen = psd.reduce(function (t, x) { return t + (x === 'front' || x === 'back' ? L : W); }, 0), dep = dv(c.proj.depth, 1.5);
       // 188: where two sides meet (an L) the corner square is built too, and priced like the rest
