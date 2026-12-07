@@ -57,6 +57,7 @@ Object.assign(SPECS, {
   min_path: { pat: 'stack', w: 1, d: 3, g: 0.015, pal: ['#D9D6D0', '#D3D0C9', '#DEDBD5'], v: 0.02, j: '#BDB8AF', m: 'micro' },
   cont_enc: { pat: 'enc', u: 0.67, g: 0.012, pal: ['#E6DCC9', '#E1D6C2', '#EADFCD'], ink: ['#8E8A84'], ink2: '#B9A487', v: 0.03, j: '#CFC4B0', m: 'cement' },
   boho_enc: { pat: 'enc', u: 0.5, g: 0.012, pal: ['#EFE4D2', '#EADFCB', '#F2E8D8'], ink: ['#B79A70'], ink2: '#8A6A48', v: 0.04, j: '#D8C6AA', m: 'cement' },
+  mor_path: { pat: 'enc', u: 0.67, g: 0.012, pal: ['#F2EADB', '#EEE5D4', '#F4EDE0'], ink: ['#2F5D8A'], ink2: '#B85C38', v: 0.03, j: '#D6CBB7', m: 'cement' },   // 484 (owner): Moroccan floor pathway, 8" cement tiles (granite border drawn by the planner)
   sant_enc: { pat: 'enc', u: 0.5, g: 0.012, pal: ['#F6F4EF', '#F1EEE7'], ink: ['#2B5DA8'], ink2: '#6FA3D9', v: 0.03, j: '#D9D3C7', m: 'cement' },
   trop_chk: { pat: 'stack', alt: 1, w: 2, d: 2, g: 0.04, pal: ['#A6A49E', '#9C9A94'], pal2: ['#7E7C77', '#75736E'], v: 0.05, j: '#6A6863', m: 'stone' },
   turk_chk: { pat: 'stack', alt: 1, w: 1, d: 1, g: 0.03, pal: ['#D6BE97', '#CDB48E'], pal2: ['#F1E9DA', '#EDE4D3'], v: 0.05, j: '#D9CBB4', m: 'clay' },

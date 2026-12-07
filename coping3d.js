@@ -3,7 +3,7 @@
 // (none / terrace side / both sides), corners (each turns the run: 1 = L, 2 = U, more = closed) and end caps — on a 3 ft
 // terrace parapet. Units: feet, y up; the terrace is +z, the outside of the building −z.
 import * as THREE from './vendor/three/three.module.min.js';
-import { studioFloor, person } from './studio3d.js?v=9';
+import { studioFloor, person } from './studio3d.js?v=10';
 
 const M = {}, IN = v => v / 12;
 const mt = (k, o) => M[k] || (M[k] = new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.6 }, o)));

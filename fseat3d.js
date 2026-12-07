@@ -4,7 +4,7 @@
 // cushions + colour, planters behind / at the ends, LED under the seat edge. Units: feet, y up; the sitting side faces +z,
 // the wall is behind (−z). Also used by the planner for a fixed seating item customised in this studio.
 import * as THREE from './vendor/three/three.module.min.js';
-import { studioFloor, wall as sWall, person } from './studio3d.js?v=9';
+import { studioFloor, wall as sWall, person } from './studio3d.js?v=10';
 import { plantModel } from './plants3d.js?v=5';
 import { rboxGeo } from './real3d.js?v=4';
 

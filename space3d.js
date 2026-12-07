@@ -5,25 +5,25 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline } from './cabin3d.js?v=332';
-import { pergolaModel } from './pergola3d.js?v=305';
+import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline } from './cabin3d.js?v=333';
+import { pergolaModel } from './pergola3d.js?v=306';
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick, snappy, panOne, eveOn, eveOff, eveSky as eveSky3, EVE_SUN } from './real3d.js?v=4';
-import { outline, sofaLayout } from './plan2d.js?v=67';
+import { outline, sofaLayout } from './plan2d.js?v=68';
 import { plantModel, SWAY } from './plants3d.js?v=5';
-import { layCanvas, layPeriod, layRot, SPECS as LSPEC } from './floorlay.js?v=12';
-import { studioFloor, wall as sWall, person as sPerson } from './studio3d.js?v=9';   // 294: the design studio setting (planters)
-import { railStudio, railSpec } from './rail3d.js?v=3';   // 309
-import { copingStudio, copingSpec } from './coping3d.js?v=1';   // 400: aluminium parapet coping
-import { gateStudio, gateSpec } from './gate3d.js?v=3';   // 309
-import { acStudio, acSpec } from './ac3d.js?v=3';   // 309
-import { scStudio, scSpec } from './sculpt3d.js?v=3';   // 309b
-import { furnStudio, furnSpec } from './furn3d.js?v=5';   // 310
-import { graffitiStudio, graffitiSpec, vgStudio, vgSpec, deckStudio, deckSpec } from './misc3d.js?v=3';   // 309
-import { barStudio, barSpec } from './bar3d.js?v=11';   // 295: the bar studio
-import { fwStudio } from './fw3d.js?v=6';
+import { layCanvas, layPeriod, layRot, SPECS as LSPEC } from './floorlay.js?v=13';
+import { studioFloor, wall as sWall, person as sPerson } from './studio3d.js?v=10';   // 294: the design studio setting (planters)
+import { railStudio, railSpec } from './rail3d.js?v=4';   // 309
+import { copingStudio, copingSpec } from './coping3d.js?v=2';   // 400: aluminium parapet coping
+import { gateStudio, gateSpec } from './gate3d.js?v=4';   // 309
+import { acStudio, acSpec } from './ac3d.js?v=4';   // 309
+import { scStudio, scSpec } from './sculpt3d.js?v=4';   // 309b
+import { furnStudio, furnSpec } from './furn3d.js?v=6';   // 310
+import { graffitiStudio, graffitiSpec, vgStudio, vgSpec, deckStudio, deckSpec } from './misc3d.js?v=4';   // 309
+import { barStudio, barSpec } from './bar3d.js?v=12';   // 295: the bar studio
+import { fwStudio } from './fw3d.js?v=7';
 import { rtsHas, rtsModel, lampShade } from './rts3d.js?v=3';   // 311: fire pits / BBQ / cane lights
-import { benchStudio, benchModel, benchCode } from './bench3d.js?v=3';
-import { fseatStudio, fseatModel, fseatSpec } from './fseat3d.js?v=3';   // 417: built-in fixed seating (MTO-BN-FS)   // 307: the bench studio + bench models for Complete the look   // 296: the feature wall studio   // 295: the bar studio
+import { benchStudio, benchModel, benchCode } from './bench3d.js?v=4';
+import { fseatStudio, fseatModel, fseatSpec } from './fseat3d.js?v=4';   // 417: built-in fixed seating (MTO-BN-FS)   // 307: the bench studio + bench models for Complete the look   // 296: the feature wall studio   // 295: the bar studio
 const LAYK = k => !!LSPEC[k];
 
 let R = null, HANDLER = null;
@@ -2266,6 +2266,7 @@ function floorFin0(g, t, items) {
     if (zn.k === 'circ') { if (zn.edge) lay(shp(null, [zn.cx, zn.cz, zn.r + 0.3]), mat('fl_edge' + zn.edge, parseInt(zn.edge.slice(1), 16), { roughness: 0.5 }), y - 0.001); lay(shp(null, [zn.cx, zn.cz, zn.r]), layMat(zn.s), y); }
     else if (zn.k === 'poly' && zn.s === '#edge') lay(shp(zn.pts), mat('fl_edge' + zn.c, parseInt(zn.c.slice(1), 16), { roughness: 0.5 }), y);
     else if (zn.k === 'poly') { if (zn.s === 'turf' || zn.s === 'peb') { const tx = finTex(zn.s === 'turf' ? 'turf' : 'pebble').clone(); tx.needsUpdate = true; tx.repeat.set(1 / 3, 1 / 3); const ed = zn.pts.map(p => p); lay(shp(ed.map(p => p), null, zn.holes), mat('fl_lawned', 0x9E978C), y - 0.001).scale.set(1, 1, 1); lay(shp(zn.pts, null, zn.holes), new THREE.MeshStandardMaterial({ map: tx, roughness: 1 }), y + 0.03); } else lay(shp(zn.pts, null, zn.holes), layMat(zn.s), y); }
+    else if (zn.k === 'stone' && zn.pts) { const sh = new THREE.Shape(); zn.pts.forEach((p, i) => i ? sh.lineTo(p[0], -p[1]) : sh.moveTo(p[0], -p[1])); const ge = new THREE.ExtrudeGeometry(sh, { depth: 0.1, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.02, bevelSegments: 1 }); ge.rotateX(-Math.PI / 2); const m = new THREE.Mesh(ge, mat('fl_st' + zn.c, parseInt(zn.c.slice(1), 16), { roughness: 0.95 })); m.position.y = 0.02; m.receiveShadow = m.castShadow = true; g.add(m); }   /* 484: rectangular / organic stones */
     else if (zn.k === 'stone') { const m = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.12, 9), mat('fl_st' + zn.c, parseInt(zn.c.slice(1), 16), { roughness: 0.95 })); m.scale.set(zn.rx, 1, zn.rz); m.rotation.y = -(zn.rot || 0) * Math.PI / 180; m.position.set(zn.cx, 0.1, zn.cz); m.receiveShadow = m.castShadow = true; g.add(m); }
     else if (zn.k === 'bed') { const bx = new THREE.Mesh(new THREE.BoxGeometry(zn.w, 1.2, zn.d), mat('fl_bed', 0xD9D3C7, { roughness: 0.9 })); bx.position.set(zn.x + zn.w / 2, 0.6, zn.z + zn.d / 2); bx.castShadow = bx.receiveShadow = true; g.add(bx); const tx = finTex('turf').clone(); tx.needsUpdate = true; tx.repeat.set(zn.w / 2, zn.d / 2); const tp = new THREE.Mesh(new THREE.PlaneGeometry(zn.w - 0.3, zn.d - 0.3), new THREE.MeshStandardMaterial({ map: tx, roughness: 1 })); tp.rotation.x = -Math.PI / 2; tp.position.set(zn.x + zn.w / 2, 1.18, zn.z + zn.d / 2); g.add(tp);
       const n = Math.max(1, Math.floor(Math.max(zn.w, zn.d) / 2.2)), sm = [mat('fl_sh1', 0x4E7F33, { roughness: 1 }), mat('fl_sh2', 0x3F6B2A, { roughness: 1 }), mat('fl_sh3', 0x5E8F3E, { roughness: 1 })]; for (let q = 0; q < n; q++) { const u = (q + 0.5) / n, sh = new THREE.Mesh(new THREE.SphereGeometry(0.55 + (q % 3) * 0.12, 10, 8), sm[q % 3]); sh.scale.y = 0.8; sh.position.set(zn.w >= zn.d ? zn.x + zn.w * u : zn.x + zn.w / 2, 1.55, zn.w >= zn.d ? zn.z + zn.d / 2 : zn.z + zn.d * u); sh.castShadow = true; g.add(sh); } } });
