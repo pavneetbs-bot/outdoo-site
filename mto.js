@@ -2660,7 +2660,7 @@
   function mLive() { return MC.filter(function (c) { return PRODS[c.id] && PRODS[c.id].cz; }); }
   window.mtoCartLines = function () { return MC.slice(); };
   function cfgOf(o) { return { pcs: num(o.pcs) > 1 ? num(o.pcs) : undefined, n: o.n, l: o.l, w: o.w, h: o.h, size: o.size, material: o.material, colour: o.colour, addons: arr(o.addons).slice(), groups: Object.assign({}, o.groups || {}),
-    install: !!o.install, drawing: !!o.drawing, size_ok: !!o.size_ok, note: o.note, layout: o.layout ? cbClone(o.layout) : undefined }; }
+    install: !!o.install, drawing: !!o.drawing, size_ok: !!o.size_ok, note: o.note, layout: o.layout ? cbClone(o.layout) : undefined, aside: o.aside && Object.keys(o.aside).length ? JSON.parse(JSON.stringify(o.aside)) : undefined }; }   /* 494: the sides a gutter goes on, for the proposal */
   function addM(go) {
     var x = PRODS[S.id], q = priceR(S.id, x.cz, S.o, PCT); if (!q.ok) return toast(q.error);
     if (x.oo === false) return toast('Orders for this maker open soon');
@@ -2855,7 +2855,7 @@
     if (cfg && r && r.p) { try { r.p.insertBefore(cfg, r.n && r.n.parentNode === r.p ? r.n : null); } catch (e) { r.p.appendChild(cfg); } } S._hostRet = null; if (S.hostK === 'pg' && S.host) S.host.innerHTML = ''; S.host = null; S.hostK = null; S.hostCb = null; S.studio = false; S.dsHold = false; S.fromPlan = null; S.planLock = false; document.body.classList.remove('cb-host'); try { pgOrdSet(); draw(); } catch (e) {} };
   /* 482 (owner): the pergola customiser in the planner's floating panel too — Look (height, finish, colour, roof, frame, ceiling) + Extras (add-ons, deck switch); size / shape stay on the plan */
   function pgHostOn(o) {
-    S.host = o.el; S.hostK = 'pg'; S.hostCb = o.cb; S.hostOpen = !!o.open; S.dsHold = true; S.hostLast = ''; S.pgS = 'look'; S.pq = 0; pgOrdSet(); p3Css(); hostCss();
+    S.host = o.el; S.hostK = 'pg'; S.hostCb = o.cb; S.hostOpen = !!o.open; S.dsHold = true; S.hostLast = ''; S.pgS = 'look'; S.pq = 0; pgOrdSet(); p3Css(); hostCss(); if (S.o) S.o.addons = arr(S.o.addons).filter(function (n) { return !/curtain|hook|planter/i.test(n); });   /* 494 */
     if (!o.el.dataset.pw) { o.el.dataset.pw = 1; o.el.addEventListener('click', function (e) { if (!S || !S.host || S.hostK !== 'pg') return; var t = e.target.closest && e.target.closest('button'); if (!t) return;
       if (t.hasAttribute('data-hx')) { e.stopPropagation(); S.hostOpen = false; return p3Draw(); }
       if (t.hasAttribute('data-p3s')) { S.hostOpen = true; setTimeout(function () { var b = o.el.querySelector('.hs-s.on'); if (b && b.scrollIntoView) b.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 30); }
@@ -2903,7 +2903,7 @@
   };
   // 193j: things around the cabin / pergola in the designers — the planner's own things and rules (planner.js api) on a plan { site, items }; the design itself is the item marked _me
   var AR = { m: null, st: 0 };
-  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=536').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
+  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=537').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
   function arRe() { try { if (S && isPg(S.id)) p3Draw(); else mount3d(); } catch (e) {} }
   function arOn() { return !!(S && S.site && S.site.kind === 'terrace' && S.o && (isPg(S.id) || (S.studio && PRODS[S.id] && PRODS[S.id].cz.unit === 'cabin'))); }
   function arPlan() {
@@ -4464,7 +4464,7 @@
       if (cols.length) L.push(['Colour', esc(o.colour || ''), '<div class="pq-sw">' + cols.map(function (c) { return '<button type="button" class="' + (c.name === o.colour ? 'on' : '') + '" data-p3c="' + esc(c.name) + '"><i style="background:' + (c.hex2 ? 'linear-gradient(135deg,' + c.hex + ' 50%,' + c.hex2 + ' 50%)' : c.hex || '#999') + '"></i>' + esc(c.name) + '</button>'; }).join('') + '</div>']);
       gs.filter(function (g) { return !/height|layout/i.test(g.name); }).forEach(function (g) { var rf = /roof|cover/i.test(g.name), fr = /^frame/i.test(g.name), ce = /ceiling/i.test(g.name); L.push([rf ? 'The roof' : fr ? 'The frame' : ce ? 'Ceiling under the roof' : g.name, rf ? 'Open to the sky, or covered against sun and rain' : fr ? 'Standard 3″ posts and frame, or heavier 4″ — stronger, bolder look' : ce ? 'Aluminium louvres under the roof — a finished ceiling, hides the rafters and the roof sheet' : '', cards(g, gv(g))]); });   /* 400 */
     } else if (k === 'extras') {
-      var adds = arr(m.addons).filter(function (a) { return a.name; }), SD = [['front', 'Front'], ['back', 'Back'], ['left', 'Left'], ['right', 'Right']], wallLay = /wall/i.test(pgOpts().layout || '');
+      var adds = arr(m.addons).filter(function (a) { return a.name && !(S.host && /curtain|hook|planter/i.test(a.name)); }), SD = [['front', 'Front'], ['back', 'Back'], ['left', 'Left'], ['right', 'Right']], wallLay = /wall/i.test(pgOpts().layout || '');
       L.push(['Extras', adds.length ? 'Optional — tap to add, tap again to remove' : 'No extras for this design', '<div class="pq-cards">' + adds.map(function (a) { var on2 = arr(o.addons).indexOf(a.name) >= 0, ns = +a.sides || 0, cur = pgSides(a);
         return '<div class="pq-add' + (on2 ? ' on' : '') + '"><button type="button" class="' + (on2 ? 'on' : '') + '" data-p3a="' + esc(a.name) + '"><b>' + (on2 ? '✓ ' : '+ ') + esc(a.name) + '</b>' + (ok && +a.price ? '<small>' + rs(a.price) + (a.charge === 'unit' ? ' / ' + UW(m.unit) : '') + '</small>' : '') + '</button>' +
           (on2 && ns ? '<div class="pq-sides"><span>' + (ns > 1 ? 'Which ' + ns + ' sides?' : 'Which side?') + '</span>' + SD.filter(function (sd) { return !(wallLay && sd[0] === 'back'); }).map(function (sd) { return '<button type="button" class="' + (cur.indexOf(sd[0]) >= 0 ? 'on' : '') + '" data-p3sd="' + esc(a.name) + '|' + sd[0] + '">' + sd[1] + '</button>'; }).join('') + '</div>' : '') + '</div>'; }).join('') + '</div>']);
