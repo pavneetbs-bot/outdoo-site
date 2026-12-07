@@ -407,6 +407,18 @@ function build(c, lay, opts) {
     for (const [ga, ge] of gRuns) { const n = Math.ceil((ge - ga) / 10 - 0.01); for (let j = 1; j < n; j++) { const u = ga + (ge - ga) * j / n; piece(wg, sf, u - 0.08, u + 0.08, 0, H, FM, T + 0.06); } }
     for (const r of runs) { const lb = label(r.t, Math.min(3.8, Math.max(2.8, r.e - r.a - 0.4))), [lx, lz] = sf.at((r.a + r.e) / 2, T / 2 + 0.16); lb.position.set(lx, 4.4, lz);
       lb.rotation.y = side === 'cut' ? Math.atan2(CG.nx, CG.nz) : side === 'front' ? 0 : side === 'back' ? Math.PI : side === 'right' ? Math.PI / 2 : -Math.PI / 2; labels.add(lb); }
+    for (const x of (Array.isArray(lay.wins) ? lay.wins : [])) {   /* 295 (owner): windows anywhere on a solid wall, any size — fixed / sliding 2 or 3 track / casement; a corner (L) window runs to the corner on both sides */
+      if (!x || x.side !== side) continue; const u0 = Math.max(0, +x.u || 0), u1 = Math.min(len, u0 + (+x.w || 3)); if (u1 - u0 < 0.5) continue;
+      const w0 = Math.max(+x.s || 3, S0 ? S0 + 0.1 : 0.3), w1 = Math.min(H - 0.3, w0 + (+x.h || 3.5)), t = x.t || 'slide2', tt = T + 0.1, fr = 0.07, atS = u0 < 0.05, atE = u1 > len - 0.05;
+      const gm = piece(wg, sf, u0, u1, w0, w1, mat('glass'), T + 0.06, 0.01); gm.userData.win = 1;
+      piece(wg, sf, u0, u1, w0 - fr, w0, FM, tt); piece(wg, sf, u0, u1, w1, w1 + fr, FM, tt);
+      if (!atS || !x.cr) piece(wg, sf, u0, u0 + fr, w0, w1, FM, tt); else piece(wg, sf, u0, u0 + 0.04, w0, w1, FM, tt);
+      if (!atE || !x.cr) piece(wg, sf, u1 - fr, u1, w0, w1, FM, tt); else piece(wg, sf, u1 - 0.04, u1, w0, w1, FM, tt);
+      const n = t === 'slide3' ? 3 : t === 'fixed' ? 1 : 2; for (let j = 1; j < n; j++) { const m = u0 + (u1 - u0) * j / n; piece(wg, sf, m - 0.04, m + 0.04, w0, w1, FM, tt + 0.03); }
+      if (t === 'slide2' || t === 'slide3') { for (let j = 0; j < n; j++) { const m = u0 + (u1 - u0) * (j + (j % 2 ? 0.15 : 0.85)) / n; piece(wg, sf, m - 0.02, m + 0.02, (w0 + w1) / 2 - 0.3, (w0 + w1) / 2 + 0.3, mat('steel'), tt + 0.08); } }   // a pull on each sliding pane
+      if (t === 'case') { for (const m of [u0 + (u1 - u0) / 2 - 0.15, u0 + (u1 - u0) / 2 + 0.15]) piece(wg, sf, m - 0.02, m + 0.02, (w0 + w1) / 2 - 0.15, (w0 + w1) / 2 + 0.15, mat('steel'), tt + 0.12); }   // casement handles by the middle
+      cRuns.push([u0, u1]); }
+    cRuns.sort((p, q) => p[0] - q[0]);
     curtains(wg, sf, cRuns, lay, H, T);   /* 365 */
     { const [ox, oz] = sf0.at(0, 0), [ix, iz] = sf0.at(0, -1), fi = Math.abs(ix - ox) > Math.abs(iz - oz) ? (ix > ox ? 0 : 1) : (iz > oz ? 4 : 5), PM = mat('puf');   // 331 (owner): the wall finish / shade is outside only — the face looking into the cabin stays plain PUF
       wg.children.forEach(o => { if (!o.isMesh || o.material !== WM) return; o.userData.inF = fi; if (S0) o.userData.par = 1; if (WM !== PM) o.material = [0, 1, 2, 3, 4, 5].map(i => i === fi ? PM : WM); }); }
@@ -798,7 +810,7 @@ function drawPlot(tg, t) {
 // 193j: things around the cabin (sofa, planters, a pergola…) drawn by space3d's own models, loaded the first time they're needed
 let AROUND = null, AROUND_LOADING = false;
 function aroundOn(tg, t, y) {
-  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=348').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
+  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=349').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
   try { const r = AROUND(t.around, { sel: t.asel != null ? t.asel : null, labels: !t.nolab }); r.g.position.y = y; tg.add(r.g); } catch (e) { if (window.console) console.warn(e); }
 }
 function itemAt(hits) { const h = hits[0]; if (!h) return null; let o = h.object, hd = null; while (o) { if (hd == null && o.userData && o.userData.it != null) hd = o; if (o.name === 'planitems') return hd; o = o.parent; } return null; }
