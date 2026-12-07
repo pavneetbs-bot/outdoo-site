@@ -3034,7 +3034,7 @@ function rzMove(D, p) { const k = D.rz, e = rzRect(D, p), ed = { x: [/w/.test(k)
   D.R = { x: e.x0, z: e.z0, w: r2(e.x1 - e.x0), d: r2(e.z1 - e.z0) }; ovDraw(D.svg, g.L, D.R, 'rz'); D.gs = D.gs || [...D.svg.querySelectorAll(`[data-it="${S.sel}"]`)]; D.gs.forEach(q => q.style.opacity = '.35');
   const h = D.svg.querySelector('.p2hd'); if (h) h.style.display = 'none';
   clearTimeout(D.pt2); D.pt2 = setTimeout(() => { try { rzLive(D); } catch (er) {} }, 40); }
-function rzLive(D) { if (!D.R || SUD !== D || D.gkeep) return; const it = S.items[S.sel], keep = D.keep; rzSet(it, D); const pk = SUEL && SUEL.querySelector('#plPk'); if (pk) { const h = pickCard(); const n = document.createElement('div'); n.innerHTML = h; if (n.firstChild) pk.replaceWith(n.firstChild); }
+function rzLive(D) { if (!D.R || SUD !== D || D.gkeep) return; const it = S.items[S.sel], keep = D.keep; rzSet(it, D); if (ipWant()) { try { ipSync(); } catch (e) {} } const pk = SUEL && SUEL.querySelector('#plPk'); if (pk) { const h = pickCard(); const n = document.createElement('div'); n.innerHTML = h; if (n.firstChild) pk.replaceWith(n.firstChild); }
   const k0 = JSON.parse(keep); Object.keys(it).forEach(q => { if (!(q in k0)) delete it[q]; }); Object.assign(it, k0); }
 function rzSet(it, D) { const R = D.R, r0 = D.r0, sw = (+it.rot || 0) % 180 !== 0;   // the new footprint onto the thing (cabin: its own L × W)
   if (it.cat === 'cabin') { const L = cabinLay(it), dw = R.w - r0.w, dd = R.d - r0.d, l0 = +L.L || 12, w0 = +L.W || 10; const nl = rIn(l0 + (sw ? dd : dw)), nw = rIn(w0 + (sw ? dw : dd)); it.layout = Object.assign({}, it.layout || L, { L: nl, W: nw }); it.lsku = it.sku; return { nl, nw }; }
@@ -3450,7 +3450,8 @@ const tipOf = c => TIPS[c] || TIPS[c.split(':')[0]] || (/^tk:(mv|rot|del)/.test(
 function tipify(h) { return h.replace(/<button type="button" data-su="([^"]+)"([^>]*)>/g, (m, c, rest) => { const t = tipOf(c); return t && !/data-tip=/.test(rest) ? `<button type="button" data-su="${c}" data-tip="${esc(t)}"${rest.replace(/ title="[^"]*"/, '')}>` : m; }); }
 function shpCard() { const it = S.items[S.sel], B = cabBodyR(it), ar = Math.round(B.w * B.d + (+it.fillArea || 0));   /* 471 */
   return `<div class="pl-pk" id="plPk"><p class="pl-pkh">Cabin shape — move the corners</p><p class="pl-sub" style="font-size:12.5px;line-height:1.45;margin:2px 0 8px">Drag a corner — it sticks to the parapet, the stairs room and other walls. Tap <b>＋</b> on a side for a new corner. Tap a corner, then <b>Remove corner</b>. The cabin fills the shape, wall to wall; a stairs room / room inside it keeps its own walls.</p><p style="margin:0 0 8px;font-size:13px"><b>${ar} sq ft</b> · ${S.cshpP.length} corners</p><div class="pl-ofr"><div><button type="button" data-su="cshx"${S.cshpK == null ? ' disabled title="Tap a corner first"' : ''}>Remove corner</button><button type="button" data-su="cshr">Back to a plain box</button></div></div><button type="button" class="pl-go" data-su="cshd" style="width:100%;margin-top:8px">✓ Done with the shape</button></div>`; }
-function pickCard() {   /* 412 (owner): the picked thing's actions + size / move at the top of the right panel, like the customisers — no toolbar on the plan */
+function pickCard() { return ipWant() ? '' : pickCard0(); }   /* 485 (owner): every other picked thing's options are on the left too — the planner's own options only */
+function pickCard0() {   /* 412 (owner): the picked thing's actions + size / move at the top of the right panel, like the customisers — no toolbar on the plan */
   if (S.sel == null && (S.tk != null || S.rb != null) && rpWant()) return '';   /* 483: a structure's options are on the left */
   if (S.sel == null && S.tk == null && S.rb != null) { const c = rbCard(); return c ? '<div class="pl-pk" id="plPk">' + c + '</div>' : ''; }
   if (S.tbHelp == null) { try { S.tbHelp = localStorage.getItem('outrr_tbhelp') === '1'; } catch (e) { S.tbHelp = false; } }
@@ -4558,6 +4559,7 @@ function cpEl() { if (CABP && CABP.parentNode === EL) return CABP; CABP = docume
 function cpClose() { if (EL) EL.classList.remove('pl-cpon'); try { if (window.mtoCabHostOff) window.mtoCabHostOff(); } catch (e) {} S.cpIt = null; S.cpQ = null; if (CABP) CABP.style.display = 'none'; }
 function cabSync() { if (S && S._rpFit && S.su && S.su.on && !befNow()) { S._rpFit = false; try { const r = fitNew(); if (r && r[0]) setTimeout(() => suToast(r[0] + (r[0] > 1 ? ' things' : ' thing') + ' moved to fit the changed roof'), 60); } catch (e) { console.warn(e); } }   /* 483 */
   if (fpWant()) { if (S.cpIt) cpClose(); return fpSync(); }   /* 484 (owner): grass / pathway options on the left */
+  if (ipWant()) { if (S.cpIt) cpClose(); return ipSync(); }
   const it = cpWant(); if (!it) { if (S && S.cpIt) cpClose(); return rpSync(); } if (S.rpOn) { S.rpOn = false; } cpEl();
   if (S.cpIt !== it || (cpSig(it) !== S.cpSig && Date.now() - (S.cpT || 0) > 1200)) { const fresh = S.cpIt !== it; try { if (S.cpIt && window.mtoCabHostOff) window.mtoCabHostOff(); } catch (e) {} S.cpIt = it; S.cpT = Date.now(); if (fresh) { S.cpQ = null; S.cpOpen = null; } S.cpSig = cpSig(it);
     const slot = CABP.querySelector('.pc-slot'); slot.innerHTML = '<p class="pc-ld">Opening the options…</p>'; const cpy = JSON.parse(JSON.stringify(it)); if (it.cat === 'pergola' && !(cpy.cfgId && PR()[cpy.cfgId])) { cpy.pick = pgSkuOf(it); delete cpy.cfg; delete cpy.cfgId; } try { window.mtoFromPlan(S.items.indexOf(it), cpy, JSON.parse(JSON.stringify(S.site)), { el: slot, cb: cabLive }); } catch (e) { console.warn(e); } }
@@ -4608,6 +4610,16 @@ function rpRender(w) { const su = S.su, t = S.site, bl = t.blocks || [], SX = ex
   }
   CABP.querySelector('.pc-top').innerHTML = top; CABP.querySelector('.pc-slot').innerHTML = '<div class="hs-ss rp-ss">' + body + '</div>'; CABP.querySelector('.pc-ft').innerHTML = '';
   rpCss(); }
+/* 485 (owner): every picked thing (bar, water feature, feature wall, seating, furniture, plants, existing things…) — the planner's own options in the left floating panel; the right panel only picks */
+function ipWant() { const su = S && S.su; if (!su || !su.on || !EL || EL.style.display === 'none' || vwOn() || msOn() || shpOn() || su.addK || su.edK || S.sel == null) return false; const it = S.items[S.sel]; return !!it && !cpWant(); }
+function ipSync() { cpEl(); S.rpOn = true; CABP.style.display = ''; if (!EL.classList.contains('pl-cpon')) { EL.classList.add('pl-cpon'); setTimeout(() => { try { window.dispatchEvent(new Event('resize')); } catch (e) {} }, 60); }
+  const sc = CABP.scrollTop, it = S.items[S.sel]; let h = ''; try { h = pickCard0(); } catch (e) { console.warn(e); }
+  const nm = it ? (it.old ? 'On the roof today' : 'On your design') : '';
+  CABP.querySelector('.pc-top').innerHTML = `<div class="pc-hd"><span><small>${nm}</small><b>${esc(it ? (it.label || (CAT[it.cat] || {}).t || it.cat) : '')}</b></span><button type="button" class="pc-x" data-su="unsel" title="Close" aria-label="Close">✕</button></div>`;
+  CABP.querySelector('.pc-slot').innerHTML = '<div class="ip-b">' + (h || '<p class="pc-nt">Move it on the plan.</p>') + '</div>'; CABP.querySelector('.pc-ft').innerHTML = ''; CABP.scrollTop = sc; rpCss(); ipCss(); }
+function ipCss() { if (document.getElementById('plIpCss')) return; const st = document.createElement('style'); st.id = 'plIpCss';
+  st.textContent = '#plCab .ip-b{padding:2px 12px 14px}#plCab .ip-b .pl-pk{margin:0;border:0;box-shadow:none;padding:0;background:none;position:static}#plCab .ip-b .pl-tb.pl-tbp .pl-tbn{display:none}#plCab .ip-b .pl-pkh{margin:12px 0 6px;font-size:12px;font-weight:700;color:#5B5248;text-transform:uppercase;letter-spacing:.04em}';
+  document.head.appendChild(st); }
 /* 484 (owner): grass + pathway in the left floating panel — style, shape, move, turn, copy, remove */
 function fpWant() { const su = S && S.su; return !!(su && su.on && EL && EL.style.display !== 'none' && !vwOn() && S.fpk && (S.fpk.t === 'lw' || S.fpk.t === 'pt') && shpOn()); }
 function fpSync() { cpEl(); S.rpOn = true; CABP.style.display = ''; if (!EL.classList.contains('pl-cpon')) { EL.classList.add('pl-cpon'); setTimeout(() => { try { window.dispatchEvent(new Event('resize')); } catch (e) {} }, 60); } const sc = CABP.scrollTop; fpRender(); CABP.scrollTop = sc; rpCss(); }
