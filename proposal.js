@@ -76,7 +76,7 @@ export const RATES = { v: 2, design_pct: 10, design_pct_hi: 8, design_hi_from: 2
   heat: { n: 'Heatproofing', g: 'c', u: 'area', p: 0, l: 0, lw: 1, a: 1, ps: 'Heat-reflective coating / insulation', ls: 'Same' },
   refurb: { n: 'Floor refurbishing', g: 'c', u: 'area', p: 0, l: 0, lw: 1, a: 1, ps: 'Repair, polish', ls: 'Same' },
   works: { n: 'Site works', g: 'c', u: 'nos', p: 0, l: 0, lw: 1, a: 1, ps: 'As listed', ls: 'As listed' },
-  sofa: { n: 'Sofa set', g: 'fu', u: 'nos', p: 120000, l: 250000, ps: 'Rope / MS frame, outdoor fabric', ls: 'Aluminium / teak, quick-dry premium fabric' },
+  sofa: { n: 'Sofa set', g: 'fu', u: 'seat', p: 12000, l: 16000, ps: 'Rope / MS frame, outdoor fabric — per seat', ls: 'Aluminium / teak, quick-dry premium fabric — per seat' },
   dining: { n: 'Dining set', g: 'fu', u: 'nos', p: 90000, l: 180000, ps: '6 seater, MS / rope', ls: '6 seater, teak / aluminium' },
   chair: { n: 'Chairs', g: 'fu', u: 'nos', p: 12000, l: 25000, ps: 'Outdoor chair', ls: 'Designer outdoor chair' },
   table: { n: 'Tables', g: 'fu', u: 'nos', p: 15000, l: 35000, ps: 'Side / coffee table', ls: 'Stone / teak table' },
@@ -103,11 +103,11 @@ const r0 = v => Math.round(v), inr = n => '₹' + Math.round(n).toLocaleString('
 const fi = v => { const t = Math.round(v * 12), f = Math.floor(t / 12), i = t % 12; return i ? `${f}′ ${i}″` : `${f}′`; };
 const foot = it => { const r = (+it.rot || 0) % 180; return r ? [+it.d, +it.w] : [+it.w, +it.d]; };
 const shoe = p => Math.abs(p.reduce((a, q, i) => { const n = p[(i + 1) % p.length]; return a + q[0] * n[1] - n[0] * q[1]; }, 0) / 2);
-export function mergeRates(db) { const R = JSON.parse(JSON.stringify(RATES)); if (db && typeof db === 'object' && (+db.v || 1) >= RATES.v) {   /* 264: a rate card saved before v2 (old estimates) is ignored */ Object.keys(db).forEach(k => { if (k !== 'items') R[k] = db[k]; }); Object.entries(db.items || {}).forEach(([k, v]) => { R.items[k] = Object.assign({}, R.items[k] || {}, v); }); } return R; }
+export function mergeRates(db) { const R = JSON.parse(JSON.stringify(RATES)); if (db && typeof db === 'object' && (+db.v || 1) >= RATES.v) {   /* 264: a rate card saved before v2 (old estimates) is ignored */ Object.keys(db).forEach(k => { if (k !== 'items') R[k] = db[k]; }); Object.entries(db.items || {}).forEach(([k, v]) => { if (R.items[k] && v && v.u && R.items[k].u && v.u !== R.items[k].u) return; R.items[k] = Object.assign({}, R.items[k] || {}, v); }); } return R; }   /* 490: a saved rate in an old unit (sofa per set → per seat) is ignored */
 
 // the things on the plan, numbered (what the 3D labels and the list show)
 export function things(plan) { const out = []; let n = 0;
-  (plan.items || []).forEach((it, idx) => { if (!it || it.old || it.arm) return; const k = key(it); if (!k) return; const rt = RATES.items[k] || {}; const q = qty(it, k);
+  (plan.items || []).forEach((it, idx) => { if (!it || it.old || it.arm) return; const k = key(it); if (!k) return; const rt = RATES.items[k] || {}; const q = qty(it, k); if (k === 'privacy' && !(q >= 1)) return;   /* 490: a screen with no length (stairs-room screen with every side off) is not a line */
     const [w, d] = foot(it), big = ['s', 'fu'].includes(rt.g) && !['chair', 'stool', 'table', 'decor'].includes(k);
     const WH = { feature: 8, graffiti: 8, vgarden: 8, rack: 6, pipecover: 9, privacy: it.mode === 'tank' || it.mode === 'roof' ? 6 : 3 }, wl = k === 'privacy' && it.zone ? Math.abs(it.zone[1] - it.zone[0]) : Math.max(w, d);   /* 445: a wall-type thing reads length × height (it showed its 7″ depth) */
     out.push({ idx, k, it, q, n: big ? ++n : 0, label: it.label && !/^(Existing|undefined)/.test(it.label) ? it.label.replace(/ —.*$/, '') : rt.n, size: k in WH ? `${fi(wl)} long × ${fi(+it.h || WH[k])} high` : rt.u === 'nos' ? '' : w && d ? `${fi(w)} × ${fi(d)}` : '' }); });
@@ -136,7 +136,7 @@ function qty(it, k) { const [w, d] = foot(it), L = Math.max(w, d), h = +it.h || 
     case 'feature': case 'graffiti': case 'vgarden': return L * (h || 8);
     case 'pipecover': return L * (h || 9);
     case 'privacy': return (it.zone ? Math.abs(it.zone[1] - it.zone[0]) : L) * (h || (it.mode === 'tank' || it.mode === 'roof' ? 6 : 3));
-    case 'sofa': return Math.min(1.8, Math.max(0.6, (w * d) / 60));
+    case 'sofa': { const C = Array.isArray(it.sconf) && it.sconf.length ? it.sconf : ['5']; return C.reduce((s, k) => s + (+k || 0), 0) || 5; }   /* 490 (owner): sofa set = seats in the picked pieces × ₹ per seat */
     case 'dining': return Math.min(1.8, Math.max(0.6, L / 8));
     default: return 1; } }
 // 264 (owner): rates that depend on what the thing is made of
@@ -224,7 +224,8 @@ export function calc(plan, R, tier, brandLW, dpFix) { const t = plan.site || {},
   const base = Math.max(0, A - feat - deck - turf - grav - cabA - (things(plan).filter(x => x.k === 'deck').reduce((a, x) => a + x.q, 0)));
   /* 380 (owner): floor laying is the same in both tiers — ₹95 tiles / ₹120 stone, by the floor the customer picked */
   const stn = /sand|flag|kota|trav|stone|granite|marble|crazy|cobble|lime|boho_field/i.test(String(f.lay || '')), fb = stn ? 120 : 95, fsp = stn ? 'Stone laid with fixing material + grout (stone by you)' : 'Tiles laid with fixing material + grout (tiles by you)';
-  if (f.lay) { add('floor_base', base, null, null, fb, fsp); add('floor_feat', feat, null, null, Math.round(fb * 1.3), 'Main floor + 30% for the pattern'); add('pcc', base + feat); }
+  if (f.keep) { if (feat > 0.5) { add('floor_feat', feat, null, null, Math.round(fb * 1.3), 'Pathway laid on your kept floor'); add('pcc', feat); } }   /* 490 (owner): floor kept (Modern / Fusion) — only the paths are laid */
+  else if (f.lay) { add('floor_base', base, null, null, fb, fsp); add('floor_feat', feat, null, null, Math.round(fb * 1.3), 'Main floor + 30% for the pattern'); add('pcc', base + feat); }
   add('deck', deck); add('turf', turf); add('gravel', grav); add('stone', stones); add('bed', bed);
   if (rugs) add('rug', rugs); if (f.theme && th !== 'modern') add('decor', 1);   /* 445: Modern draws no lanterns / poufs (space3d cozy) — no decor line for what isn't in the design */
   // lighting: every fitting counted
@@ -272,7 +273,7 @@ export function page(plan, R, E, opt) { opt = opt || {}; const brand = E.lw ? 'L
     ${opt.before ? `<h3>Before → after</h3><div class="pp-ba"><figure>${opt.before}<figcaption>Your roof today</figcaption></figure>${opt.base ? `<figure>${opt.base}<figcaption>After the take-down — the base</figcaption></figure>` : ''}${opt.after ? `<figure>${opt.after}<figcaption>Your new design</figcaption></figure>` : ''}</div>` : ''}
     <h3>What's in your design</h3><ol class="pp-list">${list.map(x => `<li><b>${e(x.label)}</b>${x.size ? ` <span>${x.size}</span>` : ''}</li>`).join('')}</ol>
     <h3>Estimate</h3>${brk}<h3>Scope</h3>${scope}<h3>Payment</h3>${terms}<h3>Notes</h3>${notes}</section>`;
-  const TN = {}; things(plan).forEach(z => { if (z.n && z.it.tnote) TN[z.n] = String(z.it.tnote); }); const row = (x, y) => `<tr><td>${x.num ? x.num + '. ' : ''}${e(x.n)}${x.note ? `<small>${e(x.note)}</small>` : ''}${x.num && TN[x.num] ? `<small><b>Note:</b> ${e(TN[x.num])}</small>` : ''}</td><td class="pp-q">${x.u === 'lump' ? '1' : x.u === 'pct' ? x.q + '% of the work' : x.u === 'nos' ? (['sofa', 'dining', 'decor'].includes(x.k) || !Number.isInteger(x.q) ? '1 set' : x.q + ' nos') : r0(x.q).toLocaleString('en-IN') + ' ' + (x.u === 'area' ? 'sq ft' : x.u === 'rft' ? 'running ft' : 'sq ft')}</td><td><small>${e(x.spec || '')}</small>${x.act ? 'As per actual' : inr(x.amt)}</td><td><small>${e((y || {}).spec || '')}</small>${y ? (y.act ? 'As per actual' : inr(y.amt)) : '—'}</td></tr>`;
+  const TN = {}; things(plan).forEach(z => { if (z.n && z.it.tnote) TN[z.n] = String(z.it.tnote); }); const row = (x, y) => `<tr><td>${x.num ? x.num + '. ' : ''}${e(x.n)}${x.note ? `<small>${e(x.note)}</small>` : ''}${x.num && TN[x.num] ? `<small><b>Note:</b> ${e(TN[x.num])}</small>` : ''}</td><td class="pp-q">${x.u === 'lump' ? '1' : x.u === 'pct' ? x.q + '% of the work' : x.u === 'seat' ? x.q + ' seats' : x.u === 'nos' ? (['dining', 'decor'].includes(x.k) || !Number.isInteger(x.q) ? '1 set' : x.q + ' nos') : r0(x.q).toLocaleString('en-IN') + ' ' + (x.u === 'area' ? 'sq ft' : x.u === 'rft' ? 'running ft' : 'sq ft')}</td><td><small>${e(x.spec || '')}</small>${x.act ? 'As per actual' : inr(x.amt)}</td><td><small>${e((y || {}).spec || '')}</small>${y ? (y.act ? 'As per actual' : inr(y.amt)) : '—'}</td></tr>`;
   const grp = g => { const P = E.p.lines.filter(x => x.s === g), L = E.l.lines.filter(x => x.s === g); if (!P.length && !L.length) return ''; const keys = [...new Set(P.concat(L).map(x => x.k + ':' + (x.num || 0)))];
     return `<h3>${GS.find(z => z[0] === g)[1]}${g === 'fd' ? ' <i>(add-on)</i>' : ''}</h3><table class="pp-t pp-d"><thead><tr><th>Item</th><th>Qty</th><th>Premium</th><th>Luxury</th></tr></thead><tbody>${keys.map(k => { const [kk, nn] = k.split(':'), a = P.find(x => x.k === kk && (x.num || 0) == nn), b = L.find(x => x.k === kk && (x.num || 0) == nn); return a ? row(a, b) : b ? row(Object.assign({}, b, { amt: 0, spec: '' }), b) : ''; }).join('')}</tbody></table>`; };
   const fl = plan.floorDesc || [];
@@ -310,7 +311,7 @@ const MATN = { 'frame-ms': 'MS frame', 'frame-alu': 'Aluminium frame', 'base-gi'
 function mats(k, opt) { const P = PIMG(), cab = /^(cabin|wroom|staffr|sroom|proom)$/.test(k); return (MAT[cab ? 'cabin' : k] || []).map(m => {
   if (m === '@floor') return opt && opt.floorImg ? { n: 'Your floor', img: opt.floorImg } : null;
   if (m.startsWith('sw:')) { const s = SW[m.slice(3)]; return s ? { n: s[0], sw: s[1] } : null; } return P[m] ? { n: MATN[m] || m, img: P[m] } : null; }).filter(Boolean); }
-const QU = { sqft: 'sq ft', area: 'sq ft', wall_sqft: 'sq ft', rft: 'running ft', nos: 'nos' };
+const QU = { sqft: 'sq ft', area: 'sq ft', wall_sqft: 'sq ft', rft: 'running ft', nos: 'nos', seat: 'seats' };
 function qtyTxt(a) { if (!a || a.u === 'pct' || a.u === 'lump' || !(a.q > 0)) return ''; const q = a.q >= 20 ? Math.round(a.q).toLocaleString('en-IN') : String(Math.round(a.q * 10) / 10), u = QU[a.u] || a.u || ''; return a.act || !a.rate ? `${q} ${u}` : `${q} ${u} × ₹${Math.round(a.rate).toLocaleString('en-IN')}`; }   /* 445: how much of it, for lines without a number (floor, lights, plants…) */
 export function rows(plan, E) { const lab = {}; things(plan).forEach(x => { if (x.n) lab[x.n] = { label: x.label, size: x.size, idx: x.idx, k: x.k }; });
   const ids = a => { const c = {}; return a.filter(x => x.u !== 'pct').map(x => { const b = x.k + ':' + (x.num || 0); c[b] = (c[b] || 0) + 1; return [b + ':' + c[b], x]; }); }, m = new Map();
@@ -400,7 +401,7 @@ export function preview(plan, R, E, sel, id, opt) { opt = opt || {}; const M = m
   return `<div class="px-pv"><div class="px-hero">${big ? `<img src="${big}" alt="">` : thumbOf(r, opt)}<button type="button" class="px-x" data-pp="close" aria-label="Close">×</button>${r.num ? `<button type="button" class="px-see" data-pp="see:${r.num}">See it on the plan</button>` : ''}</div>
   <div class="px-pb"><div><small class="px-eyb">${r.num ? 'ITEM ' + r.num : 'IN YOUR ESTIMATE'}</small><h2>${e(r.name)}</h2><p>${e(r.sub || '')}</p>${r.tnote ? `<div class="px-tn"><b>Note</b> ${e(r.tnote)}</div>` : ''}</div>
   <div class="px-two">${card('p', 'Premium')}${r.same ? '' : card('l', 'Luxury')}</div>
-  <div><b>Price breakup — ${t === 'l' ? 'Luxury' : 'Premium'}</b>${((r[t] || r.p || {}).parts || []).length ? (r[t] || r.p).parts.map(l => `<div class="px-ln"><span>${e(l.name)}</span><span>${inr(l.amount)}</span></div>`).join('') + `<div class="px-ln"><b>Total</b><b>${inr(M.amt(r, t))}</b></div>` : ''}${((r[t] || r.p || {}).parts || []).length ? '' : part.map(x => { const y = x[M.tierOf(x)] || x.p || x.l; return `<div class="px-ln"><span>${e(x === r ? (y.n || r.name) : y.n)}<small>${y.u === 'lump' ? '' : r0(y.q).toLocaleString('en-IN') + ' ' + (y.u === 'nos' ? 'nos' : y.u === 'rft' ? 'running ft' : 'sq ft')}</small></span><span>${y.act ? 'As per actual' : inr(y.amt)}</span></div>`; }).join('')}</div>
+  <div><b>Price breakup — ${t === 'l' ? 'Luxury' : 'Premium'}</b>${((r[t] || r.p || {}).parts || []).length ? (r[t] || r.p).parts.map(l => `<div class="px-ln"><span>${e(l.name)}</span><span>${inr(l.amount)}</span></div>`).join('') + `<div class="px-ln"><b>Total</b><b>${inr(M.amt(r, t))}</b></div>` : ''}${((r[t] || r.p || {}).parts || []).length ? '' : part.map(x => { const y = x[M.tierOf(x)] || x.p || x.l; return `<div class="px-ln"><span>${e(x === r ? (y.n || r.name) : y.n)}<small>${y.u === 'lump' ? '' : r0(y.q).toLocaleString('en-IN') + ' ' + (y.u === 'nos' ? 'nos' : y.u === 'seat' ? 'seats' : y.u === 'rft' ? 'running ft' : 'sq ft')}</small></span><span>${y.act ? 'As per actual' : inr(y.amt)}</span></div>`; }).join('')}</div>
   ${ms.length ? `<div><b>What it is made of</b><div class="px-mats">${ms.map(m => `<figure>${m.img ? `<img src="${e(m.img)}" alt="${e(m.n)}" loading="lazy">` : `<i style="background:${m.sw}"></i>`}<figcaption>${e(m.n)}</figcaption></figure>`).join('')}</div></div>` : ''}</div></div>`; }
 
 // ------------------------------------------------------------ 413 (owner): make it economical — rule-based ways to bring the total down; every saving is worked out exactly

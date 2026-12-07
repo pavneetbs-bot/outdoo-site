@@ -604,6 +604,7 @@
     arr(lay.places).forEach(function (p) { if (/part$/.test(p.key)) cbJoin(c, lay, p); });   /* 399: partition corners always flush (old plans too) */
     var items = {}, k; for (k in (lay.items || {})) items[k] = lay.items[k];
     arr(c.items).forEach(function (it) { if (!cbPlaceable(it)) return; var v = 0; arr(lay.places).forEach(function (p) { if (p.key === it.key) v += it.unit === 'rft' ? (num(p.len) || 0) : 1; }); if (it.unit === 'rft') v = Math.ceil(v - 0.01); if (v || it.key in items) items[it.key] = v; });
+    if (lay.use === 'wash') { ['toilet', 'wc'].forEach(function (k) { if (k in items) items[k] = 0; }); var tf9 = arr(c.floors).filter(function (f) { return /tile/i.test(f.name || ''); })[0]; if (tf9) lay.floor = tf9.name; }   /* 490 (owner): a washroom pod IS the washroom — its own walls / door are the pod's (no second 'Washroom walls + door' line), floor = tiles laid, not vinyl */
     if (cbItem(c, 'ipanel75')) { if (lay.ip75 == null && num(items.ipanel75) > 0) lay.ip75 = true; items.ipanel75 = lay.ip75 ? cbInArea(c, Object.assign({}, lay, { items: items })) : 0; }   /* 327 */
     if (cbItem(c, 'wproof')) { var wa9 = 0; arr(lay.places).forEach(function (p) { if (p.key !== 'toilet' && p.key !== 'wc') return; var d9 = cbDims(c, p, lay); wa9 += lay.use === 'wash' ? num(lay.L) * num(lay.W) : d9[0] * d9[1]; }); items.wproof = Math.ceil(wa9 - 0.01); }   /* 367 (owner): a washroom is always waterproofed (floor + a floor drain) */
     if (cbItem(c, 'wtile')) { var wt9 = 0, ws9 = (lay.inside && lay.inside.wash) || {}, th9 = (ws9.tiles || '5') === 'full' ? cbH(lay) : (ws9.tiles || '5') === '5' ? 5 : 0; if (th9) arr(lay.places).forEach(function (p) { if (p.key !== 'toilet' && p.key !== 'wc') return; var d9 = lay.use === 'wash' ? [num(lay.L), num(lay.W)] : cbDims(c, p, lay); wt9 += 2 * (d9[0] + d9[1]) * th9 - 3 * Math.min(th9, 7); }); items.wtile = Math.max(0, Math.ceil(wt9 - 0.01)); }   /* 270 (owner): washroom wall tiles laying ₹140 / sq ft — walls to 5 ft or full height, less the door */
@@ -635,9 +636,9 @@
         if (cbItem(c, 'exhaust') && wr) items.exhaust = Math.max(num(items.exhaust) || 0, 1); }
       if (cbItem(c, 'pcab')) { var pc = 0; for (j = 1; j <= n('fcab'); j++) pc += Math.floor((num(az['A_fcab-' + j]) || 6) / 2) * 2 * 2.3; if (pc) items.pcab = (num(items.pcab) || 0) + Math.ceil(pc - 0.01); }
       if (cbItem(c, 'pctr')) { var ct = 0, AD9 = IS.adim || {}; ['food', 'fcab', 'fchim'].forEach(function (k) { for (j = 1; j <= n(k); j++) { var ky = 'A_' + k + '-' + j; ct += (num(AD9[ky] && AD9[ky].w) || num(az[ky]) || 6) * 3; } }); items.pctr = ct ? Math.ceil(ct - 0.01) : 0; }
-      [['bctr', 'bar', 6, 3.5], ['brk', 'brack', 4, 6]].forEach(function (q) { if (!cbItem(c, q[0])) return; var t9 = 0, AD8 = IS.adim || {}; for (j = 1; j <= n(q[1]); j++) { var ky8 = 'A_' + q[1] + '-' + j; t9 += (num(AD8[ky8] && AD8[ky8].w) || num(az[ky8]) || q[2]) * q[3]; } items[q[0]] = t9 ? Math.ceil(t9 - 0.01) : 0; });   /* 447b (owner): bar counter ₹2,850 / sq ft of front (length × 3′ 6″), bottle rack ₹1,250 / sq ft (length × 6 ft) */   /* 447 (owner): pantry counter ₹2,450 / sq ft of front (length × 3 ft) */
+      [['bctr', 'bar', 6, 3.5], ['brk', 'brack', 4, 6], ['iward', 'ward', 4, 7], ['icab', 'cab', 4, 2.83], ['ibook', 'book', 3, 6.5], ['itv', 'tv', 6, 1.5]].forEach(function (q) { if (!cbItem(c, q[0])) return; if (IS.furn && IS.furn.on === false) { items[q[0]] = 0; return; } var t9 = 0, AD8 = IS.adim || {}; for (j = 1; j <= n(q[1]); j++) { var ky8 = 'A_' + q[1] + '-' + j; t9 += (num(AD8[ky8] && AD8[ky8].w) || num(az[ky8]) || q[2]) * q[3]; } items[q[0]] = t9 ? Math.ceil(t9 - 0.01) : 0; });   /* 447b (owner): bar counter ₹2,850 / sq ft of front (length × 3′ 6″), bottle rack ₹1,250 / sq ft (length × 6 ft) */   /* 447 (owner): pantry counter ₹2,450 / sq ft of front (length × 3 ft) */
     })();
-    ['sglass', 'chim', 'pctr', 'bctr', 'brk', 'rackfix', 'iwpaper', 'ifeat_fl', 'ifeat_sl', 'ifeat_st', 'ifeat_wp', 'ifeat_mr'].forEach(function (k) { var it = cbItem(c, k); if (it && num(it.max) && items[k] > num(it.max)) items[k] = num(it.max); });
+    ['sglass', 'chim', 'pctr', 'bctr', 'brk', 'iward', 'icab', 'ibook', 'itv', 'rackfix', 'iwpaper', 'ifeat_fl', 'ifeat_sl', 'ifeat_st', 'ifeat_wp', 'ifeat_mr'].forEach(function (k) { var it = cbItem(c, k); if (it && num(it.max) && items[k] > num(it.max)) items[k] = num(it.max); });
     if (cbItem(c, 'solar') && /glass/i.test(lay.roof || '')) items.solar = 0;   /* 367: no solar panels on a glass roof */
     lay.items = items; try { cbRackFix(c, lay); } catch (e) {}
   }
@@ -2902,7 +2903,7 @@
   };
   // 193j: things around the cabin / pergola in the designers — the planner's own things and rules (planner.js api) on a plan { site, items }; the design itself is the item marked _me
   var AR = { m: null, st: 0 };
-  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=532').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
+  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=533').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
   function arRe() { try { if (S && isPg(S.id)) p3Draw(); else mount3d(); } catch (e) {} }
   function arOn() { return !!(S && S.site && S.site.kind === 'terrace' && S.o && (isPg(S.id) || (S.studio && PRODS[S.id] && PRODS[S.id].cz.unit === 'cabin'))); }
   function arPlan() {
