@@ -1840,6 +1840,15 @@ header{position:static!important}
 }
 @media(min-width:1100px){.ob-fest .ob-h b{font-size:72px}}
 @media(max-width:760px){.obn{border-radius:12px}.obn-hero{border-radius:14px}.obn-sec{margin:14px 0}.obn-tick .tg{padding:8px 9px;font-size:9.5px;letter-spacing:.08em}}
+/* 496: big Made to Order things (pergolas, cabins, water features…) — 1 a row on phones, 3 on desktop, wider photos */
+.prods.big{grid-template-columns:1fr;gap:14px}
+.prods.big .pc .im{aspect-ratio:4/3}
+.prods.big .pc .bd{padding:12px 14px 15px}
+.prods.big .pc .nm{font-size:14px;min-height:0;margin-bottom:6px}
+.prods.big .pc .pr{font-size:16px}
+.prods.big .pc .ship{font-size:11px}
+@media(min-width:600px){.prods.big{grid-template-columns:1fr 1fr}}
+@media(min-width:900px){.prods.big{grid-template-columns:repeat(3,1fr);gap:22px}}
 </style>
 </head>
 <body>
@@ -2966,6 +2975,7 @@ function crumbSet(el,parts){ const n=document.getElementById(el); if(!n) return;
 function plpCrumb(){ const k=lastCol, c=COLS[k]; if(!c) return; const real=!/^(sp|bg|md)-|^__/.test(k);
   const sb=(typeof FLT!=='undefined'&&FLT.sub&&FLT.sub.size===1)?[...FLT.sub][0]:'';
   crumbSet('plpCrumb',[['Home','/'],...(sb&&real?[[c.t,'/c/'+k+'/',k],[sb]]:[[c.t]])]); }
+const BIGCOL=new Set(['cabins','shade','water-features','feature-walls','bar-counters','gates','decking','privacy-screens','railings','vertical-gardens','graffiti']);   // 496
 function renderPLP(){ try{ plpCrumb(); }catch(e){}
   const k=lastCol, sort=document.getElementById('colSort').value;
   const total=Object.keys(PRODS).filter(id=>{const c=COLS[k];return c&&c.f?c.f(PRODS[id],id):PRODS[id].col===k;}).length;
@@ -2997,6 +3007,7 @@ function renderPLP(){ try{ plpCrumb(); }catch(e){}
   if(!ids.length){document.getElementById('plpGrid').innerHTML= k==='__search'&&!total
     ? '<div class="noresult">Nothing found for “'+SQ.replace(/[<>&]/g,'')+'”. Try another word, or ask us on WhatsApp — we source on request.<br><a onclick="showHome()">Back to home</a></div>'
     : '<div class="noresult">No products match these filters.<br><a onclick="fltClear()">Clear filters</a></div>';return;}
+  try{ const big=ids.filter(id=>PRODS[id]&&BIGCOL.has(PRODS[id].col)).length; document.getElementById('plpGrid').classList.toggle('big', BIGCOL.has(k)||big>=Math.max(1,ids.length*0.7)); }catch(e){}   // 496: big Made to Order things = bigger cards
   document.getElementById('plpGrid').innerHTML = ids.map(id=>{
     const x=PRODS[id];
     if(x.bun) return bunCard(id);   // 127
