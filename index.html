@@ -1847,6 +1847,9 @@ header{position:static!important}
 .prods.big .pc .nm{font-size:14px;min-height:0;margin-bottom:6px}
 .prods.big .pc .pr{font-size:16px}
 .prods.big .pc .ship{font-size:11px}
+.tb.tb1{display:flex}
+.tb.tb1 button{flex:1;font-size:12px;min-height:36px;letter-spacing:.2px}
+.prods.big .tb.tb1 button{font-size:14px;min-height:44px;border-radius:11px}
 .cgal{position:relative}
 .cg-tr{display:flex;width:100%;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
 .cg-tr::-webkit-scrollbar{display:none}
@@ -3607,7 +3610,7 @@ function dealDayPaint(){
 
 
 // ---- tile buttons + quick view ----
-function tbHTML(id){if(pgRate(PRODS[id])||(PRODS[id].cz&&PRODS[id].cz.unit==='cabin')) return `<div class="tb"><button class="qvb" onclick="event.stopPropagation();pgCard('${id}','3d')">Customise</button><button class="adb" onclick="event.stopPropagation();pgCard('${id}','price')">Check price</button></div>`; return `<div class="tb"><button class="qvb" onclick="event.stopPropagation();qvOpen('${id}')">Quick view</button>${soon(id)?`<button class="adb soonbtn" disabled onclick="event.stopPropagation()">Coming soon</button>`:`<button class="adb" onclick="event.stopPropagation();addCart('${id}')">+ Add</button>`}</div>`;}
+function tbHTML(id){if(pgRate(PRODS[id])||(PRODS[id].cz&&PRODS[id].cz.unit==='cabin')) return `<div class="tb tb1"><button class="adb" onclick="event.stopPropagation();pgCard('${id}','3d')">Customise &amp; order →</button></div>`; return `<div class="tb"><button class="qvb" onclick="event.stopPropagation();qvOpen('${id}')">Quick view</button>${soon(id)?`<button class="adb soonbtn" disabled onclick="event.stopPropagation()">Coming soon</button>`:`<button class="adb" onclick="event.stopPropagation();addCart('${id}')">+ Add</button>`}</div>`;}
 let qvId=null;
 function qvOpen(id){qvId=id;const x=PRODS[id];{const w=document.getElementById('qvWl');if(w){w.dataset.wl=id;const on=!!(window.acWlHas&&acWlHas(id));w.classList.toggle('on',on);w.textContent=on?'♥':'♡';}}
  document.getElementById('qvImg').src=IMGS[x.img];
