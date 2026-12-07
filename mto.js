@@ -2430,7 +2430,7 @@
   function gal(id) { var x = PRODS[id]; return [IMGS[x.img]].concat((window.GAL && GAL[id]) || []).filter(Boolean).filter(function (u, i, a) { return a.indexOf(u) === i; }); }
 
   function draw() {
-    if (S && S.host && S.hostK !== 'pg') { clearTimeout(HOST_T); HOST_T = setTimeout(hostPush, 60); }   /* 480 */
+    if (S && S.host && S.hostK !== 'pg') { clearTimeout(HOST_T); HOST_T = setTimeout(hostPush, 60); if (S.hostIn) setTimeout(function () { try { lk2Sync(); } catch (e) { console.warn(e); } }, 0); }   /* 480 · 488: + the inside 2D */
     if (S.lkChild) { if (CU.open) cuDraw(); return; }   // 299: a Complete the look piece's own customiser — never the product page under it
     if (PRODS[S.id] && PRODS[S.id].cz && PRODS[S.id].cz.unit === 'cabin') cbParFix(PRODS[S.id].cz, S.o);   /* 314 */
     if (S.pdp) return drawPdp();   // 159: Made to Order on the regular product page
@@ -2847,7 +2847,10 @@
   function hostPush() { if (!S || !S.host || !S.hostCb || !S.o || !S.o.layout) return; var c = PRODS[S.id] && PRODS[S.id].cz && PRODS[S.id].cz.cabin; if (!c) return;
     var lay = cbClone(S.o.layout), key = JSON.stringify([lay, S.ofin || {}]); var q = null; try { q = window.mtoCabin(c, lay); } catch (e) {} if (key === S.hostLast) { try { S.hostCb(null, q); } catch (e) {} return; } S.hostLast = key;
     try { S.hostCb({ sku: S.id, layout: lay, ofin: S.ofin ? JSON.parse(JSON.stringify(S.ofin)) : {} }, q); } catch (e) { console.warn(e); } }
-  window.mtoCabHostOff = function () { if (!S || !S.host) return; clearTimeout(HOST_T); try { hostPush(); } catch (e) {} var cfg = document.getElementById('mtoCfg'), r = S._hostRet;
+  window.mtoCabIn2 = function (el) {   /* 488 (owner): the studio's 2D layout of the cabin, opened from the planner's cabin panel */
+    if (!S || !S.host || S.hostK === 'pg' || !S.o || !S.o.layout) return false; S.hostIn = el || null; LK2.sel = null; LK2.sz = false; LK2.cbAdd = false; LK2.mvOn = false; S.sel3 = null; S.psel = null; LK2.z = 1; LK2.px = LK2.pz = 0; LK2.base = null;
+    if (!el) { document.querySelectorAll('.lk2,.lk-vt').forEach(function (n) { if (!n.closest('#cbStage,#pg3St,#cuOv')) n.remove(); }); var pk = document.getElementById('lk2Pick'); if (pk) pk.remove(); return true; } lk2Sync(); return !!el.querySelector('.lk2'); };
+  window.mtoCabHostOff = function () { if (!S || !S.host) return; S.hostIn = null; try { window.mtoCabIn2(null); } catch (e) {} clearTimeout(HOST_T); try { hostPush(); } catch (e) {} var cfg = document.getElementById('mtoCfg'), r = S._hostRet;
     if (cfg && r && r.p) { try { r.p.insertBefore(cfg, r.n && r.n.parentNode === r.p ? r.n : null); } catch (e) { r.p.appendChild(cfg); } } S._hostRet = null; if (S.hostK === 'pg' && S.host) S.host.innerHTML = ''; S.host = null; S.hostK = null; S.hostCb = null; S.studio = false; S.dsHold = false; S.fromPlan = null; S.planLock = false; document.body.classList.remove('cb-host'); try { pgOrdSet(); draw(); } catch (e) {} };
   /* 482 (owner): the pergola customiser in the planner's floating panel too — Look (height, finish, colour, roof, frame, ceiling) + Extras (add-ons, deck switch); size / shape stay on the plan */
   function pgHostOn(o) {
@@ -2899,7 +2902,7 @@
   };
   // 193j: things around the cabin / pergola in the designers — the planner's own things and rules (planner.js api) on a plan { site, items }; the design itself is the item marked _me
   var AR = { m: null, st: 0 };
-  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=530').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
+  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=531').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
   function arRe() { try { if (S && isPg(S.id)) p3Draw(); else mount3d(); } catch (e) {} }
   function arOn() { return !!(S && S.site && S.site.kind === 'terrace' && S.o && (isPg(S.id) || (S.studio && PRODS[S.id] && PRODS[S.id].cz.unit === 'cabin'))); }
   function arPlan() {
@@ -3896,7 +3899,7 @@
     else if (h === 'cabin') { var lay = o.layout || {}, L2 = num(lay.L) || 12, W2 = num(lay.W) || 10, cc = m.cabin || {}, psd = arr(lay.proj && lay.proj.sides), fl = !!(lay.sill && (lay.sill.back != null || lay.sill.left != null)), gp = arr(lay.onPar).length ? 0 : fl ? 0.3 : (psd.indexOf('back') >= 0 || psd.indexOf('left') >= 0 ? num(cc.proj && cc.proj.depth) || 1.5 : 0) + 1.25; var gb = gp, gl = gp; (function () { var ex = lay.ext || {}, md = function (k) { var m = 0; arr(ex[k]).forEach(function (P) { arr(P).forEach(function (q) { m = Math.max(m, +q[1] || 0); }); }); return m; }; if (md('back') > 0) gb = Math.max(gp, md('back') + 0.05); if (md('left') > 0) gl = Math.max(gp, md('left') + 0.05); })();   /* 420: each parapet beyond its own side's gap */   /* 418: parapet beyond a joined gap */   /* 314: the parapet behind + on the left, where the 3D studio has it (cabin3d studio) */
       var wgG = cbWing(cc, lay);   /* 360: the wing is solid too */
       var rmG = arr(lay.places).filter(function (p) { return /^(toilet|wc|store|pantry)$/.test(p.key) || /part$/.test(p.key); }).map(function (p) { var d9 = cbDims(cc, p, lay), rt = p.rot === 90; return /part$/.test(p.key) ? (rt ? { x: p.x, z: p.y, w: 0.3, d: num(p.len) || W2 } : { x: p.x, z: p.y, w: num(p.len) || L2, d: 0.3 }) : { x: p.x, z: p.y, w: d9[0], d: d9[1] }; });   /* 368 (owner): lounge furniture can stand inside the cabin — only its rooms are solid */
-      G = { kind: 'cabin', L: L2, W: W2, o2: { wall: true }, soft: { x: 0.2, z: 0.2, w: L2 - 0.4, d: W2 - 0.4 }, solid: rmG.concat(wgG ? [{ x: wgG.x, z: wgG.y, w: wgG.L, d: wgG.W }] : []), walls: [{ x: -gl - 0.75, z: -gb - 0.75, w: L2 + gl + 12.75, d: 0.75, lab: 'Parapet · 3 ft' }, { x: -gl - 0.75, z: -gb - 0.75, w: 0.75, d: W2 + gb + 12.75, lab: 'Parapet · 3 ft' }], zmin: -gb, xmin: -gl }; }
+      G = { kind: 'cabin', L: L2, W: W2, o2: { wall: true }, soft: { x: 0.2, z: 0.2, w: L2 - 0.4, d: W2 - 0.4 }, solid: rmG.concat(wgG ? [{ x: wgG.x, z: wgG.y, w: wgG.L, d: wgG.W }] : []), walls: S.host ? [] : [{ x: -gl - 0.75, z: -gb - 0.75, w: L2 + gl + 12.75, d: 0.75, lab: 'Parapet · 3 ft' }, { x: -gl - 0.75, z: -gb - 0.75, w: 0.75, d: W2 + gb + 12.75, lab: 'Parapet · 3 ft' }], zmin: S.host ? null : -gb, xmin: S.host ? null : -gl }; }   /* 488: on the plan, no studio parapets */
     else if (h === 'fw') { var L3 = num(o.w) || 8; G = { kind: 'wall', L: L3, W: 0.6, o2: { wall: true, thin: true }, solid: [{ x: 0, z: 0, w: L3, d: 0.6 }], walls: [{ x: -12, z: -0.4, w: L3 + 24, d: 0.4 }], zmin: 0 }; }
     else if (h === 'bar') { var L4 = num(o.l) || 8; G = { kind: 'bar', L: L4, W: 6, o2: { wall: true }, solid: [{ x: 0, z: 0, w: L4, d: 2.4 }], walls: [{ x: -12, z: -3.3, w: L4 + 24, d: 0.3 }], zmin: -3 }; }
     else if (h === 'water') { var wi = wtrItem(x, m, o), wall = !/^MTO-TG-/.test(S.id) && !wi.wo.duo, L5 = wi.w + (wi.wo.greens ? 4.2 : 0);
@@ -3985,6 +3988,7 @@
 
   var LK2 = { z: 1, px: 0, pz: 0, sel: null, sz: false, meas: false, msg: '', drag: null };
   function lk2Host() {
+    if (S && S.host && S.hostK === 'cab') return S.hostIn && S.hostIn.isConnected ? S.hostIn : null;   /* 488: the planner's 'Inside the cabin' 2D */
     if (!S || S.lkChild || !LOOKSET[lookHost()] || !DS_SOLO) return null;
     if (typeof P3 !== 'undefined' && P3.open && isPg(S.id)) return S.site ? null : document.getElementById('pg3St');
     if (CU.open) { var st = document.querySelector('#cuOv .cu-st'); return st && document.getElementById('cu3d') && !st.classList.contains('photo') ? st : null; }
@@ -3993,9 +3997,9 @@
   }
   function lk2Sync() {
     var st = lk2Host(); document.querySelectorAll('.lk-vt,.lk2').forEach(function (n) { if (!st || n.parentNode !== st) n.remove(); }); if (!st) return; lookCss();
-    var vt = st.querySelector('.lk-vt'); if (!vt) { vt = document.createElement('div'); vt.className = 'lk-vt'; st.appendChild(vt);
+    var vt = st.querySelector('.lk-vt'); if (S.host) { if (vt) vt.remove(); S.v2 = true; vt = null; } else if (!vt) { vt = document.createElement('div'); vt.className = 'lk-vt'; st.appendChild(vt);
       vt.addEventListener('click', function (e) { var b = e.target.closest('[data-l2v]'); e.stopPropagation(); if (!b || !S) return; if (b.getAttribute('data-l2v') === '3d' && S.v2 && cbParkStop()) return; S.v2 = b.getAttribute('data-l2v') === '2d'; LK2.sel = null; LK2.sz = false; if (S.v2) LK2.z = 1, LK2.px = LK2.pz = 0; lk2Sync(); if (!S.v2) lookRedraw(); }); }
-    vt.innerHTML = '<button type="button" data-l2v="3d" class="' + (S.v2 ? '' : 'on') + '">3D</button><button type="button" data-l2v="2d" class="' + (S.v2 ? 'on' : '') + '">2D layout</button>';
+    if (vt) vt.innerHTML = '<button type="button" data-l2v="3d" class="' + (S.v2 ? '' : 'on') + '">3D</button><button type="button" data-l2v="2d" class="' + (S.v2 ? 'on' : '') + '">2D layout</button>';
     var ov = st.querySelector('.lk2'); if (!S.v2) { if (ov) ov.remove(); return; }
     if (!ov) { ov = document.createElement('div'); ov.className = 'lk2'; ov.innerHTML = '<div class="lk2-cv"></div><div class="lk2-top"></div><div class="lk2-tb"></div><div class="lk2-msg"></div>'; st.appendChild(ov); lk2Wire(ov); }
     lk2Paint();
@@ -4082,7 +4086,7 @@
     LK2.pick = /\bsel\b/.test(tb.className) ? tb.innerHTML : ''; if (lk2PickPut()) { tb.innerHTML = ''; tb.className = 'lk2-tb'; } setTimeout(lk2PickPut, 0);   /* 394 (owner): a picked thing's options sit in the right panel, not on the viewer */
   }
   function lk2PickPut() { var old = document.getElementById('lk2Pick'), ov = document.querySelector('.lk2'), on2 = ov && ov.offsetParent && S && S.v2; if (!LK2.pick || !on2) { if (old) old.remove(); return false; }
-    var aq = document.querySelector('#mtoCfg .ds-aq') || document.querySelector('.pg3-ov .pg3-pn .ds-aq'); if (!aq || !aq.offsetParent) { if (old) old.remove(); return false; }
+    var aq = S.host ? document.querySelector('#plCab .pc-in2') : document.querySelector('#mtoCfg .ds-aq') || document.querySelector('.pg3-ov .pg3-pn .ds-aq'); if (!aq || !aq.offsetParent) { if (old) old.remove(); return false; }
     var el = old && aq.contains(old) ? old : null; if (!el) { if (old) old.remove(); el = document.createElement('div'); el.id = 'lk2Pick'; el.className = 'lk2-pick'; aq.insertBefore(el, aq.firstChild); }
     if (el._h !== LK2.pick) { el.innerHTML = lk2PickHtml(LK2.pick); el._h = LK2.pick; } var sk = String(LK2.sel || '') + '|' + (S.sel3 ? S.sel3.side + S.sel3.i : '') + '|' + S.psel; if (el._sel !== sk) { el._sel = sk; lk2PickScroll(el); } return true; }
   var LK2_IC = { B: '<path d="M4 5h16v14H4z"/><path d="M4 12h16"/>', P: '<path d="M4 4v16h16"/><path d="M11 4v9"/>', U: '<path d="M4 11v6h16v-6"/><path d="M6 11V8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3"/><path d="M6 17v2M18 17v2"/>', K: '<path d="M5 4v16M19 4v16M5 9h14M5 15h14"/>', F: '<path d="M7 4h10v6H7z"/><path d="M9 10v10h6V10"/>', L: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/>' };
