@@ -1847,7 +1847,7 @@ header{position:static!important}
 .prods.big .pc .nm{font-size:14px;min-height:0;margin-bottom:6px}
 .prods.big .pc .pr{font-size:16px}
 .prods.big .pc .ship{font-size:11px}
-.tb.tb1{display:flex}
+.prw{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}.vdl{font-size:12px;color:var(--terracotta,#C26445);text-decoration:none;font-weight:600;white-space:nowrap}.vdl:hover{text-decoration:underline}.prods.big .vdl{font-size:13px}.tb.tb1{display:flex}
 .tb.tb1 button{flex:1;font-size:12px;min-height:36px;letter-spacing:.2px}
 .prods.big .tb.tb1 button{font-size:14px;min-height:44px;border-radius:11px}
 .cgal{position:relative}
@@ -3032,7 +3032,7 @@ function renderPLP(){ try{ plpCrumb(); }catch(e){}
       ${BIG?cardGal(id):cardIm(id)}
       <div class="bd"><div class="nm">${vName(id)}</div>
         <div class="rate"><span class="st">${x.r} ★</span>${x.c}</div>
-        <div>${pgRate(x)?`<span class="pr">${pgRateH(x)}</span>`:soon(x)?soonH():`<span class="pr">${x.cz?(window.mtoOk&&!mtoOk()?`<span class="vfrom">Check price</span>`:`<span class="vfrom">From</span> ${inr(x.p)}`):vFrom(id)!=null?`<span class="vfrom">From</span> ${inr(vFrom(id))}`:inr(x.p)}</span>${!x.cz&&x.m>x.p&&vFrom(id)==null?`<span class="mrp">${inr(x.m)}</span>`:''}`}</div>
+        <div${pgRate(x)?' class="prw"':''}>${pgRate(x)?`<span class="pr">${pgRateH(x)}</span><a class="vdl" href="#" onclick="event.preventDefault();event.stopPropagation();openProduct('${id}')">View details ›</a>`:soon(x)?soonH():`<span class="pr">${x.cz?(window.mtoOk&&!mtoOk()?`<span class="vfrom">Check price</span>`:`<span class="vfrom">From</span> ${inr(x.p)}`):vFrom(id)!=null?`<span class="vfrom">From</span> ${inr(vFrom(id))}`:inr(x.p)}</span>${!x.cz&&x.m>x.p&&vFrom(id)==null?`<span class="mrp">${inr(x.m)}</span>`:''}`}</div>
         <div class="ship">${x.ship}</div>${vCardNote(id)}${tbHTML(id)}</div>
     </div>`;
   }).join('');
