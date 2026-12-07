@@ -1847,6 +1847,16 @@ header{position:static!important}
 .prods.big .pc .nm{font-size:14px;min-height:0;margin-bottom:6px}
 .prods.big .pc .pr{font-size:16px}
 .prods.big .pc .ship{font-size:11px}
+.cgal{position:relative}
+.cg-tr{display:flex;width:100%;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.cg-tr::-webkit-scrollbar{display:none}
+.cgal .cg-tr img{position:static;inset:auto;flex:0 0 100%;width:100%;height:100%;object-fit:cover;scroll-snap-align:start;-webkit-user-drag:none}
+.cg-dt{position:absolute;z-index:4;left:0;right:0;bottom:8px;display:flex;justify-content:center;gap:5px;pointer-events:none}
+.cg-dt i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.55);box-shadow:0 0 2px rgba(0,0,0,.4)}
+.cg-dt i.on{background:#fff;width:14px;border-radius:3px}
+.cg-ar{position:absolute;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.9);font-size:22px;line-height:30px;color:#2E2E2E;cursor:pointer;display:none;z-index:3;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.cg-ar.l{left:8px}.cg-ar.r{right:8px}
+@media(hover:hover){.pc:hover .cg-ar{display:block}}
 @media(min-width:600px){.prods.big{grid-template-columns:1fr 1fr}}
 @media(min-width:900px){.prods.big{grid-template-columns:repeat(3,1fr);gap:22px}}
 </style>
@@ -3008,6 +3018,7 @@ function renderPLP(){ try{ plpCrumb(); }catch(e){}
     ? '<div class="noresult">Nothing found for “'+SQ.replace(/[<>&]/g,'')+'”. Try another word, or ask us on WhatsApp — we source on request.<br><a onclick="showHome()">Back to home</a></div>'
     : '<div class="noresult">No products match these filters.<br><a onclick="fltClear()">Clear filters</a></div>';return;}
   try{ const big=ids.filter(id=>PRODS[id]&&BIGCOL.has(PRODS[id].col)).length; document.getElementById('plpGrid').classList.toggle('big', BIGCOL.has(k)||big>=Math.max(1,ids.length*0.7)); }catch(e){}   // 496: big Made to Order things = bigger cards
+  const BIG=document.getElementById('plpGrid').classList.contains('big');
   document.getElementById('plpGrid').innerHTML = ids.map(id=>{
     const x=PRODS[id];
     if(x.bun) return bunCard(id);   // 127
@@ -3015,7 +3026,7 @@ function renderPLP(){ try{ plpCrumb(); }catch(e){}
     return `<div class="pc" onclick="openProduct('${id}')">
       ${off?`<span class="offb">${off}</span>`:''}
       <span class="heart${window.acWlHas&&acWlHas('${id}')?' on':''}" data-wl="${id}" onclick="event.stopPropagation();window.acWishToggle&&acWishToggle('${id}')"><svg viewBox="0 0 24 24"><path d="M12 20 C6 15 3 11.5 3 8.5 C3 6 5 4 7.5 4 C9.5 4 11 5 12 6.5 C13 5 14.5 4 16.5 4 C19 4 21 6 21 8.5 C21 11.5 18 15 12 20 Z"/></svg></span>
-      ${cardIm(id)}
+      ${BIG?cardGal(id):cardIm(id)}
       <div class="bd"><div class="nm">${vName(id)}</div>
         <div class="rate"><span class="st">${x.r} ★</span>${x.c}</div>
         <div>${pgRate(x)?`<span class="pr">${pgRateH(x)}</span>`:soon(x)?soonH():`<span class="pr">${x.cz?(window.mtoOk&&!mtoOk()?`<span class="vfrom">Check price</span>`:`<span class="vfrom">From</span> ${inr(x.p)}`):vFrom(id)!=null?`<span class="vfrom">From</span> ${inr(vFrom(id))}`:inr(x.p)}</span>${!x.cz&&x.m>x.p&&vFrom(id)==null?`<span class="mrp">${inr(x.m)}</span>`:''}`}</div>
@@ -3420,6 +3431,15 @@ function isDrawImg(u){u=String(u||''); return DRAWU.has(u)||DRAWU.has(u.split('?
 function frontImg(id){const m=IMGS[PRODS[id].img]; if(!isDrawImg(m)) return m; const ph=((window.GAL&&GAL[id])||[]).find(u=>!isDrawImg(u)); return ph?bigImg(ph,640):m;}   // a design whose main image is a drawing shows its first real photo on cards
 function cardIm(id,alt){const p=mtoPics(id); if(!p) return `<div class="im"><img loading="lazy" src="${frontImg(id)}" alt="${alt||''}"></div>`;
   return `<div class="im im-sw"><img loading="lazy" src="${bigImg(p[0],640)}" alt="${alt||''}"><img loading="lazy" class="im2" src="${bigImg(p[1],640)}" alt="" decoding="async" onload="this.classList.add('ok')"></div>`;}   // card-size copies (the originals are big PNGs that drew in top to bottom on hover); the 2nd shows only once loaded
+// 497: big Made to Order cards = every photo of the design, swipe on phones, arrows on desktop
+function cardPics(id){const x=PRODS[id]; const all=[...new Set([frontImg(id)].concat((window.GAL&&GAL[id])||[]).filter(Boolean))];
+  const L=all.filter(u=>!isDrawImg(u)&&!/factory|trust|banner/i.test(u)); return L.slice(0,8);}
+function cardGal(id,alt){const L=cardPics(id); if(L.length<2) return cardIm(id,alt);
+  return `<div class="im cgal"><div class="cg-tr" onscroll="cgDot(this)">${L.map((u,i)=>`<img ${i?'loading="lazy" ':''}src="${bigImg(u,640)}" alt="${i?'':(alt||'')}" draggable="false">`).join('')}</div>
+    <button class="cg-ar l" aria-label="Previous photo" onclick="event.stopPropagation();cgGo(this,-1)">‹</button><button class="cg-ar r" aria-label="Next photo" onclick="event.stopPropagation();cgGo(this,1)">›</button>
+    <div class="cg-dt">${L.map((u,i)=>`<i${i?'':' class="on"'}></i>`).join('')}</div></div>`;}
+function cgGo(b,d){const t=b.parentNode.querySelector('.cg-tr'); t.scrollBy({left:d*t.clientWidth,behavior:'smooth'});}
+function cgDot(t){const n=Math.round(t.scrollLeft/Math.max(1,t.clientWidth)); t.parentNode.querySelectorAll('.cg-dt i').forEach((e,i)=>e.classList.toggle('on',i===n));}
 function pgRateH(x){const u=x.cz.unit; return `<span class="vfrom">From</span> ${inr(pgRate(x))}${u==='fixed'||x.cz.pcs?'':`<span class="vfrom"> / ${u==='length'?'running ft':'sq ft'}</span>`}`;}
 function pgCard(id,how){openProduct(id); let n=0; (function go(){ if(!window.mtoCustomise||!(window.mtoState&&mtoState()&&mtoState().id===id&&mtoState().o)){ if(n++<60) return setTimeout(go,100); } try{ if(how==='3d'||(window.mtoOk&&mtoOk())) window.mtoCustomise&&mtoCustomise(); else mtoUnlock(id); }catch(e){} })();}   // owner: a card's Customise = straight into the studio
 function soonH(){return '<span class="soonb">Coming soon</span>';}
