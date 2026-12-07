@@ -1648,8 +1648,19 @@ function rxEnsure() { const su = S.su, t = S.site; if (!su || t.kind !== 'terrac
   if ((su.shaft === 'new' || su.shaft === 'change') && bl.some(b => b.type === 'shaft') && !has('shaftcover')) try { suShaftCov(); } catch (e) {}
   if ((su.wantX || {}).mst && bl.some(b => b.type === 'mumty') && !has('mstair')) try { suMst(); } catch (e) {}
   if ((cw && !t.coping) || ((cw || fa === 'refurb' || fa === 'change') && !has('works'))) try { suWorks(); } catch (e) {}
-  if (su.tankScr && (mumtyTanks() || su.tankMan) && !S.items.some(o => o && o.mode === 'tank')) { const it2 = { cat: 'privacy', mode: 'tank', label: 'Screen on the stairs room', h: 4.5, w: 0, d: 0.3, x: 0, z: 0, rot: 0 }; S.items.push(it2); try { attach(it2, S.items.length - 1); } catch (e) {} if (!it2.w) S.items.pop(); } }
+  if (su.tankScr && (mumtyTanks() || su.tankMan) && !S.items.some(o => o && o.mode === 'tank')) { const it2 = { cat: 'privacy', mode: 'tank', label: 'Screen on the stairs room', h: 4.5, w: 0, d: 0.3, x: 0, z: 0, rot: 0 }; S.items.push(it2); try { attach(it2, S.items.length - 1); } catch (e) {} if (!it2.w) S.items.pop(); }
+  try { ftankEnsure(); } catch (e) {} }
 window.outrrRxEnsure = () => rxEnsure();
+/* 491: water tanks standing on the floor (a 'tank' block or a room named Water tank) get their screen on the side facing the terrace — the stairs-room tank screen can't reach them */
+function ftankEnsure() { const su = S.su, t = S.site; if (!su || !t || t.kind !== 'terrace') return; const bl = (t.blocks || []).filter(b => b.type === 'tank' || (b.type === 'room' && /water\s*tank/i.test(b.name || '')));
+  const want = !!su.tankScr && !mumtyTanks() && !su.tankMan, keep = new Set();
+  if (want) bl.forEach(b => { const id = b.id || (b.x + ':' + b.z); keep.add(id); if (S.items.some(o => o && o.ftank === id)) return;
+    const pw = +t.pw || 0, pd = +t.pd || 0, sp = { left: b.x, right: pw - b.x - b.w, back: b.z, front: pd - b.z - b.d }, sd = Object.keys(sp).sort((p, q) => sp[q] - sp[p])[0], h = Math.max(4.5, (+b.h || 4) + 1), g = 0.6, T = 0.4;
+    const it = { cat: 'partition', ftank: id, label: 'Screen in front of the water tank', h, d: T, rot: 0 };
+    if (sd === 'front' || sd === 'back') Object.assign(it, { w: b.w + 1, x: b.x - 0.5, z: sd === 'front' ? b.z + b.d + g : b.z - g - T, rot: sd === 'front' ? 0 : 180 });
+    else Object.assign(it, { w: b.d + 1, rot: sd === 'left' ? 90 : 270, x: sd === 'left' ? b.x - g - T : b.x + b.w + g, z: b.z - 0.5 });
+    S.items.push(it); });
+  for (let i = S.items.length - 1; i >= 0; i--) { const o = S.items[i]; if (o && o.ftank && !keep.has(o.ftank)) S.items.splice(i, 1); } }
 function befStep() { const su = S.su; return !!(su && su.on && !su.addK && BEFQ.includes(SUQ[su.q])); }
 function oldSig() { return (S.items || []).filter(o => o.old).map(o => [o.cat, o.x, o.z, o.w, o.d, o.rot || 0].join(',')).join('|'); }
 function fitNewSafe() { let mv = 0, st = 0; for (let i = 0; i < S.items.length; i++) { const it = S.items[i]; if (it.old || att(it) || clashes(it, i) !== 'item') continue; if (!S.items.some((o, j) => j !== i && o.old && !att(o) && hit(rectI(it), rectI(o)))) continue; const k = JSON.stringify(it); if (settle(it, i, [it.x, it.z])) { if (JSON.stringify(it) !== k) mv++; } else { Object.assign(it, JSON.parse(k)); st++; } } return [mv, st]; }   /* 432: new things standing where an existing thing was put move to the nearest free spot; one with no room stays (never removed) */
@@ -2084,7 +2095,7 @@ function propPlan() { const t = S.site, f = t.floor || {}, k = (S.su || {}).thm,
   return { site: t, items: S.items, su: S.su, name: (S.pname || '') + voNm(), pname: S.pname || '', themeName: (THEMES6.find(z => z[0] === k) || [0, ''])[1], layoutName: flMat(k)[1] + ((S.su || {}).path === false ? '' : f.layout === 'curve' ? ', curved path' : ', straight path'), floorDesc: rows, who: (window.ACC && window.ACC.name) || '', ref: S.pid ? 'OP-' + String(S.pid).replace(/-/g, '').slice(0, 6).toUpperCase() : '' }; }
 async function propPaint() { const el = document.getElementById('ppRoot'); if (!el) return;
   if (!S._ppOk && window.acRequire && !window.ASSIST && !window.outrrPropTest && (window.OUTRR_SUPA || {}).url) return window.acRequire(() => { S._ppOk = 1; propPaint(); }, 'Sign in to see your proposal');
-  S._ppOk = 1; PPM = PPM || await import('./proposal.js?v=50'); const R = await propRates(), plan = propPlan(), E = PPM.estimate(plan, R); S.padd = S.padd || {};
+  S._ppOk = 1; PPM = PPM || await import('./proposal.js?v=51'); const R = await propRates(), plan = propPlan(), E = PPM.estimate(plan, R); S.padd = S.padd || {};
   const su = S.su || (S.su = {}), PS = su.prop || (su.prop = { t: {}, s: {} }); PS.t = PS.t || {}; PS.s = PS.s || {};   // 411 (owner): mix & match, client scope, removed — kept with the plan
   const snapSvg = sn => { try { return sn ? P2.svg(Object.assign({}, S.site, { blocks: sn.blocks, floor: null, railsOff: sn.railsOff, parOff: sn.parOff || [] }), { items: sn.items, road: ['front'] }) : ''; } catch (e) { return ''; } }, bef = snapSvg(liveSnap(false)), bas = rmAny() ? snapSvg(liveSnap(true)) : '';   // 284 (owner): before → base → after
   const hiT = S.phi ? PPM.things(plan).find(x => x.n === S.phi) : null, hiIdx = hiT ? hiT.idx : null;
