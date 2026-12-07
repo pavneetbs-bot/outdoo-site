@@ -14,10 +14,10 @@ export const RATES = { v: 2, design_pct: 10, design_pct_hi: 8, design_hi_from: 2
   bar: { n: 'Bar counter', g: 's', u: 'rft', p: 12425, l: 12425, ps: 'With storage — ₹3,550 / sq ft of front (3′ 6″ high)', ls: 'With storage — ₹3,550 / sq ft of front (3′ 6″ high)' },
   counter: { n: 'Food counter', g: 's', u: 'rft', p: 9450, l: 9450, ps: 'With storage — ₹3,150 / sq ft of front (3 ft high)', ls: 'With storage — ₹3,150 / sq ft of front (3 ft high)' },
   fbench: { n: 'Fixed seating', g: 's', u: 'rft', p: 5250, l: 5250, ps: 'Built-in seat with backrest — ₹10,500 per seat (2 ft)', ls: 'Built-in seat with backrest — ₹10,500 per seat (2 ft)' },
-  w_wall: { n: 'Water wall (wall fall)', g: 's', u: 'rft', p: 4000, l: 4000, ps: 'Wall fall mechanism', ls: 'Wall fall mechanism' },
-  w_cascade: { n: 'Cascade', g: 's', u: 'rft', p: 6000, l: 6000, ps: 'Cascade mechanism, SS spillways', ls: 'Cascade mechanism, SS spillways' },
-  w_geyser: { n: 'Pop-up / geyser jets', g: 's', u: 'nos', p: 1550, l: 1550, ps: 'Per nozzle, copper', ls: 'Per nozzle, copper' },
-  w_rain: { n: 'Rain curtain', g: 's', u: 'rft', p: 6000, l: 6000, ps: 'Rain curtain mechanism', ls: 'Rain curtain mechanism' },
+  w_wall: { n: 'Water wall (wall fall)', g: 's', u: 'rft', p: 10500, l: 10500, ps: 'Wall fall mechanism', ls: 'Wall fall mechanism' },
+  w_cascade: { n: 'Cascade', g: 's', u: 'nos', p: 23000, l: 23000, ps: 'Cascade mechanism', ls: 'Cascade mechanism' },
+  w_geyser: { n: 'Pop-up / geyser jets', g: 's', u: 'nos', p: 18500, l: 18500, ps: 'Per nozzle', ls: 'Per nozzle' },
+  w_rain: { n: 'Rain curtain', g: 's', u: 'rft', p: 24000, l: 24000, ps: 'Rain curtain mechanism', ls: 'Rain curtain mechanism' },
   w_frame: { n: 'Rain curtain top frame (U shape)', g: 's', u: 'rft', p: 1500, l: 3500, ps: 'MS, powder coated', ls: 'Stainless steel' },
   w_tank: { n: 'Water tank (basin)', g: 's', u: 'sqft', p: 1634, l: 1634, ps: 'Civil tank, waterproofed, tiles / stone', ls: 'Civil tank, waterproofed, tiles / stone' },
   w_back: { n: 'Wall behind the water feature', g: 's', u: 'sqft', p: 950, l: 950, ps: 'Civil wall with tile / stone', ls: 'Civil wall with tile / stone' },
@@ -89,6 +89,7 @@ export const RATES = { v: 2, design_pct: 10, design_pct_hi: 8, design_hi_from: 2
   rug: { n: 'Outdoor rugs', g: 'fu', u: 'nos', p: 15000, l: 35000, ps: 'Outdoor rug', ls: 'Handwoven outdoor rug' },
   decor: { n: 'Lanterns, poufs & decor', g: 'fu', u: 'nos', p: 15000, l: 35000, ps: 'Lanterns, string lights, cushions', ls: 'Designer lanterns, poufs, throws' },
   plant: { n: 'Plants', g: 'pl', u: 'nos', p: 2500, l: 5000, ps: 'outrr store price of the picked plant', ls: 'outrr store price of the picked plant' },
+  planter_civ: { n: 'Built-in planter', g: 's', u: 'sqft', p: 2043, l: 2043, ps: 'Civil planter (brick, plaster, waterproofed) — per sq ft of planter face', ls: 'Same' },   /* 492 */
   planter_frp: { n: 'FRP planter troughs', g: 'pl', u: 'nos', p: 12000, l: 22000, ps: 'FRP trough with plants', ls: 'Premium FRP / corten trough with plants' },
   planter: { n: 'Planters', g: 'pl', u: 'nos', p: 4000, l: 9000, ps: 'Planter with plant', ls: 'Designer planter with plant' } } };
 
@@ -103,8 +104,7 @@ const r0 = v => Math.round(v), inr = n => '₹' + Math.round(n).toLocaleString('
 const fi = v => { const t = Math.round(v * 12), f = Math.floor(t / 12), i = t % 12; return i ? `${f}′ ${i}″` : `${f}′`; };
 const foot = it => { const r = (+it.rot || 0) % 180; return r ? [+it.d, +it.w] : [+it.w, +it.d]; };
 const shoe = p => Math.abs(p.reduce((a, q, i) => { const n = p[(i + 1) % p.length]; return a + q[0] * n[1] - n[0] * q[1]; }, 0) / 2);
-const OLDR = { w_wall: 10500, w_cascade: 23000, w_geyser: 18500, w_rain: 24000 };   /* 491: a saved card still holding the old water estimates takes the Flow rate card values */
-export function mergeRates(db) { const R = JSON.parse(JSON.stringify(RATES)); if (db && typeof db === 'object' && (+db.v || 1) >= RATES.v) {   /* 264: a rate card saved before v2 (old estimates) is ignored */ Object.keys(db).forEach(k => { if (k !== 'items') R[k] = db[k]; }); Object.entries(db.items || {}).forEach(([k, v]) => { if (R.items[k] && v && v.u && R.items[k].u && v.u !== R.items[k].u) return; if (OLDR[k] && +v.p === OLDR[k]) return; R.items[k] = Object.assign({}, R.items[k] || {}, v); }); } return R; }   /* 490: a saved rate in an old unit (sofa per set → per seat) is ignored */
+export function mergeRates(db) { const R = JSON.parse(JSON.stringify(RATES)); if (db && typeof db === 'object' && (+db.v || 1) >= RATES.v) {   /* 264: a rate card saved before v2 (old estimates) is ignored */ Object.keys(db).forEach(k => { if (k !== 'items') R[k] = db[k]; }); Object.entries(db.items || {}).forEach(([k, v]) => { if (R.items[k] && v && v.u && R.items[k].u && v.u !== R.items[k].u) return; R.items[k] = Object.assign({}, R.items[k] || {}, v); }); } return R; }   /* 490: a saved rate in an old unit (sofa per set → per seat) is ignored */
 
 // the things on the plan, numbered (what the 3D labels and the list show)
 export function things(plan) { const out = []; let n = 0;
@@ -123,23 +123,17 @@ function key(it) { const c = it.cat;
   if (c === 'lights') return null; if (c === 'turf') return 'turf'; if (c === 'pathway') return null;
   if (c === 'works') return 'works';
   return RATES.items[c] ? c : null; }
+function shpPer(it) { const P = it.shp.P, C = it.shp.C || []; let t = 0; P.forEach((a, m) => { const b = P[(m + 1) % P.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]), s0 = Math.abs(+C[m] || 0); t += L * (1 + (L > 0 ? 8 / 3 * (s0 / L) * (s0 / L) : 0)); }); return t; }   /* 492: outline length, a bowed side a little longer */
 function shpArea(it) { const P = it.shp.P, C = it.shp.C || [], Q = []; P.forEach((a, m) => { const b = P[(m + 1) % P.length], s0 = +C[m] || 0; Q.push(a); if (Math.abs(s0) < 0.02) return; const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1, cx = (a[0] + b[0]) / 2 + dz / L * 2 * s0, cz = (a[1] + b[1]) / 2 - dx / L * 2 * s0; for (let k = 1; k < 12; k++) { const t = k / 12, u = 1 - t; Q.push([u * u * a[0] + 2 * u * t * cx + t * t * b[0], u * u * a[1] + 2 * u * t * cz + t * t * b[1]]); } }); return shoe(Q); }   /* 481: a shaped deck / pergola = its own area */
-/* 491: geyser nozzles = the 3D's jet layout (473) — QUINT a quincunx, LINE5 every 2 ft, TRIO every 2′ 8″, CUBE one per 4 ft */
-function jets(it) { const [w, d] = foot(it), c = String(it.wsku || it.pick || '').replace(/^MTO-/, '');
-  if (c === 'TG-QUINT') { if (Math.min(w, d) < 4) return Math.max(1, Math.round(Math.max(w, d) / 1.2)) | 1; const gx = Math.max(2, Math.round(w / 3)), gz = Math.max(2, Math.round(d / 3)); return gx * gz + (gx - 1) * (gz - 1); }
-  const pit = c === 'TG-CUBE1' ? 4 : c === 'TG-TRIO' ? 2.67 : 2, lx = w >= d || c === 'TG-CUBE1', Lg = lx ? w : d, Sh = lx ? d : w;
-  return Math.max(1, Math.round(Lg / pit)) * Math.max(1, c === 'TG-CUBE1' ? Math.round(Sh / pit) : Math.floor(Sh / 4)); }
-/* 491: pump by the water feature's size — Flow rate card, Crompton (0.5 / 1 / 1.5 / 2 HP) */
-function pumpOf(k, L, n) { const hp = k === 'w_geyser' ? (n <= 3 ? 0 : n <= 6 ? 1 : n <= 10 ? 2 : 3) : k === 'w_rain' ? (L <= 6 ? 2 : 3) : (L <= 4 ? 0 : L <= 8 ? 1 : L <= 12 ? 2 : 3);
-  return [[12500, '0.5 HP'], [14500, '1 HP'], [18500, '1.5 HP'], [22500, '2 HP']][hp]; }
 function qty(it, k) { const [w, d] = foot(it), L = Math.max(w, d), h = +it.h || 0;
   switch (k) {
     case 'cabin': case 'pergola': case 'deck': case 'shaftcover': case 'turf': case 'wroom': case 'staffr': case 'sroom': case 'proom': return it.shp && Array.isArray(it.shp.P) && (k === 'pergola' || k === 'deck') ? shpArea(it) : w * d;
     case 'bar': return it.shape === 'L' ? w + d : it.shape === 'curve' ? L * 1.3 : L;
     case 'fbench': return it.shape === 'curve' ? L * 1.57 : L;
     case 'counter': if (it.shape === 'L' || it.shape === 'U') { const aL = Math.max(0, (+it.d || 0) - 2); return (+it.w || 0) + (it.shape === 'U' ? 2 : 1) * aL; } return L;   /* 429: L / U counter = main run + arm(s) */
-    case 'bench': case 'w_wall': case 'w_rain': case 'w_cascade': case 'railing': return L;   /* 491: Flow rate card — wall fall / cascade / rain curtain per rft */
-    case 'w_geyser': return jets(it);
+    case 'bench': case 'w_wall': case 'w_rain': case 'railing': return L;
+    case 'w_cascade': return 1;
+    case 'w_geyser': return Math.max(1, Math.round(L / 2));
     case 'rack': return L * (h || 6);
     case 'feature': case 'graffiti': case 'vgarden': return L * (h || 8);
     case 'pipecover': return L * (h || 9);
@@ -220,7 +214,8 @@ export function calc(plan, R, tier, brandLW, dpFix) { const t = plan.site || {},
     if (k === 'shaftcover') return add(k, x.q, x.size, x.n, (SHAFT_RATE[it.smat] || 550) - ((plan.su || {}).shaftMS === false ? 250 : 0));
     if (k === 'mstair') { const m = t.mstair || {}; return m.state === 'refurb' ? add('stair_ref', 1, x.label, x.n) : add(k, 1, x.label, x.n, MST_RATE[m.type] || 80000); }
     if (/^w_/.test(k)) { add(k, x.q, x.size, x.n); const H = +it.h || 7;   // the water feature's other parts
-      if (k !== 'w_geyser') add('w_back', L * H, 'behind ' + x.label); add('w_tank', L * Math.max(2, Math.min(d || 2.5, 4)), x.label); { const pp = pumpOf(k, L, x.q); add('w_pump', 1, x.label, null, pp[0], 'Fountain pump ' + pp[1] + ', Crompton'); } add('w_light', Math.max(1, Math.ceil(L / 3)), x.label); if (k === 'w_rain') add('w_frame', L + 2 * H, x.label); return; }
+      if (k !== 'w_geyser') add('w_back', L * H, 'behind ' + x.label); add('w_tank', L * Math.max(2, Math.min(d || 2.5, 4)), x.label); add('w_pump', 1, x.label); add('w_light', Math.max(1, Math.ceil(L / 3)), x.label); if (k === 'w_rain') add('w_frame', L + 2 * H, x.label); return; }
+    if (k === 'planter' && !it.frp && storePrice(it) == null && (it.shp || it.pm)) { const hh = +it.h > 0.5 ? +it.h : 2, per = it.shp && Array.isArray(it.shp.P) ? shpPer(it) : 2 * ((+it.w || 0) + (+it.d || 0)); return add('planter_civ', Math.round(per * hh * 10) / 10, x.size, x.n, null, null, x.label); }   /* 492: a built-in planter (shaped or not) = its face all round × height, not a ₹4,000 pot */
     if (['fu', 'pl'].includes((R.items[k] || {}).g)) { const sp = storePrice(it); if (sp != null) return add(k, 1, null, x.n, sp, 'outrr store price', x.label); }   /* 445: each plant / piece by its own name (4 rows all read 'Plants') */
     add(k, x.q, x.size, x.n); });
   // floor from the floor layout (laying only — tiles / stone by you), PCC under every new floor
