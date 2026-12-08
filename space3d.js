@@ -5,8 +5,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline } from './cabin3d.js?v=343';
-import { pergolaModel } from './pergola3d.js?v=312';
+import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline } from './cabin3d.js?v=344';
+import { pergolaModel } from './pergola3d.js?v=313';
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick, snappy, panOne, eveOn, eveOff, eveSky as eveSky3, EVE_SUN } from './real3d.js?v=4';
 import { outline, sofaLayout } from './plan2d.js?v=70';
 import { plantModel, SWAY } from './plants3d.js?v=5';
@@ -677,7 +677,7 @@ function roofTag(g, l0, it) {   /* 400 (owner): "Roof off" in the plan — the c
 }
 function roofApply() { if (!R || !R.group) return; const off = !!R.roofOff; R.group.traverse(o => { if (o.userData && o.userData.roofPart) o.visible = !off; }); R.dirty = true; }
 export function roofOff(on) { if (!R) return false; R.roofOff = !!on; roofApply(); return R.roofOff; }
-const CABIN_IN = new Set(['places', 'furn', 'rfurn']);   /* 456 (owner: "cabin ke andar bed, WC wooden jaise"): rooms, fittings and furniture inside a cabin are never themed / palette-coloured */
+const CABIN_IN = new Set(['places', 'furn', 'rfurn', 'art']);   /* 456 (owner: "cabin ke andar bed, WC wooden jaise"): rooms, fittings and furniture inside a cabin are never themed / palette-coloured */
 function themeOut(g, fn) {
   const orig = new Map(); g.traverse(o => { if (o.isMesh && (o.userData.par || o.userData.keep)) orig.set(o, o.material); });   /* 334 (owner): a wall against the parapet stays plain — the theme dresses only the open sides */
   const was = new Map(), pre = new Set(), inF = new Map(); g.updateMatrixWorld(true); g.traverse(o => { pre.add(o); if (!o.isMesh) return; if (o.userData.inF != null) { inF.set(o, o.userData.inF); if (Array.isArray(o.material)) { const a = o.material; o.material = a[o.userData.inF ^ 1]; was.set(o, a[o.userData.inF]); return; } } was.set(o, o.material); });   /* cabin3d marks each wall's inside face (inF); a finished wall comes as [6 materials] — the theme sees its outside one */
