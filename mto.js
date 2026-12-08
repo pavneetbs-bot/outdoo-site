@@ -636,7 +636,7 @@
         if (cbItem(c, 'exhaust') && wr) items.exhaust = Math.max(num(items.exhaust) || 0, 1); }
       if (cbItem(c, 'pcab')) { var pc = 0; for (j = 1; j <= n('fcab'); j++) pc += Math.floor((num(az['A_fcab-' + j]) || 6) / 2) * 2 * 2.3; if (pc) items.pcab = (num(items.pcab) || 0) + Math.ceil(pc - 0.01); }
       if (cbItem(c, 'pctr')) { var ct = 0, AD9 = IS.adim || {}; ['food', 'fcab', 'fchim'].forEach(function (k) { for (j = 1; j <= n(k); j++) { var ky = 'A_' + k + '-' + j; ct += (num(AD9[ky] && AD9[ky].w) || num(az[ky]) || 6) * 3; } }); items.pctr = ct ? Math.ceil(ct - 0.01) : 0; }
-      [['bctr', 'bar', 6, 3.5], ['brk', 'brack', 4, 6], ['iward', 'ward', 4, 7], ['icab', 'cab', 4, 2.83], ['ibook', 'book', 3, 6.5], ['itv', 'tv', 6, 1.5]].forEach(function (q) { if (!cbItem(c, q[0])) return; if (IS.furn && IS.furn.on === false) { items[q[0]] = 0; return; } var t9 = 0, AD8 = IS.adim || {}; for (j = 1; j <= n(q[1]); j++) { var ky8 = 'A_' + q[1] + '-' + j; t9 += (num(AD8[ky8] && AD8[ky8].w) || num(az[ky8]) || q[2]) * q[3]; } items[q[0]] = t9 ? Math.ceil(t9 - 0.01) : 0; });   /* 447b (owner): bar counter ₹2,850 / sq ft of front (length × 3′ 6″), bottle rack ₹1,250 / sq ft (length × 6 ft) */   /* 447 (owner): pantry counter ₹2,450 / sq ft of front (length × 3 ft) */
+      [['bctr', 'bar', 6, 3.5], ['brk', 'brack', 4, 6], ['iward', 'ward', 6, 7], ['icab', 'cab', 6, 2.83], ['ibook', 'book', 3, 6.5], ['itv', 'tv', 8, 1.5]].forEach(function (q) { if (!cbItem(c, q[0])) return; if (IS.furn && IS.furn.on === false) { items[q[0]] = 0; return; } var t9 = 0, AD8 = IS.adim || {}; for (j = 1; j <= n(q[1]); j++) { var ky8 = 'A_' + q[1] + '-' + j; t9 += (num(AD8[ky8] && AD8[ky8].w) || num(az[ky8]) || q[2]) * q[3]; } items[q[0]] = t9 ? Math.ceil(t9 - 0.01) : 0; });   /* 447b (owner): bar counter ₹2,850 / sq ft of front (length × 3′ 6″), bottle rack ₹1,250 / sq ft (length × 6 ft) */   /* 447 (owner): pantry counter ₹2,450 / sq ft of front (length × 3 ft) */
     })();
     ['sglass', 'chim', 'pctr', 'bctr', 'brk', 'iward', 'icab', 'ibook', 'itv', 'rackfix', 'iwpaper', 'ifeat_fl', 'ifeat_sl', 'ifeat_st', 'ifeat_wp', 'ifeat_mr'].forEach(function (k) { var it = cbItem(c, k); if (it && num(it.max) && items[k] > num(it.max)) items[k] = num(it.max); });
     if (cbItem(c, 'solar') && /glass/i.test(lay.roof || '')) items.solar = 0;   /* 367: no solar panels on a glass roof */
@@ -1294,8 +1294,8 @@
     try { var cv = document.createElement('canvas'); if (!(cv.getContext('webgl2') || cv.getContext('webgl'))) { C3.st = -1; return; } } catch (er) { C3.st = -1; return; }
     C3.st = 1;
     var ready = function () { C3.st = window.Cabin3D ? 2 : -1; if (S && S.pdp && document.getElementById('cbStage')) cbStage(); mount3d(); };   // 3D ready: show its views, furniture and edit bar
-    try { new Function('u', 'return import(u)')('/cabin3d.js?v=340').then(ready, function () { C3.st = -1; }); }   // dynamic import: not touched by the page's <head> changes
-    catch (er) { var sc = document.createElement('script'); sc.type = 'module'; sc.src = '/cabin3d.js?v=340'; sc.onload = ready; sc.onerror = function () { C3.st = -1; }; document.body.appendChild(sc); }
+    try { new Function('u', 'return import(u)')('/cabin3d.js?v=341').then(ready, function () { C3.st = -1; }); }   // dynamic import: not touched by the page's <head> changes
+    catch (er) { var sc = document.createElement('script'); sc.type = 'module'; sc.src = '/cabin3d.js?v=341'; sc.onload = ready; sc.onerror = function () { C3.st = -1; }; document.body.appendChild(sc); }
   }
   function wzIso(c, lay, small) {   // a 3D-looking sketch of the layout (front + right side), like the drawings
     var L = num(lay.L), W = num(lay.W), H = cbH(lay), bay = num(c.bay) || 4, C = 0.866, Sn = 0.5;

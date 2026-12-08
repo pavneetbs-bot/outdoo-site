@@ -873,8 +873,7 @@ function bedSet() { const g = F(); box(g, 5.2, 1.0, 6.6, 0, 0.6, 0.4, mat('oak')
   box(g, 1.8, 0.45, 1.0, -1.2, 1.95, -2.2, mat('linen')); box(g, 1.8, 0.45, 1.0, 1.2, 1.95, -2.2, mat('linen')); box(g, 5.6, 3.6, 0.35, 0, 1.8, -2.95, mat('fab'));
   [-3.5, 3.5].forEach(x => { box(g, 1.4, 1.8, 1.4, x, 0.9, -2.3, mat('oak')); const l = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.45, 0.6, 16), mat('lamp')); l.position.set(x, 2.3, -2.3); g.add(l); }); return g; }
 function bedSmall() { const g = F(); box(g, 4.2, 1.0, 6.6, 0, 0.6, 0.3, mat('oak')); box(g, 4.0, 0.7, 6.3, 0, 1.4, 0.35, mat('linen')); box(g, 4.05, 0.25, 3, 0, 1.8, 1.8, mat('fab2')); box(g, 2.6, 0.45, 1.0, 0, 1.95, -2.3, mat('linen')); box(g, 4.6, 3.4, 0.35, 0, 1.7, -3.05, mat('fab')); return g; }
-function wardrobe(ww = 4) { const g = F(), n = Math.max(2, Math.round(ww / 1.5)), dw = ww / n; box(g, ww, 7, 2, 0, 3.5, 0, mat('oak')); box(g, ww + 0.04, 0.25, 2.04, 0, 0.125, 0, mat('blk'));   /* 439: one door per ~1′ 6″, a pull on each */
-  for (let i = 1; i < n; i++) box(g, 0.03, 6.6, 0.03, -ww / 2 + i * dw, 3.6, 1.01, mat('blk'), false); for (let i = 0; i < n; i++) box(g, 0.05, 1.2, 0.07, -ww / 2 + i * dw + (i % 2 ? 0.18 : dw - 0.18), 3.8, 1.04, mat('steel'), false); return g; }
+function wardrobe(ww = 4) { return wardF(ww); }   /* 508: the fancy wardrobe (wardF) everywhere */
 function shelf() { const g = F(); at(g, bookK(4), 0, 1.15); return g; }   /* 439: open shelves, same as the catalogue bookshelf */
 function counter() { const g = F(); box(g, 6, 3.4, 2, 0, 1.7, 0, mat('oak')); box(g, 6.2, 0.12, 2.2, 0, 3.45, 0, mat('desk')); [-2, 0, 2].forEach(x => { box(g, 0.9, 0.12, 0.9, x, 2.6, 1.9, mat('terra')); box(g, 0.1, 2.6, 0.1, x, 1.3, 1.9, mat('blk')); }); return g; }
 function lounge(sm) { const g = F(), w = sm ? 6 : 7; at(g, rug(w + 1.5, 5.5), 0, 0.2); at(g, sofa(w), 0, -2.1); at(g, table(3.2, 1.8, 1.3, 'oak'), 0, 0.3); if (!sm) { at(g, armchair(), -w / 2 + 0.6, 2.4, Math.PI * 0.85); at(g, armchair(), w / 2 - 0.6, 2.4, -Math.PI * 0.85); } return g; }
@@ -1017,6 +1016,55 @@ function roomFurn(fg, c, lay, L, W) {   /* 380 → 384 (owner): pieces the custo
 // ADD_T[k](size) = tries [maker, width with its walking space, depth with its walking space, where: false = against a wall, true = in a corner, 'c' = in the middle]
 const behind = (mk, dz) => () => { const g = F(); at(g, mk(), 0, dz); return g; };
 function seatRun(g, len, x, z, ry, armL, armR) { at(g, upRun(len, { armL, armR }), x, z, ry); }
+/* 508 (owner: "cabinet choti, wardrobe bilkul fancy, TV ke piche back board + shelves"): fluted panels as one texture (bump + colour), not hundreds of boxes */
+function fluteM(col, key, pitch = 0.16) { const k = 'fl' + key; if (M[k]) return M[k]; const cv = document.createElement('canvas'); cv.width = 128; cv.height = 8; const x = cv.getContext('2d'), c = new THREE.Color(col), rgb = (f) => `rgb(${Math.round(c.r * 255 * f)},${Math.round(c.g * 255 * f)},${Math.round(c.b * 255 * f)})`;
+  const gr = x.createLinearGradient(0, 0, 128, 0); gr.addColorStop(0, rgb(0.62)); gr.addColorStop(0.12, rgb(0.92)); gr.addColorStop(0.5, rgb(1.08)); gr.addColorStop(0.88, rgb(0.92)); gr.addColorStop(1, rgb(0.62)); x.fillStyle = gr; x.fillRect(0, 0, 128, 8);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; const bc = document.createElement('canvas'); bc.width = 128; bc.height = 8; const bx = bc.getContext('2d'), bg = bx.createLinearGradient(0, 0, 128, 0); bg.addColorStop(0, '#000'); bg.addColorStop(0.15, '#aaa'); bg.addColorStop(0.5, '#fff'); bg.addColorStop(0.85, '#aaa'); bg.addColorStop(1, '#000'); bx.fillStyle = bg; bx.fillRect(0, 0, 128, 8); const bt = new THREE.CanvasTexture(bc); bt.wrapS = bt.wrapT = THREE.RepeatWrapping;
+  const m = new THREE.MeshStandardMaterial({ map: t, bumpMap: bt, bumpScale: 2, roughness: 0.55 }); m.userData.pitch = pitch; return (M[k] = m); }
+/* a flat fluted panel w × h facing +z, centre (x, y, z) — UVs set so a flute is `pitch` ft wide whatever the size */
+function flutP(g, w, h, x, y, z, m, d = 0.04) { const geo = new THREE.BoxGeometry(Math.max(w, 0.02), Math.max(h, 0.02), d), uv = geo.attributes.uv, n = w / (m.userData.pitch || 0.16); for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * n, uv.getY(i)); const b = new THREE.Mesh(geo, m); b.position.set(x, y, z); b.castShadow = true; b.receiveShadow = true; g.add(b); return b; }
+const greigeM = () => M.greige || (M.greige = new THREE.MeshStandardMaterial({ color: 0xD8CFC2, roughness: 0.55 }));
+const bronzeGlM = () => M.bzgl || (M.bzgl = new THREE.MeshStandardMaterial({ color: 0x9C7A5C, roughness: 0.08, transparent: true, opacity: 0.2, metalness: 0.2, depthWrite: false }));
+/* wardrobe: walnut frame, fluted greige doors, full-height brass pulls, a lit bronze-glass section with clothes hanging (5 ft+), drawers under the glass, recessed black plinth, loft line */
+function wardF(ww = 6) { const g = F(), H = 7.6, D = 2, zf = D / 2, W8 = walnutM(), FL = fluteM(0xD8CFC2, 'gw'), PL = mat(0x1A1A1A);
+  box(g, ww - 0.1, 0.3, D - 0.15, 0, 0.15, -0.05, PL); box(g, ww, H - 0.3, D, 0, 0.3 + (H - 0.3) / 2, 0, W8);
+  const gw = ww >= 7.5 ? 3 : ww >= 5 ? 1.6 : 0, gx0 = ww / 2 - 0.05 - gw, sw = ww - 0.1 - gw, nd = Math.max(2, Math.round(sw / 1.5)), dw = sw / nd, y0 = 0.36, y1 = H - 0.06, ly = H - 1.35;
+  for (let i = 0; i < nd; i++) { const cx = -ww / 2 + 0.05 + dw * (i + 0.5); flutP(g, dw - 0.04, ly - y0 - 0.03, cx, (y0 + ly) / 2, zf + 0.02, FL); flutP(g, dw - 0.04, y1 - ly - 0.04, cx, (ly + y1) / 2, zf + 0.02, FL);
+    const px = cx + (i % 2 ? -1 : 1) * (dw / 2 - 0.12); box(g, 0.035, 3.6, 0.06, px, 3.7, zf + 0.09, brassM()); box(g, 0.035, 0.035, 0.06, px, 1.92, zf + 0.06, brassM()); box(g, 0.035, 0.035, 0.06, px, 5.48, zf + 0.06, brassM()); }
+  if (gw) { const cx = gx0 + gw / 2, gy0 = 2.2; box(g, gw - 0.04, gy0 - y0, 0.05, cx, (y0 + gy0) / 2, zf + 0.02, W8); [0.7, 1.45].forEach(yy => box(g, Math.min(1, gw * 0.5), 0.03, 0.06, cx, y0 + yy * 0.95, zf + 0.06, brassM()));
+    box(g, gw - 0.1, ly - gy0, 0.02, cx, (gy0 + ly) / 2, -zf + 0.08, glowM()); box(g, gw - 0.12, 0.04, 0.06, cx, ly - 0.1, zf - 0.25, ledM());
+    const rodY = ly - 0.35; cyl(g, 0.025, 0.025, gw - 0.2, cx, rodY, 0, brassM(), 8).rotation.z = Math.PI / 2; const CC = [0xEDE6DA, 0x2F3B4A, 0xB9A58A, 0x6E2B22, 0x9AA3A8, 0x1E1E1E, 0xD9C7A8];
+    for (let i = 0, n = Math.floor((gw - 0.3) / 0.22); i < n; i++) { const xx = cx - gw / 2 + 0.22 + i * 0.22, hh = 2 + (i * 37 % 7) / 10; box(g, 0.08, hh, 1.15, xx, rodY - 0.12 - hh / 2, 0, mat(CC[i % CC.length])); }
+    box(g, gw - 0.08, 0.05, D - 0.2, cx, gy0 + 0.03, 0, W8); for (let i = 0; i < Math.floor((gw - 0.2) / 0.5); i++) rb(g, 0.38, 0.35, 0.7, cx - gw / 2 + 0.35 + i * 0.5, gy0 + 0.24, 0.1, mat([0x2B2B2B, 0x8A5A2B, 0xC9B8A0][i % 3]), 0.06);
+    const ng = gw > 2 ? 2 : 1; for (let i = 0; i < ng; i++) { const dx = cx - gw / 2 + (gw / ng) * (i + 0.5), w1 = gw / ng; box(g, w1 - 0.04, ly - gy0 - 0.02, 0.04, dx, (gy0 + ly) / 2, zf + 0.02, bronzeGlM()); [-1, 1].forEach(sg => box(g, 0.06, ly - gy0, 0.06, dx + sg * (w1 / 2 - 0.05), (gy0 + ly) / 2, zf + 0.03, W8)); box(g, 0.035, 2.4, 0.06, dx + (i % 2 ? -1 : 1) * (w1 / 2 - 0.15), 3.7, zf + 0.09, brassM()); }
+    flutP(g, gw - 0.04, y1 - ly - 0.04, cx, (ly + y1) / 2, zf + 0.02, FL); }
+  box(g, ww + 0.02, 0.04, 0.04, 0, ly, zf + 0.04, brassM(), false); box(g, ww + 0.06, 0.08, D + 0.04, 0, H + 0.02, 0, W8);
+  return g; }
+/* sideboard: walnut body on slim brass legs, fluted doors, a marble top, LED under, a lamp + vase + books on top. Back of the footprint at z = -1.25 */
+function credF(w = 6) { const g = F(), z0 = -1.25, D = 1.6, zc = z0 + D / 2, H = 2.85, lg = 0.5, W8 = walnutM(), FL = fluteM(0x9A6A46, 'wn', 0.14);
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => { const l = cyl(g, 0.045, 0.03, lg, a * (w / 2 - 0.25), lg / 2, zc + b * (D / 2 - 0.2), brassM(), 10); l.rotation.z = a * 0.06; });
+  box(g, w, H - lg - 0.1, D, 0, lg + (H - lg - 0.1) / 2, zc, W8); const nd = Math.max(2, Math.round(w / 1.5)), dw = (w - 0.1) / nd;
+  for (let i = 0; i < nd; i++) { const cx = -w / 2 + 0.05 + dw * (i + 0.5); flutP(g, dw - 0.04, H - lg - 0.3, cx, lg + (H - lg - 0.1) / 2, zc + D / 2 + 0.02, FL); box(g, 0.32, 0.035, 0.06, cx + (i % 2 ? -1 : 1) * (dw / 2 - 0.3), H - 0.5, zc + D / 2 + 0.07, brassM()); }
+  rb(g, w + 0.12, 0.1, D + 0.08, 0, H - 0.02, zc, marbleM(), 0.03); box(g, w - 0.4, 0.03, 0.05, 0, lg - 0.03, zc + D / 2 - 0.15, ledM(), false);
+  const lx = -w / 2 + 0.7; cyl(g, 0.22, 0.28, 0.08, lx, H + 0.07, zc, brassM()); cyl(g, 0.03, 0.03, 1.2, lx, H + 0.7, zc, brassM(), 8); cyl(g, 0.35, 0.45, 0.6, lx, H + 1.45, zc, mat('lamp'), 20);
+  cyl(g, 0.17, 0.12, 0.6, w / 2 - 0.6, H + 0.33, zc, mat(0x1F2A2A), 16); if (w >= 4) { [0x2F4A5A, 0xD9CBB4, 0x8C6D46].forEach((c, i) => box(g, 0.95 - i * 0.08, 0.09, 0.7, 0.2, H + 0.07 + i * 0.09, zc, mat(c))); cyl(g, 0.22, 0.18, 0.12, 0.2, H + 0.34, zc, brassM(), 16); }
+  return g; }
+/* TV wall: a fluted walnut back board (8 ft) with an LED cove, the TV on it, open shelves either side with books / vases (7 ft+), a floating fluted low unit with a marble top + light under it. Back at z = -2 */
+function tvF(w = 8) { const g = F(), z0 = -2, Hb = 8, W8 = walnutM(), FL = fluteM(0x9C6B45, 'wt', 0.12), sh = w >= 7 ? Math.min(1.8, (w - 5) / 2) : 0, cw = w - 2 * sh;
+  flutP(g, cw, Hb - 0.2, 0, 0.1 + (Hb - 0.2) / 2, z0 + 0.08, FL, 0.12); box(g, cw, 0.06, 0.04, 0, Hb - 0.12, z0 + 0.17, ledM(), false); [-1, 1].forEach(sg => box(g, 0.04, Hb - 0.4, 0.04, sg * (cw / 2 - 0.02), Hb / 2, z0 + 0.17, ledM(), false));
+  const tw = Math.min(6.2, cw - 1), th = tw * 0.565, ty = 4.3; box(g, tw + 0.06, th + 0.06, 0.12, 0, ty, z0 + 0.22, mat(0x0D0D0D)); const sc = box(g, tw, th, 0.02, 0, ty, z0 + 0.29, M.tvsc || (M.tvsc = new THREE.MeshPhysicalMaterial({ color: 0x0E1116, roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.05 })), false);
+  box(g, Math.min(3.2, tw * 0.55), 0.22, 0.3, 0, 1.95, z0 + 1.15, mat(0x1A1A1A));
+  const uw = Math.min(w - 0.2, Math.max(cw, 5)), uy0 = 0.55, uh = 1.25, ud = 1.45, uz = z0 + 0.15 + ud / 2; box(g, uw, uh, ud, 0, uy0 + uh / 2, uz, W8); const nd = Math.max(2, Math.round(uw / 2)), dw = (uw - 0.1) / nd;
+  for (let i = 0; i < nd; i++) { const cx = -uw / 2 + 0.05 + dw * (i + 0.5); flutP(g, dw - 0.04, uh - 0.1, cx, uy0 + uh / 2, uz + ud / 2 + 0.02, fluteM(0xD8CFC2, 'gw')); box(g, 0.4, 0.035, 0.06, cx, uy0 + uh - 0.22, uz + ud / 2 + 0.07, brassM()); }
+  rb(g, uw + 0.06, 0.08, ud + 0.04, 0, uy0 + uh + 0.04, uz, marbleM(), 0.02); box(g, uw - 0.3, 0.03, 0.05, 0, uy0 - 0.03, uz + ud / 2 - 0.15, ledM(), false);
+  cyl(g, 0.16, 0.12, 0.55, uw / 2 - 0.5, uy0 + uh + 0.36, uz, mat(0xC9B8A0), 16); const pl = cyl(g, 0.3, 0.2, 0.5, -uw / 2 + 0.5, uy0 + uh + 0.33, uz, mat(0x2B2B2B), 16); { const lf = new THREE.Mesh(new THREE.SphereGeometry(0.45, 12, 10), mat(0x4E6B3A)); lf.position.set(-uw / 2 + 0.5, uy0 + uh + 0.95, uz); lf.scale.y = 1.2; g.add(lf); }
+  if (sh) [-1, 1].forEach(sg => { const sx = sg * (w / 2 - sh / 2), dp = 1.1, sz = z0 + 0.1 + dp / 2; box(g, sh, Hb - 0.2, 0.08, sx, 0.1 + (Hb - 0.2) / 2, z0 + 0.06, greigeM()); [-1, 1].forEach(q => box(g, 0.08, Hb - 0.2, dp, sx + q * (sh / 2 - 0.04), 0.1 + (Hb - 0.2) / 2, sz, W8));
+    box(g, sh, 2, dp, sx, 1.1, sz, W8); flutP(g, sh - 0.12, 1.85, sx, 1.1, sz + dp / 2 + 0.02, fluteM(0xD8CFC2, 'gw')); const BK = [0x2F4A5A, 0x8C6D46, 0xD9CBB4, 0x6E2B22];
+    [3.2, 4.6, 6.0].forEach((yy, r) => { box(g, sh - 0.16, 0.07, dp - 0.1, sx, yy, sz, W8); box(g, sh - 0.3, 0.03, 0.04, sx, yy - 0.06, sz + dp / 2 - 0.1, ledM(), false);
+      if (r !== 1) { for (let i = 0; i < 4; i++) box(g, 0.12, 0.75 - (i % 2) * 0.12, 0.6, sx - sh / 2 + 0.25 + i * 0.14, yy + 0.4 - (i % 2) * 0.06, sz, mat(BK[(i + r) % 4])); cyl(g, 0.14, 0.1, 0.45, sx + sh / 2 - 0.35, yy + 0.26, sz, r ? brassM() : mat(0xE9E2D6), 14); }
+      else { cyl(g, 0.22, 0.16, 0.55, sx, yy + 0.31, sz, mat(0x1F2A2A), 16); } });
+    box(g, sh - 0.16, 0.07, dp - 0.1, sx, 7.4, sz, W8); });
+  return g; }
 /* 506 (owner: "sab kuch fancy dikhao"): marble, brass, walnut + LED — coffee table, bar, bottle unit */
 function marbleM() { if (M.marble) return M.marble; const cv = document.createElement('canvas'); cv.width = cv.height = 512; const x = cv.getContext('2d'); x.fillStyle = '#F3F0EA'; x.fillRect(0, 0, 512, 512); let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   for (let k = 0; k < 1800; k++) { x.fillStyle = `rgba(160,150,140,${rnd() * 0.05})`; x.fillRect(rnd() * 512, rnd() * 512, 3, 3); }
@@ -1073,9 +1121,9 @@ function bookK(w) { const g = F(), z0 = -1.75, O = mat('oak'), t = 0.1, H = 6.5,
     let x = -w / 2 + t + 0.08; const xe = w / 2 - t - 0.08 - (r % 2 ? 0.9 : 0.3); while (x < xe) { sd = (sd * 9301 + 49297) % 233280; const q = sd / 233280, bw = 0.12 + q * 0.12, bh = 0.7 + q * 0.35; box(g, bw, bh, 0.75, x + bw / 2, y + bh / 2 + 0.04, z0 + 0.5, mat(BK[(sd >> 3) % 5])); x += bw + 0.01; }
     if (r % 2) box(g, 0.7, 0.55, 0.8, w / 2 - t - 0.45, y + 0.32, z0 + 0.55, mat(0xD9CBB4)); }
   return g; }
-function cabK(w) { const g = F(), z0 = -1.25; box(g, w, 2.8, 1.5, 0, 1.4, z0 + 0.75, mat('oak')); box(g, 0.03, 2.4, 0.03, 0, 1.4, z0 + 1.51, mat('blk'), false); [-1, 1].forEach(sg => box(g, 0.06, 0.5, 0.06, sg * 0.25, 1.6, z0 + 1.53, mat('steel'), false)); return g; }
+function cabK(w) { return credF(w); }   /* 508: a fancy sideboard (credF) */
 function rackK(w) { const g = F(); rackBox(g, -w / 2, -1.75, w / 2, -0.25, 6.5); return g; }
-function tvW(w) { const g = F(), z0 = -2; box(g, w, 1.5, 1.4, 0, 0.95, z0 + 0.7, mat('oak')); box(g, w - 0.2, 0.06, 1.3, 0, 1.72, z0 + 0.7, mat('desk')); box(g, Math.min(5.5, w - 1.4), Math.min(3.1, (w - 1.4) * 0.57), 0.12, 0, 4.0, z0 + 0.08, mat('screen')); return g; }
+function tvW(w) { return tvF(w); }   /* 508: a TV wall (tvF) */
 function poolK(len) { const g = F(), w = len / 2, F8 = mat(0x2E6B4A), W8 = mat(0x5A3A24); box(g, len + 0.6, 0.5, w + 0.6, 0, 2.55, 0, W8); box(g, len, 0.06, w, 0, 2.83, 0, F8); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => box(g, 0.5, 2.3, 0.5, a * (len / 2 - 0.2), 1.15, b * (w / 2 - 0.2), W8)); box(g, len * 0.6, 1.2, w * 0.5, 0, 1.3, 0, W8);
   [[-1, -1], [0, -1], [1, -1], [-1, 1], [0, 1], [1, 1]].forEach(([a, b]) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.08, 12), mat('blk')); p.position.set(a * len / 2, 2.84, b * w / 2); g.add(p); });
   [0xF2F2F2, 0xC0392B, 0xF1C40F, 0x2E4E8C, 0x1E1E1E].forEach((col, k) => { const b = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 8), mat(col)); b.position.set(len * 0.2 + (k % 3) * 0.22, 2.96, (k - 2) * 0.13); g.add(b); }); const cue = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.04, 4.8, 8), mat('oak')); cue.rotation.z = Math.PI / 2 - 0.05; cue.position.set(-len * 0.1, 2.95, w * 0.3); g.add(cue); return g; }
@@ -1095,10 +1143,10 @@ const BEDW = { bed_s: 3, bed_d: 4.5, bed_q: 5, bed_k: 6 };
 const bedT = w => w <= 3 ? [[() => bedK(3, false, 8.95), 3.4, 8.95, true], [() => bedK(3, false, 6.95), 3.4, 6.95, true]] : [[() => bedK(w, true, 9.45), w + 4, 9.45], [() => bedK(w, false, 9.45), w + 3, 9.45], [() => bedK(w, false, 6.95), w + 0.4, 6.95]];
 export const ADDS = [   // [key, name, group, sizes [[value, label]…] | null, default size] — mto.js ADD_G is the same list
   ['s1', '1 seater sofa', 'Seating', null], ['s2', '2 seater sofa', 'Seating', [[4.5, '4′ 6″'], [5, '5′'], [5.5, '5′ 6″']], 5], ['s3', '3 seater sofa', 'Seating', [[6.5, '6′ 6″'], [7, '7′'], [7.5, '7′ 6″']], 7], ['sofaL', 'L-shape sofa', 'Seating', [[7, '7′'], [8, '8′'], [9, '9′']], 8], ['sofaU', 'U-shape sofa', 'Seating', [[12, '12′'], [13, '13′'], [14, '14′']], 13], ['arm', 'Armchair', 'Seating', null], ['ctab', 'Coffee table', 'Seating', [[3, '3′'], [4, '4′']], 3],
-  ['bed_s', 'Single bed', 'Bedroom', 'bed'], ['bed_d', 'Double bed', 'Bedroom', 'bed'], ['bed_q', 'Queen bed', 'Bedroom', 'bed'], ['bed_k', 'King bed', 'Bedroom', 'bed'], ['bunk', 'Bunk bed', 'Bedroom', null], ['ward', 'Wardrobe', 'Bedroom', [[3, '3′'], [4, '4′'], [6, '6′']], 4], ['dress', 'Dressing table', 'Bedroom', [[3, '3′'], [4, '4′']], 3],
+  ['bed_s', 'Single bed', 'Bedroom', 'bed'], ['bed_d', 'Double bed', 'Bedroom', 'bed'], ['bed_q', 'Queen bed', 'Bedroom', 'bed'], ['bed_k', 'King bed', 'Bedroom', 'bed'], ['bunk', 'Bunk bed', 'Bedroom', null], ['ward', 'Wardrobe', 'Bedroom', [[3, '3′'], [4, '4′'], [6, '6′'], [8, '8′'], [10, '10′']], 6], ['dress', 'Dressing table', 'Bedroom', [[3, '3′'], [4, '4′']], 3],
   ['din2', '2 seater dining', 'Dining', 'din'], ['din4', '4 seater dining', 'Dining', 'din'], ['din6', '6 seater dining', 'Dining', 'din'],
-  ['desk', 'Study table', 'Work', [[3.5, '3′ 6″'], [4, '4′'], [5, '5′']], 4], ['odesk', 'Office desk', 'Work', [[4, '4′'], [5, '5′'], [6, '6′']], 5], ['meet', 'Meeting table', 'Work', [[4, '4 seats'], [6, '6 seats'], [8, '8 seats'], [10, '10 seats']], 6], ['tv', 'TV unit', 'Work', [[5, '5′'], [6, '6′'], [8, '8′']], 6],
-  ['rack', 'Storage rack', 'Storage', [[3, '3′'], [4, '4′'], [6, '6′']], 4], ['cab', 'Cabinet', 'Storage', [[2.5, '2′ 6″'], [4, '4′']], 4], ['book', 'Bookshelf', 'Storage', [[2.5, '2′ 6″'], [3, '3′'], [4, '4′']], 3],
+  ['desk', 'Study table', 'Work', [[3.5, '3′ 6″'], [4, '4′'], [5, '5′']], 4], ['odesk', 'Office desk', 'Work', [[4, '4′'], [5, '5′'], [6, '6′']], 5], ['meet', 'Meeting table', 'Work', [[4, '4 seats'], [6, '6 seats'], [8, '8 seats'], [10, '10 seats']], 6], ['tv', 'TV unit', 'Work', [[6, '6′'], [8, '8′'], [10, '10′']], 8],
+  ['rack', 'Storage rack', 'Storage', [[3, '3′'], [4, '4′'], [6, '6′']], 4], ['cab', 'Cabinet', 'Storage', [[4, '4′'], [6, '6′'], [8, '8′']], 6], ['book', 'Bookshelf', 'Storage', [[2.5, '2′ 6″'], [3, '3′'], [4, '4′']], 3],
   ['food', 'Pantry counter', 'Kitchen & bar', [[4, '4′'], [6, '6′'], [8, '8′']], 6], ['bar', 'Bar counter + stools', 'Kitchen & bar', [[4.5, '4′ 6″'], [6, '6′'], [8, '8′']], 6], ['brack', 'Bottle rack', 'Kitchen & bar', [[3, '3′'], [4, '4′'], [6, '6′']], 4],
   ['wc', 'WC (floor)', 'Washroom', null], ['wcw', 'WC (wall-hung)', 'Washroom', null], ['basin', 'Basin + vanity', 'Washroom', null], ['shower', 'Shower area + glass', 'Washroom', [[3, '3′ × 3′'], [3.5, '3′ 6″ × 3′ 6″'], [4, '4′ × 4′']], 3], ['wmach', 'Washing machine', 'Washroom', null], ['mcab', 'Mirror cabinet', 'Washroom', [[2, '2′'], [3, '3′']], 2], ['tstore', 'Tall storage', 'Washroom', null],
   ['fcab', 'Counter + wall cabinets', 'Kitchen & bar', [[4, '4′'], [6, '6′'], [8, '8′']], 6], ['fchim', 'Counter + hob + chimney', 'Kitchen & bar', [[4, '4′'], [6, '6′'], [8, '8′']], 6], ['fridge', 'Fridge', 'Kitchen & bar', null],
@@ -1114,13 +1162,13 @@ const ADD_T = {
   ctab: v => [[() => ctabF(v, 2.2), v + 3, 5, 'c']],
   bed: v => bedT(v),
   bunk: () => [[() => { const g = F(); at(g, bunkK(7), 0, -1.25); return g; }, 4.4, 9.5, true], [() => bunkK(7), 3.4, 7, true]],
-  ward: v => [[() => { const g = F(); at(g, wardrobe(v), 0, -2.5); return g; }, v, 5]].concat(v > 3 ? [[() => { const g = F(); at(g, wardrobe(3), 0, -2.5); return g; }, 3, 5]] : []),
+  ward: v => [[() => { const g = F(); at(g, wardrobe(v), 0, -2.5); return g; }, v, 5]].concat(v > 4 ? [[() => { const g = F(); at(g, wardrobe(Math.max(4, v - 2)), 0, -2.5); return g; }, Math.max(4, v - 2), 5]] : v > 3 ? [[() => { const g = F(); at(g, wardrobe(3), 0, -2.5); return g; }, 3, 5]] : []),
   dress: v => [[() => dressK(v), v, 4]],
   din: v => [[() => diningN(v), DIN_W(v), DIN_D(v), 'c']],
   desk: v => [[() => deskW(v, false), v, 4.4]], odesk: v => [[() => deskW(v, true), v, 4.4]],
   meet: v => [[() => meetN(v), MEET_W(v), MEET_D(v), 'c']],
-  tv: v => [[() => tvW(v), v + 0.4, 4]],
-  rack: v => [[() => rackK(v), v, 3.5]], cab: v => [[() => cabK(v), v, 2.5]], book: v => [[() => bookK(v), v, 3.5]],
+  tv: v => [[() => tvW(v), v + 0.4, 4]].concat(v > 6 ? [[() => tvW(v - 2), v - 1.6, 4]] : []),
+  rack: v => [[() => rackK(v), v, 3.5]], cab: v => [[() => cabK(v), v + 0.2, 2.6]].concat(v > 4 ? [[() => cabK(v - 2), v - 1.8, 2.6]] : []), book: v => [[() => bookK(v), v, 3.5]],
   food: v => [[() => foodK(v), v + 0.4, 4.5]], bar: v => [[() => barIn(v, 5), v + 0.4, 5]], brack: v => [[() => brackK(v), v + 0.4, 3]],
   pool: v => [[() => poolK(v), v + 0.6 + 6, v / 2 + 0.6 + 6, 'c'], [() => poolK(v), v + 0.6 + 4, v / 2 + 0.6 + 4, 'c']],
   tt: v => [[() => ttK(v), v + 6, (v === 9 ? 5 : 3) + 4, 'c']],
@@ -1557,3 +1605,4 @@ export function mumtyCols(t, bk) {   /* 349e (owner): a projection over 4 ft sta
   if (e.l > 4) line(X0 + h, Math.max(Z0 + h, e.b > 4 ? Z0 + h : wz0 + h), X0 + h, Math.min(Z1 - h, e.f > 4 ? Z1 - h : wz1 - h));
   if (e.r > 4) line(X1 - h, Math.max(Z0 + h, e.b > 4 ? Z0 + h : wz0 + h), X1 - h, Math.min(Z1 - h, e.f > 4 ? Z1 - h : wz1 - h));
   return out.filter(p => !(p.x > wx0 - h && p.x < wx1 + h && p.z > wz0 - h && p.z < wz1 + h)).map(p => ({ x: p.x - h, z: p.z - h, w: C, d: C })); }
+export const _b508 = () => ({ wardF, credF, tvF, brackK, barIn });   /* test hook: the furniture builders */
