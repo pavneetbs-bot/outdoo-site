@@ -825,7 +825,7 @@ function drawPlot(tg, t) {
 // 193j: things around the cabin (sofa, planters, a pergola…) drawn by space3d's own models, loaded the first time they're needed
 let AROUND = null, AROUND_LOADING = false;
 function aroundOn(tg, t, y) {
-  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=351').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
+  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=352').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
   try { const r = AROUND(t.around, { sel: t.asel != null ? t.asel : null, labels: !t.nolab }); r.g.position.y = y; tg.add(r.g); } catch (e) { if (window.console) console.warn(e); }
 }
 function itemAt(hits) { const h = hits[0]; if (!h) return null; let o = h.object, hd = null; while (o) { if (hd == null && o.userData && o.userData.it != null) hd = o; if (o.name === 'planitems') return hd; o = o.parent; } return null; }
@@ -887,7 +887,7 @@ const SETS = {
 };
 const FURN = [], MISS = [], ACS = [];   /* 368: where the customer's furniture went — the studio's 2D layout draws it (window.Cabin3D.furnOut) */
 function acUnits(g, c, lay, L, W, H, T) {   /* 370 (owner): split AC indoor units on a solid wall, high up, clear of the rooms inside */
-  ACS.length = 0; const n = Math.max(0, Math.min(3, +((lay.inside || {}).elec || {}).ac || 0)); if (!n) return; const bay = +(c.bay || 4), AW = 2.8, FOOT = { toilet: [4, 6], wc: [4, 4], pantry: [6, 2], store: [5, 5] };
+  ACS.length = 0; const EL = (lay.inside || {}).elec || {}, n = (EL.acOk || lay.use) ? Math.max(0, Math.min(3, +EL.ac || 0)) : 0; if (!n) return;   /* 490 (owner): no AC until the customer answers the AC step */ const bay = +(c.bay || 4), AW = 2.8, FOOT = { toilet: [4, 6], wc: [4, 4], pantry: [6, 2], store: [5, 5] };
   const rooms = (lay.places || []).filter(p => FOOT[p.key]).map(p => { const f = [+p.w || FOOT[p.key][0], +p.d || FOOT[p.key][1]], w = p.rot === 90 ? f[1] : f[0], d = p.rot === 90 ? f[0] : f[1]; return [p.x - 0.3, p.y - 0.3, p.x + w + 0.3, p.y + d + 0.3]; });
   const sp = (lay.places || []).find(q => q._staff && q.rot === 90); if (sp) rooms.push([sp.x - 0.3, -1, L + 1, W + 1]);
   for (const q of lay.racks || []) { const v = q.rot === 90, w = v ? +q.d : +q.l, d = v ? +q.l : +q.d; rooms.push([+q.x - 0.2, +q.y - 0.2, +q.x + w + 0.2, +q.y + d + 0.2]); }
@@ -896,9 +896,12 @@ function acUnits(g, c, lay, L, W, H, T) {   /* 370 (owner): split AC indoor unit
   const spots = []; for (const side of ['back', 'left', 'right', 'front']) { const len = side === 'front' || side === 'back' ? L : W; for (let u = AW / 2 + 0.4; u <= len - AW / 2 - 0.4; u += 0.5) if (ok(side, u - AW / 2, u + AW / 2)) spots.push([side, u, Math.abs(u - len / 2)]); }
   if (!M.acW) { M.acW = new THREE.MeshStandardMaterial({ color: 0xF4F4F2, roughness: 0.4 }); M.acK = new THREE.MeshStandardMaterial({ color: 0x9A9A9A, roughness: 0.6 }); M.acW.userData = { keep: 1, pbrNo: 1 }; M.acK.userData = { keep: 1, pbrNo: 1 }; }   /* 444 (owner: AC looked wood): own materials, never themed / paletted / textured */
   const AM = M.acW, K = M.acK, got = [];
-  for (const sd of ['back', 'left', 'right', 'front']) { const c2 = spots.filter(q => q[0] === sd).sort((a, b) => a[2] - b[2]); for (const q of c2) { if (got.length >= n) break; if (got.some(o => o[0] === q[0] && Math.abs(o[1] - q[1]) < AW + 1.5)) continue; got.push(q); } if (got.length >= n) break; }
-  for (const [side, u] of got) { const sf = sideFrame(side, L, W), ax = sf.along === 'x', [x, z] = sf.at(u, -(T + 0.4)), y = H - 1.25, [kx, kz] = sf.at(u, -(T + 0.78));
-    { const m0 = box(g, ax ? AW : 0.75, 0.95, ax ? 0.75 : AW, x, y, z, AM); m0.name = 'ac'; m0.userData.keep = 1; } ACS.push({ x, z, w: ax ? AW : 0.75, d: ax ? 0.75 : AW }); { const m1 = box(g, ax ? AW - 0.3 : 0.04, 0.06, ax ? 0.04 : AW - 0.3, kx, y - 0.32, kz, K, false); if (m1) m1.userData.keep = 1; } }
+  const clash = (q) => got.some(o => o && o[0] === q[0] && Math.abs(o[1] - q[1]) < AW + 0.3);
+  const HP = Array.isArray(EL.acp) ? EL.acp : [];   /* 490: an AC put on a wall by hand (2D) — that spot, else the nearest free spot on that wall */
+  for (let i = 0; i < n; i++) { const h = HP[i]; got[i] = null; if (!h || !h.side) continue; const c2 = spots.filter(q => q[0] === h.side && !clash(q)).sort((a, b) => Math.abs(a[1] - (+h.u || 0)) - Math.abs(b[1] - (+h.u || 0))); if (c2[0]) got[i] = c2[0]; }
+  for (let i = 0; i < n; i++) { if (got[i]) continue; for (const sd of ['back', 'left', 'right', 'front']) { const c2 = spots.filter(q => q[0] === sd).sort((a, b) => a[2] - b[2]).filter(q => !got.some(o => o && o[0] === q[0] && Math.abs(o[1] - q[1]) < AW + 1.5)); if (c2[0]) { got[i] = c2[0]; break; } } }
+  for (let i = 0; i < n; i++) { if (!got[i]) continue; const [side, u] = got[i]; const sf = sideFrame(side, L, W), ax = sf.along === 'x', [x, z] = sf.at(u, -(T + 0.4)), y = H - 1.25, [kx, kz] = sf.at(u, -(T + 0.78));
+    { const m0 = box(g, ax ? AW : 0.75, 0.95, ax ? 0.75 : AW, x, y, z, AM); m0.name = 'ac'; m0.userData.keep = 1; } ACS.push({ i, side, u, x, z, w: ax ? AW : 0.75, d: ax ? 0.75 : AW }); { const m1 = box(g, ax ? AW - 0.3 : 0.04, 0.06, ax ? 0.04 : AW - 0.3, kx, y - 0.32, kz, K, false); if (m1) m1.userData.keep = 1; } }
 }
 /* 380 (owner): the rooms the partition walls make (same grid as mto.js cbRooms) — the main room keeps the main furniture, each other room what it is for */
 function roomsOf(c, lay, L, W) {
