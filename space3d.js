@@ -5,8 +5,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline, inDress, IN_OF } from './cabin3d.js?v=366';
-import { pergolaModel } from './pergola3d.js?v=335';
+import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline, inDress, IN_OF } from './cabin3d.js?v=367';
+import { pergolaModel } from './pergola3d.js?v=336';
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick, snappy, panOne, eveOn, eveOff, eveSky as eveSky3, EVE_SUN } from './real3d.js?v=4';
 import { outline, sofaLayout } from './plan2d.js?v=74';
 import { plantModel, SWAY } from './plants3d.js?v=5';
@@ -856,7 +856,7 @@ function ensure(el) {
   const cv = renderer.domElement; cv.style.touchAction = 'none';
   cv.addEventListener('pointerdown', pDown); window.addEventListener('pointermove', pMove); window.addEventListener('pointerup', pUp);
   controls.addEventListener('change', () => { R.dirty = true; if (cam.position.y < 1.4) cam.position.y = 1.4; });   // 266: never under the floor R.dirty = true; R.t0 = 0;
-  size(); fxInit(); const loop = t => { R.raf = requestAnimationFrame(loop); if (!R.renderer.domElement.isConnected || document.hidden) return;   /* 473: nothing drawn while the 3D isn't on screen (the 2D plan, another step) — phones jammed */ const moved = controls.update(), live = R.liveOn && (t || 0) - (R.lt || 0) > (LITE ? 48 : 30);   /* 461: live (eye level) = about 20 frames a second on phones, 30 on desktop */ if (moved || R.dirty || (t || 0) - R.t0 > 700 || R.aoDue || live) { R.dirty = false; R.t0 = t || 0; if (R.liveOn) { R.lt = t || 0; liveTick(t); } if (R.fx) { R.fx.ao.enabled = !moved && !R.night && !R.liveOn; R.aoDue = !!moved && !R.night && !R.liveOn; }   /* 410: no AO at night (flicker on every move / stop, glow sprites drawn as solid ovals) */ rend(); } }; loop();   /* 374: AO is left out while the view moves and drawn once it stops */
+  size(); fxInit(); const loop = t => { R.raf = requestAnimationFrame(loop); if (!R.renderer.domElement.isConnected || document.hidden) return;   /* 473: nothing drawn while the 3D isn't on screen (the 2D plan, another step) — phones jammed */ if (R.spin && R.eyeK) { const v = controls.target.clone().sub(R.cam.position); v.applyAxisAngle(new THREE.Vector3(0, 1, 0), -0.0045); controls.target.copy(R.cam.position).add(v); R.dirty = true; }   /* 526: 360° — the head turns slowly round */ const moved = controls.update(), live = R.liveOn && (t || 0) - (R.lt || 0) > (LITE ? 48 : 30);   /* 461: live (eye level) = about 20 frames a second on phones, 30 on desktop */ if (moved || R.dirty || (t || 0) - R.t0 > 700 || R.aoDue || live) { R.dirty = false; R.t0 = t || 0; if (R.liveOn) { R.lt = t || 0; liveTick(t); } if (R.fx) { R.fx.ao.enabled = !moved && !R.night && !R.liveOn; R.aoDue = !!moved && !R.night && !R.liveOn; }   /* 410: no AO at night (flicker on every move / stop, glow sprites drawn as solid ovals) */ rend(); } }; loop();   /* 374: AO is left out while the view moves and drawn once it stops */
   window.addEventListener('resize', size);
 }
 /* 374 phase 3 — real sky reflections, soft contact shadows (GTAO) + a little bloom on lamps at night (desktop only), and surface detail (normal + roughness maps, CC0 Poly Haven) on plain materials */
@@ -2431,7 +2431,15 @@ export function eye(on, p, a, y) {   /* 400: eye level — stand at p [x, z] loo
   if (!R) return; const C = R.controls;
   if (on) { if (!R.eyeK) R.eyeK = { min: C.minDistance, pol: C.maxPolarAngle, pan: C.enablePan }; R.view = '3d'; C.enableRotate = true; C.minDistance = 0.05; C.maxPolarAngle = Math.PI * 0.94; C.enablePan = false; const h = y || 5.3; R.cam.position.set(p[0], h, p[1]); C.target.set(p[0] - Math.sin(a) * 0.6, h, p[1] - Math.cos(a) * 0.6); }
   else if (R.eyeK) { C.minDistance = R.eyeK.min; C.maxPolarAngle = R.eyeK.pol; C.enablePan = R.eyeK.pan; R.eyeK = null; if (R.P) camHome(R.P.site || {}, R.view); }
-  C.update(); R.dirty = true; if (!!on !== !!R.liveOn) liveSet(!!on); }
+  if (!on) R.spin = 0; C.update(); R.dirty = true; const lv = !!on || !!R.liveKeep; if (lv !== !!R.liveOn) liveSet(lv); }
+/* 526 (owner: "Google 360 jaise arrows + 360 rotate"): eye level walks and turns instead of jumping between spots */
+export function eyeTurn(deg) { if (!R || !R.eyeK) return; const C = R.controls, v = C.target.clone().sub(R.cam.position); v.applyAxisAngle(new THREE.Vector3(0, 1, 0), deg * Math.PI / 180); C.target.copy(R.cam.position).add(v); C.update(); R.dirty = true; }
+export function eyeWalk(ft, lim) { if (!R || !R.eyeK) return null; const C = R.controls, d = C.target.clone().sub(R.cam.position); d.y = 0; if (d.lengthSq() < 1e-8) return null; d.normalize().multiplyScalar(ft); const p = R.cam.position.clone().add(d);
+  if (lim) { p.x = Math.max(lim[0], Math.min(lim[2], p.x)); p.z = Math.max(lim[1], Math.min(lim[3], p.z)); } const m = p.sub(R.cam.position); R.cam.position.add(m); C.target.add(m); C.update(); R.dirty = true; return [R.cam.position.x, R.cam.position.z]; }
+export function eyeSpin(on) { if (!R) return false; R.spin = on == null ? (R.spin ? 0 : 1) : (on ? 1 : 0); R.dirty = true; return !!R.spin; }
+export function eyePos() { return R && R.eyeK ? [R.cam.position.x, R.cam.position.z] : null; }
+/* 526: the live view (moving water / plants / fire) on its own — full screen offers it without eye level */
+export function live(on) { if (!R) return; R.liveKeep = !!on; const lv = !!on || !!R.eyeK; if (lv !== !!R.liveOn) liveSet(lv); }
 export function home() { if (R) R.dirty = true; if (R && R.P) camHome(R.P.site || {}, R.view); }
 export function resize() { size(); }
 export function azimuth() { try { return R && R.controls ? R.controls.getAzimuthalAngle() : 0; } catch (e) { return 0; } }   // 278: for the planner's compass
