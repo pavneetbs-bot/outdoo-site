@@ -4,11 +4,11 @@
 // Rules: nothing goes over the parapet / boundary, nothing sits on another thing or on a block (decking is a floor: things
 // stand on it); railings / gates snap to the edge, wall-type things to the parapet or a block when near. Blocks on the roof
 // move only in step 1. Undo / redo. Saved in this browser (localStorage outrr_plan). Phase 2: pick the real design per item + cart.
-import * as S3 from './space3d.js?v=363';
+import * as S3 from './space3d.js?v=364';
 import { layUrl } from './floorlay.js?v=13';
 import * as P2 from './plan2d.js?v=73';
 import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=5';
-import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=352';
+import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=353';
 import * as TM from './terrace-match.js?v=5';
 import PCL from './vendor/pclip.js?v=1';
 
@@ -4866,9 +4866,9 @@ document.addEventListener('pointermove', e => { if (RDN && !RDN.mv && Math.hypot
 function cmRun(e) { S._cmR = true; let ok = false; try { ok = cmPick(e); } finally { S._cmR = false; } if (!ok) return; if (S.sel != null) S.cpNo = S.items[S.sel]; try { cabSync(); } catch (er) {} const x = e.clientX, y = e.clientY; setTimeout(() => cmShow(x, y), 90); }
 let RDRG = 0;
 document.addEventListener('pointerup', e => { if (e.button !== 2 || !RDN) return; const r = RDN; RDN = null; if (r.mv) RDRG = Date.now(); else if (r.ev) cmRun(r.ev); }, true);
-document.addEventListener('contextmenu', e => { if (!EL || EL.style.display === 'none' || !e.target.closest || !e.target.closest('#plOv') || e.target.closest('#plCab,input,textarea')) return; e.preventDefault(); if ((RDN && RDN.mv) || Date.now() - RDRG < 700) { RDN = null; RDRG = 0; return; } if (RDN && (e.buttons & 2)) { RDN.ev = e; return; } RDN = null; cmRun(e); }, true);
+document.addEventListener('contextmenu', e => { if (!EL || EL.style.display === 'none' || !e.target.closest || !e.target.closest('#plOv') || e.target.closest('#plCab,.lk2,input,textarea')) return; e.preventDefault(); if ((RDN && RDN.mv) || Date.now() - RDRG < 700) { RDN = null; RDRG = 0; return; } if (RDN && (e.buttons & 2)) { RDN.ev = e; return; } RDN = null; cmRun(e); }, true);
 let LP = null;
-document.addEventListener('pointerdown', e => { if (CMENU && !e.target.closest('#plCm')) cmHide(); if (e.pointerType !== 'touch' || !EL || EL.style.display === 'none' || !e.target.closest || !e.target.closest('#plOv') || e.target.closest('#plCab') || !(e.target.closest('.pl-su2d') || e.target.tagName === 'CANVAS')) return; const x = e.clientX, y = e.clientY;
+document.addEventListener('pointerdown', e => { if (CMENU && !e.target.closest('#plCm')) cmHide(); if (e.pointerType !== 'touch' || !EL || EL.style.display === 'none' || !e.target.closest || !e.target.closest('#plOv') || e.target.closest('#plCab,.lk2') || !(e.target.closest('.pl-su2d') || e.target.tagName === 'CANVAS')) return; const x = e.clientX, y = e.clientY;
   LP = { x, y, fired: false, t: setTimeout(() => { if (LP) LP.fired = true; try { navigator.vibrate && navigator.vibrate(15); } catch (er) {} }, 520) }; }, true);
 document.addEventListener('pointermove', e => { if (LP && !LP.fired && Math.hypot(e.clientX - LP.x, e.clientY - LP.y) > 10) { clearTimeout(LP.t); LP = null; } }, true);
 document.addEventListener('pointerup', e => { if (!LP) return; clearTimeout(LP.t); const l = LP; LP = null; if (l.fired) setTimeout(() => { if (S && (S.sel != null || S.fpk)) cmShow(l.x, l.y); }, 120); }, true);

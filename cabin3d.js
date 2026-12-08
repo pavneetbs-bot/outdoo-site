@@ -843,7 +843,7 @@ function drawPlot(tg, t) {
 // 193j: things around the cabin (sofa, planters, a pergola…) drawn by space3d's own models, loaded the first time they're needed
 let AROUND = null, AROUND_LOADING = false;
 function aroundOn(tg, t, y) {
-  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=363').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
+  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=364').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
   try { const r = AROUND(t.around, { sel: t.asel != null ? t.asel : null, labels: !t.nolab }); r.g.position.y = y; tg.add(r.g); } catch (e) { if (window.console) console.warn(e); }
 }
 function itemAt(hits) { const h = hits[0]; if (!h) return null; let o = h.object, hd = null; while (o) { if (hd == null && o.userData && o.userData.it != null) hd = o; if (o.name === 'planitems') return hd; o = o.parent; } return null; }
@@ -999,7 +999,7 @@ function artPlan(c, lay) {   // what goes on each wall — for the panel, withou
   let j0 = ''; try { j0 = JSON.stringify(lay); } catch (e) {} if (ARTJ.has(j0)) return ARTJ.get(j0); const sv = [FURN.slice(), MISS.slice(), ACS.slice(), ART.slice(), ARTSIDE];
   let out = []; try { const f = lay.inside && ((lay.inside.furn && lay.inside.furn.on) || lay.inside.staff) ? 'custom' : 'none'; build(c, lay, { bare: true, furn: f }); out = ARTSIDE; } catch (e) { console.warn('[cabin3d] artPlan', e); }
   FURN.length = 0; FURN.push(...sv[0]); MISS.length = 0; MISS.push(...sv[1]); ACS.length = 0; ACS.push(...sv[2]); ART.length = 0; ART.push(...sv[3]); ARTSIDE = sv[4]; return out; }
-const FURN = [], MISS = [], ACS = [];   /* 368: where the customer's furniture went — the studio's 2D layout draws it (window.Cabin3D.furnOut) */
+const FURN = [], MISS = [], ACS = [], MISSZ = {};   /* 368: where the customer's furniture went — the studio's 2D layout draws it (window.Cabin3D.furnOut) */
 function acUnits(g, c, lay, L, W, H, T) {   /* 370 (owner): split AC indoor units on a solid wall, high up, clear of the rooms inside */
   ACS.length = 0; const EL = (lay.inside || {}).elec || {}, n = (EL.acOk || lay.use) ? Math.max(0, Math.min(3, +EL.ac || 0)) : 0; if (!n) return;   /* 490 (owner): no AC until the customer answers the AC step */ const bay = +(c.bay || 4), AW = 2.8, FOOT = { toilet: [4, 6], wc: [4, 4], pantry: [6, 2], store: [5, 5] };
   const rooms = (lay.places || []).filter(p => FOOT[p.key]).map(p => { const f = [+p.w || FOOT[p.key][0], +p.d || FOOT[p.key][1]], w = p.rot === 90 ? f[1] : f[0], d = p.rot === 90 ? f[0] : f[1]; return [p.x - 0.3, p.y - 0.3, p.x + w + 0.3, p.y + d + 0.3]; });
@@ -1124,7 +1124,7 @@ function roomFurn(fg, c, lay, L, W) {   /* 380 → 384 (owner): pieces the custo
       const v = +SZ[fk] || addDef(k), fx = Math.sin(bk.ry), fz = Math.cos(bk.ry), sw = Math.abs(fx) > 0.5, cx = bk.x + fx * 5.6, cz = bk.z + fz * 5.6, ww = sw ? 5 : v + 0.4, dd = sw ? v + 0.4 : 5, ri = roomNear(cx, cz), rr = RM.rooms.find(q => q.i === ri);
       const gx0 = bk.x + fx * 1.55, gz0 = bk.z + fz * 1.55, gx1 = bk.x + fx * 3.1, gz1 = bk.z + fz * 3.1, gw = (sw ? 0 : v / 2), gd = (sw ? v / 2 : 0), aisle = [Math.min(gx0, gx1) - gw, Math.min(gz0, gz1) - gd, Math.max(gx0, gx1) + gw, Math.max(gz0, gz1) + gd];
       if (rr && okIn(rr, cx - ww / 2, cz - dd / 2, cx + ww / 2, cz + dd / 2) && okIn(rr, aisle[0], aisle[1], aisle[2], aisle[3])) { putB(() => barIn(v, 5), { x: cx, z: cz, ry: bk.ry, r: [cx - ww / 2, cz - dd / 2, cx + ww / 2, cz + dd / 2], w: ww, d: dd, c: true }, fk); mark(aisle[0], aisle[1], aisle[2], aisle[3]); bk.barOf = fk; continue; } } }
-    if (b0) { putB(T[bi][0], b0, fk); FURN[FURN.length - 1].hand = 1; } else if (!(WK.has(k) ? ORDW : ORD.filter(r => !wet.has(r.i)).concat(ORD.filter(r => wet.has(r.i)))).some(r => { if (placeA(r, fk, T)) { if (WK.has(k) && r !== RM.rooms[0]) wet.add(r.i); return true; } return false; })) { MISS.push(fk); continue; }
+    if (b0) { putB(T[bi][0], b0, fk); FURN[FURN.length - 1].hand = 1; } else if (!(WK.has(k) ? ORDW : ORD.filter(r => !wet.has(r.i)).concat(ORD.filter(r => wet.has(r.i)))).some(r => { if (placeA(r, fk, T)) { if (WK.has(k) && r !== RM.rooms[0]) wet.add(r.i); return true; } return false; })) { MISS.push(fk); try { const o = T[0][0](); o.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(o); MISSZ[fk] = isFinite(bb.min.x) ? [+(bb.max.x - bb.min.x).toFixed(3), +(bb.max.z - bb.min.z).toFixed(3), T[0][1], T[0][2]] : [T[0][1], T[0][2], T[0][1], T[0][2]]; } catch (e) {} continue; }   /* 518: its size, so the 2D can park it outside the cabin */
     const f = FURN[FURN.length - 1]; if (isBed && f && f.key === fk) { f.bw = mw; f.bd = AJ && +AJ.d > 1 ? +AJ.d : 6.3; } const tg = /^bed|^bunk/.test(k) ? 'bed' : k === 'tv' ? 'tv' : /^(tread|cycle|weights)$/.test(k) ? 'gym' : null; if (tg && !got[tg] && f) got[tg] = SDN[f.ry] || 'back'; } }
   return got;
 }
@@ -1680,7 +1680,7 @@ export function panMode(on) { if (!R) return; R.pan = !!on; buttons(); }
 export function home() { if (R && R.group) setView(R.vreq || R.view, false); }
 export function resize() { if (R && R.el) size(); }
 export function snapshot() { if (R && R.fx) { R.dirty = true; fxRender(R, R.scene, R.active || R.cam, false); } return R ? (window.outrrWMShot ? window.outrrWMShot(R.renderer.domElement, 'image/png') : R.renderer.domElement.toDataURL('image/png')) : null; }   /* 459 */
-window.Cabin3D = { ADDS, addSizes, addDef, furnMig, show, snapshot, onEvent, zoom, resize, panMode, home, furnOut: () => FURN.slice(), furnFor: (c, lay) => { build(c, lay, { bare: true }); return FURN.slice(); }, furnMiss: () => MISS.slice(), acOut: () => ACS.slice(), artOut: () => ART.slice(), artSides: () => ARTSIDE.slice(), artPlan: (c, lay) => artPlan(c, lay).slice(), _r: () => R };
+window.Cabin3D = { ADDS, addSizes, addDef, furnMig, show, snapshot, onEvent, zoom, resize, panMode, home, furnOut: () => FURN.slice(), furnFor: (c, lay) => { build(c, lay, { bare: true }); return FURN.slice(); }, furnMiss: () => MISS.slice(), furnMissSz: () => Object.assign({}, MISSZ), acOut: () => ACS.slice(), artOut: () => ART.slice(), artSides: () => ARTSIDE.slice(), artPlan: (c, lay) => artPlan(c, lay).slice(), _r: () => R };
 // 192: for the space planner — the cabin alone (x 0..L, z 0..W, floor at y 0) and a terrace in plot coords (slab at y -0.6)
 export function cabinModel(c, lay) { return build(c, lay, { bare: true }); }
 export function plotModel(t) { const tg = new THREE.Group(); tg.name = 'plot'; drawPlot(tg, t); return tg; }
