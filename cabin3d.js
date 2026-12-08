@@ -883,7 +883,7 @@ function drawPlot(tg, t) {
 // 193j: things around the cabin (sofa, planters, a pergola…) drawn by space3d's own models, loaded the first time they're needed
 let AROUND = null, AROUND_LOADING = false;
 function aroundOn(tg, t, y) {
-  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=370').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
+  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=371').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
   try { const r = AROUND(t.around, { sel: t.asel != null ? t.asel : null, labels: !t.nolab }); r.g.position.y = y; tg.add(r.g); } catch (e) { if (window.console) console.warn(e); }
 }
 function itemAt(hits) { const h = hits[0]; if (!h) return null; let o = h.object, hd = null; while (o) { if (hd == null && o.userData && o.userData.it != null) hd = o; if (o.name === 'planitems') return hd; o = o.parent; } return null; }
@@ -1161,7 +1161,7 @@ function roomFurn(fg, c, lay, L, W) {   /* 380 → 384 (owner): pieces the custo
   const SDN = { 0: 'back', [Math.PI]: 'front', [Math.PI / 2]: 'left', [-Math.PI / 2]: 'right' };
   const wet = new Set(), ORDW = ORD.slice(0, -1).sort((p, q) => p.area - q.area).concat([ORD[ORD.length - 1]]), ADDW = ADDS.filter(a => WK.has(a[0])).concat(ADDS.filter(a => !WK.has(a[0]) && a[0] !== 'bar' && a[0] !== 'brack'), ADDS.filter(a => a[0] === 'brack'), ADDS.filter(a => a[0] === 'bar'));   /* 506: the bottle unit before the bar — the bar stands in front of it */   /* 388: washroom fittings first, into the smallest side room; furniture keeps out of that room */
   for (const [k] of ADDW) { if (!aOn(k)) continue; const n = Math.max(0, Math.min(9, Math.round(+AD[k] || 0))); for (let j = 0; j < n; j++) { if (FP['A_' + k + '-' + j] && FP['A_' + k + '-' + j].park) continue;   /* 398: parked outside the cabin on the 2D — not placed, not 'missing' */
-    const fk = 'A_' + k + '-' + j, AJ = (IS.adim || {})[fk], isBed = !!BEDW[k], mw = isBed ? (AJ && +AJ.w > 1 ? +AJ.w : +SZ[fk] || addDef(k)) : 0, T = isBed ? custT(bedT(mw), AJ && +AJ.d > 1 ? { d: +AJ.d + 0.65 } : null) : custT(addTries(k, +SZ[fk] || addDef(k)), AJ); if (!T) continue;   /* 389 (owner): a bed's width / length = the mattress, not the side stools */
+    const fk = 'A_' + k + '-' + j, AJ = (IS.adim || {})[fk], isBed = !!BEDW[k], mw = isBed ? (AJ && +AJ.w > 1 ? +AJ.w : +SZ[fk] || addDef(k)) : 0, T = isBed ? custT(bedT(mw), AJ && +AJ.d > 1 ? { d: +AJ.d + 0.65 } : null) : (AJ && ADD_R[k] && +AJ.w > 1 && +AJ.d > 1 ? custT(ADD_R[k](+AJ.w, +AJ.d), { w: +AJ.w, d: +AJ.d }) : custT(addTries(k, +SZ[fk] || addDef(k)), AJ)); if (!T) continue;   /* 389 (owner): a bed's width / length = the mattress, not the side stools */
     let bi = T.findIndex(t => fixedIn(null, fk, t[1], t[2])); if (bi < 0) bi = T.findIndex(t => fixedIn(null, fk, t[1], t[2], 3)); let b0 = bi >= 0 ? (fixedIn(null, fk, T[bi][1], T[bi][2]) || fixedIn(null, fk, T[bi][1], T[bi][2], 3)) : null;   /* 430: dropped by hand — exact spot with any try first, then the nearest spot within 3 ft */
     if (!b0 && k === 'ctab') { const sf = FURN.filter(f => /^A_s[23]-/.test(f.key) && !FURN.some(o => o.tab === f.key)).pop();   /* 385: a coffee table goes in front of a sofa (in its walking space) */
       if (sf) { const v = +SZ[fk] || addDef(k), sw = Math.abs(Math.sin(sf.ry)) > 0.5, fx = Math.sin(sf.ry), fz = Math.cos(sf.ry), cx = sf.x + fx * 2.7, cz = sf.z + fz * 2.7, ww = sw ? 2 : v, dd = sw ? v : 2;
@@ -1317,6 +1317,11 @@ export const ADDS = [   // [key, name, group, sizes [[value, label]…] | null, 
 const BEDSZ = [[3, 'Single'], [4.5, 'Double'], [5, 'Queen'], [6, 'King']], DINSZ = [[2, '2 seats'], [4, '4 seats'], [6, '6 seats'], [8, '8 seats']];
 export function addSizes(k) { const a = ADDS.find(q => q[0] === k); if (!a) return null; return a[3] === 'bed' ? BEDSZ : a[3] === 'din' ? DINSZ : a[3]; }
 export function addDef(k) { const a = ADDS.find(q => q[0] === k); if (!a) return null; return a[3] === 'bed' ? BEDW[k] : a[3] === 'din' ? +k.slice(3) : a[4]; }
+/* 522 (owner: "sofa resize kiya to seats broad ho, kam jagah pe seats kam"): a resized sofa is built again at its new size — every run works out its own seats (≈ 2′ 4″ each, broader as it grows, fewer on a short return), nothing is stretched */
+const sdp = d => Math.max(2.6, Math.min(4, d));
+const ADD_R = {
+  s2: (w, d) => [[behind(() => upRun(w, { armL: true, armR: true, d: sdp(d) }), -1.25), w, 5.5]], s3: (w, d) => [[behind(() => upRun(w, { armL: true, armR: true, d: sdp(d) }), -1.25), w, 5.5]],
+  sofaL: (w, d) => [[() => sofaL(Math.max(6, w), Math.max(6, d)), w, d, true]], sofaU: (w, d) => [[() => sofaU(Math.max(8, w), Math.max(7, d)), w, d]] };
 const ADD_T = {
   s1: () => [[behind(() => armchair(), -0.95), 2.8, 4.5]], arm: () => [[behind(() => armchair(), -0.95), 2.8, 4.5]],
   s2: v => [[behind(() => sofa(v), -1.25), v, 5.5]], s3: v => [[behind(() => sofa(v), -1.25), v, 5.5], [behind(() => sofa(6), -1.25), 6, 5.5]],
