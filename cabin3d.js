@@ -263,14 +263,17 @@ function extWalls(eg, lay, L, W, H, T, WM, runs) {   /* 470: walls only on the o
   const polys = runs.map(r => { const sf = sideFrame(r.side, L, W); return [sf.at(r.u0, 0)].concat(r.P.map(q => sf.at(q[0], q[1])), [sf.at(r.u1, 0)]); });
   const pin = (P, x, z) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
   const IN = (x, z) => (x > 0 && x < L && z > 0 && z < W) || polys.some(P => pin(P, x, z)), BK = Array.isArray(lay.blk) ? lay.blk : [];
-  const AE = M.aero || (M.aero = new THREE.MeshStandardMaterial({ color: 0xD3CFC6, roughness: 0.92 }));
+  const AE = M.aero || (M.aero = new THREE.MeshStandardMaterial({ color: 0xD3CFC6, roughness: 0.92 })), w0 = (lay.inside || {}).walls, SK = w0 && w0.on ? finMat(w0.fin) : mat('puf');
   const wall = (a, b, y0, m, keep) => { const dx = b[0] - a[0], dz = b[1] - a[1], ln = Math.hypot(dx, dz); if (ln < 0.05 || H - y0 < 0.05) return; const ms = box(eg, ln, H - y0, T, (a[0] + b[0]) / 2, y0 + (H - y0) / 2, (a[1] + b[1]) / 2, m); ms.rotation.y = -Math.atan2(dz, dx); ms.userData.par = 1; if (keep) { ms.userData.keep = 1; ms.name = 'aerocon'; } };
   for (const P of polys) for (let k = 0; k < P.length; k++) { const a = P[k], b = P[(k + 1) % P.length], dx = b[0] - a[0], dz = b[1] - a[1], ln = Math.hypot(dx, dz); if (ln < 0.05) continue;
     const nx = dz / ln, nz = -dx / ln, n = Math.max(1, Math.ceil(ln / 0.5));
     for (let s = 0; s < n; s++) { const t0 = s / n, t1 = (s + 1) / n, p = [a[0] + dx * t0, a[1] + dz * t0], q = [a[0] + dx * t1, a[1] + dz * t1], mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2, i1 = IN(mx + nx * 0.12, mz + nz * 0.12), i2 = IN(mx - nx * 0.12, mz - nz * 0.12); if (i1 === i2) continue;
       const sg = i1 ? 1 : -1, ox = nx * sg * T / 2, oz = nz * sg * T / 2, ex = mx - nx * sg * 0.3, ez = mz - nz * sg * 0.3, bk = BK.find(r => ex > r[0] && ex < r[2] && ez > r[1] && ez < r[3]);
       const pa = [p[0] + ox - (dx / ln) * (s === 0 ? T / 2 : 0), p[1] + oz - (dz / ln) * (s === 0 ? T / 2 : 0)], pb = [q[0] + ox + (dx / ln) * (s === n - 1 ? T / 2 : 0), q[1] + oz + (dz / ln) * (s === n - 1 ? T / 2 : 0)];
-      if (bk) { if (bk[4] < H - 0.05) wall(pa, pb, Math.max(0, bk[4]), AE, 1); } else wall(pa, pb, 0, WM); } } }
+      if (bk) { const qa = [pa[0] - 2 * ox, pa[1] - 2 * oz], qb = [pb[0] - 2 * ox, pb[1] - 2 * oz];   /* 521 (owner): the Aerocon stands on the existing wall, in line with its face (it stood T inside it); inside, the existing wall gets the cabin's inside finish */
+        if (bk[4] < H - 0.05) wall(qa, qb, Math.max(0, bk[4]), AE, 1);
+        const sx = ox * 0.04 / T, sz = oz * 0.04 / T, dx2 = b[0] - a[0], dz2 = b[1] - a[1], l2 = Math.hypot(dx2, dz2), ms = box(eg, Math.hypot(q[0] - p[0], q[1] - p[1]), H, 0.04, mx + sx / 2, H / 2, mz + sz / 2, SK); ms.rotation.y = -Math.atan2(dz2, dx2); ms.userData.par = 1; ms.userData.keep = 1; }
+      else wall(pa, pb, 0, WM); } } }
 function extDraw(g, roof, lay, L, W, H, T, WM, FLm, RM) { const runs = extRuns(lay, L, W); if (!runs.length) return; const eg = new THREE.Group(); eg.name = 'ext'; g.add(eg);
   for (const r of runs) { const sf = sideFrame(r.side, L, W), O = [sf.at(r.u0, -0.02)].concat(r.P.map(q => sf.at(q[0], q[1])), [sf.at(r.u1, -0.02)]), sh = new THREE.Shape(); O.forEach((q, k) => k ? sh.lineTo(q[0], q[1]) : sh.moveTo(q[0], q[1])); sh.closePath();
     const slab = (y0, t, m, par) => { const gm = new THREE.ExtrudeGeometry(sh, { depth: t, bevelEnabled: false }); gm.rotateX(Math.PI / 2); const ms = new THREE.Mesh(gm, m); ms.position.y = y0 + t; ms.castShadow = ms.receiveShadow = true; par.add(ms); return ms; };
@@ -315,6 +318,9 @@ function sideFrame(side, L, W, cg) {
   if (side === 'right') return { at: (u, o) => [L + o, W - u], along: 'z' };
   return { at: (u, o) => [-o, W - u], along: 'z' };
 }
+/* 521: runs of a side flush on an existing wall (planner lay.bw) — [u0, u1, its height above the cabin floor, how far its face is outside the cabin's outer line (− = the cabin runs into it)] */
+export function bwRuns(lay, side, len) { return (((lay && lay.bw) || {})[side] || []).map(q => [Math.max(0, +q[0]), Math.min(len, +q[1]), +q[2] || 0, Math.max(-0.35, Math.min(0.35, +q[3] || 0))]).filter(q => q[1] - q[0] > 0.3); }
+function inDep(BW, T, u0, u1) { const q = BW.find(r => u0 >= r[0] - 0.05 && u1 <= r[1] + 0.05); return q ? 0.04 - q[3] : T; }   /* 521: how far in the inside face is — on an existing wall it is that wall's face */
 function piece(g, sf, a, e, y0, y1, m, t, off = 0) {   // a panel between u = a..e and height y0..y1, thickness t
   const [x0, z0] = sf.at(a, off), [x1, z1] = sf.at(e, off), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, len = Math.abs(e - a);
   if (sf.along === 'd') { const bx = box(g, len, y1 - y0, t, cx, (y0 + y1) / 2, cz, m); bx.rotation.y = -sf.ang; return bx; }   /* 361: the slanted wall */
@@ -384,14 +390,16 @@ function build(c, lay, opts) {
     const S0 = Math.max(0, +((lay.sill || {})[side]) || 0);   // 302 (owner): a side on the parapet rests on it — frame, glass and wall start at the parapet top
     let prevSolid = false, prevGl = false, endU = null, endSolid = true; const runs = [], wide = Array.isArray(lay.wide) && lay.wide.includes(side), gRuns = [], cRuns = [];   // 269 (owner): a wide side = one long glass run with MS posts every ~10 ft
     const OPN = ((lay.open || {})[side] || []).map(q => [Math.max(0, +q[0]), Math.min(len, +q[1])]).filter(q => q[1] - q[0] > 0.5);   /* 352: where a joined gap opens the wall */
-    const BWR = ((lay.bw || {})[side] || []).map(q => [Math.max(0, +q[0]), Math.min(len, +q[1]), +q[2] || 0]).filter(q => q[1] - q[0] > 0.3);   /* 444 (owner): flush on a stairs room / room / lift — that wall is the cabin's wall there; above a lower one an Aerocon infill to the roof */
+    const BWR = bwRuns(lay, side, len);   /* 444 (owner): flush on a stairs room / room / lift — that wall is the cabin's wall there; above a lower one an Aerocon infill to the roof */
     for (let i = 0; i < ks.length;) {
       const k = ks[i], b = bayOf(c, k), sp = spanOf(c, k), [a, e] = cutU(CG, side, i * bay, Math.min((i + sp) * bay, len)), solid = !b || (!b.glass && !b.door);
       if (k === 'open' || k === 'cutx' || e - a < 0.05) { prevSolid = false; prevGl = false; i += sp; continue; }   /* 360: open into the wing / 361: cut off — no wall */
       const post = (u) => piece(wg, sf, u - 0.06, u + 0.06, S0, H, FM, T + 0.04);
       { const bw = BWR.filter(q => q[0] < e - 0.05 && q[1] > a + 0.05); if (bw.length) { const AE = M.aero || (M.aero = new THREE.MeshStandardMaterial({ color: 0xD3CFC6, roughness: 0.92 })); AE.userData.keep = 1;
           for (const [p0, p1] of uMinus(a, e, bw)) if (p1 - p0 > 0.04) piece(wg, sf, p0, p1, 0, H, WM, T);
-          for (const q of bw) { const p0 = Math.max(a, q[0]), p1 = Math.min(e, q[1]); if (q[2] < H - 0.05 && p1 - p0 > 0.04) { const m = piece(wg, sf, p0, p1, Math.max(0, q[2]), H, AE, T); m.userData.keep = 1; m.userData.par = 1; m.name = 'aerocon'; } }
+          for (const q of bw) { const p0 = Math.max(a, q[0]), p1 = Math.min(e, q[1]), of = q[3]; if (p1 - p0 <= 0.04) continue;   /* 521 (owner: "aerocon existing wall se flush aage badhe, overlap na kare; andar cabin ki wall jaisi"): the Aerocon stands on the existing wall, its face in line with that wall's face — and inside, that face is finished like a cabin wall (paint / wallpaper / the wall's own 2D) */
+            if (q[2] < H - 0.05) { const m = piece(wg, sf0, p0, p1, Math.max(0, q[2]), H, AE, T, of + T / 2); m.userData.keep = 1; m.userData.par = 1; m.name = 'aerocon'; }
+            const sk = piece(wg, sf0, p0, p1, 0, H, WM, 0.04, of - 0.02); sk.userData.bwIn = 1; sk.userData.par = 1; }
           prevSolid = true; prevGl = false; endU = e; endSolid = true; i += sp; continue; } }
       { const ov = OPN.find(q => q[0] < e - 0.2 && q[1] > a + 0.2); if (ov) { const p0 = Math.max(a, ov[0]), p1 = Math.min(e, ov[1]); if (p0 > a + 0.05) piece(wg, sf, a, p0, 0, H, WM, T); if (p1 < e - 0.05) piece(wg, sf, p1, e, 0, H, WM, T); /* 420 (owner: one unit): no post / header where the gap opens — the cabin and its gap are one room */ prevSolid = false; prevGl = false; i += sp; continue; } }   // 332 (owner: "pattiyan kyu"): on a parapet side the post starts at the sill — below it the knee wall hides it   // 329 (owner): MS posts run from the floor on every side, parapet sides too — the glass starts after the frame
       const hb = piece(hits, sf, a + 0.05, e - 0.05, 0, H, mat('hit'), 0.8); hb.userData = { bay: { side, i } }; hb.castShadow = false;
@@ -843,7 +851,7 @@ function drawPlot(tg, t) {
 // 193j: things around the cabin (sofa, planters, a pergola…) drawn by space3d's own models, loaded the first time they're needed
 let AROUND = null, AROUND_LOADING = false;
 function aroundOn(tg, t, y) {
-  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=366').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
+  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=367').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
   try { const r = AROUND(t.around, { sel: t.asel != null ? t.asel : null, labels: !t.nolab }); r.g.position.y = y; tg.add(r.g); } catch (e) { if (window.console) console.warn(e); }
 }
 function itemAt(hits) { const h = hits[0]; if (!h) return null; let o = h.object, hd = null; while (o) { if (hd == null && o.userData && o.userData.it != null) hd = o; if (o.name === 'planitems') return hd; o = o.parent; } return null; }
@@ -927,6 +935,7 @@ function artWalls(g, c, lay, L, W, H, T) {
   for (const side of ['back', 'left', 'right', 'front']) {
     const WD = lay.use ? null : WDS[side], fsS = WD && fs === side ? null : fs;   /* 514: a wall designed on its own 2D keeps only what was put on it */
     const len = side === 'front' || side === 'back' ? L : W, sf = sideFrame(side, L, W), ks = (lay.walls || {})[side] || [], rec = { side, len, H, wd: !!WD, hand: !!(WD && Array.isArray(WD.art)), cut: [], near: [], acs: [], arts: [], fin: side === fsS ? 'feature' : (s0.on && s0.fin === 'wallpaper' ? 'wallpaper' : 'paint'), feat: side === fsS ? ft : null, n: 0, off: !!off[side] || !all, why: '' };
+    const BWS = bwRuns(lay, side, len); rec.bw = BWS.map(q => [q[0], q[1], q[2]]);   /* 521: where this wall is an existing wall (its own 2D shows it) */
     ARTSIDE.push(rec); rec.items = FURN.filter(f => { const r = f.body || f.r; if (!r) return false; const d = side === 'back' ? r[1] - T : side === 'front' ? W - T - r[3] : side === 'left' ? r[0] - T : L - T - r[2]; return d < 1; }).map(f => f.key); rec.ac = ACS.filter(a => a.side === side).length; rec.win = (Array.isArray(lay.wins) ? lay.wins : []).filter(x => x && x.side === side).length + ks.filter(k => /window/.test(k)).length;
     
     let free = [], cut = [];   // solid stretches of this wall
@@ -945,15 +954,15 @@ function artWalls(g, c, lay, L, W, H, T) {
       for (const a of ACS) if (a.side === side) rec.acs.push([a.u - 1.4, a.u + 1.4, H - 1.73, H - 0.77]);
       const FB = FURN.filter(f => f.body).map(f => { const r = f.body; return { key: f.key, p: side === 'front' || side === 'back' ? [r[0], r[2]] : [W - r[3], W - r[1]] }; });
       for (const q of near) { if (q[1] - q[0] < 0.2) continue; let kk = ''; for (const f of FB) { const ov = Math.min(q[1], f.p[1]) - Math.max(q[0], f.p[0]); if (ov > 0.5 * Math.min(q[1] - q[0], f.p[1] - f.p[0])) { kk = f.key; break; } } rec.near.push([Math.max(0, q[0]), Math.min(len, q[1]), q[2], kk]); } }
-    if (WD) { wallZones(zg, WD, side, sf, len, H, T, rec.cut); }
+    if (WD) { wallZones(zg, WD, side, sf, len, H, T, rec.cut, BWS); }
     const zTh = (u0, u1, y0, y1) => { let m = 0; if (WD && Array.isArray(WD.z)) for (const z of WD.z) if (z && +z.u0 < u1 && +z.u1 > u0 && +z.y0 < y1 && +z.y1 > y0) m = Math.max(m, ZTH[z.k] || 0.01); return m; };
     if (WD && (Array.isArray(WD.art) || Array.isArray(WD.sh))) { let n = 0;   /* 514: paintings / shelves put by hand on the wall's 2D */
-      for (const a of (Array.isArray(WD.art) ? WD.art : [])) { if (!a) continue; const fw = Math.max(0.6, +a.w || 2), h = Math.max(0.6, +a.h || 2.6), u = +a.u || len / 2, yc = +a.y || 5.2, pal = a.pal != null ? (+a.pal) % ART_PAL.length : (Math.round(+a.p || seed) * 3 + side.length) % ART_PAL.length, [x, z] = sf.at(u, -(T + 0.05 + zTh(u - fw / 2, u + fw / 2, yc - h / 2, yc + h / 2))), fr = 0.07;
+      for (const a of (Array.isArray(WD.art) ? WD.art : [])) { if (!a) continue; const fw = Math.max(0.6, +a.w || 2), h = Math.max(0.6, +a.h || 2.6), u = +a.u || len / 2, yc = +a.y || 5.2, pal = a.pal != null ? (+a.pal) % ART_PAL.length : (Math.round(+a.p || seed) * 3 + side.length) % ART_PAL.length, [x, z] = sf.at(u, -(inDep(BWS, T, u - fw / 2, u + fw / 2) + 0.05 + zTh(u - fw / 2, u + fw / 2, yc - h / 2, yc + h / 2))), fr = 0.07;
         const pc = new THREE.Group(); pc.position.set(x, yc, z); pc.rotation.y = side === 'front' ? Math.PI : side === 'back' ? 0 : side === 'left' ? Math.PI / 2 : -Math.PI / 2; ag.add(pc);
         const cvs = new THREE.Mesh(new THREE.PlaneGeometry(fw - 2 * fr, h - 2 * fr), artTex(Math.round(+a.p || seed), pal)); seed++; cvs.position.z = 0.051; pc.add(cvs);
         box(pc, fw, fr, 0.1, 0, h / 2 - fr / 2, 0, FR, false); box(pc, fw, fr, 0.1, 0, -h / 2 + fr / 2, 0, FR, false); box(pc, fr, h, 0.1, -fw / 2 + fr / 2, 0, 0, FR, false); box(pc, fr, h, 0.1, fw / 2 - fr / 2, 0, 0, FR, false); box(pc, fw - 2 * fr, h - 2 * fr, 0.02, 0, 0, 0.035, FR, false);
         ART.push({ side, u, w: fw, h, y: yc, p: Math.round(+a.p || seed - 1), pal }); n++; }
-      for (const sh of (Array.isArray(WD.sh) ? WD.sh : [])) { if (!sh) continue; const sw = Math.max(1, +sh.w || 3), u = +sh.u || len / 2, y = +sh.y || 5, [x, z] = sf.at(u, -(T + 0.375 + zTh(u - sw / 2, u + sw / 2, y - 0.1, y + 0.1))); shelf3(ag, x, y, z, side, sw); }
+      for (const sh of (Array.isArray(WD.sh) ? WD.sh : [])) { if (!sh) continue; const sw = Math.max(1, +sh.w || 3), u = +sh.u || len / 2, y = +sh.y || 5, [x, z] = sf.at(u, -(inDep(BWS, T, u - sw / 2, u + sw / 2) + 0.375 + zTh(u - sw / 2, u + sw / 2, y - 0.1, y + 0.1))); shelf3(ag, x, y, z, side, sw); }
       rec.n = n; rec.arts = ART.filter(a => a.side === side).map(a => ({ u: a.u, y: a.y, w: a.w, h: a.h, p: a.p, pal: a.pal })); if (!n) rec.why = 'hand'; if (Array.isArray(WD.art)) continue; }
     if (side === fsS) { rec.why = 'feature'; continue; }
     const tall = near.filter(q => q[2] >= Math.min(5.8, H - 1.6)); SUB.push(...tall);
@@ -971,7 +980,7 @@ function artWalls(g, c, lay, L, W, H, T) {
       const gw = n * fw + (n - 1) * 0.25; let cu = (a + e) / 2;   // over the sofa / bed when one is there
       const big = low.filter(q => q[2] > 1.2).sort((p, q) => (q[1] - q[0]) - (p[1] - p[0]))[0]; if (big) cu = Math.min(e - gw / 2, Math.max(a + gw / 2, (big[0] + big[1]) / 2));
       const yc = Math.min(top - h / 2, Math.max(bot0 + h / 2, 5.1)), pal = (seed * 3 + side.length) % ART_PAL.length;
-      for (let i = 0; i < n; i++) { const u = cu - gw / 2 + fw / 2 + i * (fw + 0.25), [x, z] = sf.at(u, -(T + 0.05 + zTh(u - fw / 2, u + fw / 2, yc - h / 2, yc + h / 2))), ax = sf.along === 'x', fr = 0.07;
+      for (let i = 0; i < n; i++) { const u = cu - gw / 2 + fw / 2 + i * (fw + 0.25), [x, z] = sf.at(u, -(inDep(BWS, T, u - fw / 2, u + fw / 2) + 0.05 + zTh(u - fw / 2, u + fw / 2, yc - h / 2, yc + h / 2))), ax = sf.along === 'x', fr = 0.07;
         const pc = new THREE.Group(); pc.position.set(x, yc, z); pc.rotation.y = side === 'front' ? Math.PI : side === 'back' ? 0 : side === 'left' ? Math.PI / 2 : -Math.PI / 2; ag.add(pc);
         const sd0 = seed++, cvs = new THREE.Mesh(new THREE.PlaneGeometry(fw - 2 * fr, h - 2 * fr), artTex(sd0, pal)); cvs.position.z = 0.051; pc.add(cvs);
         box(pc, fw, fr, 0.1, 0, h / 2 - fr / 2, 0, FR, false); box(pc, fw, fr, 0.1, 0, -h / 2 + fr / 2, 0, FR, false); box(pc, fr, h, 0.1, -fw / 2 + fr / 2, 0, 0, FR, false); box(pc, fr, h, 0.1, fw / 2 - fr / 2, 0, 0, FR, false);
@@ -985,11 +994,12 @@ function artWalls(g, c, lay, L, W, H, T) {
 const ZTH = { fluted: 0.06, slats: 0.08, stone: 0.08, mirror: 0.025, wallpaper: 0.012, fwp: 0.012, paint: 0.012 };
 function rsub(R, C) { let out = [R]; for (const c of C) { const nx = []; for (const r of out) { if (c[0] >= r[1] || c[1] <= r[0] || c[2] >= r[3] || c[3] <= r[2]) { nx.push(r); continue; }
       if (c[0] > r[0]) nx.push([r[0], c[0], r[2], r[3]]); if (c[1] < r[1]) nx.push([c[1], r[1], r[2], r[3]]); const a = Math.max(r[0], c[0]), b = Math.min(r[1], c[1]); if (c[2] > r[2]) nx.push([a, b, r[2], c[2]]); if (c[3] < r[3]) nx.push([a, b, c[3], r[3]]); } out = nx; } return out.filter(r => r[1] - r[0] > 0.02 && r[3] - r[2] > 0.02); }
-function wallZones(zg, WD, side, sf, len, H, T, cut) { const Z = Array.isArray(WD.z) ? WD.z : [];
+function wallZones(zg, WD, side, sf, len, H, T, cut, BWS) { const Z = Array.isArray(WD.z) ? WD.z : [], BX = []; for (const q of (BWS || [])) BX.push(q[0], q[1]);
   Z.forEach((z, zi) => { if (!z || !z.k) return; const r = [Math.max(0, +z.u0 || 0), Math.min(len, +z.u1 || 0), Math.max(0, +z.y0 || 0), Math.min(H, +z.y1 || 0)]; if (r[1] - r[0] < 0.05 || r[3] - r[2] < 0.05) return;
     const th = ZTH[z.k] || 0.012, bm = finMat(z.k);
-    for (const p of rsub(r, cut.map(q => [q[0], q[1], q[2], q[3]]))) { const w = p[1] - p[0], h = p[3] - p[2], m = bm.clone(); if (bm.map) { m.map = bm.map.clone(); m.map.needsUpdate = true; m.map.repeat.set(bm.map.repeat.x * w / 4, bm.map.repeat.y * h / 8.5); } m.userData = { keep: 1, pbrNo: 1 };
-      const [x, zz] = sf.at((p[0] + p[1]) / 2, -(T + th / 2 + 0.004 + zi * 0.002)), ax = sf.along === 'x'; const mm = box(zg, ax ? w : th, h, ax ? th : w, x, (p[2] + p[3]) / 2, zz, m, false); if (mm) mm.userData.wz = 1; } }); }
+    const P0 = rsub(r, cut.map(q => [q[0], q[1], q[2], q[3]])), PS = []; for (const p of P0) { let a = p[0]; for (const b of BX.filter(v => v > p[0] + 0.02 && v < p[1] - 0.02).sort((m, n) => m - n).concat([p[1]])) { PS.push([a, b, p[2], p[3]]); a = b; } }   /* 521: split where the wall becomes an existing wall (another depth) */
+    for (const p of PS) { const w = p[1] - p[0], h = p[3] - p[2], m = bm.clone(); if (bm.map) { m.map = bm.map.clone(); m.map.needsUpdate = true; m.map.repeat.set(bm.map.repeat.x * w / 4, bm.map.repeat.y * h / 8.5); } m.userData = { keep: 1, pbrNo: 1 };
+      const [x, zz] = sf.at((p[0] + p[1]) / 2, -(inDep(BWS || [], T, p[0], p[1]) + th / 2 + 0.004 + zi * 0.002)), ax = sf.along === 'x'; const mm = box(zg, ax ? w : th, h, ax ? th : w, x, (p[2] + p[3]) / 2, zz, m, false); if (mm) mm.userData.wz = 1; } }); }
 function shelf3(g, x, y, z, side, w) { const sg = new THREE.Group(); sg.position.set(x, y, z); sg.rotation.y = side === 'front' ? Math.PI : side === 'back' ? 0 : side === 'left' ? Math.PI / 2 : -Math.PI / 2; g.add(sg);   /* 514: a floating oak shelf with a few things on it */
   const OK = M.shOak || (M.shOak = (() => { const m = new THREE.MeshStandardMaterial({ color: 0xB08660, roughness: 0.6 }); m.userData = { keep: 1, pbrNo: 1 }; return m; })()); box(sg, w, 0.12, 0.75, 0, 0, 0, OK);
   const C = [0xC26445, 0x55634A, 0xEADCC8, 0x2E2E2E, 0xD9A441]; let u = -w / 2 + 0.3, i = 0; while (u < w / 2 - 0.4) { const kd = i % 3; if (kd === 0) { for (let b = 0; b < 4; b++) box(sg, 0.09, 0.55 + (b % 2) * 0.1, 0.5, u + b * 0.1, 0.33 + (b % 2) * 0.05, 0, mat(C[(i + b) % 5]), false); u += 0.7; }
@@ -1053,7 +1063,9 @@ function wallPolys(c, lay, L, W) { const T = /75/.test(String(lay.panel || '')) 
   const quad = (p, q, nx, nz, t) => out.push([p, q, [q[0] + nx * t, q[1] + nz * t], [p[0] + nx * t, p[1] + nz * t]]);
   for (const sd of SIDES) { const sf = sideFrame(sd, L, W), ln = sd === 'front' || sd === 'back' ? L : W, ks = (lay.walls || {})[sd] || [], OP = ((lay.open || {})[sd] || []).map(q => [+q[0], +q[1]]);
     for (let i = 0; i < ks.length;) { const sp = spanOf(c, ks[i]); if (ks[i] === 'open' || ks[i] === 'cutx') OP.push([i * bay, Math.min(ln, (i + sp) * bay)]); i += sp; }
-    for (const [a, b] of uMinus(0, ln, OP)) { const p = sf.at(a, 0), q = sf.at(b, 0), m = sf.at(a, -1); quad(p, q, m[0] - p[0], m[1] - p[1], T); } }
+    const BW = bwRuns(lay, sd, ln);   /* 521: on an existing wall the inside face is that wall's face */
+    for (const [a, b] of uMinus(0, ln, OP)) for (const [a2, b2] of uMinus(a, b, BW)) { const p = sf.at(a2, 0), q = sf.at(b2, 0), m = sf.at(a2, -1); quad(p, q, m[0] - p[0], m[1] - p[1], T); }
+    for (const r of BW) for (const [a, b] of [[r[0], r[1]]]) { const p = sf.at(a, r[3]), q = sf.at(b, r[3]), m = sf.at(a, r[3] - 1); quad(p, q, m[0] - p[0], m[1] - p[1], 0.04); } }
   if (CG) { const A = CG.A, B = [CG.A[0] + CG.ux * CG.len, CG.A[1] + CG.uz * CG.len]; quad(A, B, -CG.nx, -CG.nz, T); }
   for (const r of extRuns(lay, L, W)) { const sf = sideFrame(r.side, L, W), Q = [sf.at(r.u0, 0)].concat(r.P.map(q => sf.at(q[0], q[1])), [sf.at(r.u1, 0)]);
     for (let k = 0; k + 1 < Q.length; k++) { const dx = Q[k + 1][0] - Q[k][0], dz = Q[k + 1][1] - Q[k][1], l = Math.hypot(dx, dz); if (l < 0.05) continue; let nx = dz / l, nz = -dx / l; const md = [(Q[k][0] + Q[k + 1][0]) / 2, (Q[k][1] + Q[k + 1][1]) / 2];

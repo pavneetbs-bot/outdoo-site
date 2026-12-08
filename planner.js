@@ -4,11 +4,11 @@
 // Rules: nothing goes over the parapet / boundary, nothing sits on another thing or on a block (decking is a floor: things
 // stand on it); railings / gates snap to the edge, wall-type things to the parapet or a block when near. Blocks on the roof
 // move only in step 1. Undo / redo. Saved in this browser (localStorage outrr_plan). Phase 2: pick the real design per item + cart.
-import * as S3 from './space3d.js?v=366';
+import * as S3 from './space3d.js?v=367';
 import { layUrl } from './floorlay.js?v=13';
 import * as P2 from './plan2d.js?v=73';
 import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=5';
-import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=355';
+import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=356';
 import * as TM from './terrace-match.js?v=5';
 import PCL from './vendor/pclip.js?v=1';
 
@@ -1138,7 +1138,7 @@ function cabBw(it) { const lay = it && it.layout; if (!lay || S.site.kind !== 't
     BL.forEach(o => { const gap = ws === 'left' ? edge - (o.x + o.w) : ws === 'right' ? o.x - edge : ws === 'back' ? edge - (o.z + o.d) : o.z - edge; if (gap < -0.35 || gap > 0.35) return;
       const a = Math.max(u0, xs ? o.z : o.x), b = Math.min(u1, xs ? o.z + o.d : o.x + o.w); if (b - a < 0.5) return;
       const pa = xs ? [edge, a] : [a, edge], pb = xs ? [edge, b] : [b, edge], f = q => sd === 'front' || sd === 'back' ? q[0] : W - q[1], v = [f(loc(pa)), f(loc(pb))].sort((m, n) => m - n), sl = sd === 'front' || sd === 'back' ? L : W;
-      iv.push([Math.round(Math.max(0, v[0]) * 100) / 100, Math.round(Math.min(sl, v[1]) * 100) / 100, Math.round(((+o.h || (o.type === 'lift' ? 11 : 9)) - 0.6) * 100) / 100]); });
+      iv.push([Math.round(Math.max(0, v[0]) * 100) / 100, Math.round(Math.min(sl, v[1]) * 100) / 100, Math.round(((+o.h || (o.type === 'lift' ? 11 : 9)) - 0.6) * 100) / 100, Math.round(gap * 100) / 100]); });   /* 521: + how far that wall's face is from the cabin's wall line (the Aerocon and the inside face go on it) */
     if (iv.length) out[sd] = iv; });
   if (Object.keys(out).length) lay.bw = out; }
 /* 453 (owner: "cabins chipak kyu nahi rahe, kitni baar bola"): a washroom / storage / staff room / pantry pod sits flush like a cabin — its wall on the parapet, a stairs room / room / lift or another cabin / pod within 2′ 6″ (a wall 9″);
