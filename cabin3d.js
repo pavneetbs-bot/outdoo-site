@@ -181,7 +181,7 @@ function curtains(wg, sf, runs, lay, H, T) {   /* 365 (owner): curtains / blinds
 function inWalls(g, lay, sides) {   /* 364: inside face of every solid wall panel — paint / wallpaper, and one feature wall */
   const s0 = lay.inside && lay.inside.walls; if (!s0 || !s0.on) return; const ft = s0.feat && s0.feat !== 'none' ? s0.feat : null;
   const fs = !ft ? null : s0.on2 === 'bed' ? (sides.bed || 'back') : s0.on2 === 'tv' ? (sides.tv || 'left') : s0.on2 === 'gym' ? (sides.gym || 'back') : s0.on2;
-  for (const sd of SIDES) { const wg = g.getObjectByName('wall-' + sd); if (!wg) continue; const m = sd === fs ? finMat(ft === 'wallpaper' ? 'fwp' : ft) : finMat(s0.fin);
+  const WDS = (lay.inside && lay.inside.wdes) || {}; for (const sd of SIDES) { const wg = g.getObjectByName('wall-' + sd); if (!wg) continue; const m = sd === fs && !WDS[sd] ? finMat(ft === 'wallpaper' ? 'fwp' : ft) : finMat(s0.fin);
     wg.children.forEach(o => { if (!o.isMesh || o.userData.inF == null) return; const f = o.userData.inF; if (Array.isArray(o.material)) { o.material = o.material.slice(); o.material[f] = m; } else { const out = o.material; o.material = [0, 1, 2, 3, 4, 5].map(i => i === f ? m : out); } }); } }
 function dfrMat() { return M.dfr || (M.dfr = new THREE.MeshPhysicalMaterial({ color: 0xEDF2F3, roughness: 0.75, transparent: true, opacity: 0.9, side: THREE.DoubleSide })); }
 function pdoor3(g, p, w, d, DH, dep) {   /* 380 (owner): every kind of door in a partition */
@@ -843,7 +843,7 @@ function drawPlot(tg, t) {
 // 193j: things around the cabin (sofa, planters, a pergola…) drawn by space3d's own models, loaded the first time they're needed
 let AROUND = null, AROUND_LOADING = false;
 function aroundOn(tg, t, y) {
-  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=360').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
+  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=362').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
   try { const r = AROUND(t.around, { sel: t.asel != null ? t.asel : null, labels: !t.nolab }); r.g.position.y = y; tg.add(r.g); } catch (e) { if (window.console) console.warn(e); }
 }
 function itemAt(hits) { const h = hits[0]; if (!h) return null; let o = h.object, hd = null; while (o) { if (hd == null && o.userData && o.userData.it != null) hd = o; if (o.name === 'planitems') return hd; o = o.parent; } return null; }
@@ -923,11 +923,12 @@ function artWalls(g, c, lay, L, W, H, T) {
   for (const nm of ['furn', 'rfurn', 'places']) { const gr = g.getObjectByName(nm); if (gr) gr.children.forEach(ch => { const b = new THREE.Box3().setFromObject(ch); if (!b.isEmpty()) OB.push([b.min.x, b.min.z, b.max.x, b.max.z, b.max.y]); }); }
   g.children.forEach(ch => { if (ch.name === 'ac') { const b = new THREE.Box3().setFromObject(ch); OB.push([b.min.x, b.min.z, b.max.x, b.max.z, 99]); } });
   const FR = M.artFr || (M.artFr = (() => { const m = new THREE.MeshStandardMaterial({ color: 0x1E1C1A, roughness: 0.5 }); m.userData = { keep: 1, pbrNo: 1 }; return m; })());
-  const ag = new THREE.Group(); ag.name = 'art'; g.add(ag); let seed = 1;
+  const ag = new THREE.Group(); ag.name = 'art'; g.add(ag); let seed = 1; const zg = new THREE.Group(); zg.name = 'wzone'; g.add(zg); const WDS = (lay.inside || {}).wdes || {};
   for (const side of ['back', 'left', 'right', 'front']) {
-    const len = side === 'front' || side === 'back' ? L : W, sf = sideFrame(side, L, W), ks = (lay.walls || {})[side] || [], rec = { side, fin: side === fs ? 'feature' : (s0.on && s0.fin === 'wallpaper' ? 'wallpaper' : 'paint'), feat: side === fs ? ft : null, n: 0, off: !!off[side] || !all, why: '' };
+    const WD = lay.use ? null : WDS[side], fsS = WD && fs === side ? null : fs;   /* 514: a wall designed on its own 2D keeps only what was put on it */
+    const len = side === 'front' || side === 'back' ? L : W, sf = sideFrame(side, L, W), ks = (lay.walls || {})[side] || [], rec = { side, len, H, wd: !!WD, hand: !!(WD && Array.isArray(WD.art)), cut: [], near: [], acs: [], arts: [], fin: side === fsS ? 'feature' : (s0.on && s0.fin === 'wallpaper' ? 'wallpaper' : 'paint'), feat: side === fsS ? ft : null, n: 0, off: !!off[side] || !all, why: '' };
     ARTSIDE.push(rec); rec.items = FURN.filter(f => { const r = f.body || f.r; if (!r) return false; const d = side === 'back' ? r[1] - T : side === 'front' ? W - T - r[3] : side === 'left' ? r[0] - T : L - T - r[2]; return d < 1; }).map(f => f.key); rec.ac = ACS.filter(a => a.side === side).length; rec.win = (Array.isArray(lay.wins) ? lay.wins : []).filter(x => x && x.side === side).length + ks.filter(k => /window/.test(k)).length;
-    if (side === fs) { rec.why = 'feature'; continue; }
+    
     let free = [], cut = [];   // solid stretches of this wall
     for (let i = 0; i < ks.length;) { let j = i; while (j > 0 && ks[j] === '-') j--; const k = ks[j], sp = ks[i] === '-' ? 1 : spanOf(c, k), b = bayOf(c, k), a = i * bay, e = Math.min(len, (i + sp) * bay); if (b && !b.glass && !b.door && !/window|vent|open|cutx|slide|fold/.test(k)) free.push([a, e]); else cut.push([a, e]); i += sp; }
     const SUB = cut.concat(((lay.open || {})[side] || []).map(q => [+q[0], +q[1]]));
@@ -935,6 +936,26 @@ function artWalls(g, c, lay, L, W, H, T) {
     // things against this wall (within 2 ft of its inside face), in u along the wall
     const near = []; for (const o of OB) { let d, p0, p1; if (side === 'back') { d = o[1] - T; p0 = o[0]; p1 = o[2]; } else if (side === 'front') { d = W - T - o[3]; p0 = o[0]; p1 = o[2]; } else if (side === 'left') { d = o[0] - T; p0 = W - o[3]; p1 = W - o[1]; } else { d = L - T - o[2]; p0 = W - o[3]; p1 = W - o[1]; }
       if (d < 2 && p1 > 0 && p0 < len) near.push([p0, p1, o[4]]); }
+    { let i0 = 0; for (let i = 0; i < ks.length;) { let j = i; while (j > 0 && ks[j] === '-') j--; const k = ks[j], sp = ks[i] === '-' ? 1 : spanOf(c, k), b = bayOf(c, k), a = i * bay, e = Math.min(len, (i + sp) * bay);   /* 514: what the wall's own 2D shows, with heights */
+        if (k === 'window') { const z = (lay.winsz || {})[side + ':' + i]; let x0 = a + (e - a) * 0.18, x1 = e - (e - a) * 0.18, w0 = 3, w1 = 6.4; if (z) { const ww = Math.min(+z[0] || 2.5, e - a - 0.3), m = (a + e) / 2; x0 = m - ww / 2; x1 = m + ww / 2; w0 = Math.max(+z[2] || 3, 0.3); w1 = Math.min(H - 0.3, w0 + (+z[1] || 3.5)); } rec.cut.push([x0, x1, w0, w1, 'Window']); }
+        else if (!b || b.glass || b.door || /vent|open|cutx|slide|fold/.test(k)) rec.cut.push([a, e, 0, H, b && b.door || /slide|fold/.test(k) ? 'Door' : /open|cutx/.test(k) || !b ? 'Open' : 'Glass']);
+        i += sp; i0++; }
+      for (const q of ((lay.open || {})[side] || [])) rec.cut.push([+q[0], +q[1], 0, H, 'Open']);
+      for (const x of (Array.isArray(lay.wins) ? lay.wins : [])) if (x && x.side === side) { const u0 = Math.max(0, +x.u || 0), s1 = +x.s || 3; rec.cut.push([u0, Math.min(len, u0 + (+x.w || 3)), s1, Math.min(H, s1 + (+x.h || 3.5)), 'Window']); }
+      for (const a of ACS) if (a.side === side) rec.acs.push([a.u - 1.4, a.u + 1.4, H - 1.73, H - 0.77]);
+      const FB = FURN.filter(f => f.body).map(f => { const r = f.body; return { key: f.key, p: side === 'front' || side === 'back' ? [r[0], r[2]] : [W - r[3], W - r[1]] }; });
+      for (const q of near) { if (q[1] - q[0] < 0.2) continue; let kk = ''; for (const f of FB) { const ov = Math.min(q[1], f.p[1]) - Math.max(q[0], f.p[0]); if (ov > 0.5 * Math.min(q[1] - q[0], f.p[1] - f.p[0])) { kk = f.key; break; } } rec.near.push([Math.max(0, q[0]), Math.min(len, q[1]), q[2], kk]); } }
+    if (WD) { wallZones(zg, WD, side, sf, len, H, T, rec.cut); }
+    const zTh = (u0, u1, y0, y1) => { let m = 0; if (WD && Array.isArray(WD.z)) for (const z of WD.z) if (z && +z.u0 < u1 && +z.u1 > u0 && +z.y0 < y1 && +z.y1 > y0) m = Math.max(m, ZTH[z.k] || 0.01); return m; };
+    if (WD && (Array.isArray(WD.art) || Array.isArray(WD.sh))) { let n = 0;   /* 514: paintings / shelves put by hand on the wall's 2D */
+      for (const a of (Array.isArray(WD.art) ? WD.art : [])) { if (!a) continue; const fw = Math.max(0.6, +a.w || 2), h = Math.max(0.6, +a.h || 2.6), u = +a.u || len / 2, yc = +a.y || 5.2, pal = a.pal != null ? (+a.pal) % ART_PAL.length : (Math.round(+a.p || seed) * 3 + side.length) % ART_PAL.length, [x, z] = sf.at(u, -(T + 0.05 + zTh(u - fw / 2, u + fw / 2, yc - h / 2, yc + h / 2))), fr = 0.07;
+        const pc = new THREE.Group(); pc.position.set(x, yc, z); pc.rotation.y = side === 'front' ? Math.PI : side === 'back' ? 0 : side === 'left' ? Math.PI / 2 : -Math.PI / 2; ag.add(pc);
+        const cvs = new THREE.Mesh(new THREE.PlaneGeometry(fw - 2 * fr, h - 2 * fr), artTex(Math.round(+a.p || seed), pal)); seed++; cvs.position.z = 0.051; pc.add(cvs);
+        box(pc, fw, fr, 0.1, 0, h / 2 - fr / 2, 0, FR, false); box(pc, fw, fr, 0.1, 0, -h / 2 + fr / 2, 0, FR, false); box(pc, fr, h, 0.1, -fw / 2 + fr / 2, 0, 0, FR, false); box(pc, fr, h, 0.1, fw / 2 - fr / 2, 0, 0, FR, false); box(pc, fw - 2 * fr, h - 2 * fr, 0.02, 0, 0, 0.035, FR, false);
+        ART.push({ side, u, w: fw, h, y: yc, p: Math.round(+a.p || seed - 1), pal }); n++; }
+      for (const sh of (Array.isArray(WD.sh) ? WD.sh : [])) { if (!sh) continue; const sw = Math.max(1, +sh.w || 3), u = +sh.u || len / 2, y = +sh.y || 5, [x, z] = sf.at(u, -(T + 0.375 + zTh(u - sw / 2, u + sw / 2, y - 0.1, y + 0.1))); shelf3(ag, x, y, z, side, sw); }
+      rec.n = n; rec.arts = ART.filter(a => a.side === side).map(a => ({ u: a.u, y: a.y, w: a.w, h: a.h, p: a.p, pal: a.pal })); if (!n) rec.why = 'hand'; if (Array.isArray(WD.art)) continue; }
+    if (side === fsS) { rec.why = 'feature'; continue; }
     const tall = near.filter(q => q[2] >= Math.min(5.8, H - 1.6)); SUB.push(...tall);
     let runs = []; for (const f of free) runs = runs.concat(uMinus(f[0], f[1], SUB.map(q => [q[0] - 0.25, q[1] + 0.25])));
     // merge touching solid stretches (bay joints)
@@ -950,15 +971,30 @@ function artWalls(g, c, lay, L, W, H, T) {
       const gw = n * fw + (n - 1) * 0.25; let cu = (a + e) / 2;   // over the sofa / bed when one is there
       const big = low.filter(q => q[2] > 1.2).sort((p, q) => (q[1] - q[0]) - (p[1] - p[0]))[0]; if (big) cu = Math.min(e - gw / 2, Math.max(a + gw / 2, (big[0] + big[1]) / 2));
       const yc = Math.min(top - h / 2, Math.max(bot0 + h / 2, 5.1)), pal = (seed * 3 + side.length) % ART_PAL.length;
-      for (let i = 0; i < n; i++) { const u = cu - gw / 2 + fw / 2 + i * (fw + 0.25), [x, z] = sf.at(u, -(T + 0.05)), ax = sf.along === 'x', fr = 0.07;
+      for (let i = 0; i < n; i++) { const u = cu - gw / 2 + fw / 2 + i * (fw + 0.25), [x, z] = sf.at(u, -(T + 0.05 + zTh(u - fw / 2, u + fw / 2, yc - h / 2, yc + h / 2))), ax = sf.along === 'x', fr = 0.07;
         const pc = new THREE.Group(); pc.position.set(x, yc, z); pc.rotation.y = side === 'front' ? Math.PI : side === 'back' ? 0 : side === 'left' ? Math.PI / 2 : -Math.PI / 2; ag.add(pc);
-        const cvs = new THREE.Mesh(new THREE.PlaneGeometry(fw - 2 * fr, h - 2 * fr), artTex(seed++, pal)); cvs.position.z = 0.051; pc.add(cvs);
+        const sd0 = seed++, cvs = new THREE.Mesh(new THREE.PlaneGeometry(fw - 2 * fr, h - 2 * fr), artTex(sd0, pal)); cvs.position.z = 0.051; pc.add(cvs);
         box(pc, fw, fr, 0.1, 0, h / 2 - fr / 2, 0, FR, false); box(pc, fw, fr, 0.1, 0, -h / 2 + fr / 2, 0, FR, false); box(pc, fr, h, 0.1, -fw / 2 + fr / 2, 0, 0, FR, false); box(pc, fr, h, 0.1, fw / 2 - fr / 2, 0, 0, FR, false);
         box(pc, fw - 2 * fr, h - 2 * fr, 0.02, 0, 0, 0.035, FR, false);
-        ART.push({ side, u, w: fw, h, y: yc }); }
+        ART.push({ side, u, w: fw, h, y: yc, p: sd0, pal }); }
       rec.n += n; any = true; }
+    rec.arts = ART.filter(a => a.side === side).map(a => ({ u: a.u, y: a.y, w: a.w, h: a.h, p: a.p, pal: a.pal }));
     if (!any) rec.why = RU.length ? 'small' : 'none'; }
 }
+/* 514 (owner): a wall designed on its own 2D — finish zones (wallpaper / fluted / stone / slats / mural / mirror / paint) over the inside face, cut round glass, doors and windows */
+const ZTH = { fluted: 0.06, slats: 0.08, stone: 0.08, mirror: 0.025, wallpaper: 0.012, fwp: 0.012, paint: 0.012 };
+function rsub(R, C) { let out = [R]; for (const c of C) { const nx = []; for (const r of out) { if (c[0] >= r[1] || c[1] <= r[0] || c[2] >= r[3] || c[3] <= r[2]) { nx.push(r); continue; }
+      if (c[0] > r[0]) nx.push([r[0], c[0], r[2], r[3]]); if (c[1] < r[1]) nx.push([c[1], r[1], r[2], r[3]]); const a = Math.max(r[0], c[0]), b = Math.min(r[1], c[1]); if (c[2] > r[2]) nx.push([a, b, r[2], c[2]]); if (c[3] < r[3]) nx.push([a, b, c[3], r[3]]); } out = nx; } return out.filter(r => r[1] - r[0] > 0.02 && r[3] - r[2] > 0.02); }
+function wallZones(zg, WD, side, sf, len, H, T, cut) { const Z = Array.isArray(WD.z) ? WD.z : [];
+  Z.forEach((z, zi) => { if (!z || !z.k) return; const r = [Math.max(0, +z.u0 || 0), Math.min(len, +z.u1 || 0), Math.max(0, +z.y0 || 0), Math.min(H, +z.y1 || 0)]; if (r[1] - r[0] < 0.05 || r[3] - r[2] < 0.05) return;
+    const th = ZTH[z.k] || 0.012, bm = finMat(z.k);
+    for (const p of rsub(r, cut.map(q => [q[0], q[1], q[2], q[3]]))) { const w = p[1] - p[0], h = p[3] - p[2], m = bm.clone(); if (bm.map) { m.map = bm.map.clone(); m.map.needsUpdate = true; m.map.repeat.set(bm.map.repeat.x * w / 4, bm.map.repeat.y * h / 8.5); } m.userData = { keep: 1, pbrNo: 1 };
+      const [x, zz] = sf.at((p[0] + p[1]) / 2, -(T + th / 2 + 0.004 + zi * 0.002)), ax = sf.along === 'x'; const mm = box(zg, ax ? w : th, h, ax ? th : w, x, (p[2] + p[3]) / 2, zz, m, false); if (mm) mm.userData.wz = 1; } }); }
+function shelf3(g, x, y, z, side, w) { const sg = new THREE.Group(); sg.position.set(x, y, z); sg.rotation.y = side === 'front' ? Math.PI : side === 'back' ? 0 : side === 'left' ? Math.PI / 2 : -Math.PI / 2; g.add(sg);   /* 514: a floating oak shelf with a few things on it */
+  const OK = M.shOak || (M.shOak = (() => { const m = new THREE.MeshStandardMaterial({ color: 0xB08660, roughness: 0.6 }); m.userData = { keep: 1, pbrNo: 1 }; return m; })()); box(sg, w, 0.12, 0.75, 0, 0, 0, OK);
+  const C = [0xC26445, 0x55634A, 0xEADCC8, 0x2E2E2E, 0xD9A441]; let u = -w / 2 + 0.3, i = 0; while (u < w / 2 - 0.4) { const kd = i % 3; if (kd === 0) { for (let b = 0; b < 4; b++) box(sg, 0.09, 0.55 + (b % 2) * 0.1, 0.5, u + b * 0.1, 0.33 + (b % 2) * 0.05, 0, mat(C[(i + b) % 5]), false); u += 0.7; }
+    else if (kd === 1) { const v = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 0.6, 16), mat(0xEDE6DA)); v.position.set(u + 0.15, 0.36, 0); sg.add(v); u += 0.6; }
+    else { const pt = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.13, 0.3, 14), mat(0x8A5A44)); pt.position.set(u + 0.15, 0.21, 0); sg.add(pt); const lf = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), mat(0x55634A)); lf.position.set(u + 0.15, 0.5, 0); sg.add(lf); u += 0.65; } i++; } }
 function artPlan(c, lay) {   // what goes on each wall — for the panel, without drawing
   let j0 = ''; try { j0 = JSON.stringify(lay); } catch (e) {} if (ARTJ.has(j0)) return ARTJ.get(j0); const sv = [FURN.slice(), MISS.slice(), ACS.slice(), ART.slice(), ARTSIDE];
   let out = []; try { const f = lay.inside && ((lay.inside.furn && lay.inside.furn.on) || lay.inside.staff) ? 'custom' : 'none'; build(c, lay, { bare: true, furn: f }); out = ARTSIDE; } catch (e) { console.warn('[cabin3d] artPlan', e); }
