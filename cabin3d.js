@@ -851,7 +851,7 @@ function drawPlot(tg, t) {
 // 193j: things around the cabin (sofa, planters, a pergola…) drawn by space3d's own models, loaded the first time they're needed
 let AROUND = null, AROUND_LOADING = false;
 function aroundOn(tg, t, y) {
-  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=367').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
+  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=368').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
   try { const r = AROUND(t.around, { sel: t.asel != null ? t.asel : null, labels: !t.nolab }); r.g.position.y = y; tg.add(r.g); } catch (e) { if (window.console) console.warn(e); }
 }
 function itemAt(hits) { const h = hits[0]; if (!h) return null; let o = h.object, hd = null; while (o) { if (hd == null && o.userData && o.userData.it != null) hd = o; if (o.name === 'planitems') return hd; o = o.parent; } return null; }
@@ -1051,12 +1051,13 @@ function roomsOf(c, lay, L, W) {
 }
 /* 388 (owner): a piece's own size (width / length ± on the 2D) and, when it doesn't fit with its walking space, the piece alone */
 function boxOf(g) { g.updateMatrixWorld(true); return new THREE.Box3().setFromObject(g); }
-function reanchor(mk, sx, sz, D2, back) { return () => { const inner = mk(); inner.scale.set(sx, 1, sz); const b = boxOf(inner); inner.position.x = -(b.min.x + b.max.x) / 2; inner.position.z = -D2 / 2 + back - b.min.z; const o = F(); o.add(inner); return o; }; }
+function reanchor(mk, sx, sz, D2, back, sy) { return () => { const inner = mk(); inner.scale.set(sx, sy || 1, sz); const b = boxOf(inner); inner.position.x = -(b.min.x + b.max.x) / 2; inner.position.z = -D2 / 2 + back - b.min.z; const o = F(); o.add(inner); return o; }; }
 function custT(T, A) { if (!T || !T.length) return T; const out = [], fb = [];
   T.forEach((t, ti) => { const b = boxOf(t[0]()), bw = b.max.x - b.min.x, bd = b.max.z - b.min.z, back = Math.max(0, b.min.z + t[2] / 2); if (bw < 0.1 || bd < 0.1) { out.push(t); return; }
     const aw = A && +A.w > 0.5 ? +A.w : bw, ad = A && +A.d > 0.5 ? +A.d : bd, sx = aw / bw, sz = ad / bd, W2 = Math.max(aw, t[1] - bw + aw), D2 = Math.max(ad, t[2] - bd + ad);
-    if (!A || ti === 0) out.push(A ? [reanchor(t[0], sx, sz, D2, back), W2, D2, t[3]] : t);
-    if (!A || ti === 0) fb.push([reanchor(t[0], sx, sz, ad + 0.04, 0.02), aw + 0.04, ad + 0.04, t[3] === 'c' ? 'c' : t[3]]); });
+    const sy = A && +A.y > 0.2 ? Math.max(0.5, Math.min(2, +A.y)) : 1;   /* 521b (owner): a corner resize scales the height too — the piece keeps its proportion */
+    if (!A || ti === 0) out.push(A ? [reanchor(t[0], sx, sz, D2, back, sy), W2, D2, t[3]] : t);
+    if (!A || ti === 0) fb.push([reanchor(t[0], sx, sz, ad + 0.04, 0.02, sy), aw + 0.04, ad + 0.04, t[3] === 'c' ? 'c' : t[3]]); });
   return fb; }   /* 432 (owner: "circulation space ka logic hata do"): every piece is placed by its own body only — no walking space round it (only door openings stay clear) */
 /* 420 (owner: "cabin ke andar har element chipak jae"): every solid wall inside the cabin as polygons (outer walls less openings / open / cut bays, the slanted wall, the joined gaps' outer walls, partitions, washroom / WC / storage rooms) — and how far a ray goes before it meets one */
 function wallPolys(c, lay, L, W) { const T = /75/.test(String(lay.panel || '')) ? 0.246 : 0.164, TI = lay.ip75 || +((lay.items || {}).ipanel75) > 0 ? 0.246 : 0.164, bay = +(c.bay || 4), CG = cutGeo(c, lay), out = [];
