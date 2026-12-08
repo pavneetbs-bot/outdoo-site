@@ -374,7 +374,7 @@ function build(c, lay, opts) {
   const PRE = new Set(g.children);   /* 361: the setting (terrace / studio) is never cut */
   box(g, L - 0.08, 0.6, W - 0.08, L / 2, -0.3, W / 2, mat('deck')).userData.under = 1;   /* 457: the MS base sits just inside; each side's skin below the wall is the wall's own finish */   /* 453 (owner: "niche black deck jaisa border kyu"): the MS base runs flush under the walls — no 3.6″ ledge round the cabin */
   const ff = String(lay.floor || ''), FL = /wood|plank|laminate/i.test(ff) ? floorTex('wood') : /no finish|client/i.test(ff) ? mat('cement') : /granite/i.test(ff) ? floorTex('granite', L, W) : /tile/i.test(ff) ? floorTex('tiles', L, W) : /vinyl/i.test(ff) || !ff ? floorTex('vinyl') : mat('floor');   /* 502: none picked = vinyl (the price takes the first floor, vinyl); tiles / granite their own look */   // 188: floor finish
-  box(g, L - 0.06, 0.05, W - 0.06, L / 2, 0.02, W / 2, FL, false).userData.under = 1;   /* 457: its edge never shows outside the wall */
+  { const fm9 = box(g, L - 0.06, 0.05, W - 0.06, L / 2, 0.02, W / 2, FL, false); fm9.userData.under = 1; fm9.name = 'cfloor'; }   /* 457: its edge never shows outside the wall */
   /* 428 (owner): the deck under the projection — MS frame + cement board at the cabin floor level, its own floor finish (lay.proj.floor, else the cabin's) */
   const pjS = false && lay.proj && Array.isArray(lay.proj.sides) && lay.proj.floor !== 'none' && c && c.proj && c.proj.deck ? lay.proj.sides.filter(x => SIDES.includes(x)) : [], pjD = +(c && c.proj && c.proj.depth || 1.5);
   if (pjS.length) { const pf = String((lay.proj && lay.proj.floor) || lay.floor || ''), PF = /wood|plank|laminate/i.test(pf) ? floorTex('wood') : /no finish|client/i.test(pf) ? mat('cement') : /vinyl/i.test(pf) ? floorTex('vinyl') : mat('floor'), near = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.05;
@@ -883,7 +883,7 @@ function drawPlot(tg, t) {
 // 193j: things around the cabin (sofa, planters, a pergola…) drawn by space3d's own models, loaded the first time they're needed
 let AROUND = null, AROUND_LOADING = false;
 function aroundOn(tg, t, y) {
-  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=373').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
+  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=377').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
   try { const r = AROUND(t.around, { sel: t.asel != null ? t.asel : null, labels: !t.nolab }); r.g.position.y = y; tg.add(r.g); } catch (e) { if (window.console) console.warn(e); }
 }
 function itemAt(hits) { const h = hits[0]; if (!h) return null; let o = h.object, hd = null; while (o) { if (hd == null && o.userData && o.userData.it != null) hd = o; if (o.name === 'planitems') return hd; o = o.parent; } return null; }
@@ -945,16 +945,16 @@ const SETS = {
 /* 512 (owner): framed abstract paintings on the cabin's inside walls — only where the wall is paint / wallpaper and nothing else is on it (no feature wall, glass, door, window, AC, tall furniture, rooms). Sets of 3 / 2, one on a narrow wall; 3″ clear of wall ends, other frames and furniture. Off per wall: lay.inside.walls.noArt[side] / all: walls.art === false */
 const ART = [], ARTJ = new Map(); let ARTSIDE = [];
 const ART_PAL = [['#C26445', '#55634A', '#EADCC8', '#2E2E2E', '#D9A441'], ['#2F4058', '#E8B4A0', '#F3EDE3', '#9CAF88', '#C9A27E'], ['#8A5A44', '#D6D2C7', '#3E5C5A', '#E7C98F', '#1F1F1F'], ['#B5654A', '#F2E3CF', '#6F7F62', '#D4A373', '#33415C'], ['#7D4E57', '#E9D8C4', '#A3B18A', '#C08552', '#2B2D42']];
-function artTex(seed, pal) { const key = 'art' + seed; if (M[key]) return M[key];
+function artTex(seed, pal, st) { const key = 'art' + seed + (st || ''); if (M[key]) return M[key];
   let s = (seed * 9301 + 49297) % 233280 || 7; const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
-  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 320; const x = cv.getContext('2d'), P = ART_PAL[pal % ART_PAL.length];
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 320; const x = cv.getContext('2d'), AP = (st && ART_ST[st]) || ART_PAL, P = AP[pal % AP.length];
   x.fillStyle = '#FBF8F2'; x.fillRect(0, 0, 256, 320); const m = 22, iw = 256 - 2 * m, ih = 320 - 2 * m;   // white mount round the print
   x.save(); x.beginPath(); x.rect(m, m, iw, ih); x.clip(); x.fillStyle = P[2]; x.fillRect(m, m, iw, ih);
   const kind = Math.floor(rnd() * 4);
   for (let i = 0; i < 6; i++) { x.fillStyle = P[(i + Math.floor(rnd() * 5)) % 5]; x.globalAlpha = 0.75 + rnd() * 0.25; const cx = m + rnd() * iw, cy = m + rnd() * ih, r = 25 + rnd() * 70;
     x.beginPath(); if (kind === 0 || (kind === 3 && i % 2)) x.arc(cx, cy, r, 0, Math.PI * 2); else if (kind === 1) { x.arc(cx, cy, r, Math.PI * (rnd() > 0.5 ? 0 : 1), Math.PI * (rnd() > 0.5 ? 1 : 2)); x.lineTo(cx, cy); } else if (kind === 2) x.rect(cx - r / 2, cy - r, r, r * 1.6); else { x.moveTo(cx - r, cy); x.bezierCurveTo(cx - r, cy - r * 1.2, cx + r, cy - r * 0.4, cx + r * 0.8, cy + r * 0.3); x.bezierCurveTo(cx + r * 0.5, cy + r, cx - r * 0.6, cy + r * 0.8, cx - r, cy); } x.fill(); }
   x.globalAlpha = 1; x.strokeStyle = P[3]; x.lineWidth = 3; x.beginPath(); x.moveTo(m + rnd() * iw, m); x.bezierCurveTo(m + rnd() * iw, m + ih * 0.4, m + rnd() * iw, m + ih * 0.6, m + rnd() * iw, m + ih); x.stroke(); x.restore();
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; const mm = new THREE.MeshStandardMaterial({ map: t, roughness: 0.85 }); mm.userData = { keep: 1, pbrNo: 1 }; return (M[key] = mm); }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; const mm = new THREE.MeshStandardMaterial({ map: t, roughness: 0.85 }); mm.userData = { keep: 1, pbrNo: 1, art: [seed, pal] }; return (M[key] = mm); }
 function artWalls(g, c, lay, L, W, H, T) {
   ART.length = 0; ARTSIDE = []; try { const j = JSON.stringify(lay); if (ARTJ.size > 40) ARTJ.clear(); ARTJ.set(j, ARTSIDE); } catch (e) {}
   const s0 = (lay.inside || {}).walls || {}, all = s0.art !== false && !lay.use, off = s0.noArt || {}, bay = +(c.bay || 4);
@@ -1800,4 +1800,76 @@ export function mumtyCols(t, bk) {   /* 349e (owner): a projection over 4 ft sta
   if (e.l > 4) line(X0 + h, Math.max(Z0 + h, e.b > 4 ? Z0 + h : wz0 + h), X0 + h, Math.min(Z1 - h, e.f > 4 ? Z1 - h : wz1 - h));
   if (e.r > 4) line(X1 - h, Math.max(Z0 + h, e.b > 4 ? Z0 + h : wz0 + h), X1 - h, Math.min(Z1 - h, e.f > 4 ? Z1 - h : wz1 - h));
   return out.filter(p => !(p.x > wx0 - h && p.x < wx1 + h && p.z > wz0 - h && p.z < wz1 + h)).map(p => ({ x: p.x - h, z: p.z - h, w: C, d: C })); }
+
+/* 524 (owner): the inside of a cabin follows the plan's theme — three looks. Contemporary (Modern / Fusion, and the customiser) = as built;
+   Natural (Tropical / Boho / Santorini) = light oak, linen, cane, terracotta, sage; Turkish = dark walnut, sand, kilim colours, antique brass, Iznik tiles.
+   Only colours / patterns change (same materials, same price). Floor, furniture, fittings, art, curtains, washroom / pantry tiles, wall finishes and the false ceiling. */
+const ART_ST = { nat: [['#B86E4E', '#8F9C7A', '#EFE6D6', '#3E3A33', '#D6B98C'], ['#6F7F5E', '#E3C9A8', '#F4EEE3', '#A3573D', '#C9B48E'], ['#C08552', '#A3B18A', '#F2EADB', '#5E4B3C', '#E6CFA7']],
+  tur: [['#1F4E8C', '#B23A2C', '#F3E9D6', '#C9A14A', '#1F5E66'], ['#973A24', '#2D6B8A', '#EFE2C8', '#B8924F', '#2B2B33'], ['#1F5E66', '#C25A3A', '#F4EADA', '#2A3F7A', '#D4AF5A']] };
+const IN_T = { con: { wood: 0x6E4A32, wk: 0.5, tk: 0.7, light: [30, 0.08], fab: [0xB9B2A8, 0x4A4846], dark: 0x1F1F1F, stone: [30, 0.05], acc: null, metal: null },
+  nat: { wood: 0xC39A6E, wk: 0.5, tk: 0.9, light: [38, 0.3], fab: [0xE9E1D0, 0xC9B79A], dark: 0x2E2A26, stone: [34, 0.16], acc: [0x8A9A74, 0xB86E4E], metal: 0xB8924F },
+  tur: { wood: 0x4F3020, wk: 0.45, tk: 0.55, light: [34, 0.36], fab: [0x9A4630, 0x7E3424], dark: 0x33231A, stone: [32, 0.26], acc: [0x2A5A5E, 0x8E3A26], metal: 0x8E6B35 } };
+export const IN_OF = { tropical: 'nat', boho: 'nat', santorini: 'nat', turkish: 'tur', modern: 'con', fusion: 'con' };
+const _hs = {}, _c9 = new THREE.Color();
+function inCol(hex, st, metal, tx, fab) { const T = IN_T[st]; _c9.setHex(hex); _c9.getHSL(_hs, THREE.SRGBColorSpace); const H = _hs.h * 360, S = _hs.s, Lg = _hs.l;
+  if (metal) return T.metal && ((S > 0.25 && H > 25 && H < 60) || S < 0.15) ? T.metal : hex;
+  if (Lg > 0.95) return hex;
+  const to = (t, l, s0) => { _c9.setHex(t); const q = {}; _c9.getHSL(q, THREE.SRGBColorSpace); _c9.setHSL(q.h, s0 != null ? s0 : q.s, Math.max(0.04, Math.min(0.93, l)), THREE.SRGBColorSpace); return _c9.getHex(); };
+  if (S < 0.22 && Lg < 0.3) return to(T.dark, Lg + 0.02);
+  if (fab && !(Lg > 0.45 && Lg < 0.9 && S < 0.45) && Lg > 0.12 && Lg <= 0.45) { if (!T.acc) return hex; return to(T.acc[H > 60 && H < 270 ? 0 : 1], Math.max(0.22, Math.min(0.42, Lg))); }
+  if (fab && Lg > 0.45 && Lg < 0.9 && (S < 0.45)) { _c9.setHex(T.fab[Lg > 0.62 ? 0 : 1]); const q = {}; _c9.getHSL(q, THREE.SRGBColorSpace); return to(Lg > 0.62 ? T.fab[0] : T.fab[1], q.l + (Lg - (Lg > 0.62 ? 0.72 : 0.52)) * 0.4); }
+  if (H >= 10 && H <= 48 && S >= 0.2 && Lg < 0.66) { _c9.setHex(T.wood); const q = {}; _c9.getHSL(q, THREE.SRGBColorSpace); return to(T.wood, q.l + (Lg - 0.42) * (tx ? T.tk : T.wk)); }
+  if (Lg > 0.7) { _c9.setHSL(T.light[0] / 360, Math.min(0.55, T.light[1] * (1.15 - Lg) * 2.2 + S * 0.3), st === 'tur' ? Lg * 0.95 : Lg, THREE.SRGBColorSpace); return _c9.getHex(); }
+  if (S < 0.22) { _c9.setHSL(T.stone[0] / 360, T.stone[1], Lg, THREE.SRGBColorSpace); return _c9.getHex(); }
+  if (!T.acc) return hex; return to(T.acc[H > 60 && H < 270 ? 0 : 1], Math.max(0.22, Math.min(st === 'tur' ? 0.42 : 0.6, Lg))); }
+function inPix(cv, st) { const k = '__px' + st, o = cv[k]; if (o) return o; const c2 = document.createElement('canvas'); c2.width = cv.width; c2.height = cv.height; const x = c2.getContext('2d'); x.drawImage(cv, 0, 0);
+  try { const d = x.getImageData(0, 0, c2.width, c2.height), a = d.data, Q = new Map(); for (let i = 0; i < a.length; i += 4) { const q = ((a[i] >> 2) << 12) | ((a[i + 1] >> 2) << 6) | (a[i + 2] >> 2); let v = Q.get(q); if (v == null) { v = inCol((a[i] << 16) | (a[i + 1] << 8) | a[i + 2], st, false, 1); Q.set(q, v); } a[i] = v >> 16; a[i + 1] = (v >> 8) & 255; a[i + 2] = v & 255; } x.putImageData(d, 0, 0); } catch (e) {}
+  return (cv[k] = c2); }
+function cv9(w, h, f) { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); return c; }
+function iznik(x, X, Y, s, bg, c1, c2, c3) { x.fillStyle = bg; x.fillRect(X, Y, s, s); x.strokeStyle = c1; x.lineWidth = s * 0.05; x.strokeRect(X + s * 0.03, Y + s * 0.03, s * 0.94, s * 0.94); const cx = X + s / 2, cy = Y + s / 2;
+  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; x.fillStyle = c1; x.beginPath(); x.ellipse(cx + Math.cos(a) * s * 0.2, cy + Math.sin(a) * s * 0.2, s * 0.16, s * 0.07, a, 0, 7); x.fill(); }
+  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; x.fillStyle = c3; x.beginPath(); x.ellipse(cx + Math.cos(a) * s * 0.19, cy + Math.sin(a) * s * 0.19, s * 0.08, s * 0.05, a, 0, 7); x.fill(); }
+  x.fillStyle = c2; x.beginPath(); x.arc(cx, cy, s * 0.09, 0, 7); x.fill(); x.fillStyle = c1; [[X, Y], [X + s, Y], [X, Y + s], [X + s, Y + s]].forEach(([a, b]) => { x.beginPath(); x.arc(a, b, s * 0.16, 0, 7); x.fill(); }); }
+const IN_DRAW = {
+  in_wp2: { nat: () => cv9(256, 256, (x, w, h) => { x.fillStyle = '#EFE8DA'; x.fillRect(0, 0, w, h); let sd = 3; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      for (let i = 0; i < 26; i++) { const px = r() * w, py = r() * h, a = r() * 6.3, c = ['#9AA586', '#B7A47F', '#8B9873'][i % 3]; [-w, 0, w].forEach(dx => [-h, 0, h].forEach(dy => { x.save(); x.translate(px + dx, py + dy); x.rotate(a); x.strokeStyle = c; x.fillStyle = c; x.lineWidth = 1.6; x.beginPath(); x.moveTo(0, -16); x.lineTo(0, 16); x.stroke();
+        for (let k = -1; k <= 1; k++) [-1, 1].forEach(sg => { x.beginPath(); x.ellipse(sg * 5, k * 9, 6, 2.6, sg * 0.6, 0, 7); x.fill(); }); x.restore(); })); } }),
+    tur: () => cv9(256, 256, (x, w, h) => { x.fillStyle = '#E4D3B5'; x.fillRect(0, 0, w, h); x.strokeStyle = '#A8643F'; x.lineWidth = 3;
+      for (let i = -1; i <= 2; i++) for (let j = -1; j <= 2; j++) { const cx = i * 128 + (j % 2 ? 64 : 0), cy = j * 128; x.beginPath(); x.moveTo(cx, cy - 64); x.bezierCurveTo(cx + 50, cy - 30, cx + 50, cy + 30, cx, cy + 64); x.bezierCurveTo(cx - 50, cy + 30, cx - 50, cy - 30, cx, cy - 64); x.stroke();
+        x.fillStyle = '#1F5E66'; x.beginPath(); x.moveTo(cx, cy - 22); x.bezierCurveTo(cx + 16, cy - 10, cx + 12, cy + 14, cx, cy + 18); x.bezierCurveTo(cx - 12, cy + 14, cx - 16, cy - 10, cx, cy - 22); x.fill(); x.fillStyle = '#B8924F'; x.beginPath(); x.arc(cx, cy + 24, 4, 0, 7); x.fill(); } }) },
+  in_fwp2: { tur: () => cv9(512, 1024, (x, w, h) => { for (let i = 0; i < 4; i++) for (let j = 0; j < 8; j++) iznik(x, i * 128, j * 128, 128, '#F4EFE4', '#1F4E8C', '#B23A2C', '#2F8A8A'); }) },
+  in_fl: { nat: () => cv9(128, 64, (x, w, h) => { for (let i = 0; i < 8; i++) { const g = x.createLinearGradient(i * 16, 0, i * 16 + 16, 0); g.addColorStop(0, '#B48A5E'); g.addColorStop(0.5, '#D9B98E'); g.addColorStop(1, '#A47A50'); x.fillStyle = g; x.fillRect(i * 16, 0, 16, h); } }),
+    tur: () => cv9(128, 64, (x, w, h) => { for (let i = 0; i < 8; i++) { const g = x.createLinearGradient(i * 16, 0, i * 16 + 16, 0); g.addColorStop(0, '#3A2216'); g.addColorStop(0.5, '#6A4430'); g.addColorStop(1, '#301C12'); x.fillStyle = g; x.fillRect(i * 16, 0, 16, h); } }) },
+  in_chev: { nat: () => cv9(256, 256, (x, w, h) => { const s = 64; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const X = i * s, Y = j * s; x.fillStyle = '#EFE4D2'; x.fillRect(X, Y, s, s); x.fillStyle = '#B86E4E'; x.beginPath(); for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; x.moveTo(X + s / 2, Y + s / 2); x.arc(X + s / 2 + Math.cos(a) * s * 0.22, Y + s / 2 + Math.sin(a) * s * 0.22, s * 0.2, 0, 7); } x.fill();
+      x.fillStyle = '#8A9A74'; [[X, Y], [X + s, Y], [X, Y + s], [X + s, Y + s]].forEach(([a, b]) => { x.beginPath(); x.arc(a, b, s * 0.18, 0, 7); x.fill(); }); x.fillStyle = '#EFE4D2'; x.beginPath(); x.arc(X + s / 2, Y + s / 2, s * 0.08, 0, 7); x.fill(); x.strokeStyle = 'rgba(90,70,50,.35)'; x.lineWidth = 1.5; x.strokeRect(X, Y, s, s); } }),
+    tur: () => cv9(256, 256, (x, w, h) => { for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) iznik(x, i * 64, j * 64, 64, '#F3EEE3', '#1F4E8C', '#B23A2C', '#2F8A8A'); }) },
+  in_tile: { nat: () => cv9(256, 256, (x, w, h) => { x.fillStyle = '#C8C2B4'; x.fillRect(0, 0, w, h); for (let j = 0; j < 8; j++) for (let i = -1; i < 3; i++) { const X = i * 128 + (j % 2) * 64, v = (i * 7 + j * 5) % 5; x.fillStyle = ['#9FAE90', '#A9B79A', '#93A385', '#B1BEA2', '#A2B093'][(v + 5) % 5]; x.fillRect(X + 2, j * 32 + 2, 124, 28); x.fillStyle = 'rgba(255,255,255,.18)'; x.fillRect(X + 6, j * 32 + 5, 116, 4); } }),
+    tur: () => cv9(256, 256, (x, w, h) => { for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) iznik(x, i * 64, j * 64, 64, '#F4EFE4', '#1F4E8C', '#B23A2C', '#2F8A8A'); }) },
+  flc_tiles: { nat: () => cv9(512, 512, (x, w, h) => { let sd = 21; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647; x.fillStyle = '#D9C9B0'; x.fillRect(0, 0, w, h); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const v = r(); x.fillStyle = `rgb(${178 + v * 26 | 0},${104 + v * 20 | 0},${72 + v * 14 | 0})`; x.fillRect(i * 128 + 4, j * 128 + 4, 120, 120); for (let k = 0; k < 120; k++) { x.fillStyle = `rgba(90,40,20,${r() * 0.12})`; x.fillRect(i * 128 + 4 + r() * 118, j * 128 + 4 + r() * 118, 3, 3); } } }),
+    tur: () => cv9(512, 512, (x, w, h) => { for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { const X = i * 64, Y = j * 64, s = 64; x.fillStyle = '#EADBC2'; x.fillRect(X, Y, s, s); x.fillStyle = (i + j) % 2 ? '#973A24' : '#1F5E66'; x.beginPath(); x.moveTo(X + s / 2, Y + 6); x.lineTo(X + s - 6, Y + s / 2); x.lineTo(X + s / 2, Y + s - 6); x.lineTo(X + 6, Y + s / 2); x.closePath(); x.fill();
+      x.fillStyle = '#EADBC2'; x.beginPath(); x.arc(X + s / 2, Y + s / 2, 9, 0, 7); x.fill(); x.fillStyle = '#B8924F'; x.beginPath(); x.arc(X + s / 2, Y + s / 2, 4, 0, 7); x.fill(); x.fillStyle = '#2B2B33'; [[X, Y], [X + s, Y], [X, Y + s], [X + s, Y + s]].forEach(([a, b]) => { x.beginPath(); x.arc(a, b, 7, 0, 7); x.fill(); }); x.strokeStyle = 'rgba(80,60,40,.4)'; x.lineWidth = 1.2; x.strokeRect(X, Y, s, s); } }) } };
+const plk9 = (cs, gr) => () => cv9(256, 256, (x) => { for (let r = 0; r < 8; r++) { let px = -((r * 71) % 256); while (px < 256) { const w = 150 + ((r * 37 + Math.abs(px)) % 70); x.fillStyle = cs[(r * 3 + Math.abs(px)) % 4]; x.fillRect(px, r * 32, w, 32); x.fillStyle = gr; for (let k = 0; k < 4; k++) x.fillRect(px + 8, r * 32 + 6 + k * 6, w - 16, 1); x.fillStyle = 'rgba(0,0,0,.28)'; x.fillRect(px + w - 2, r * 32, 2, 32); px += w; } x.fillStyle = 'rgba(0,0,0,.3)'; x.fillRect(0, r * 32, 256, 1); } });
+Object.assign(IN_DRAW, { fl_vinyl: { con: plk9(['#8A6346', '#7E5A3E', '#94694A', '#835E42'], 'rgba(40,20,8,.12)'), nat: plk9(['#D8BC93', '#CFB088', '#DEC39C', '#D2B58C'], 'rgba(90,60,25,.09)'), tur: plk9(['#5C3826', '#523020', '#65402B', '#573423'], 'rgba(20,8,2,.14)') } });
+IN_DRAW.fl_wood = IN_DRAW.fl_vinyl;
+const flu9 = (hex) => () => cv9(128, 8, (x) => { const c = new THREE.Color(hex), rgb = f => `rgb(${Math.min(255, Math.round(c.r * 255 * f))},${Math.min(255, Math.round(c.g * 255 * f))},${Math.min(255, Math.round(c.b * 255 * f))})`, gr = x.createLinearGradient(0, 0, 128, 0); gr.addColorStop(0, rgb(0.62)); gr.addColorStop(0.12, rgb(0.92)); gr.addColorStop(0.5, rgb(1.08)); gr.addColorStop(0.88, rgb(0.92)); gr.addColorStop(1, rgb(0.62)); x.fillStyle = gr; x.fillRect(0, 0, 128, 8); });
+IN_DRAW.flgw = { nat: flu9(0xD2B48A), tur: flu9(0x5E3A26) };
+const IN_CEIL = { nat: () => cv9(128, 128, (x, w, h) => { x.fillStyle = '#7A5A3A'; x.fillRect(0, 0, w, h); for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) { const X = i * 16, Y = j * 16, hz = (i + j) % 2; x.fillStyle = hz ? '#D7BC8E' : '#CDAF80'; if (hz) x.fillRect(X + 1, Y + 4, 14, 8); else x.fillRect(X + 4, Y + 1, 8, 14); } x.strokeStyle = '#B79568'; x.lineWidth = 3; x.strokeRect(1, 1, w - 2, h - 2); }),
+  tur: () => cv9(256, 256, (x, w, h) => { x.fillStyle = '#4F3020'; x.fillRect(0, 0, w, h); x.fillStyle = '#6A4430'; x.fillRect(14, 14, w - 28, h - 28); x.strokeStyle = '#B8924F'; x.lineWidth = 4; const c = w / 2, R = 92; x.beginPath(); for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, rr = i % 2 ? R * 0.62 : R; x.lineTo(c + Math.cos(a) * rr, c + Math.sin(a) * rr); } x.closePath(); x.stroke();
+    x.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + Math.PI / 8; x.lineTo(c + Math.cos(a) * R * 0.45, c + Math.sin(a) * R * 0.45); } x.closePath(); x.fillStyle = '#1F5E66'; x.fill(); x.stroke(); x.strokeStyle = '#8E6B35'; x.lineWidth = 3; x.strokeRect(14, 14, w - 28, h - 28); }) };
+export function inDress(g, st) { if (!g || !IN_T[st]) return; const CAN = new Map(); for (const k in M) { if (k.startsWith('__')) continue; const v = M[k]; if (typeof HTMLCanvasElement !== 'undefined' && v instanceof HTMLCanvasElement) CAN.set(v, k); else if (v && v.map && v.map.image && !CAN.has(v.map.image)) CAN.set(v.map.image, k); }
+  const IN = new Set(); g.traverse(o => { if (['places', 'furn', 'rfurn', 'art', 'wzone', 'ceiling', 'lights'].includes(o.name)) o.traverse(q => IN.add(q)); });
+  const SKIP = new Set([M.acW, M.acK, M.mir, M.in_mir]);
+  const sw = (m, curt) => { if (!m || SKIP.has(m) || m.userData.inSt) return m; if (m.emissive && m.emissiveIntensity > 0 && m.emissive.getHex() > 0) return m; if (m.transparent && !curt && !m.map) return m; if (m.clearcoat > 0.5 && !m.map) return m;
+    const ck = '__in' + st + m.uuid; if (M[ck]) return M[ck]; const n = m.clone(); n.userData = Object.assign({}, m.userData, { inSt: st, inKey: m.map && m.map.image ? (CAN.get(m.map.image) || '?') : '' });
+    if (m.map && m.map.image) { const img = m.map.image, key = CAN.get(img) || '', art = m.userData && m.userData.art; let c2 = null;
+      if (art) { const a = artTex(art[0], art[1], st); n.map = a.map; }
+      else { const pre = Object.keys(IN_DRAW).find(p => key === p); if (st === 'con' && pre && /^in_/.test(pre)) { M[ck] = m; return m; } const dk = '__dr' + pre + st; c2 = pre && IN_DRAW[pre][st] ? (M[dk] || (M[dk] = IN_DRAW[pre][st]())) : (pre === 'in_fwp2' ? null : inPix(img, st)); if (c2) { n.map = m.map.clone(); n.map.source = new THREE.Source(c2); n.map.needsUpdate = true; } } }
+    else if (n.color) n.color.setHex(inCol(m.color.getHex(), st, m.metalness > 0.6, false, m.roughness >= 0.85));
+    return (M[ck] = n); };
+  g.traverse(o => { if (!o.isMesh) return; const curt = o.name === 'curtain', fl = o.name === 'cfloor', inside = IN.has(o) || curt || fl;
+    if (o.userData.inF != null && Array.isArray(o.material)) { const a = o.material.slice(); a[o.userData.inF] = sw(a[o.userData.inF]); o.material = a; return; }
+    if (!inside) return; o.material = Array.isArray(o.material) ? o.material.map(m => sw(m, curt)) : sw(o.material, curt); });
+  const cg = st !== 'con' && g.getObjectByName('ceiling'); if (cg) { let best = null, ba = 0; cg.children.forEach(o => { const p = o.geometry && o.geometry.parameters; if (!o.isMesh || !p || !p.width) return; const a = p.width * p.depth; if (a > ba && !(o.material.emissive && o.material.emissive.getHex() > 0)) { ba = a; best = o; } });
+    if (best) { const p = best.geometry.parameters, ck = '__ceil' + st; const base = M[ck] || (M[ck] = (() => { const t = new THREE.CanvasTexture(IN_CEIL[st]()); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; })());
+      const m = new THREE.MeshStandardMaterial({ map: base.clone(), roughness: 0.7 }); m.map.needsUpdate = true; m.map.repeat.set(p.width / (st === 'tur' ? 3 : 2), p.depth / (st === 'tur' ? 3 : 2)); m.userData.inSt = st; best.material = m; } } }
 export const _b508 = () => ({ wardF, credF, tvF, brackK, barIn, finMat });   /* test hook: the furniture builders */
