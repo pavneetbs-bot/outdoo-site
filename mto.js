@@ -857,7 +857,7 @@
     s0.wash = Object.assign({ basin: 'cab', cab: { wall: true, floor: false }, wc: 'wall', shower: 'normal', glass: true, wm: false, tall: false, mirror: true, fan: true, tiles: '5', graf: false, gwall: 'b' }, s0.wash || {});
     s0.pan = Object.assign({ wall: 2, chim: false, tiles: '2', fan: true }, s0.pan || {});
     s0.furn = Object.assign({ on: false, bed: 'queen', stools: true, study: false, ward: true, tv: false }, s0.furn || {});
-    s0.walls = Object.assign({ on: false, fin: 'paint', feat: 'none', on2: 'bed' }, s0.walls || {});
+    s0.walls = Object.assign({ on: false, fin: 'paint', feat: 'none', on2: 'back' }, s0.walls || {});
     s0.rdoor = Object.assign({ wash: 'alu', store: 'alu', staff: 'alu' }, s0.rdoor || {}); s0.curt = Object.assign({ on: false, kind: 'sheer', col: 'white' }, s0.curt || {}); s0.furn.gym = Object.assign({ tread: false, cycle: false, weights: false, mat: false }, s0.furn.gym || {}); s0.store = Object.assign({ on: false, racks: true }, s0.store || {}); s0.sbed = s0.sbed || 'single'; if (!s0.elec) { var u0 = lay.use; s0.elec = { ac: 0, s6: u0 === 'wash' ? 1 : u0 === 'store' ? 2 : 4, s16: u0 === 'wash' || u0 === 'store' ? 0 : 1, gey: true, tv: false, inv: false }; } return s0; }
   function cbInsSet(c, lay, w, path, v) {   /* data-cbin="wash.basin:cab" (v '!' flips a yes / no) */
     var s0 = cbIns(lay), ks = path.split('.'), o = s0; for (var i = 0; i < ks.length - 1; i++) o = o[ks[i]] = o[ks[i]] || {};
@@ -975,9 +975,9 @@
   function wzAcc(k, nm, sum, body, at, cur) { at = at || 'data-wzacc'; var o = (at === 'data-wzacc' ? S.wzAcc : cur) === k; return '<div class="wz-acc' + (o ? ' on' : '') + '"><button type="button" class="wz-acch" ' + at + '="' + k + '" aria-expanded="' + o + '"><span><b>' + esc(nm) + '</b><small>' + esc(sum) + '</small></span><i>' + (o ? '▴' : '▾') + '</i></button>' + (o ? '<div class="wz-accb">' + body + '</div>' : '') + '</div>'; }
   var WZ_ACC_CSS = '<style>.wz-acc{border:1px solid #E2D6C4;border-radius:12px;margin:8px 0;background:#fff}.wz-acc.on{border-color:#C26445}.wz-acch{all:unset;box-sizing:border-box;display:flex;width:100%;align-items:center;gap:10px;padding:12px 14px;cursor:pointer}.wz-acch>span{flex:1;display:flex;flex-direction:column;gap:2px}.wz-acch b{font-size:14px;color:#2E2E2E}.wz-acch small{font-size:12px;color:#7A7064}.wz-acch i{font-style:normal;color:#C26445;font-size:13px}.wz-accb{padding:0 12px 12px;border-top:1px solid #F0E8DC}.wz-accb>.wz-lbl:first-child,.wz-accb>p:first-child{margin-top:10px}</style>';
   function inCnt(lay, wash) { var AD = cbIns(lay).adds || {}, n = 0; ADD_G.forEach(function (g) { if ((g[0] === 'Washroom') !== !!wash) return; g[1].forEach(function (z) { n += Math.round(num(AD[z[0]])) || 0; }); }); return n; }
-  function inWallsHtml(c, lay) { var s0 = cbIns(lay), wl = s0.walls, fu = s0.furn, h = '<p class="wz-lbl wz-nb">All walls</p>' + inCards([['paint', 'Paint', 'warm white · standard', 'fin_paint'], ['wallpaper', 'Wallpaper', 'soft leaf print', 'fin_wallpaper']], wl.fin, 'walls.fin');
-    h += '<p class="wz-lbl wz-nb">Feature wall</p>' + inCards([['none', 'No feature wall', '', 'fin_paint'], ['fluted', 'Fluted panels', '', 'ft_fluted'], ['slats', 'Wood slats', '', 'ft_slats'], ['stone', 'Stone cladding', '', 'ft_stone'], ['wallpaper', 'Feature wallpaper', '', 'ft_wallpaper'], ['mirror', 'Mirror wall', 'for a gym / dance corner', 'ft_mirror']], wl.feat, 'walls.feat');
-    if (wl.feat !== 'none') h += '<p class="wz-lbl wz-nb">On which wall</p>' + inChips([].concat(fu.on && fu.bed !== 'none' ? [['bed', 'Behind the bed']] : [], fu.on && fu.tv ? [['tv', 'TV wall']] : [], fu.on && (fu.gym.tread || fu.gym.cycle || fu.gym.weights) ? [['gym', 'Gym corner wall']] : [], [['back', 'Back'], ['left', 'Left'], ['right', 'Right']]), wl.on2, 'walls.on2');
+  function inWallsHtml(c, lay) { var s0 = cbIns(lay), wl = s0.walls, fu = s0.furn, h = '<p class="wz-lbl wz-nb">All walls</p>' + inCards([['paint', 'Paint', 'warm white · standard', 'fin_paint'], ['wallpaper', 'Wallpaper', 'beige, small abstract print', 'fin_wallpaper']], wl.fin, 'walls.fin');
+    h += '<p class="wz-lbl wz-nb">Feature wall</p>' + inCards([['none', 'No feature wall', '', 'fin_paint'], ['fluted', 'Fluted panels', '', 'ft_fluted'], ['slats', 'Wood slats', '', 'ft_slats'], ['stone', 'Stone cladding', '', 'ft_stone'], ['wallpaper', 'Feature wallpaper', 'custom printed — big pastel leaves & flowers', 'ft_wallpaper'], ['mirror', 'Mirror wall', 'for a gym / dance corner', 'ft_mirror']], wl.feat, 'walls.feat');
+    if (wl.feat !== 'none') h += '<p class="wz-lbl wz-nb">On which wall</p>' + inChips([['back', 'Back'], ['front', 'Front'], ['left', 'Left'], ['right', 'Right']], ({ bed: 'back', gym: 'back', tv: 'left' })[wl.on2] || wl.on2, 'walls.on2');
     return h + cbHint(c, lay, 'iwpaper', 'Wallpaper') + ['ifeat_fl', 'ifeat_sl', 'ifeat_st', 'ifeat_wp', 'ifeat_mr'].map(function (k) { return cbHint(c, lay, k, 'Feature wall'); }).join(''); }
   function inAcc(c, lay, w) { var s0 = cbIns(lay), h = WZ_ACC_CSS, PS = cbParts(lay), cu = s0.curt, CK = { sheer: 'Sheer', blackout: 'Blackout', both: 'Sheer + blackout', roller: 'Roller blinds' }, E = s0.elec || {};
     if (cbItem(c, 'ppart') || cbItem(c, 'gpart') || cbItem(c, 'fpart')) h += wzAcc('part', 'Partition walls', PS.length ? PS.length + ' wall' + (PS.length > 1 ? 's' : '') + ' — rooms made on the 2D layout' : 'None — one open room',
@@ -1037,9 +1037,9 @@
       h += '<p class="wz-lbl">Curtains on the glass</p><p class="wz-sub">On every glass wall and window, inside — shown open</p>' + inCards([['sheer', 'Sheer', 'soft light, some privacy', 'cu_sheer'], ['blackout', 'Blackout', 'full privacy, dark room', 'cu_black'], ['both', 'Sheer + blackout', 'two layers, two rods', 'cu_both'], ['roller', 'Roller blinds', 'neat, roll up to the top', 'cu_roll']], cu.kind, 'curt.kind');
       h += '<p class="wz-lbl wz-nb">Colour</p>' + inChips([['white', 'White'], ['beige', 'Beige'], ['grey', 'Grey']], cu.col, 'curt.col') + IN_NOTE.replace('sanitary fittings, taps, appliances and indoor furniture', 'curtains, blinds and indoor furniture'); }
     if (wl.on && !w._acc) {
-      h += '<p class="wz-lbl">Walls inside</p><p class="wz-lbl wz-nb">All walls</p>' + inCards([['paint', 'Paint', 'warm white', 'fin_paint'], ['wallpaper', 'Wallpaper', 'soft leaf print', 'fin_wallpaper']], wl.fin, 'walls.fin');
-      h += '<p class="wz-lbl wz-nb">Feature wall</p>' + inCards([['none', 'None', '', 'fin_paint'], ['fluted', 'Fluted panels', '', 'ft_fluted'], ['slats', 'Wood slats', '', 'ft_slats'], ['stone', 'Stone cladding', '', 'ft_stone'], ['wallpaper', 'Feature wallpaper', '', 'ft_wallpaper'], ['mirror', 'Mirror wall', 'for a gym / dance corner', 'ft_mirror']], wl.feat, 'walls.feat');
-      if (wl.feat !== 'none') h += '<p class="wz-lbl wz-nb">On which wall</p>' + inChips([].concat(fu.on && fu.bed !== 'none' ? [['bed', 'Behind the bed']] : [], fu.on && fu.tv ? [['tv', 'TV wall']] : [], fu.on && (fu.gym.tread || fu.gym.cycle || fu.gym.weights) ? [['gym', 'Gym corner wall']] : [], [['back', 'Back'], ['left', 'Left'], ['right', 'Right']]), wl.on2, 'walls.on2');
+      h += '<p class="wz-lbl">Walls inside</p><p class="wz-lbl wz-nb">All walls</p>' + inCards([['paint', 'Paint', 'warm white', 'fin_paint'], ['wallpaper', 'Wallpaper', 'beige, small abstract print', 'fin_wallpaper']], wl.fin, 'walls.fin');
+      h += '<p class="wz-lbl wz-nb">Feature wall</p>' + inCards([['none', 'None', '', 'fin_paint'], ['fluted', 'Fluted panels', '', 'ft_fluted'], ['slats', 'Wood slats', '', 'ft_slats'], ['stone', 'Stone cladding', '', 'ft_stone'], ['wallpaper', 'Feature wallpaper', 'custom printed — big pastel leaves & flowers', 'ft_wallpaper'], ['mirror', 'Mirror wall', 'for a gym / dance corner', 'ft_mirror']], wl.feat, 'walls.feat');
+      if (wl.feat !== 'none') h += '<p class="wz-lbl wz-nb">On which wall</p>' + inChips([['back', 'Back'], ['front', 'Front'], ['left', 'Left'], ['right', 'Right']], ({ bed: 'back', gym: 'back', tv: 'left' })[wl.on2] || wl.on2, 'walls.on2');
       h += cbHint(c, lay, 'iwpaper', 'Wallpaper') + ['ifeat_fl', 'ifeat_sl', 'ifeat_st', 'ifeat_wp', 'ifeat_mr'].map(function (k) { return cbHint(c, lay, k, 'Feature wall'); }).join('');   /* 271 */
     }
     return h; }
@@ -1294,8 +1294,8 @@
     try { var cv = document.createElement('canvas'); if (!(cv.getContext('webgl2') || cv.getContext('webgl'))) { C3.st = -1; return; } } catch (er) { C3.st = -1; return; }
     C3.st = 1;
     var ready = function () { C3.st = window.Cabin3D ? 2 : -1; if (S && S.pdp && document.getElementById('cbStage')) cbStage(); mount3d(); };   // 3D ready: show its views, furniture and edit bar
-    try { new Function('u', 'return import(u)')('/cabin3d.js?v=341').then(ready, function () { C3.st = -1; }); }   // dynamic import: not touched by the page's <head> changes
-    catch (er) { var sc = document.createElement('script'); sc.type = 'module'; sc.src = '/cabin3d.js?v=341'; sc.onload = ready; sc.onerror = function () { C3.st = -1; }; document.body.appendChild(sc); }
+    try { new Function('u', 'return import(u)')('/cabin3d.js?v=342').then(ready, function () { C3.st = -1; }); }   // dynamic import: not touched by the page's <head> changes
+    catch (er) { var sc = document.createElement('script'); sc.type = 'module'; sc.src = '/cabin3d.js?v=342'; sc.onload = ready; sc.onerror = function () { C3.st = -1; }; document.body.appendChild(sc); }
   }
   function wzIso(c, lay, small) {   // a 3D-looking sketch of the layout (front + right side), like the drawings
     var L = num(lay.L), W = num(lay.W), H = cbH(lay), bay = num(c.bay) || 4, C = 0.866, Sn = 0.5;
@@ -2944,7 +2944,7 @@
   };
   // 193j: things around the cabin / pergola in the designers — the planner's own things and rules (planner.js api) on a plan { site, items }; the design itself is the item marked _me
   var AR = { m: null, st: 0 };
-  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=547').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
+  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=548').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
   function arRe() { try { if (S && isPg(S.id)) p3Draw(); else mount3d(); } catch (e) {} }
   function arOn() { return !!(S && S.site && S.site.kind === 'terrace' && S.o && (isPg(S.id) || (S.studio && PRODS[S.id] && PRODS[S.id].cz.unit === 'cabin'))); }
   function arPlan() {
@@ -4575,7 +4575,7 @@
       window.Pergola3D.show(document.getElementById('pg3St'), S.id, q, { night: P3.night, site: tsOpts(), deck: S.o.deck ? deckSize() : false, studio: DS_SOLO && !S.site, look: DS_SOLO && !S.site && lookArr().length ? lookNow() : null, furn: DS_SOLO || (S.site && S.site.kind === 'terrace') ? '' : S.o.furn === 'lounge' ? 'sofa' : S.o.furn || '' }); window.Pergola3D.resize(); } catch (e) { if (window.console) console.warn(e); } lk2Sync(); return; }
     if (P3.st !== 0) return; P3.st = 1;
     var ready = function () { P3.st = window.Pergola3D ? 2 : -1; p3Draw(); };
-    try { new Function('u', 'return import(u)')('/pergola3d.js?v=310').then(ready, function () { P3.st = -1; }); } catch (e) { P3.st = -1; }
+    try { new Function('u', 'return import(u)')('/pergola3d.js?v=311').then(ready, function () { P3.st = -1; }); } catch (e) { P3.st = -1; }
   }
   window.pg3Open = function (on) {
     if (!S || !isPg(S.id)) return; p3Css(); pgOrdSet(); var ov = document.getElementById('pg3');
@@ -5150,7 +5150,7 @@
   function cu3dDraw0() {   // 199b: the design in 3D at the customer's size, finish colour, pieces and light (space3d preview)
     var el = document.getElementById('cu3d'); if (!el || !S) return; var x = PRODS[S.id], m = x.cz, o = S.o, cp = document.getElementById('cuCap');
     if (cp) cp.textContent = [sizeTxt(m, o), o.colour, o.material && arr(m.materials).length > 1 ? o.material : ''].filter(Boolean).join(' · ') || short(x.n);   // the caption follows typing too
-    if (!CU3.m) { if (!CU3.st) { CU3.st = 1; new Function('u', 'return import(u)')('/space3d.js?v=352').then(function (mm) { CU3.m = mm; cu3dDraw(); }, function () { CU3.st = -1; var st3 = document.querySelector('#cuOv .cu-st'); if (st3) st3.classList.add('photo'); }); } return; }
+    if (!CU3.m) { if (!CU3.st) { CU3.st = 1; new Function('u', 'return import(u)')('/space3d.js?v=353').then(function (mm) { CU3.m = mm; cu3dDraw(); }, function () { CU3.st = -1; var st3 = document.querySelector('#cuOv .cu-st'); if (st3) st3.classList.add('photo'); }); } return; }
     if (CU3.m.pvTod) CU3.m.pvTod(CU.night || false);   // 421
     if (isFs(S.id)) { try { CU3.m.preview(el, [{ sku: S.id, m: m, o: o }], { studio: 'fs', look: lookNow() }); } catch (e) { if (window.console) console.warn(e); } cuFootSeen(); return; }   // 417
     if (isBn(S.id)) { try { CU3.m.preview(el, [{ code: S.id.slice(7), n: num(o.n) || seatLo(m) || 3 }], { studio: 'bench', look: lookNow() }); } catch (e) { if (window.console) console.warn(e); } cuFootSeen(); return; }   // 307
@@ -5459,7 +5459,7 @@
       return t;
     };
     var tw3d = function () { var el = d.querySelector('#tw3d'); if (!el) return; var go = function (mm) { try { if (!st.site) st.site = twSite(); var first = el.dataset.on !== '1'; el.dataset.on = '1'; mm.show(el, { site: st.site, items: [], measure: !!st.meas }, { view: st.meas ? 'top' : '3d', place: false, on: twEv }); setTimeout(function () { try { mm.resize(); if (first) mm.home(); } catch (e) {} }, 60); } catch (e) {} };
-      if (d._s3) return go(d._s3); new Function('u', 'return import(u)')('/space3d.js?v=352').then(function (mm) { d._s3 = mm; go(mm); }, function () {}); };
+      if (d._s3) return go(d._s3); new Function('u', 'return import(u)')('/space3d.js?v=353').then(function (mm) { d._s3 = mm; go(mm); }, function () {}); };
     var twSum = function () {   // 222: every answer under the 3D, each with Change
       var a = st.a, S0 = st.site, tc = function (ty) { if (!S0) return ty === 'lift' ? (a.lift ? a.lw + ' × ' + a.ld + ' ft' : '') : ty === 'room' ? (a.room ? (a.rn || 1) + ' × (' + a.rw + ' × ' + a.rd + ' ft)' : '') : (a.shaft ? (a.sn || 1) + ' × (' + a.sw + ' × ' + a.sd + ' ft)' : '');
         return S0.blocks.filter(function (o) { return o.type === ty; }).map(function (o) { return o.w + ' × ' + o.d + ' ft'; }).join(', '); };

@@ -91,7 +91,19 @@ function grafMat() { return cvMat('in_graf', 512, 512, (x, w, h) => { x.fillStyl
   for (let i = 0; i < 18; i++) { x.fillStyle = C[i % C.length]; x.globalAlpha = 0.85; x.beginPath(); x.ellipse(rn() * w, rn() * h, 30 + rn() * 90, 20 + rn() * 60, rn() * 3, 0, Math.PI * 2); x.fill(); }
   x.globalAlpha = 1; x.lineWidth = 10; x.strokeStyle = '#1F2A44'; for (let i = 0; i < 5; i++) { x.beginPath(); x.moveTo(rn() * w, rn() * h); x.bezierCurveTo(rn() * w, rn() * h, rn() * w, rn() * h, rn() * w, rn() * h); x.stroke(); } }, 1, 1); }
 function finMat(k) { if (k === 'paint') return mat(0xF1ECE3);
-  if (k === 'wallpaper') return cvMat('in_wp', 256, 256, (x, w, h) => { x.fillStyle = '#EFE9DE'; x.fillRect(0, 0, w, h); x.strokeStyle = '#9DB08F'; x.lineWidth = 3; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const cx = i * 64 + (j % 2) * 32, cy = j * 64; x.beginPath(); x.moveTo(cx, cy + 50); x.quadraticCurveTo(cx + 22, cy + 25, cx, cy + 4); x.quadraticCurveTo(cx - 22, cy + 25, cx, cy + 50); x.stroke(); } }, 2, 3);
+  if (k === 'wallpaper') return cvMat('in_wp2', 256, 256, (x, w, h) => { x.fillStyle = '#E9E0D1'; x.fillRect(0, 0, w, h); let sd = 5; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647, C = ['#BFAE91', '#A8957A', '#CBBDA4', '#B3A285'];   /* 509 (owner): normal wallpaper = beige with a small abstract print */
+    const W = (fn) => [-w, 0, w].forEach(dx => [-h, 0, h].forEach(dy => { x.save(); x.translate(dx, dy); fn(); x.restore(); }));
+    for (let i = 0; i < 34; i++) { const px = r() * w, py = r() * h, c = C[i % 4], t = i % 4, z = 9 + r() * 9, a = r() * 6.3; W(() => { x.save(); x.translate(px, py); x.rotate(a); x.strokeStyle = c; x.fillStyle = c; x.lineWidth = 3.2; x.lineCap = 'round';
+      if (t === 0) { x.beginPath(); x.arc(0, 0, z, 0.2, 2.6); x.stroke(); } else if (t === 1) { x.beginPath(); x.arc(0, 0, z * 0.35, 0, 7); x.fill(); } else if (t === 2) { x.beginPath(); x.moveTo(-z, 0); x.bezierCurveTo(-z / 3, -z, z / 3, z, z, 0); x.stroke(); } else { x.fillRect(-z * 0.5, -1.2, z, 2.4); x.fillRect(-1.2, -z * 0.5, 2.4, z); }
+      x.restore(); }); } }, 2, 4);
+  if (k === 'fwp') return cvMat('in_fwp2', 512, 1024, (x, w, h) => { x.fillStyle = '#F3EEE6'; x.fillRect(0, 0, w, h); let sd = 9; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;   /* 509 (owner): feature wallpaper = a custom-printed mural — big pastel leaves + flowers, one print per 4 ft panel, seamless side to side */
+    const W = (fn) => [-w, 0, w].forEach(dx => [-h, 0, h].forEach(dy => { x.save(); x.translate(dx, dy); fn(); x.restore(); }));
+    const leaf = (cx, cy, L, a, c, v) => W(() => { x.save(); x.translate(cx, cy); x.rotate(a); x.fillStyle = c; x.beginPath(); x.moveTo(0, 0); x.bezierCurveTo(L * 0.35, -L * 0.42, L * 0.85, -L * 0.3, L, 0); x.bezierCurveTo(L * 0.85, L * 0.3, L * 0.35, L * 0.42, 0, 0); x.fill(); x.strokeStyle = v; x.lineWidth = 2.5; x.beginPath(); x.moveTo(0, 0); x.lineTo(L * 0.95, 0); x.stroke(); x.lineWidth = 1.4; for (let i = 1; i < 7; i++) { const t = i / 7; x.beginPath(); x.moveTo(L * t, 0); x.lineTo(L * t + L * 0.1, -L * 0.17 * Math.sin(t * 3.1)); x.moveTo(L * t, 0); x.lineTo(L * t + L * 0.1, L * 0.17 * Math.sin(t * 3.1)); x.stroke(); } x.restore(); });
+    const flower = (cx, cy, R, c1, c2, n) => W(() => { x.save(); x.translate(cx, cy); for (let k = 0; k < 3; k++) { const rr = R * (1 - k * 0.28); x.fillStyle = k % 2 ? c2 : c1; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + k * 0.4; x.beginPath(); x.ellipse(Math.cos(a) * rr * 0.55, Math.sin(a) * rr * 0.55, rr * 0.5, rr * 0.3, a, 0, 7); x.fill(); } } x.fillStyle = '#E9C987'; x.beginPath(); x.arc(0, 0, R * 0.14, 0, 7); x.fill(); x.restore(); });
+    const LG = [['#BFD3BC', '#9FB79C'], ['#CFE1D3', '#A9C4B0'], ['#D6DDC2', '#B4BE98'], ['#C5D6D8', '#9DB6BA']], FL = [['#F3C9C6', '#F8DEDB'], ['#F6D6B9', '#FAE6D2'], ['#DCD2EA', '#ECE6F5'], ['#F4E1B5', '#F9EDD0']];
+    for (let i = 0; i < 16; i++) { const g2 = LG[i % 4]; leaf(r() * w, r() * h, 260 + r() * 180, r() * 6.3, g2[0], g2[1]); }
+    for (let i = 0; i < 7; i++) { const f2 = FL[i % 4]; flower(r() * w, r() * h, 95 + r() * 60, f2[0], f2[1], 7 + (i % 3)); }
+    for (let i = 0; i < 8; i++) { const g2 = LG[(i + 1) % 4]; leaf(r() * w, r() * h, 120 + r() * 90, r() * 6.3, g2[0], g2[1]); } }, 1, 1);
   if (k === 'fluted') return cvMat('in_fl', 128, 64, (x, w, h) => { for (let i = 0; i < 8; i++) { const gr = x.createLinearGradient(i * 16, 0, i * 16 + 16, 0); gr.addColorStop(0, '#CFC6B8'); gr.addColorStop(0.5, '#F1ECE3'); gr.addColorStop(1, '#BFB5A6'); x.fillStyle = gr; x.fillRect(i * 16, 0, 16, h); } }, 3, 1);
   if (k === 'slats') return cvMat('in_sl', 128, 64, (x, w, h) => { x.fillStyle = '#2E2620'; x.fillRect(0, 0, w, h); for (let i = 0; i < 8; i++) { x.fillStyle = ['#9A6E48', '#8C6240', '#A3774F'][i % 3]; x.fillRect(i * 16 + 2, 0, 12, h); } }, 3, 1);
   if (k === 'mirror') return M.in_mir || (M.in_mir = new THREE.MeshStandardMaterial({ color: 0xDDE5E8, roughness: 0.05, metalness: 0.95 }));   /* 365: gym mirror wall */
@@ -825,7 +837,7 @@ function drawPlot(tg, t) {
 // 193j: things around the cabin (sofa, planters, a pergola…) drawn by space3d's own models, loaded the first time they're needed
 let AROUND = null, AROUND_LOADING = false;
 function aroundOn(tg, t, y) {
-  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=352').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
+  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=353').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
   try { const r = AROUND(t.around, { sel: t.asel != null ? t.asel : null, labels: !t.nolab }); r.g.position.y = y; tg.add(r.g); } catch (e) { if (window.console) console.warn(e); }
 }
 function itemAt(hits) { const h = hits[0]; if (!h) return null; let o = h.object, hd = null; while (o) { if (hd == null && o.userData && o.userData.it != null) hd = o; if (o.name === 'planitems') return hd; o = o.parent; } return null; }
@@ -1605,4 +1617,4 @@ export function mumtyCols(t, bk) {   /* 349e (owner): a projection over 4 ft sta
   if (e.l > 4) line(X0 + h, Math.max(Z0 + h, e.b > 4 ? Z0 + h : wz0 + h), X0 + h, Math.min(Z1 - h, e.f > 4 ? Z1 - h : wz1 - h));
   if (e.r > 4) line(X1 - h, Math.max(Z0 + h, e.b > 4 ? Z0 + h : wz0 + h), X1 - h, Math.min(Z1 - h, e.f > 4 ? Z1 - h : wz1 - h));
   return out.filter(p => !(p.x > wx0 - h && p.x < wx1 + h && p.z > wz0 - h && p.z < wz1 + h)).map(p => ({ x: p.x - h, z: p.z - h, w: C, d: C })); }
-export const _b508 = () => ({ wardF, credF, tvF, brackK, barIn });   /* test hook: the furniture builders */
+export const _b508 = () => ({ wardF, credF, tvF, brackK, barIn, finMat });   /* test hook: the furniture builders */
