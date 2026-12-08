@@ -310,6 +310,11 @@ function cabEdges(lay, L, W, CG) { const XR = extRuns(lay, L, W); if (!XR.length
   E.forEach(e => { const l = Math.hypot(e[2] - e[0], e[3] - e[1]), ux = (e[2] - e[0]) / l, uz = (e[3] - e[1]) / l; e[6] = inU(e[0] - ux * 0.2 + e[4] * 0.2, e[1] - uz * 0.2 + e[5] * 0.2) || inU(e[0] - ux * 0.2 - e[4] * 0.2, e[1] - uz * 0.2 - e[5] * 0.2) ? 0 : 0.3; e[7] = inU(e[2] + ux * 0.2 + e[4] * 0.2, e[3] + uz * 0.2 + e[5] * 0.2) || inU(e[2] + ux * 0.2 - e[4] * 0.2, e[3] + uz * 0.2 - e[5] * 0.2) ? 0 : 0.3; });   /* how far each end runs on: 0.3 at an outside corner, 0 where it meets the roof (inside corner) */
   return E; }
 function uMinus(a, e, R) { let out = [[a, e]]; for (const [p, q] of R || []) out = out.flatMap(([x, y]) => q <= x || p >= y ? [[x, y]] : [[x, Math.min(y, p)], [Math.max(x, q), y]].filter(([m, n]) => n - m > 0.05)); return out; }   /* 420: a range less the openings */
+/* 520 (owner): openings v2 in lay.wins — c 'g' glass (full height), c 'd' door, else window */
+function opsOf(lay, side) { return (Array.isArray(lay && lay.wins) ? lay.wins : []).filter(x => x && x.side === side); }
+function opDoor(x) { return x.c === 'd' || (x.c === 'g' && x.t && x.t !== 'gfix'); }
+function opDoors(lay, side) { return opsOf(lay, side).filter(opDoor).map(x => [Math.max(0, +x.u || 0), (+x.u || 0) + (+x.w || 3), x.c === 'g' && x.t !== 'gdoor' ? 2 : 1]); }
+function opHit(lay, side, u0, u1) { return opsOf(lay, side).some(x => (+x.u || 0) < u1 - 0.05 && (+x.u || 0) + (+x.w || 3) > u0 + 0.05); }
 function sideFrame(side, L, W, cg) {
   if (side === 'cut' && cg) return { at: (u, o) => [cg.A[0] + cg.ux * u + cg.nx * o, cg.A[1] + cg.uz * u + cg.nz * o], along: 'd', ang: Math.atan2(cg.uz, cg.ux) };
   // front: z = W, x = u (left → right); back: z = 0, x = u; right: x = L, z = W - u (front → back); left: x = 0, z = W - u
@@ -391,6 +396,10 @@ function build(c, lay, opts) {
     let prevSolid = false, prevGl = false, endU = null, endSolid = true; const runs = [], wide = Array.isArray(lay.wide) && lay.wide.includes(side), gRuns = [], cRuns = [];   // 269 (owner): a wide side = one long glass run with MS posts every ~10 ft
     const OPN = ((lay.open || {})[side] || []).map(q => [Math.max(0, +q[0]), Math.min(len, +q[1])]).filter(q => q[1] - q[0] > 0.5);   /* 352: where a joined gap opens the wall */
     const BWR = bwRuns(lay, side, len);   /* 444 (owner): flush on a stairs room / room / lift — that wall is the cabin's wall there; above a lower one an Aerocon infill to the roof */
+    const OPS = opsOf(lay, side).map(x => { const u0 = Math.max(0, +x.u || 0), u1 = Math.min(len, u0 + (+x.w || 3)), y0 = x.c === 'g' ? S0 : x.c === 'd' ? 0 : Math.max(+x.s || 3, S0 ? S0 + 0.1 : 0.3), y1 = x.c === 'g' ? H : x.c === 'd' ? Math.min(H - 0.1, +x.h || 7) : Math.min(H - 0.3, y0 + (+x.h || 3.5)); return [u0, u1, y0, y1]; }).filter(q => q[1] - q[0] > 0.3).sort((p, q) => p[0] - q[0]);   /* 520 (owner): the wall is cut where the glass / doors / windows are */
+    const wallCut = (a, e, y0b, y1b) => { const hs = OPS.filter(q => q[0] < e - 0.01 && q[1] > a + 0.01); if (!hs.length) return piece(wg, sf, a, e, y0b, y1b, WM, T); let cur = a;
+      for (const q of hs) { const q0 = Math.max(a, q[0]), q1 = Math.min(e, q[1]); if (q0 > cur + 0.01) piece(wg, sf, cur, q0, y0b, y1b, WM, T); if (q[2] > y0b + 0.01) piece(wg, sf, q0, q1, y0b, q[2], WM, T); if (q[3] < y1b - 0.01) piece(wg, sf, q0, q1, q[3], y1b, WM, T); cur = Math.max(cur, q1); }
+      if (e > cur + 0.01) piece(wg, sf, cur, e, y0b, y1b, WM, T); };
     for (let i = 0; i < ks.length;) {
       const k = ks[i], b = bayOf(c, k), sp = spanOf(c, k), [a, e] = cutU(CG, side, i * bay, Math.min((i + sp) * bay, len)), solid = !b || (!b.glass && !b.door);
       if (k === 'open' || k === 'cutx' || e - a < 0.05) { prevSolid = false; prevGl = false; i += sp; continue; }   /* 360: open into the wing / 361: cut off — no wall */
@@ -412,7 +421,7 @@ function build(c, lay, opts) {
         if (b && b.door) { const kind = /^slide/.test(k) ? 'slide' : /^fold/.test(k) ? 'fold' : sp > 1 || k === 'double' || k === 'pdouble' ? 'swing2' : 'swing', dep = kind === 'slide' || kind === 'fold' ? 1.6 : Math.min(e - a - 0.2, 3.2);
           const fs = floorSym(kind, e - a - 0.2, dep), [fx, fz] = sf.at((a + e) / 2, -dep / 2 - 0.2); fs.position.set(fx, 0.08, fz); fs.rotation.y = side === 'cut' ? Math.atan2(CG.nx, CG.nz) : side === 'front' ? 0 : side === 'back' ? Math.PI : side === 'right' ? Math.PI / 2 : -Math.PI / 2; labels.add(fs); } }
       if (!b || (!b.glass && !b.door)) {
-        piece(wg, sf, a, e, 0, H, WM, T);   // 330 (owner): a solid panel on a parapet side runs floor to roof — one seamless wall inside, no black strip
+        wallCut(a, e, 0, H);   // 330 (owner): a solid panel on a parapet side runs floor to roof — one seamless wall inside, no black strip
         if (k === 'window') { const z = (lay.winsz || {})[side + ':' + i];   /* 356: each window its own width / height / height from the floor */
           let x0 = a + (e - a) * (S0 ? 0.1 : 0.18), x1 = e - (e - a) * (S0 ? 0.1 : 0.18), w0 = S0 ? S0 + 0.35 : 3, w1 = 6.4;
           if (z) { const ww = Math.min(+z[0] || 2.5, e - a - 0.3), m = (a + e) / 2; x0 = m - ww / 2; x1 = m + ww / 2; w0 = Math.max(+z[2] || 3, S0 ? S0 + 0.1 : 0.3); w1 = Math.min(H - 0.3, w0 + (+z[1] || 3.5)); }
@@ -440,18 +449,41 @@ function build(c, lay, opts) {
     if (endU != null && !endSolid) piece(wg, sf, endU - 0.06, endU + 0.06, S0, H, FM, T + 0.04);   /* 380 (owner: "alag se khamba"): the end post goes where the last drawn panel ends — a cut corner / wing at the end left a lone post at the old corner */   // 333: end post only when the last bay is glass / a door
     if (S0) { let i2 = 0; while (i2 < ks.length) { const k2 = ks[i2], b2 = bayOf(c, k2), sp2 = spanOf(c, k2), [a2, e2] = cutU(CG, side, i2 * bay, Math.min((i2 + sp2) * bay, len)); if (b2 && (b2.glass || b2.door) && k2 !== 'cutx' && k2 !== 'open' && e2 - a2 > 0.05) for (const [a3, e3] of uMinus(a2, e2, OPN.concat(BWR))) { piece(wg, sf, a3, e3, 0, S0, WM, T); piece(wg, sf, a3, e3, S0 - 0.06, S0 + 0.04, FM, T * 0.4, T * 0.3);   /* 332: the glass profile sits on the outer half only — inside the knee wall runs up clean */ } i2 += sp2; } }   // 329 / 330: under a glass bay on a parapet side a PUF knee wall + the MS profile the glass sits on (only there — solid walls stay seamless)
     for (const [ga, ge] of gRuns) { const n = Math.ceil((ge - ga) / 10 - 0.01); for (let j = 1; j < n; j++) { const u = ga + (ge - ga) * j / n; piece(wg, sf, u - 0.08, u + 0.08, 0, H, FM, T + 0.06); } }
+    if (lay.v2) { runs.length = 0; for (const x of opsOf(lay, side)) { const u0 = Math.max(0, +x.u || 0), u1 = Math.min(len, u0 + (+x.w || 3)); if (u1 - u0 > 1) runs.push({ t: x.c === 'd' ? (x.t === 'd2' ? 'Double door' : 'Door') + (x.m === 'g' ? ' · glass' : '') : x.c === 'g' ? ({ gsl: 'Sliding glass', gfold: 'Tilt & fold', gdoor: 'Glass swing door' })[x.t] || 'Fixed glass' : 'Window', a: u0, e: u1 }); } }   /* 520: labels on the openings */
     for (const r of runs) { const lb = label(r.t, Math.min(3.8, Math.max(2.8, r.e - r.a - 0.4))), [lx, lz] = sf.at((r.a + r.e) / 2, T / 2 + 0.16); lb.position.set(lx, 4.4, lz);
       lb.rotation.y = side === 'cut' ? Math.atan2(CG.nx, CG.nz) : side === 'front' ? 0 : side === 'back' ? Math.PI : side === 'right' ? Math.PI / 2 : -Math.PI / 2; labels.add(lb); }
-    for (const x of (Array.isArray(lay.wins) ? lay.wins : [])) {   /* 295 (owner): windows anywhere on a solid wall, any size — fixed / sliding 2 or 3 track / casement; a corner (L) window runs to the corner on both sides */
+    for (const x of (Array.isArray(lay.wins) ? lay.wins : [])) {   /* 295 (owner): windows anywhere on a solid wall, any size — fixed / sliding 2 or 3 track / casement; a corner (L) window runs to the corner on both sides · 520: glass + doors too */
       if (!x || x.side !== side) continue; const u0 = Math.max(0, +x.u || 0), u1 = Math.min(len, u0 + (+x.w || 3)); if (u1 - u0 < 0.5) continue;
-      const w0 = Math.max(+x.s || 3, S0 ? S0 + 0.1 : 0.3), w1 = Math.min(H - 0.3, w0 + (+x.h || 3.5)), t = x.t || 'slide2', tt = T + 0.1, fr = 0.07, atS = u0 < 0.05, atE = u1 > len - 0.05;
-      const gm = piece(wg, sf, u0, u1, w0, w1, mat('glass'), T + 0.06, 0.01); gm.userData.win = 1;
+      const tt = T + 0.1, fr = 0.07, MS = x.mesh ? (() => { const k = 'mesh_' + (x.mc || 'black') + (x.mesh === 'roll' ? 'r' : 'p'); if (!M[k]) { const cv = document.createElement('canvas'); cv.width = 64; cv.height = 64; const g2 = cv.getContext('2d'), col = x.mc === 'white' ? '#E8E8E4' : x.mc === 'grey' ? '#8A8A86' : '#262626'; g2.fillStyle = col; g2.globalAlpha = 0.55; for (let i = 0; i < 64; i += 4) g2.fillRect(i, 0, 1, 64); g2.globalAlpha = 0.35; for (let j = 0; j < 64; j += 4) g2.fillRect(0, j, 64, 1); if (x.mesh !== 'roll') { g2.globalAlpha = 0.6; for (let i = 0; i < 64; i += 16) g2.fillRect(i, 0, 2, 64); } const tx = new THREE.CanvasTexture(cv); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(4, 4); M[k] = new THREE.MeshStandardMaterial({ map: tx, transparent: true, side: THREE.DoubleSide, depthWrite: false, roughness: 0.9 }); M[k].userData.keep = 1; } return M[k]; })() : null;
+      if (x.c === 'g') {   /* glass, full height — splits into 3–4 ft panels by itself */
+        const tr = Math.max(2, Math.min(4, parseInt(x.tr, 10) || 2)), n = Math.max(x.t === 'gsl' ? tr : x.t === 'gfold' ? 2 : 1, Math.ceil((u1 - u0) / 4 - 1e-6)), pw = (u1 - u0) / n, y0 = S0, gm = x.fr ? mat('frost') : mat('glass'), mv = x.t === 'gsl' || x.t === 'gfold' || x.t === 'gdoor';
+        piece(wg, sf, u0, u1, y0, y0 + 0.12, FM, tt); piece(wg, sf, u0, u1, H - 0.12, H, FM, tt); piece(wg, sf, u0, u0 + 0.1, y0, H, FM, tt); piece(wg, sf, u1 - 0.1, u1, y0, H, FM, tt);
+        for (let j = 0; j < n; j++) { const la = u0 + j * pw, le = la + pw, off = x.t === 'gsl' ? ((j % tr) - (tr - 1) / 2) * 0.07 : 0, gp = piece(wg, sf, la + 0.04, le - 0.04, y0 + 0.1, H - 0.1, gm, 0.08, off); if (mv) gp.userData.door = 1;
+          if (j) piece(wg, sf, la - 0.035, la + 0.035, y0, H, FM, x.t === 'gsl' ? 0.12 : tt, off);
+          if (x.t === 'gsl' || x.t === 'gfold') { piece(wg, sf, la + 0.04, la + 0.1, y0 + 0.1, H - 0.1, FM, 0.12, off); piece(wg, sf, le - 0.1, le - 0.04, y0 + 0.1, H - 0.1, FM, 0.12, off); }
+          if ((x.t === 'gsl' && j % 2 === 0) || (x.t === 'gfold' && j % 2 === 1)) { const hx = j % 2 ? la + 0.2 : le - 0.2; piece(wg, sf, hx - 0.02, hx + 0.02, 3.3, 4.2, mat('steel'), 0.3, off); } }
+        if (x.t === 'gdoor') { const hx = u0 + Math.min(3, u1 - u0) - 0.25; piece(wg, sf, hx - 0.02, hx + 0.02, 3.3, 4.2, mat('steel'), 0.3); }
+        cRuns.push([u0, u1]); if (MS) piece(wg, sf, u0 + 0.1, u1 - 0.1, y0 + 0.12, H - 0.12, MS, 0.01, -T / 2 - 0.06);
+        { const [fx, fz] = sf.at((u0 + u1) / 2, -1); if (mv && x.t !== 'gdoor') { const fs = floorSym(x.t === 'gfold' ? 'fold' : 'slide', u1 - u0 - 0.2, 1.6); fs.position.set(fx, 0.08, fz - 0); fs.rotation.y = side === 'front' ? 0 : side === 'back' ? Math.PI : side === 'right' ? Math.PI / 2 : -Math.PI / 2; const [gx, gz] = sf.at((u0 + u1) / 2, -0.8 - 0.2); fs.position.set(gx, 0.08, gz); labels.add(fs); } }
+        continue; }
+      if (x.c === 'd') {   /* a door — single / double, glass or solid */
+        const dh = Math.min(H - 0.1, +x.h || 7), two = x.t === 'd2', lv = two ? 2 : 1, gl = x.m === 'g', lw = (u1 - u0 - 0.16) / lv;
+        piece(wg, sf, u0, u0 + 0.08, 0, dh, FM, tt); piece(wg, sf, u1 - 0.08, u1, 0, dh, FM, tt); piece(wg, sf, u0, u1, dh - 0.08, dh, FM, tt);
+        for (let j = 0; j < lv; j++) { const la = u0 + 0.08 + j * lw, le = la + lw; const dp = piece(wg, sf, la + 0.02, le - 0.02, 0.05, dh - 0.1, gl ? (lay.use === 'wash' ? dfrMat() : mat('glass')) : mat('pufIn'), gl ? 0.08 : 0.14); dp.userData.door = 1;
+          if (gl) { piece(wg, sf, la, la + 0.08, 0.05, dh - 0.1, FM, 0.16); piece(wg, sf, le - 0.08, le, 0.05, dh - 0.1, FM, 0.16); piece(wg, sf, la, le, 0.05, 0.2, FM, 0.16); piece(wg, sf, la, le, dh - 0.2, dh - 0.1, FM, 0.16); }
+          const hx = two ? (j ? la + 0.2 : le - 0.2) : le - 0.25; piece(wg, sf, hx - 0.02, hx + 0.02, 3.2, 4.1, mat('steel'), 0.3); }
+        const fs = floorSym(two ? 'swing2' : 'swing', u1 - u0 - 0.2, Math.min(u1 - u0 - 0.2, 3.2)), [fx, fz] = sf.at((u0 + u1) / 2, -Math.min(u1 - u0, 3.2) / 2 - 0.2); fs.position.set(fx, 0.08, fz); fs.rotation.y = side === 'front' ? 0 : side === 'back' ? Math.PI : side === 'right' ? Math.PI / 2 : -Math.PI / 2; labels.add(fs);
+        if (MS) piece(wg, sf, u0 + 0.08, u1 - 0.08, 0.05, dh - 0.08, MS, 0.01, -T / 2 - 0.06);
+        continue; }
+      const w0 = Math.max(+x.s || 3, S0 ? S0 + 0.1 : 0.3), w1 = Math.min(H - 0.3, w0 + (+x.h || 3.5)), t = x.t || 'slide2', atS = u0 < 0.05, atE = u1 > len - 0.05;
+      const gm = piece(wg, sf, u0, u1, w0, w1, mat('glass'), 0.08, 0.01); gm.userData.win = 1;
       piece(wg, sf, u0, u1, w0 - fr, w0, FM, tt); piece(wg, sf, u0, u1, w1, w1 + fr, FM, tt);
       if (!atS || !x.cr) piece(wg, sf, u0, u0 + fr, w0, w1, FM, tt); else piece(wg, sf, u0, u0 + 0.04, w0, w1, FM, tt);
       if (!atE || !x.cr) piece(wg, sf, u1 - fr, u1, w0, w1, FM, tt); else piece(wg, sf, u1 - 0.04, u1, w0, w1, FM, tt);
       const n = t === 'slide3' ? 3 : t === 'fixed' ? 1 : 2; for (let j = 1; j < n; j++) { const m = u0 + (u1 - u0) * j / n; piece(wg, sf, m - 0.04, m + 0.04, w0, w1, FM, tt + 0.03); }
       if (t === 'slide2' || t === 'slide3') { for (let j = 0; j < n; j++) { const m = u0 + (u1 - u0) * (j + (j % 2 ? 0.15 : 0.85)) / n; piece(wg, sf, m - 0.02, m + 0.02, (w0 + w1) / 2 - 0.3, (w0 + w1) / 2 + 0.3, mat('steel'), tt + 0.08); } }   // a pull on each sliding pane
       if (t === 'case') { for (const m of [u0 + (u1 - u0) / 2 - 0.15, u0 + (u1 - u0) / 2 + 0.15]) piece(wg, sf, m - 0.02, m + 0.02, (w0 + w1) / 2 - 0.15, (w0 + w1) / 2 + 0.15, mat('steel'), tt + 0.12); }   // casement handles by the middle
+      if (MS) piece(wg, sf, u0 + 0.05, u1 - 0.05, w0, w1, MS, 0.01, -T / 2 - 0.06);
       cRuns.push([u0, u1]); }
     cRuns.sort((p, q) => p[0] - q[0]);
     curtains(wg, sf, cRuns, lay, H, T);   /* 365 */
@@ -851,7 +883,7 @@ function drawPlot(tg, t) {
 // 193j: things around the cabin (sofa, planters, a pergola…) drawn by space3d's own models, loaded the first time they're needed
 let AROUND = null, AROUND_LOADING = false;
 function aroundOn(tg, t, y) {
-  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=368').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
+  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=369').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
   try { const r = AROUND(t.around, { sel: t.asel != null ? t.asel : null, labels: !t.nolab }); r.g.position.y = y; tg.add(r.g); } catch (e) { if (window.console) console.warn(e); }
 }
 function itemAt(hits) { const h = hits[0]; if (!h) return null; let o = h.object, hd = null; while (o) { if (hd == null && o.userData && o.userData.it != null) hd = o; if (o.name === 'planitems') return hd; o = o.parent; } return null; }
@@ -950,7 +982,7 @@ function artWalls(g, c, lay, L, W, H, T) {
         else if (!b || b.glass || b.door || /vent|open|cutx|slide|fold/.test(k)) rec.cut.push([a, e, 0, H, b && b.door || /slide|fold/.test(k) ? 'Door' : /open|cutx/.test(k) || !b ? 'Open' : 'Glass']);
         i += sp; i0++; }
       for (const q of ((lay.open || {})[side] || [])) rec.cut.push([+q[0], +q[1], 0, H, 'Open']);
-      for (const x of (Array.isArray(lay.wins) ? lay.wins : [])) if (x && x.side === side) { const u0 = Math.max(0, +x.u || 0), s1 = +x.s || 3; rec.cut.push([u0, Math.min(len, u0 + (+x.w || 3)), s1, Math.min(H, s1 + (+x.h || 3.5)), 'Window']); }
+      for (const x of (Array.isArray(lay.wins) ? lay.wins : [])) if (x && x.side === side) { const u0 = Math.max(0, +x.u || 0), og = x.c === 'g' || x.c === 'd', s1 = og ? 0 : +x.s || 3; rec.cut.push([u0, Math.min(len, u0 + (+x.w || 3)), s1, x.c === 'g' ? H : Math.min(H, s1 + (+x.h || (og ? 7 : 3.5))), x.c === 'd' ? 'Door' : x.c === 'g' ? 'Glass' : 'Window']); }   /* 520 */
       for (const a of ACS) if (a.side === side) rec.acs.push([a.u - 1.4, a.u + 1.4, H - 1.73, H - 0.77]);
       const FB = FURN.filter(f => f.body).map(f => { const r = f.body; return { key: f.key, p: side === 'front' || side === 'back' ? [r[0], r[2]] : [W - r[3], W - r[1]] }; });
       for (const q of near) { if (q[1] - q[0] < 0.2) continue; let kk = ''; for (const f of FB) { const ov = Math.min(q[1], f.p[1]) - Math.max(q[0], f.p[0]); if (ov > 0.5 * Math.min(q[1] - q[0], f.p[1] - f.p[0])) { kk = f.key; break; } } rec.near.push([Math.max(0, q[0]), Math.min(len, q[1]), q[2], kk]); } }
@@ -1015,7 +1047,7 @@ function acUnits(g, c, lay, L, W, H, T) {   /* 370 (owner): split AC indoor unit
   const rooms = (lay.places || []).filter(p => FOOT[p.key]).map(p => { const f = [+p.w || FOOT[p.key][0], +p.d || FOOT[p.key][1]], w = p.rot === 90 ? f[1] : f[0], d = p.rot === 90 ? f[0] : f[1]; return [p.x - 0.3, p.y - 0.3, p.x + w + 0.3, p.y + d + 0.3]; });
   const sp = (lay.places || []).find(q => q._staff && q.rot === 90); if (sp) rooms.push([sp.x - 0.3, -1, L + 1, W + 1]);
   for (const q of lay.racks || []) { const v = q.rot === 90, w = v ? +q.d : +q.l, d = v ? +q.l : +q.d; rooms.push([+q.x - 0.2, +q.y - 0.2, +q.x + w + 0.2, +q.y + d + 0.2]); }
-  const ok = (side, u0, u1) => { const ks = (lay.walls || {})[side] || []; for (let i = Math.max(0, Math.floor(u0 / bay)); i < Math.min(ks.length, Math.ceil(u1 / bay)); i++) { let j = i; while (j > 0 && ks[j] === '-') j--; const k = ks[j], b = bayOf(c, k); if (!b || b.glass || b.door || /window|vent|open|cutx/.test(k)) return false; }
+  const ok = (side, u0, u1) => { if (opHit(lay, side, u0, u1)) return false; const ks = (lay.walls || {})[side] || []; for (let i = Math.max(0, Math.floor(u0 / bay)); i < Math.min(ks.length, Math.ceil(u1 / bay)); i++) { let j = i; while (j > 0 && ks[j] === '-') j--; const k = ks[j], b = bayOf(c, k); if (!b || b.glass || b.door || /window|vent|open|cutx/.test(k)) return false; }
     const sf = sideFrame(side, L, W); for (const u of [u0, (u0 + u1) / 2, u1]) { const [x, z] = sf.at(u, -1); if (rooms.some(r => x > r[0] && x < r[2] && z > r[1] && z < r[3])) return false; } return u0 >= 0.3 && u1 <= ((side === 'front' || side === 'back') ? L : W) - 0.3; };
   const spots = []; for (const side of ['back', 'left', 'right', 'front']) { const len = side === 'front' || side === 'back' ? L : W; for (let u = AW / 2 + 0.4; u <= len - AW / 2 - 0.4; u += 0.5) if (ok(side, u - AW / 2, u + AW / 2)) spots.push([side, u, Math.abs(u - len / 2)]); }
   if (!M.acW) { M.acW = new THREE.MeshStandardMaterial({ color: 0xF4F4F2, roughness: 0.4 }); M.acK = new THREE.MeshStandardMaterial({ color: 0x9A9A9A, roughness: 0.6 }); M.acW.userData = { keep: 1, pbrNo: 1 }; M.acK.userData = { keep: 1, pbrNo: 1 }; }   /* 444 (owner: AC looked wood): own materials, never themed / paletted / textured */
@@ -1094,6 +1126,7 @@ function roomFurn(fg, c, lay, L, W) {   /* 380 → 384 (owner): pieces the custo
   for (const p of lay.places || []) { if (p.key === 'pdoor' || p.key === 'gdoorp') { const dw = +p.w || 3, cl = Math.min(3, dw + 0.2); if (p.rot === 90) mark(p.x + 0.3 - cl, p.y - 0.2, p.x + 0.3 + cl, p.y + dw + 0.2); else mark(p.x - 0.2, p.y + 0.3 - cl, p.x + dw + 0.2, p.y + 0.3 + cl); } else if (p.key === 'pantry') mark(p.x - 0.3, p.y - 0.3, p.x + 6.3, p.y + 2.3); }
   for (const side of SIDES) { const ks = (lay.walls || {})[side] || []; for (let i = 0; i < ks.length; i++) { const b = bayOf(c, ks[i]); if (!b || !b.door) continue; const a = i * bay - 0.5, e = (i + spanOf(c, ks[i])) * bay + 0.5, v = /^(slide|fold)/.test(ks[i]) ? 2 : 1;
     if (side === 'front') mark(a, W - 3.5, e, W, v); else if (side === 'back') mark(a, 0, e, 3.5, v); else if (side === 'right') mark(L - 3.5, W - e, L, W - a, v); else mark(0, W - e, 3.5, W - a, v); } }
+  for (const side of SIDES) for (const [a0, e0, v] of opDoors(lay, side)) { const a = a0 - 0.5, e = e0 + 0.5; if (side === 'front') mark(a, W - 3.5, e, W, v); else if (side === 'back') mark(a, 0, e, 3.5, v); else if (side === 'right') mark(L - 3.5, W - e, L, W - a, v); else mark(0, W - e, 3.5, W - a, v); }   /* 520 */
   for (const f of FURN) if (f.r) mark(f.r[0], f.r[1], f.r[2], f.r[3]);   /* 384: what the main room's furniture already took */
   const ROT = { back: 0, front: Math.PI, left: Math.PI / 2, right: -Math.PI / 2 };
   /* 432 (owner: counter +1″ with a foot to spare still moved): the ¼ ft grid cut up to 3″ off every room edge — edge cells count only when the piece covers most of them, and the real walls (axis-aligned wall polygons) are checked exactly */
@@ -1341,13 +1374,14 @@ function furnish(fg, c, lay, L, W, H, style) {
     const ks = (lay.walls || {})[side] || [];
     for (let i = 0; i < ks.length; i++) { const b = bayOf(c, ks[i]); if (!b || !b.door) continue; const a = i * bay - 0.5, e = (i + spanOf(c, ks[i])) * bay + 0.5;
       if (side === 'front') markD(a, W - 3.5, e, W); else if (side === 'back') markD(a, 0, e, 3.5); else if (side === 'right') markD(L - 3.5, W - e, L, W - a); else markD(0, W - e, 3.5, W - a); }   /* 370: 3′ 6″ clear inside a door */
+    for (const [a0, e0] of opDoors(lay, side)) { const a = a0 - 0.5, e = e0 + 0.5; if (side === 'front') markD(a, W - 3.5, e, W); else if (side === 'back') markD(a, 0, e, 3.5); else if (side === 'right') markD(L - 3.5, W - e, L, W - a); else markD(0, W - e, 3.5, W - a); }   /* 520 */
   }
   let fx = 0, fz = 0, fn = 0; for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) if (!occ[j * nx + i]) { fx += i; fz += j; fn++; }
   const cx = fn ? (fx / fn + 0.5) * G : L / 2, cz = fn ? (fz / fn + 0.5) * G : W / 2, A = fn * G * G;
   const put = (mk, w, d, x0, z0, ry) => { const o = mk(); o.position.set(x0, 0, z0); o.rotation.y = ry; o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); fg.add(o); o.updateMatrixWorld(true); const wb = new THREE.Box3().setFromObject(o), wp = new THREE.Vector3().setFromMatrixPosition(o.matrixWorld), qx = wp.x - o.position.x, qz = wp.z - o.position.z, bdy = isFinite(wb.min.x) ? [+(wb.min.x - qx).toFixed(3), +(wb.min.z - qz).toFixed(3), +(wb.max.x - qx).toFixed(3), +(wb.max.z - qz).toFixed(3)] : null; return bdy; };   /* 396: the piece's own box (no walking space) for the 2D */
   const ROT = { back: 0, front: Math.PI, left: Math.PI / 2, right: -Math.PI / 2 };
   const solidAt = (side, z0, z1) => {   /* 370: is this stretch of the wall solid (no glass, door or window)? z0..z1 along the wall in the door-marking frame */
-    const ks = (lay.walls || {})[side] || []; for (let i = Math.max(0, Math.floor(z0 / bay)); i < Math.min(ks.length, Math.ceil(z1 / bay)); i++) { let j = i; while (j > 0 && ks[j] === '-') j--; const k = ks[j], b = bayOf(c, k); if (!b || b.glass || b.door || /window|vent|open|cutx/.test(k)) return false; } return true; };
+    if (opHit(lay, side, z0, z1)) return false; const ks = (lay.walls || {})[side] || []; for (let i = Math.max(0, Math.floor(z0 / bay)); i < Math.min(ks.length, Math.ceil(z1 / bay)); i++) { let j = i; while (j > 0 && ks[j] === '-') j--; const k = ks[j], b = bayOf(c, k); if (!b || b.glass || b.door || /window|vent|open|cutx/.test(k)) return false; } return true; };
   const bodyR = (side, X0, Z0, X1, Z1, sf, bw, cx0, cz0) => { const r = side === 'back' ? [X0, Z0, X1, Z1 - sf] : side === 'front' ? [X0, Z0 + sf, X1, Z1] : side === 'left' ? [X0, Z0, X1 - sf, Z1] : side === 'right' ? [X0 + sf, Z0, X1, Z1] : [X0, Z0, X1, Z1];   /* 370: the piece itself (its walkway left out) */
     if (bw && side) { if (side === 'back' || side === 'front') { const m = cx0 != null ? cx0 : (X0 + X1) / 2, h = Math.min(bw, X1 - X0) / 2; r[0] = m - h; r[2] = m + h; } else { const m = cz0 != null ? cz0 : (Z0 + Z1) / 2, h = Math.min(bw, Z1 - Z0) / 2; r[1] = m - h; r[3] = m + h; } } return r; };
   const find = (w, d, where0, soft = 0, bw = 0, all = null) => {
@@ -1666,6 +1700,7 @@ function selBox() {   // the selected panel / room glows terracotta
 }
 function startSpot(c, lay, L, W) {   // where "Inside" starts: 2½ ft in from the main door, looking into the room
   const bay = +(c.bay || 4);
+  for (const side of SIDES) { const d = opDoors(lay, side)[0]; if (!d) continue; const u = (d[0] + d[1]) / 2, p = side === 'front' ? [u, W - 2.5] : side === 'back' ? [u, 2.5] : side === 'right' ? [L - 2.5, W - u] : [2.5, W - u]; return [p[0], p[1], L / 2 + (L / 2 - p[0]) * 0.2, W / 2 + (W / 2 - p[1]) * 0.2]; }   /* 520 */
   for (const side of SIDES) { const ks = (lay.walls || {})[side] || []; for (let i = 0; i < ks.length; i++) { const b = bayOf(c, ks[i]); if (!b || !b.door) continue; const u = (i + spanOf(c, ks[i]) / 2) * bay;
     const p = side === 'front' ? [u, W - 2.5] : side === 'back' ? [u, 2.5] : side === 'right' ? [L - 2.5, W - u] : [2.5, W - u]; return [p[0], p[1], L / 2 + (L / 2 - p[0]) * 0.2, W / 2 + (W / 2 - p[1]) * 0.2]; } }
   return null;

@@ -4,11 +4,11 @@
 // Rules: nothing goes over the parapet / boundary, nothing sits on another thing or on a block (decking is a floor: things
 // stand on it); railings / gates snap to the edge, wall-type things to the parapet or a block when near. Blocks on the roof
 // move only in step 1. Undo / redo. Saved in this browser (localStorage outrr_plan). Phase 2: pick the real design per item + cart.
-import * as S3 from './space3d.js?v=368';
+import * as S3 from './space3d.js?v=369';
 import { layUrl } from './floorlay.js?v=13';
 import * as P2 from './plan2d.js?v=73';
 import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=5';
-import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=357';
+import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=358';
 import * as TM from './terrace-match.js?v=5';
 import PCL from './vendor/pclip.js?v=1';
 
@@ -2106,7 +2106,7 @@ function propPlan() { const t = S.site, f = t.floor || {}, k = (S.su || {}).thm,
   return { site: t, items: S.items, su: S.su, name: (S.pname || '') + voNm(), pname: S.pname || '', themeName: (THEMES6.find(z => z[0] === k) || [0, ''])[1], layoutName: flMat(k)[1] + (pathOff(S.su || {}) ? '' : f.layout === 'curve' ? ', curved path' : ', straight path'), floorDesc: rows, who: (window.ACC && window.ACC.name) || '', ref: S.pid ? 'OP-' + String(S.pid).replace(/-/g, '').slice(0, 6).toUpperCase() : '' }; }
 async function propPaint() { const el = document.getElementById('ppRoot'); if (!el) return;
   if (!S._ppOk && !S.lnkp && !signedIn() && window.acRequire && !window.ASSIST && !window.outrrPropTest && (window.OUTRR_SUPA || {}).url) { el.innerHTML = '<div style="padding:24px"><p class="pl-sub">Sign in to see your proposal — prices, every line and booking.</p><button type="button" class="pl-go" data-pl="unlock">Sign in to see it</button></div>'; el.onclick = e => { if (e.target.closest('[data-pl="unlock"]')) { e.stopPropagation(); unlock(); } }; return; }   /* 496: the sign-in sheet opened under the planner (stuck on 'Working out…'); a ?p= link (lnkp) needs none */
-  S._ppOk = 1; PPM = PPM || await import('./proposal.js?v=58'); const R = await propRates(), plan = propPlan(), E = PPM.estimate(plan, R); S.padd = S.padd || {};
+  S._ppOk = 1; PPM = PPM || await import('./proposal.js?v=59'); const R = await propRates(), plan = propPlan(), E = PPM.estimate(plan, R); S.padd = S.padd || {};
   const su = S.su || (S.su = {}), PS = su.prop || (su.prop = { t: {}, s: {} }); PS.t = PS.t || {}; PS.s = PS.s || {};   // 411 (owner): mix & match, client scope, removed — kept with the plan
   const snapSvg = sn => { try { return sn ? P2.svg(Object.assign({}, S.site, { blocks: sn.blocks, floor: null, railsOff: sn.railsOff, parOff: sn.parOff || [] }), { items: sn.items, road: ['front'] }) : ''; } catch (e) { return ''; } }, bef = snapSvg(liveSnap(false)), bas = rmAny() ? snapSvg(liveSnap(true)) : '';   // 284 (owner): before → base → after
   const hiT = S.phi ? PPM.things(plan).find(x => x.n === S.phi) : null, hiIdx = hiT ? hiT.idx : null;
@@ -3501,7 +3501,9 @@ function suSzHtml() { const it = S.sel != null ? S.items[S.sel] : null; if (!it 
 function cabDoorSpots(it) { const lay = it && it.layout, W = lay && lay.walls; if (!W || !(+lay.L > 0) || !(+lay.W > 0)) return []; const R = cabBodyR(it), cx = R.x + R.w / 2, cz = R.z + R.d / 2, L = +lay.L, Wd = +lay.W, out = [];
   ['front', 'back', 'left', 'right'].forEach(sd => { const bays = W[sd] || [], n = bays.length; if (!n) return; const xs = sd === 'front' || sd === 'back', len = xs ? L : Wd, bw = len / n;
     bays.forEach((k, i) => { if (!/door|slide|fold/i.test(String(k)) || /^cutx|^open/.test(String(k))) return; const u = (i + 0.5) * bw - len / 2, nrm = LSN[sd], pl = xs ? [u, nrm[1] * Wd / 2] : [nrm[0] * L / 2, u], pw = rotV(pl, it.rot || 0), nw = rotV(nrm, it.rot || 0), hw = Math.min(bw, 4) / 2, D = 3;
-      const ax = Math.abs(nw[0]) > 0; out.push(ax ? { x: cx + pw[0] + (nw[0] > 0 ? 0 : -D), z: cz + pw[1] - hw, w: D, d: 2 * hw } : { x: cx + pw[0] - hw, z: cz + pw[1] + (nw[1] > 0 ? 0 : -D), w: 2 * hw, d: D }); }); }); return out; }
+      const ax = Math.abs(nw[0]) > 0; out.push(ax ? { x: cx + pw[0] + (nw[0] > 0 ? 0 : -D), z: cz + pw[1] - hw, w: D, d: 2 * hw } : { x: cx + pw[0] - hw, z: cz + pw[1] + (nw[1] > 0 ? 0 : -D), w: 2 * hw, d: D }); }); });
+  (Array.isArray(lay.wins) ? lay.wins : []).forEach(x => { const sd = x && x.side; if (!LSN[sd] || !(x.c === 'd' || (x.c === 'g' && x.t && x.t !== 'gfix'))) return; const xs = sd === 'front' || sd === 'back', m = (+x.u || 0) + (+x.w || 3) / 2, nrm = LSN[sd], pl = xs ? [m - L / 2, nrm[1] * Wd / 2] : [nrm[0] * L / 2, Wd / 2 - m], pw = rotV(pl, it.rot || 0), nw = rotV(nrm, it.rot || 0), hw = Math.min(+x.w || 3, 8) / 2, D = 3, ax = Math.abs(nw[0]) > 0;   /* 520: openings v2 */
+    out.push(ax ? { x: cx + pw[0] + (nw[0] > 0 ? 0 : -D), z: cz + pw[1] - hw, w: D, d: 2 * hw } : { x: cx + pw[0] - hw, z: cz + pw[1] + (nw[1] > 0 ? 0 : -D), w: 2 * hw, d: D }); }); return out; }
 function cabDoorBlock() { const out = []; S.items.forEach((c, ci) => { if (!(c.cat === 'cabin' || c.pod) || c.later) return; cabDoorSpots(c).forEach(z => S.items.forEach((o, oi) => { if (o === c || o.later || !CAT[o.cat] || CAT[o.cat].kind === 'floor' || ['pergola', 'umbrella', 'deck', 'turf', 'pathway', 'lights', 'privacy', 'graffiti'].includes(o.cat) || o.ef || o.cat === 'cabin' || o.pod) return; const q = rectI(o);
     if (q.x < z.x + z.w - 0.15 && z.x < q.x + q.w - 0.15 && q.z < z.z + z.d - 0.15 && z.z < q.z + q.d - 0.15 && !out.some(v => v.ci === ci && v.oi === oi)) out.push({ ci, oi }); })); }); return out; }
 window.outrrDoorBlk = () => { try { return { spots: S.items.filter(o => o.cat === 'cabin' || o.pod).map(cabDoorSpots), body: S.items.filter(o => o.cat === 'cabin').map(cabBodyR), blk: cabDoorBlock() }; } catch (e) { return String(e && e.stack || e); } };   /* test hook */
@@ -4816,7 +4818,7 @@ function cpTop() { if (!CABP || !S.cpIt) return; const it = S.cpIt, PGq = it.cat
 /* 488 (owner): the cabin studio's own 2D layout inside the planner — partitions, rooms, doors, wall panels, furniture, racks: add, move, size, turn, remove; every change goes straight onto the plan's cabin */
 function cpInSync() { let ov = EL && EL.querySelector('#plCabIn'); const it = S.cpIt, on = !!(S.cpIn && it && it.cat !== 'pergola' && EL && EL.style.display !== 'none');
   if (!on) { if (ov) { ov.remove(); try { window.mtoCabIn2 && window.mtoCabIn2(null); } catch (e) {} } return; }
-  if (!ov) { ov = document.createElement('div'); ov.id = 'plCabIn'; ov.innerHTML = '<div class="pci-hd"><span><small>Inside the ' + (it.pod ? 'room' : 'cabin') + '</small><b></b></span><em>Tap a wall panel for a door, window or glass · + Inside adds a partition, room or door · tap a piece, then ✥ Move to drag it</em><button type="button" data-cpin="0">✓ Back to the plan</button></div><div class="pci-v"></div>'; EL.appendChild(ov);
+  if (!ov) { ov = document.createElement('div'); ov.id = 'plCabIn'; ov.innerHTML = '<div class="pci-hd"><span><small>Inside the ' + (it.pod ? 'room' : 'cabin') + '</small><b></b></span><em>+ Glass, + Door, + Window: drag along a wall · + Inside adds a partition, room or door · tap a piece, then ✥ Move to drag it</em><button type="button" data-cpin="0">✓ Back to the plan</button></div><div class="pci-v"></div>'; EL.appendChild(ov);
     ov.querySelector('[data-cpin]').addEventListener('click', () => { S.cpIn = false; cpTop(); cpInSync(); }); }
   ov.querySelector('.pci-hd b').textContent = it.nm || (it.pod ? 'Room' : 'Cabin'); const v = ov.querySelector('.pci-v');
   if (v._on) return; const go = (n) => { if (!S.cpIn || !ov.isConnected) return; let ok = false; try { ok = window.mtoCabIn2 && window.mtoCabIn2(v); } catch (e) { console.warn(e); } if (ok) v._on = 1; else if (n < 20) setTimeout(() => go(n + 1), 250); else { S.cpIn = false; cpTop(); cpInSync(); suToast('Couldn\'t open the inside of the cabin — try again'); } }; go(0); }
