@@ -277,14 +277,14 @@ export function sofaLayout(conf) {
   loose.sort((a, b) => b - a); const used = new Set(mods.map(m => m.pos)), order = ['back', 'front', 'right', 'left'];
   loose.forEach(n => { const p = order.find(o => !used.has(o)); if (p) { used.add(p); mods.push({ n, pos: p }); } else mods.push({ n, pos: 'extra' }); });
   const back = mods.find(m => m.pos === 'back'), arms = mods.filter(m => m.att).length, td = 2, P = [];
-  const tw = Math.max(3, Math.min(5, (back ? sLen(back.n) : 5) * 0.55)), bl = back ? Math.max(sLen(back.n), arms ? arms * SD + tw + 2 * 1.2 : 0) : 0; if (back) back.len = bl;   // an L / U: room for the table between the arms
-  const tx = arms === 1 ? -SD / 2 : 0;
+  const tw = Math.max(3, Math.min(5, (back ? sLen(back.n) : 5) * 0.55)), bl = back ? sLen(back.n) : 0; if (back) back.len = bl;   /* 524 (owner's sketch): the 3 seater stays whole with both its arms; the L / U side pieces start past its ends, at its front line — the corner stays empty */
+  const tx = 0;
   const zb = -(td / 2 + GAP + SD / 2), xr = tw / 2 + GAP + SD / 2;
   let ex = 0; mods.forEach(m => { const L = m.len || sLen(m.n);
     if (m.pos === 'back') P.push({ n: m.n, len: L, x: 0, z: zb, ry: 0 });
     else if (m.pos === 'front') P.push({ n: m.n, len: L, x: 0, z: -zb, ry: Math.PI });
-    else if (m.pos === 'right') P.push(m.att ? { n: m.n, len: L, x: bl / 2 - SD / 2, z: zb + SD / 2 + L / 2, ry: -Math.PI / 2 } : { n: m.n, len: L, x: xr, z: 0, ry: -Math.PI / 2 });
-    else if (m.pos === 'left') P.push(m.att ? { n: m.n, len: L, x: -bl / 2 + SD / 2, z: zb + SD / 2 + L / 2, ry: Math.PI / 2 } : { n: m.n, len: L, x: -xr, z: 0, ry: Math.PI / 2 });
+    else if (m.pos === 'right') P.push(m.att ? { n: m.n, len: L, x: bl / 2 + 0.3 + SD / 2, z: zb + SD / 2 + 0.3 + L / 2, ry: -Math.PI / 2 } : { n: m.n, len: L, x: xr, z: 0, ry: -Math.PI / 2 });
+    else if (m.pos === 'left') P.push(m.att ? { n: m.n, len: L, x: -bl / 2 - 0.3 - SD / 2, z: zb + SD / 2 + 0.3 + L / 2, ry: Math.PI / 2 } : { n: m.n, len: L, x: -xr, z: 0, ry: Math.PI / 2 });
     else { P.push({ n: m.n, len: L, x: -zb + SD + 0.6 + ex, z: -zb + SD, ry: Math.PI }); ex += L + 0.5; } });
   const bb = P.map(p => { const sw = Math.abs(Math.cos(p.ry)) > 0.5, hw = (sw ? p.len : SD) / 2, hd = (sw ? SD : p.len) / 2; return [p.x - hw, p.z - hd, p.x + hw, p.z + hd]; }).concat([[tx - tw / 2, -td / 2, tx + tw / 2, td / 2]]);
   const x0 = Math.min(...bb.map(b => b[0])), z0 = Math.min(...bb.map(b => b[1])), x1 = Math.max(...bb.map(b => b[2])), z1 = Math.max(...bb.map(b => b[3])), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
