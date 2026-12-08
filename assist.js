@@ -40,6 +40,8 @@
       '<button type="button" class="inf" title="Details" onclick="this.parentNode.classList.toggle(\'open\')">i</button><button type="button" onclick="assistExit()">Exit</button>' +
       '<div class="more"><span class="mu">' + esc(d.phone) + (d.city ? ' · ' + esc(d.city) : '') + ' · by ' + esc(d.staff) + ' (' + (d.role === 'csp' ? 'CSP' : 'inside sales') + ')</span></div>';
     document.body.insertBefore(b, document.body.firstChild); document.body.classList.add('assist');
+    /* 308 (owner): a pass opened on an existing plan / design only saves that one — a new one is started from the LifeWall CRM (super admin excepted; the server refuses it too) */
+    if (team && !r.super && !r.ro && (d.plan_id || d.design_id)) { document.body.classList.add('as-nonew'); var c2 = document.createElement('style'); c2.textContent = (d.plan_id ? 'body.as-nonew [data-pl="newplan"]{display:none!important}' : '') + (d.design_id ? 'body.as-nonew [data-dsx="new"],body.as-nonew [data-dsp="new"]{display:none!important}' : ''); document.head.appendChild(c2); }
     var fitB = function () { document.documentElement.style.setProperty('--asb', b.offsetHeight + 'px'); };
     fitB(); try { new ResizeObserver(fitB).observe(b); } catch (e) { addEventListener('resize', fitB); }
   }
