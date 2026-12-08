@@ -4,11 +4,11 @@
 // Rules: nothing goes over the parapet / boundary, nothing sits on another thing or on a block (decking is a floor: things
 // stand on it); railings / gates snap to the edge, wall-type things to the parapet or a block when near. Blocks on the roof
 // move only in step 1. Undo / redo. Saved in this browser (localStorage outrr_plan). Phase 2: pick the real design per item + cart.
-import * as S3 from './space3d.js?v=358';
+import * as S3 from './space3d.js?v=360';
 import { layUrl } from './floorlay.js?v=13';
-import * as P2 from './plan2d.js?v=70';
+import * as P2 from './plan2d.js?v=73';
 import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=5';
-import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=347';
+import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=349';
 import * as TM from './terrace-match.js?v=5';
 import PCL from './vendor/pclip.js?v=1';
 
@@ -60,7 +60,7 @@ const CATS = [
   { k: 'lights', t: 'In-floor lights', e: '💡', col: 'lighting', kind: 'free', w: 0.8, d: 0.8, h: 0.2, size: 'fixed', always: true, nolabel: true },
   { k: 'umbrella', t: 'Umbrella', e: '☂️', col: 'umbrellas', kind: 'free', w: 8, d: 8, h: 8, size: 'fixed', always: true },
   { k: 'gate', t: 'Gate', e: '🚪', col: 'gates', kind: 'edge', w: 10, d: 0.4, h: 6, min: [3, 0.4], max: [30, 0.4], hr: [4, 10], size: 'wh', lawn: true },
-  { k: 'bwall', t: 'Brick wall', e: '🧱', kind: 'free', w: 8, d: 0.75, h: 4, min: [1, 0.375], max: [80, 0.75], size: 'w' },   /* 458 (owner): an existing brick wall standing on the roof — 4″ / 9″, kept or taken down; never a new thing */
+  { k: 'bwall', t: 'Brick wall', e: '🧱', kind: 'free', w: 8, d: 0.75, h: 4, min: [1, 0.375], max: [80, 0.75], size: 'w', always: 1 },   /* 458 (owner): an existing brick wall standing on the roof — 4″ / 9″, kept or taken down; 514: a new one too (Main elements) */
 ];
 // 193 phase 3: ready-made setups — added to what's already there, each thing at the nearest free spot
 const SETUPS = [
@@ -241,9 +241,11 @@ const att = it => !!(it && (it.mode === 'par' || it.mode === 'tank' || it.mode =
 const OVSH = new Set(['deck', 'pergola', 'cabin']);   // 258
 function doorZones(q) {   // 259 (owner): the floor in front of every door (stairs room, room, lift) stays free of things; q = how deep (4′ 6″; a thing placed by hand may come to 3 ft — a clear walkway, 304)
   q = q || 4.5;
-  const t = S.site; if (t.kind !== 'terrace') return []; return (t.blocks || []).filter(b => (b.type === 'mumty' || b.type === 'room' || b.type === 'lift' || b.type === 'troom') && !noDoorB(b) && !b.doorIn).map(M => {   /* 404: a door opening inside a cabin needs no free floor */
+  const t = S.site; if (t.kind !== 'terrace') return []; return ((t.blocks || []).filter(b => (b.type === 'mumty' || b.type === 'room' || b.type === 'lift' || b.type === 'troom') && !noDoorB(b) && !b.doorIn).map(M => {   /* 404: a door opening inside a cabin needs no free floor */
     let door = M.door; if (!door) { const dx = t.pw / 2 - (M.x + M.w / 2), dz = t.pd / 2 - (M.z + M.d / 2); door = Math.abs(dx) / t.pw > Math.abs(dz) / t.pd ? (dx > 0 ? 'right' : 'left') : (dz > 0 ? 'front' : 'back'); }
-    return door === 'right' ? { x: M.x + M.w, z: M.z + M.d / 2 - 2.5, w: q, d: 5 } : door === 'left' ? { x: M.x - q, z: M.z + M.d / 2 - 2.5, w: q, d: 5 } : door === 'front' ? { x: M.x + M.w / 2 - 2.5, z: M.z + M.d, w: 5, d: q } : { x: M.x + M.w / 2 - 2.5, z: M.z - q, w: 5, d: q }; }); }
+    return door === 'right' ? { x: M.x + M.w, z: M.z + M.d / 2 - 2.5, w: q, d: 5 } : door === 'left' ? { x: M.x - q, z: M.z + M.d / 2 - 2.5, w: q, d: 5 } : door === 'front' ? { x: M.x + M.w / 2 - 2.5, z: M.z + M.d, w: 5, d: q } : { x: M.x + M.w / 2 - 2.5, z: M.z - q, w: 5, d: q }; })).concat(cutZones(q)); }   /* 514: the openings come last — callers index the first ones by block */
+function cutZones(q) { const t = S.site || {}, E = 0.75; return (t.rails || []).filter(r => r && r.k === 'cut' && r.use !== 'open' && r.p && r.q).map(r => { const x0 = Math.min(r.p[0], r.q[0]), x1 = Math.max(r.p[0], r.q[0]), z0 = Math.min(r.p[1], r.q[1]), z1 = Math.max(r.p[1], r.q[1]);   /* 514: the floor inside an opening for outside stairs / a gate stays free, like a door */
+  if (z1 - z0 < 0.3) return z0 < t.pd / 2 ? { x: x0, z: z0 + E, w: x1 - x0, d: q } : { x: x0, z: z0 - E - q, w: x1 - x0, d: q }; if (x1 - x0 < 0.3) return x0 < t.pw / 2 ? { x: x0 + E, z: z0, w: q, d: z1 - z0 } : { x: x0 - E - q, z: z0, w: q, d: z1 - z0 }; return null; }).filter(Boolean); }
 const DZOK = new Set(['pergola', 'umbrella']);
 /* 454 (owner: "cabin jaisa — kisi element ko layout se bahar rakh sake for some time; 3D / dusri layer / step pe jane se pahle andar set ho tabhi jae"): a thing dropped outside the roof is parked there (it.park) —
    nothing clashes with it and nothing moves it; the 3D switch, layers, sections, Next / Back, questions and the proposal wait until it is back inside or removed */
@@ -320,6 +322,7 @@ function whyNot(it, i) {   // owner: say why a thing can't go where it was dropp
   if (why === 'edge') return nm + ' doesn\'t fit inside the parapet there.';
   if (why === 'door') { const bs = (t.blocks || []).filter(b => ['mumty', 'room', 'lift', 'troom'].includes(b.type)), zs = doorZones(it.hand || S._hand ? 3 : 0), k = zs.findIndex(z => hit(r, z)), b = bs[k];
     const blk = (t.blocks || []).find(b2 => hit(r, b2)), deep = blk ? ' — and it is ' + fiTxt(Math.max(r.z + r.d - blk.z, 0.01)) + ' too long for the space there' : '';
+    if (!b && k >= 0) return nm + ' would block the opening in the parapet (keep the floor inside it free). Put it elsewhere.';
     return nm + ' would block the ' + (b ? BLKN[b.type] || 'room' : 'room') + '\'s door (keep 3 ft in front of a door free)' + deep + '. Make it smaller with Size, turn it, or put it elsewhere.'; }
   if (why === 'block') { const b = (t.blocks || []).find(b2 => hit(r, b2) && !(b2.type === 'shaft' && OVSH.has(it.cat)));
     if (b) { const ox = Math.min(r.x + r.w, b.x + b.w) - Math.max(r.x, b.x), oz = Math.min(r.z + r.d, b.z + b.d) - Math.max(r.z, b.z); return nm + ' runs ' + fiTxt(Math.min(ox, oz)) + ' into the ' + (BLKN[b.type] || 'block') + '. Make it smaller with Size, or turn it.'; } }
@@ -854,6 +857,7 @@ function washPod() { let ch = 0; (S.items || []).forEach(it => { if (!it || it.o
 function podSyncAll() { (S.items || []).forEach(o => { try { podSync(o); } catch (e) {} }); }
 function newItem(k) {
   const c = CAT[k], t = S.site, it = { cat: k, rot: 0, w: c.w || 4, d: c.d || 4, h: c.h || 3, label: c.t };
+  if (k === 'bwall') { it.bt = 9; it.d = 0.75; it.h = 4; it.label = bwLabel(it); }   /* 514 */
   if (k === 'plant') { const G = plantList(), key = G.ARECA ? 'ARECA' : Object.keys(G)[0]; if (!key) return null; plantSet(it, key); }
   if (k === 'cabin') { const sk = cabinSkus().find(s => /PORTA/.test(s)) || cabinSkus()[0]; if (!sk) return null; it.sku = sk; cabinFoot(it); it.h = 10; it.label = PR()[sk].n.replace(/ —.*$/, ''); }
   if (c.pod) { const sk = cabinSkus().find(s => /PORTA/.test(s) && !/-TRI?$/.test(s)) || cabinSkus().find(s => /PORTA/.test(s)); if (!sk) return null; it.sku = sk; it.pod = c.pod; it.ex = { l: 0.3, r: 0.3, b: 0.3, f: 0.3 }; podSync(it); }   // 367
@@ -1515,7 +1519,7 @@ function parEdges() { const t = S.site; if (!t || t.kind !== 'terrace') return [
   O.forEach((a, i) => { const b = O[(i + 1) % O.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 3) return; const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2; let nx = -(b[1] - a[1]) / L, nz = (b[0] - a[0]) / L; if (P2.inPolyP(O, mx + nx * 0.6, mz + nz * 0.6)) { nx = -nx; nz = -nz; }   /* (nx, nz) points out of the terrace */
     const sd = Math.abs(nz) > 0.92 ? (nz < 0 ? 'Back' : 'Front') : Math.abs(nx) > 0.92 ? (nx < 0 ? 'Left' : 'Right') : 'Slanted'; seen[sd] = (seen[sd] || 0) + 1; out.push({ i, p: a.slice(), q: b.slice(), L, sd, nm: sd + ' wall' + (seen[sd] > 1 ? ' ' + seen[sd] : '') }); });
   return out; }
-function parOffSegs(view) { const t = S.site || {}, rm = (S.su || {}).rm || {}, E = parEdges(); return E.filter(e => rm['par_' + e.i]).map(e => ({ p: e.p, q: e.q })).concat(view ? [] : (t.rails || []).filter(r => r && r.k === 'open' && r.p && r.q).map(r => ({ p: r.p, q: r.q }))); }
+function parOffSegs(view) { const t = S.site || {}, rm = (S.su || {}).rm || {}, E = parEdges(); return E.filter(e => rm['par_' + e.i]).map(e => ({ p: e.p, q: e.q })).concat(view ? [] : (t.rails || []).filter(r => r && r.k === 'open' && r.p && r.q).map(r => ({ p: r.p, q: r.q }))).concat((t.rails || []).filter(r => r && r.k === 'cut' && r.p && r.q).map(r => ({ p: r.p, q: r.q, cut: 1, use: r.use || 'stairs' }))); }   /* 514 (owner): an opening to be cut in the parapet (roof plan + Opening in parapet) — open in the design views, the parapet stands in the before views */
 function suRemList() { const su = S.su || {}, L = [], hv = su.have || {}, t = S.site; HAVE.forEach(([k, tt]) => { if (hv[k] && k !== 'troom') L.push({ k: 'old_' + k, t: 'Existing ' + tt.replace(/ \(4″ \/ 9″\)/, '').toLowerCase() + (hv[k] > 1 ? ' (' + hv[k] + ')' : ''), ic: k === 'efloor' ? 'deck' : k === 'bwall' ? 'brick' : k }); });
   (t.blocks || []).concat(t.gone || []).forEach(b => { if (b.type === 'mumty' || b.type === 'ac') return; L.push({ k: 'blk_' + b.id, t: (b.pent ? 'Penthouse' : b.type === 'room' && b.name ? b.name : { room: 'Room', tank: 'Water tank', shaft: 'Shaft', lift: 'Lift room', troom: 'Temporary room (' + (b.mat === 'pvc' ? 'PVC sheet' : 'net') + ')' }[b.type] || b.type) + ' ' + Math.round(b.w) + ' × ' + Math.round(b.d) + ' ft', ic: b.type === 'room' || b.type === 'troom' ? 'room' : b.type }); });
   { const R = Array.isArray(t.rails) ? t.rails.filter(r => r && r.p && r.q && r.k !== 'open') : [], ft = Math.round(R.reduce((n, r) => n + Math.hypot(r.q[0] - r.p[0], r.q[1] - r.p[1]), 0)); if (R.length && t.kind === 'terrace') L.unshift({ k: 'rails', t: 'Existing railing (' + ft + ' ft)', ic: 'railing' }); }
@@ -1552,7 +1556,10 @@ function oldFill(OB, mark) {   /* 405 (owner): every kind said in 'Already built
   Object.keys(OB).forEach(k => { const c = CAT[k]; if (!c) return; const has = S.items.filter(o => o.old && o.cat === k && !o.ef).length; for (let n = has; n < OB[k]; n++) {
     let r = null; try { r = (P2.freeRects(S.site, S.items, 3) || []).find(q => q.w >= Math.min(c.w, c.d) && q.d >= Math.min(c.w, c.d)); } catch (e) {}
     const w = r ? Math.min(c.w, r.w) : c.w, d = r ? Math.min(c.d, r.d) : c.d, it = { cat: k, x: r ? r.x : P0() + 1, z: r ? r.z : P0() + 1, w, d, h: c.h || 1, rot: 0 }; mark(it); S.items.push(it); } }); }
-function bwSync() { const su = S.su || {}, T = su.bwT || [], H = su.bwH || []; let k = 0; S.items.concat((S.site || {}).goneIt || []).forEach(o => { if (!o || !o.old || o.cat !== 'bwall') return; const t = T[k] === 4 ? 4 : 9, hh = H[k] || 4; k++; o.d = t === 4 ? 0.375 : 0.75; o.h = hh; o.bt = t; o.label = 'Existing brick wall · ' + t + '″ · ' + ftLbl(hh) + ' high'; }); }   /* 458 (owner): 4″ (half brick) or 9″ (full brick) and its height, asked in 'Already built' */
+function bwLabel(o) { return (o.old ? 'Existing' : 'New') + ' brick wall · ' + (o.bt === 4 ? 4 : 9) + '″ · ' + ftLbl(+o.h || 4) + ' high' + (!o.old && o.bfin === 'brick' ? ' · exposed brick' : ''); }
+function bwHtml(it) { const t = it.bt === 4 ? 4 : 9, ch = (c, on, tx) => `<button type="button" data-su="${c}" class="${on ? 'on' : ''}">${tx}</button>`; let h = '<p class="pl-pkh">How thick?</p><div class="pl-tb pl-tbp">' + ch('nbw:t:4', t === 4, '4″ · half brick') + ch('nbw:t:9', t === 9, '9″ · full brick') + '</div><p class="pl-pkh">How high?</p><div class="pl-tb pl-tbp">' + ch('nbw:h:-6', false, '−6″') + ch('nbw:h:-1', false, '−1″') + `<span style="align-self:center;font-weight:700;padding:0 8px">${ftLbl(+it.h || 4)}</span>` + ch('nbw:h:1', false, '+1″') + ch('nbw:h:6', false, '+6″') + '</div>';
+  if (!it.old) h += '<p class="pl-pkh">Finish</p><div class="pl-tb pl-tbp">' + ch('nbw:f:p', it.bfin !== 'brick', 'Plastered & painted') + ch('nbw:f:brick', it.bfin === 'brick', 'Exposed brick') + '</div>'; return h; }   /* 514 (owner): a brick wall's thickness / height (existing and new), finish (new) */
+function bwSync() { const su = S.su || {}, T = su.bwT || [], H = su.bwH || []; let k = 0; S.items.concat((S.site || {}).goneIt || []).forEach(o => { if (!o || !o.old || o.cat !== 'bwall') return; const t = T[k] === 4 ? 4 : 9, hh = H[k] || 4; k++; o.d = t === 4 ? 0.375 : 0.75; o.h = hh; o.bt = t; o.label = bwLabel(o); }); }   /* 458 (owner): 4″ (half brick) or 9″ (full brick) and its height, asked in 'Already built' */
 function plTypeSync() { try { bwSync(); } catch (e) {} const L = (S.su || {}).plType || []; let k = 0; S.items.concat((S.site || {}).goneIt || []).forEach(o => { if (o.old && o.cat === 'planter') { const v = L[k++] || 'civil'; o.pm = v; o.frp = false; o.label = 'Existing planter (' + (v === 'fab' ? 'fabricated' : 'civil') + ')'; if (!o.h || o.h < 1.5) o.h = 2; } }); }   /* 405 */
 function flush453() { if (!S.items || S.site.kind !== 'terrace' || befNow()) return; const L = S.items.filter(o => isCab(o) && !o.old && (!o._f453 || !o._h489)); if (!L.length) return; cabFixAll(); L.forEach(o => { o._f453 = 1; o._h489 = 1; }); }   /* 489: once more, so old cabins get their back sides (cabHid) */   /* 453: old plans' cabins / pods go flush once (their walls on the parapet / each other) */
 function barFix() { if (!S.items || S.site.kind !== 'terrace' && S.site.kind !== 'ground') return; S.items.forEach((o, i) => { if (!o || o._bs >= 2 || o.old || o.lock || (o.cat !== 'bar' && o.cat !== 'counter')) return; o._bs = 2; if (o.cat === 'bar' && o.shape && o.shape !== 'straight') return; const k = JSON.stringify([o.x, o.z, o.rot]);   /* 429: old plans — a bar / food counter left a few inches off a wall / feature wall sticks to it once */
@@ -2097,7 +2104,7 @@ function propPlan() { const t = S.site, f = t.floor || {}, k = (S.su || {}).thm,
   return { site: t, items: S.items, su: S.su, name: (S.pname || '') + voNm(), pname: S.pname || '', themeName: (THEMES6.find(z => z[0] === k) || [0, ''])[1], layoutName: flMat(k)[1] + (pathOff(S.su || {}) ? '' : f.layout === 'curve' ? ', curved path' : ', straight path'), floorDesc: rows, who: (window.ACC && window.ACC.name) || '', ref: S.pid ? 'OP-' + String(S.pid).replace(/-/g, '').slice(0, 6).toUpperCase() : '' }; }
 async function propPaint() { const el = document.getElementById('ppRoot'); if (!el) return;
   if (!S._ppOk && !S.lnkp && !signedIn() && window.acRequire && !window.ASSIST && !window.outrrPropTest && (window.OUTRR_SUPA || {}).url) { el.innerHTML = '<div style="padding:24px"><p class="pl-sub">Sign in to see your proposal — prices, every line and booking.</p><button type="button" class="pl-go" data-pl="unlock">Sign in to see it</button></div>'; el.onclick = e => { if (e.target.closest('[data-pl="unlock"]')) { e.stopPropagation(); unlock(); } }; return; }   /* 496: the sign-in sheet opened under the planner (stuck on 'Working out…'); a ?p= link (lnkp) needs none */
-  S._ppOk = 1; PPM = PPM || await import('./proposal.js?v=55'); const R = await propRates(), plan = propPlan(), E = PPM.estimate(plan, R); S.padd = S.padd || {};
+  S._ppOk = 1; PPM = PPM || await import('./proposal.js?v=58'); const R = await propRates(), plan = propPlan(), E = PPM.estimate(plan, R); S.padd = S.padd || {};
   const su = S.su || (S.su = {}), PS = su.prop || (su.prop = { t: {}, s: {} }); PS.t = PS.t || {}; PS.s = PS.s || {};   // 411 (owner): mix & match, client scope, removed — kept with the plan
   const snapSvg = sn => { try { return sn ? P2.svg(Object.assign({}, S.site, { blocks: sn.blocks, floor: null, railsOff: sn.railsOff, parOff: sn.parOff || [] }), { items: sn.items, road: ['front'] }) : ''; } catch (e) { return ''; } }, bef = snapSvg(liveSnap(false)), bas = rmAny() ? snapSvg(liveSnap(true)) : '';   // 284 (owner): before → base → after
   const hiT = S.phi ? PPM.things(plan).find(x => x.n === S.phi) : null, hiIdx = hiT ? hiT.idx : null;
@@ -2845,6 +2852,10 @@ function suClick0(e) { const b = e.target.closest('[data-su]'); if (!b || b.disa
     case 'scradd': { const ex = S.items.find(o => o.cat === 'privacy' && o.mode === 'par'), it = { cat: 'privacy', mode: 'par', label: 'Screen on the parapet', sides: [a[1]], h: (ex && ex.h) || 3, w: 0, d: 0.3, x: 0, z: 0, rot: 0 }; S.items.push(it); splitPar();
       const ok = S.items.some(o => o.cat === 'privacy' && o.mode === 'par' && o.zone && (o.sides || [])[0] === a[1]); if (!ok) S.items = S.items.filter(o => o !== it); suSigNow(); draw(true); suPaint(); return suToast(ok ? 'Screen added on the ' + a[1] + ' wall ✓' : 'No free stretch on that wall', !ok); }
     case 'jump': { const i = SUQ.indexOf(a[1]); if (i >= 0) { S.sel = null; su.q = i; if (su.nf) su.nfs = a[1] === 'theme' ? 'thm' : a[1] === 'flay' ? 'fl' : su.nfs; } break; }   // 278: theme / floor layout from the panel
+    case 'nbw': { const it = S.items[S.sel]; if (!it || it.cat !== 'bwall') break; if (hOn()) S._hpre = S._hpre || hKey();
+      if (it.old) { const L = S.items.concat((S.site || {}).goneIt || []).filter(o => o && o.old && o.cat === 'bwall'), k = L.indexOf(it); if (k < 0) break; su.bwT = su.bwT || []; su.bwH = su.bwH || []; if (a[1] === 't') su.bwT[k] = +a[2]; else if (a[1] === 'h') su.bwH[k] = Math.max(1, Math.min(14, Math.round(((+su.bwH[k] || 4) + (+a[2]) / 12) * 12) / 12)); bwSync(); }
+      else { if (a[1] === 't') { it.bt = +a[2] === 4 ? 4 : 9; it.d = it.bt === 4 ? 0.375 : 0.75; } else if (a[1] === 'h') it.h = Math.max(1, Math.min(14, Math.round(((+it.h || 4) + (+a[2]) / 12) * 12) / 12)); else if (a[1] === 'f') it.bfin = a[2] === 'brick' ? 'brick' : null; it.label = bwLabel(it); }
+      save(); draw(true); break; }   /* 514 */
     case 'sadd': { const k = a[1]; S.bsel = S.bsel || {};
       if (edOn() && ['asbuilt', 'base', 'ab3d', 'b3d'].includes(SUQ[su.q])) { su.q = SUQ.indexOf(DECOR.has(k) ? 'plan' : 'eplan'); S.sel = null; S.tk = null; S.rb = null; suGone(true); }   /* 451 (MS NIKKI): added from the 'Roof as it is' layer — the new thing goes on (and shows on) the design layer */
       if (ADDQ[k] && SUQ.includes(ADDQ[k])) { S.bsel[k] = (S.bsel[k] || 0) + 1; if (k === 'bar') S.bsel.stool = S.bsel.stool || 1; su.addK = k; su.addRet = su.q; su.addD = [!!su.dirty, !!su.ddirty]; su.q = SUQ.indexOf(ADDQ[k]); break; }   // 260 (owner): the same questions as in the setup, then it is added
@@ -3164,7 +3175,7 @@ function suPopHtml() { const it = S.sel != null ? S.items[S.sel] : null; if (!it
 const SZOK = new Set(['sofa', 'swing', 'dining', 'bench', 'table', 'water', 'sculpture', 'jacuzzi', 'umbrella', 'firepit', 'rack']);   // 257 (owner): every thing can be sized in the 2D setup
 const szLim = (it, c) => it.cat === 'counter' && it.shape ? [[4, 4], [24, 14]] : it.cat === 'water' ? [[2, 1], [40, 12]] :   /* 474: a fountain / cascade wall runs as long as the wall (was 10 ft max) */ SZOK.has(it.cat) ? [[r2(c.w * 0.5), r2(c.d * 0.5)], [r2(c.w * 2.5), r2(c.d * 2.5)]] : [c.min || [1, 1], c.max || [80, 80]];
 // 258 (owner): add more right under the 2D plan — only what this round is for (round 2: the big pieces; round 3: + furniture, decor and plants)
-const NOADD = new Set(['bwall', 'mstair', 'works', 'privacy', 'accover', 'shaftcover', 'pathway', 'railing', 'gate', 'bench']);
+const NOADD = new Set(['mstair', 'works', 'privacy', 'accover', 'shaftcover', 'pathway', 'railing', 'gate', 'bench']);
 // 266 (owner): every 2D stage has the same side panel — what is picked so far, stage-wise, each one can be removed / changed / added to
 /* 458 (owner: "feature wall shaft ke paas — straight, L left, L right ya teeno taraf wrap?"): a feature wall standing on a shaft / stairs room / room / lift face can wrap the block — Straight, an L on the left, an L on the right, or round all three open sides. Arms = feature items of their own (arm: 1, wg = the main's id), laid out again from the block on every paint; never on a side against the parapet / another block. On a shaft the wall stops just under the PC sheet's edge (or the shaft's own top) */
 const WR_D = 0.6, WR_ROT = { zmin: 180, zmax: 0, xmin: 90, xmax: 270 };   /* 460: arms are always a 0.6 ft feature wall; the main thing's back goes to the face */
@@ -4715,6 +4726,7 @@ function ipBody(it) { if (!it) return ''; const i = S.sel; let h = '';
   if ((it.cat === 'cabin' || it.pod) && !it.old) h += cnmHtml();
   if (it.cat === 'counter' && !it.old && !it.lock) h += '<p class="pl-pkh">Shape</p><div class="pl-tb pl-tbp">' + [['straight', '▭', 'Straight'], ['L', '⌐', 'L-shape'], ['U', '⊔', 'U-shape']].map(([k, ic, t]) => `<button type="button" data-su="csh:${k}" class="${(it.shape || 'straight') === k ? 'on' : ''}"><i>${ic}</i>${t}</button>`).join('') + '</div>';
   if (ADDQ[it.cat] && it.cat !== 'cabin' && !it.old && !it.drawn) h += `<button type="button" class="pc-b" data-su="sedit:${it.cat}:${Math.max(0, grpsOf(it.cat).findIndex(g => g.ix.includes(i)))}"><i>☰</i><span><b>${it.cat === 'water' ? 'Type & design' : it.cat === 'sofa' ? 'Pieces in the set' : 'Shape & style'}</b><small>Change its answers</small></span></button>`;
+  if (it.cat === 'bwall') h += bwHtml(it);
   h += wrapHtml();
   if (S.suMv && !it.park) { try { const mv = suMvHtml(); if (mv) h += '<p class="pl-pkh">Where it stands</p>' + mv; } catch (e) {} }
   try { h += cabDoorNote(); } catch (e) {}

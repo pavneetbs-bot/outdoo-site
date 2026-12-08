@@ -5,10 +5,10 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline } from './cabin3d.js?v=347';
-import { pergolaModel } from './pergola3d.js?v=316';
+import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline } from './cabin3d.js?v=349';
+import { pergolaModel } from './pergola3d.js?v=318';
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick, snappy, panOne, eveOn, eveOff, eveSky as eveSky3, EVE_SUN } from './real3d.js?v=4';
-import { outline, sofaLayout } from './plan2d.js?v=70';
+import { outline, sofaLayout } from './plan2d.js?v=73';
 import { plantModel, SWAY } from './plants3d.js?v=5';
 import { layCanvas, layPeriod, layRot, SPECS as LSPEC } from './floorlay.js?v=13';
 import { studioFloor, wall as sWall, person as sPerson } from './studio3d.js?v=10';   // 294: the design studio setting (planters)
@@ -1430,7 +1430,7 @@ function generic0(cat, w, d, h, it) {   // centred on (0, 0), on the floor; w al
       [[1.15, 0.32], [1.5, 0.22]].forEach(([rr, sr], k) => { const sp = new THREE.Mesh(new THREE.SphereGeometry(sr, 14, 10), sg); sp.position.set(Math.cos(a0 + k * 0.7) * rr, sr * 0.9, Math.sin(a0 + k * 0.7) * rr); sp.castShadow = !LITE; g.add(sp); });
       if (pq % 3 === 0) { const lo = noSh(plantModel(THREE, TROP_LF[pq % TROP_LF.length], 1.6, { pot: 'pot', seed: 3 })); lo.position.set(Math.cos(a0 + 2.6) * 1.3, 0, Math.sin(a0 + 2.6) * 1.3); g.add(lo); } }
   } else if (cat === 'bwall') {   // 458 (owner): an existing brick wall — exposed brick, a plastered top
-    const ht = Math.max(0.5, Math.min(14, +it.h || 4)), bm = brickMat(w, ht); box(g, w, ht - 0.06, d, 0, (ht - 0.06) / 2, 0, bm); box(g, w + 0.03, 0.06, d + 0.03, 0, ht - 0.03, 0, mat('bw_top', 0xB9B1A4, { roughness: 0.95 }));
+    const ht = Math.max(0.5, Math.min(14, +it.h || 4)), bm = it && !it.old && it.bfin !== 'brick' ? mat('bw_plast', 0xEDE7DC, { roughness: 0.92 }) : brickMat(w, ht); box(g, w, ht - 0.06, d, 0, (ht - 0.06) / 2, 0, bm);   /* 514: a new wall is plastered + painted unless exposed brick is picked */ box(g, w + 0.03, 0.06, d + 0.03, 0, ht - 0.03, 0, mat('bw_top', 0xB9B1A4, { roughness: 0.95 }));
   } else if (cat === 'planter' && it && it.pm) {   // 405 (owner): an existing planter as it is built — civil (brick + plaster, a coping on top) or fabricated (thin MS box on a recessed base)
     const ht = Math.max(1, Math.min(4, +it.h || 2));
     if (it.pm === 'fab') { const ms = mat('pm_ms', 0x3C3F42, { metalness: 0.55, roughness: 0.45 }); box(g, w - 0.12, 0.25, d - 0.12, 0, 0.125, 0, mat('pm_toe', 0x1E1F20)); pbox(g, w, d, 0, 0, ht, ms);

@@ -1309,8 +1309,8 @@
     try { var cv = document.createElement('canvas'); if (!(cv.getContext('webgl2') || cv.getContext('webgl'))) { C3.st = -1; return; } } catch (er) { C3.st = -1; return; }
     C3.st = 1;
     var ready = function () { C3.st = window.Cabin3D ? 2 : -1; if (S && S.pdp && document.getElementById('cbStage')) cbStage(); mount3d(); };   // 3D ready: show its views, furniture and edit bar
-    try { new Function('u', 'return import(u)')('/cabin3d.js?v=347').then(ready, function () { C3.st = -1; }); }   // dynamic import: not touched by the page's <head> changes
-    catch (er) { var sc = document.createElement('script'); sc.type = 'module'; sc.src = '/cabin3d.js?v=347'; sc.onload = ready; sc.onerror = function () { C3.st = -1; }; document.body.appendChild(sc); }
+    try { new Function('u', 'return import(u)')('/cabin3d.js?v=349').then(ready, function () { C3.st = -1; }); }   // dynamic import: not touched by the page's <head> changes
+    catch (er) { var sc = document.createElement('script'); sc.type = 'module'; sc.src = '/cabin3d.js?v=349'; sc.onload = ready; sc.onerror = function () { C3.st = -1; }; document.body.appendChild(sc); }
   }
   function wzIso(c, lay, small) {   // a 3D-looking sketch of the layout (front + right side), like the drawings
     var L = num(lay.L), W = num(lay.W), H = cbH(lay), bay = num(c.bay) || 4, C = 0.866, Sn = 0.5;
@@ -1454,7 +1454,7 @@
   // 202: the terrace one kind of question at a time — Quick: Space → Road → Staircase room; Detailed: Space → Roads → Boundary wall → Corners → On the roof
   // 216: closest real terraces (as built) for the answers so far, fitted live — terrace-match.js (same as the planner)
   var TMM = null, TMP = null;
-  var P2M = null; function p2Get(cb) { if (P2M) return P2M; new Function('u', 'return import(u)')('/plan2d.js?v=70').then(function (m) { P2M = m; if (cb) cb(); }, function () {}); return null; }   // 234: the 2D plan / CAD dimensions
+  var P2M = null; function p2Get(cb) { if (P2M) return P2M; new Function('u', 'return import(u)')('/plan2d.js?v=73').then(function (m) { P2M = m; if (cb) cb(); }, function () {}); return null; }   // 234: the 2D plan / CAD dimensions
   function tmGet() { if (!TMP) TMP = new Function('u', 'return import(u)')('/terrace-match.js?v=5').then(function (m) { return m.load().then(function () { TMM = m; }); }).catch(function () {}); return TMM; }
   function tsTpl() {
     var t = S.site, M = tmGet(), btn = function (attr, isOn, txt) { return '<button type="button" ' + attr + ' class="' + (isOn ? 'on' : '') + '" aria-pressed="' + !!isOn + '">' + txt + '</button>'; };
@@ -2959,7 +2959,7 @@
   };
   // 193j: things around the cabin / pergola in the designers — the planner's own things and rules (planner.js api) on a plan { site, items }; the design itself is the item marked _me
   var AR = { m: null, st: 0 };
-  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=555').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
+  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=558').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
   function arRe() { try { if (S && isPg(S.id)) p3Draw(); else mount3d(); } catch (e) {} }
   function arOn() { return !!(S && S.site && S.site.kind === 'terrace' && S.o && (isPg(S.id) || (S.studio && PRODS[S.id] && PRODS[S.id].cz.unit === 'cabin'))); }
   function arPlan() {
@@ -4624,7 +4624,7 @@
       window.Pergola3D.show(document.getElementById('pg3St'), S.id, q, { night: P3.night, site: tsOpts(), deck: S.o.deck ? deckSize() : false, studio: DS_SOLO && !S.site, look: DS_SOLO && !S.site && lookArr().length ? lookNow() : null, furn: DS_SOLO || (S.site && S.site.kind === 'terrace') ? '' : S.o.furn === 'lounge' ? 'sofa' : S.o.furn || '' }); window.Pergola3D.resize(); } catch (e) { if (window.console) console.warn(e); } lk2Sync(); return; }
     if (P3.st !== 0) return; P3.st = 1;
     var ready = function () { P3.st = window.Pergola3D ? 2 : -1; p3Draw(); };
-    try { new Function('u', 'return import(u)')('/pergola3d.js?v=316').then(ready, function () { P3.st = -1; }); } catch (e) { P3.st = -1; }
+    try { new Function('u', 'return import(u)')('/pergola3d.js?v=318').then(ready, function () { P3.st = -1; }); } catch (e) { P3.st = -1; }
   }
   window.pg3Open = function (on) {
     if (!S || !isPg(S.id)) return; p3Css(); pgOrdSet(); var ov = document.getElementById('pg3');
@@ -5199,7 +5199,7 @@
   function cu3dDraw0() {   // 199b: the design in 3D at the customer's size, finish colour, pieces and light (space3d preview)
     var el = document.getElementById('cu3d'); if (!el || !S) return; var x = PRODS[S.id], m = x.cz, o = S.o, cp = document.getElementById('cuCap');
     if (cp) cp.textContent = [sizeTxt(m, o), o.colour, o.material && arr(m.materials).length > 1 ? o.material : ''].filter(Boolean).join(' · ') || short(x.n);   // the caption follows typing too
-    if (!CU3.m) { if (!CU3.st) { CU3.st = 1; new Function('u', 'return import(u)')('/space3d.js?v=358').then(function (mm) { CU3.m = mm; cu3dDraw(); }, function () { CU3.st = -1; var st3 = document.querySelector('#cuOv .cu-st'); if (st3) st3.classList.add('photo'); }); } return; }
+    if (!CU3.m) { if (!CU3.st) { CU3.st = 1; new Function('u', 'return import(u)')('/space3d.js?v=360').then(function (mm) { CU3.m = mm; cu3dDraw(); }, function () { CU3.st = -1; var st3 = document.querySelector('#cuOv .cu-st'); if (st3) st3.classList.add('photo'); }); } return; }
     if (CU3.m.pvTod) CU3.m.pvTod(CU.night || false);   // 421
     if (isFs(S.id)) { try { CU3.m.preview(el, [{ sku: S.id, m: m, o: o }], { studio: 'fs', look: lookNow() }); } catch (e) { if (window.console) console.warn(e); } cuFootSeen(); return; }   // 417
     if (isBn(S.id)) { try { CU3.m.preview(el, [{ code: S.id.slice(7), n: num(o.n) || seatLo(m) || 3 }], { studio: 'bench', look: lookNow() }); } catch (e) { if (window.console) console.warn(e); } cuFootSeen(); return; }   // 307
@@ -5397,7 +5397,7 @@
       var E = rlE(t), n = E.length, R = st.a.rails || [], in2 = function (x, z) { return olIn(E, x, z); }, h = '';
       var ins = function (p, q) { var L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, nx = -(q[1] - p[1]) / L, nz = (q[0] - p[0]) / L, mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2; if (!in2(mx + nx * 0.6, mz + nz * 0.6)) { nx = -nx; nz = -nz; } return [[p[0] + nx * 0.375, p[1] + nz * 0.375], [q[0] + nx * 0.375, q[1] + nz * 0.375]]; };
       if (st.rlAdd) E.forEach(function (A, i) { var B = E[(i + 1) % n]; if (Math.hypot(B[0] - A[0], B[1] - A[1]) < 1) return; var l = ins(A, B); h += '<line data-rle="' + i + '" x1="' + l[0][0] + '" y1="' + l[0][1] + '" x2="' + l[1][0] + '" y2="' + l[1][1] + '" stroke="#C26445" stroke-opacity=".35" stroke-width="1.4" stroke-dasharray="0.6 0.4"/>'; });
-      R.forEach(function (r, j) { if (!rlOn(t, r)) return; var l = ins(r.p, r.q), on = st.rsel === j, c = r.k === 'open' ? '#B9B2A6' : r.k === 'glass' ? '#4F93A6' : r.k === 'ss' ? '#8D959B' : '#2E2E2E';
+      R.forEach(function (r, j) { if (!rlOn(t, r)) return; var l = ins(r.p, r.q), on = st.rsel === j, c = r.k === 'cut' ? '#C0392B' : r.k === 'open' ? '#B9B2A6' : r.k === 'glass' ? '#4F93A6' : r.k === 'ss' ? '#8D959B' : '#2E2E2E';
         h += '<g data-rl="' + j + '"><line x1="' + l[0][0] + '" y1="' + l[0][1] + '" x2="' + l[1][0] + '" y2="' + l[1][1] + '" stroke="' + (on ? '#C26445' : '#F4EFE7') + '" stroke-width="' + (on ? 1.1 : 0.8) + '"/><line x1="' + l[0][0] + '" y1="' + l[0][1] + '" x2="' + l[1][0] + '" y2="' + l[1][1] + '" stroke="' + c + '" stroke-width="0.14"/><line x1="' + l[0][0] + '" y1="' + l[0][1] + '" x2="' + l[1][0] + '" y2="' + l[1][1] + '" stroke="' + c + '" stroke-width="0.5" stroke-dasharray="0.08 0.34"/>' +
           '<line class="rlhit" x1="' + l[0][0] + '" y1="' + l[0][1] + '" x2="' + l[1][0] + '" y2="' + l[1][1] + '" stroke="transparent" stroke-width="1.4"/></g>'; });
       return '<svg class="tw-rls' + (st.rlAdd ? ' add' : '') + '" viewBox="0 0 ' + t.pw + ' ' + t.pd + '" preserveAspectRatio="none">' + h + '</svg>'; };
@@ -5508,7 +5508,7 @@
       return t;
     };
     var tw3d = function () { var el = d.querySelector('#tw3d'); if (!el) return; var go = function (mm) { try { if (!st.site) st.site = twSite(); var first = el.dataset.on !== '1'; el.dataset.on = '1'; mm.show(el, { site: st.site, items: [], measure: !!st.meas }, { view: st.meas ? 'top' : '3d', place: false, on: twEv }); setTimeout(function () { try { mm.resize(); if (first) mm.home(); } catch (e) {} }, 60); } catch (e) {} };
-      if (d._s3) return go(d._s3); new Function('u', 'return import(u)')('/space3d.js?v=358').then(function (mm) { d._s3 = mm; go(mm); }, function () {}); };
+      if (d._s3) return go(d._s3); new Function('u', 'return import(u)')('/space3d.js?v=360').then(function (mm) { d._s3 = mm; go(mm); }, function () {}); };
     var twSum = function () {   // 222: every answer under the 3D, each with Change
       var a = st.a, S0 = st.site, tc = function (ty) { if (!S0) return ty === 'lift' ? (a.lift ? a.lw + ' × ' + a.ld + ' ft' : '') : ty === 'room' ? (a.room ? (a.rn || 1) + ' × (' + a.rw + ' × ' + a.rd + ' ft)' : '') : (a.shaft ? (a.sn || 1) + ' × (' + a.sw + ' × ' + a.sd + ' ft)' : '');
         return S0.blocks.filter(function (o) { return o.type === ty; }).map(function (o) { return o.w + ' × ' + o.d + ' ft'; }).join(', '); };
@@ -5578,12 +5578,13 @@
         if (MT() && st.mnew) h += '<div class="tw-ed"><b>New box · ' + mtFi(st.mnew.w) + ' × ' + mtFi(st.mnew.d) + '</b><span style="flex:1 1 100%">What is it?</span><div class="tw-chips tw-sm2" style="width:100%">' + ['mumty', 'room', 'toilet', 'tank', 'shaft', 'lift', 'counter'].map(function (k) { return chip('mnew:' + k, false, MTK[k][1]); }).join('') + '</div><button type="button" data-sp="w:mnew:x" aria-label="Cancel">✕</button></div>';
         else if (MT() && st.mdraw) h += '<div class="tw-ed"><b>Draw a box</b><span style="flex:1 1 100%">Drag on the plan from one corner of the room / stairs / tank to the opposite corner — it snaps to the drawing\'s lines.</span><button type="button" data-sp="w:mdraw" aria-label="Cancel">✕</button></div>';
         var RS = st.rsel != null && (st.a.rails || [])[st.rsel], RO = RS && rlOn(t, RS);
-        if (st.rlAdd) h += '<div class="tw-ed"><b>Railing</b><span style="flex:1 1 100%">Tap the wall where the railing is — then drag it into place and set its length.</span><button type="button" data-sp="w:rladd" aria-label="Cancel">✕</button></div>';
+        if (st.rlAdd) h += '<div class="tw-ed"><b>' + (st.rlAdd === 'cut' ? 'Opening in the parapet' : 'Railing') + '</b><span style="flex:1 1 100%">' + (st.rlAdd === 'cut' ? 'Tap the wall where the opening is to be cut' : 'Tap the wall where the railing is') + ' — then drag it into place and set its length.</span><button type="button" data-sp="w:rladd" aria-label="Cancel">✕</button></div>';
         if (RO) { var fq2 = function (v) { return fi(v).replace("'-", '′ ').replace('"', '″').replace(/ 0″$/, ''); };
-          h += '<div class="tw-ed tw-rled"><b>' + (RS.k === 'open' ? 'Open (no wall)' : 'Railing') + ' · ' + fq2(RO.e - RO.s) + '</b>' +
+          h += '<div class="tw-ed tw-rled"><b>' + (RS.k === 'cut' ? 'Opening to cut in the parapet' : RS.k === 'open' ? 'Open (no wall)' : 'Railing') + ' · ' + fq2(RO.e - RO.s) + '</b>' +
             '<div class="tw-rlr"><span>Length</span>' + szcHtml('data-sp', 'w:rlz:l', RO.e - RO.s, { min: 1, max: RO.L, cls: 'sm', lbl: 'Length' }) + '</div>' +
             '<div class="tw-rlr"><span>From the corner</span>' + szcHtml('data-sp', 'w:rlz:s', RO.s, { min: 0, max: RO.L, cls: 'sm', lbl: 'From the corner' }) + '</div>' +
-            '<div class="tw-chips tw-sm2" style="width:100%;margin:4px 0"><span style="align-self:center;font-size:12px;color:#7A7268">Made of</span>' + chip('rlk:ms', RS.k !== 'ss' && RS.k !== 'glass' && RS.k !== 'open', 'MS (black)') + chip('rlk:ss', RS.k === 'ss', 'Stainless steel') + chip('rlk:glass', RS.k === 'glass', 'Glass') + chip('rlk:open', RS.k === 'open', 'No wall here (open)') + '</div>' +
+            (RS.k === 'cut' ? '<div class="tw-chips tw-sm2" style="width:100%;margin:4px 0"><span style="align-self:center;font-size:12px;color:#7A7268">For</span>' + [['stairs', 'Stairs from outside'], ['gate', 'A gate'], ['open', 'Just open']].map(function (z) { return chip('rlu:' + z[0], (RS.use || 'stairs') === z[0], z[1]); }).join('') + '</div><span style="flex:1 1 100%;font-size:11.5px;color:#7A7268">The parapet is there today — it is cut in the new design (shown open there, priced by our team).</span>'
+            : '<div class="tw-chips tw-sm2" style="width:100%;margin:4px 0"><span style="align-self:center;font-size:12px;color:#7A7268">Made of</span>' + chip('rlk:ms', RS.k !== 'ss' && RS.k !== 'glass' && RS.k !== 'open', 'MS (black)') + chip('rlk:ss', RS.k === 'ss', 'Stainless steel') + chip('rlk:glass', RS.k === 'glass', 'Glass') + chip('rlk:open', RS.k === 'open', 'No wall here (open)') + '</div>') +
             '<div class="tw-chips tw-sm2" style="width:100%;margin:0 0 4px">' + chip('rlfull', RO.s < 0.05 && RO.e > RO.L - 0.05, 'Whole wall') + '</div>' +
             '<button type="button" data-sp="w:rlturn" aria-label="Next wall">↻ Next wall</button><button type="button" data-sp="w:rldel" aria-label="Remove">🗑</button><button type="button" data-sp="w:rlx" aria-label="Done">✓</button><span style="flex:1 1 100%;font-size:11.5px;color:#7A7268">Drag it on the plan to move it along the wall or onto another wall.</span></div>'; }
         if (sb && twFix(sb)) h += '<div class="tw-ed"><b>🔒 ' + (sb.pent ? 'Penthouse' : IC[sb.type] || '') + ' · ' + sb.w + ' × ' + sb.d + ' ft</b>' + (sb.type !== 'shaft' ? '<div class="tw-chips tw-sm2" style="width:100%;margin:4px 0"><span style="align-self:center;font-size:12px;color:#7A7268">Door</span>' + [['back', '⬆'], ['left', '⬅'], ['right', '➡'], ['front', '⬇ road side']].map(function (z) { return chip('pdoor:' + z[0], twDoor(t, sb) === z[0], z[1]); }).join('') + '</div>' : '<span>Fixed</span>') + '<button type="button" data-sp="w:rulk" style="width:auto;padding:0 12px;font-size:12.5px;font-weight:600">' + (st.ulkAsk ? 'Tap again — the design on it may shift' : '🔓 Unlock to move / size / remove') + '</button><button type="button" data-sp="w:bx" aria-label="Done">✓</button></div>';   /* 442 (owner: "already built wale select hoke tools nahi aa rahe"): a confirmed roof can be unlocked on purpose (two taps), then confirmed again */
@@ -5593,7 +5594,7 @@
           (sb.type === 'troom' ? '<div class="tw-chips tw-sm2" style="width:100%;margin:4px 0"><span style="align-self:center;font-size:12px;color:#7A7268">Walls of</span>' + chip('tmat:net', sb.mat !== 'pvc', 'Net (jaal)') + chip('tmat:pvc', sb.mat === 'pvc', 'PVC sheet') + '</div>' : '') + (sb.type === 'mumty' || sb.type === 'room' || sb.type === 'lift' || sb.type === 'troom' ? '<div class="tw-chips tw-sm2" style="width:100%;margin:4px 0"><span style="align-self:center;font-size:12px;color:#7A7268">Door</span>' + [['back', '⬆'], ['left', '⬅'], ['right', '➡'], ['front', '⬇ road side']].map(function (z) { return chip('pdoor:' + z[0], twDoor(t, sb) === z[0], z[1]); }).join('') + '</div>' : '') +
           '<button type="button" data-sp="w:brot" aria-label="Turn">↻</button><button type="button" data-sp="w:bdel" aria-label="Remove">🗑</button><button type="button" data-sp="w:bx" aria-label="Done">✓</button></div>';
         h += '<div class="tw-chips tw-sm2 tw-add">' + (RL() ? ['troom', 'ac'] : ['mumty', 'lift', 'room', 'troom', 'shaft', 'ac']).map(function (k) { return chip('badd:' + k, false, '+ ' + IC[k]); }).join('') + (RL() ? chip('rulk', st.ulkAsk, st.ulkAsk ? 'Tap again to unlock' : '🔓 Unlock to add stairs room / rooms') : '') + '</div>' +   /* 448: a locked roof with nothing built had no way to unlock */
-          '<div class="tw-chips tw-sm2 tw-add">' + chip('ptank', t.tanks, 'Tanks on stairs') + [['3', 'Wall 3 ft'], ['4', 'Wall 4 ft+']].map(function (z) { return chip('ppar:' + z[0], a.par === z[0], z[1]); }).join('') + chip('rladd', st.rlAdd, '+ Railing') + chip('rlall', false, 'Railing all round') + '</div>';
+          '<div class="tw-chips tw-sm2 tw-add">' + chip('ptank', t.tanks, 'Tanks on stairs') + [['3', 'Wall 3 ft'], ['4', 'Wall 4 ft+']].map(function (z) { return chip('ppar:' + z[0], a.par === z[0], z[1]); }).join('') + chip('rladd', st.rlAdd === true, '+ Railing') + chip('rlcut', st.rlAdd === 'cut', '+ Opening in parapet') + chip('rlall', false, 'Railing all round') + '</div>';
         }
       }
       else { if (!st.site) st.site = twSite();
@@ -5740,17 +5741,19 @@
       if (p[0] === 'mnew' && t && st.mnew) { var K9 = MTK[p[1]], n9 = st.mnew; st.mnew = null; if (!K9) return paint(); var nb9 = { id: 'b' + Math.random().toString(36).slice(2, 8), type: K9[0], x: n9.x, z: n9.z, w: n9.w, d: n9.d, h: K9[2], side: 'free' }; if (K9[3]) nb9.name = K9[3]; t.blocks.push(nb9); var e9 = twHit(t, nb9, t.blocks.length - 1); if (e9) { t.blocks.pop(); st.msg = e9; } else { st.sel = t.blocks.length - 1; st.msg = ''; st.mdraw = false; } return paint(); }
       if (p[0] === 'btype' && t && t.blocks[st.sel] && !twFix(t.blocks[st.sel]) && MTK[p[1]]) { var b8 = t.blocks[st.sel], K8 = MTK[p[1]]; b8.type = K8[0]; b8.h = K8[2]; if (K8[3]) b8.name = K8[3]; else delete b8.name; delete b8.pent; return paint(); }
       if (p[0] === 'ptank' && t) { t.tanks = a.tanks = !t.tanks; return paint(); }
-      if (/^rl(add|all|x|del|k|full|turn|z)$/.test(p[0]) && t) { var RR = st.a.rails = st.a.rails || [], R0 = RR[st.rsel], O0 = R0 && rlOn(t, R0);   /* 398 */
-        if (p[0] === 'rladd') { st.rlAdd = !st.rlAdd; st.rsel = null; st.sel = null; return paint(); }
-        if (p[0] === 'rlall') { st.a.rails = rlAll(t); st.rlAdd = false; st.rsel = null; rlSave(); return paint(); }
+      if (/^rl(add|all|x|del|k|full|turn|z|cut|u)$/.test(p[0]) && t) { var RR = st.a.rails = st.a.rails || [], R0 = RR[st.rsel], O0 = R0 && rlOn(t, R0);   /* 398 */
+        if (p[0] === 'rlcut') { st.rlAdd = st.rlAdd === 'cut' ? false : 'cut'; st.rsel = null; st.sel = null; return paint(); }
+        if (p[0] === 'rlu') { if (!R0) return paint(); R0.use = p[1]; rlSave(); return paint(); }
+        if (p[0] === 'rladd') { st.rlAdd = st.rlAdd === true ? false : true; st.rsel = null; st.sel = null; return paint(); }
+        if (p[0] === 'rlall') { st.a.rails = rlAll(t).concat((st.a.rails || []).filter(function (r) { return r && r.k === 'cut'; })); st.rlAdd = false; st.rsel = null; rlSave(); return paint(); }
         if (p[0] === 'rlx') { st.rsel = null; return paint(); }
         if (!O0) { st.rsel = null; return paint(); }
         if (p[0] === 'rldel') { RR.splice(st.rsel, 1); st.rsel = null; rlSave(); return paint(); }
-        if (p[0] === 'rlk') { R0.k = p[1]; rlSave(); return paint(); }
-        if (p[0] === 'rlfull') { RR[st.rsel] = rlMk(t, O0.i, 0, O0.L, R0.k); rlSave(); return paint(); }
-        if (p[0] === 'rlturn') { var Ln = O0.e - O0.s; RR[st.rsel] = rlMk(t, O0.i + 1, 0, Ln, R0.k); rlSave(); return paint(); }
+        if (p[0] === 'rlk') { R0.k = p[1]; delete R0.use; rlSave(); return paint(); }
+        if (p[0] === 'rlfull') { RR[st.rsel] = rlMk(t, O0.i, 0, O0.L, R0.k); if (R0.use) RR[st.rsel].use = R0.use; rlSave(); return paint(); }
+        if (p[0] === 'rlturn') { var Ln = O0.e - O0.s; RR[st.rsel] = rlMk(t, O0.i + 1, 0, Ln, R0.k); if (R0.use) RR[st.rsel].use = R0.use; rlSave(); return paint(); }
         if (p[0] === 'rlz') { var dv = (+p[2] || 0) / 12, s1 = O0.s, l1 = O0.e - O0.s; if (p[1] === 'l') l1 = Math.max(1, l1 + dv); else s1 = Math.max(0, s1 + dv); if (s1 + l1 > O0.L) { if (p[1] === 'l') s1 = Math.max(0, O0.L - l1); else s1 = O0.L - l1; }
-          RR[st.rsel] = rlMk(t, O0.i, s1, l1, R0.k); rlSave(); return paint(); }
+          RR[st.rsel] = rlMk(t, O0.i, s1, l1, R0.k); if (R0.use) RR[st.rsel].use = R0.use; rlSave(); return paint(); }
         return; }
       if (p[0] === 'ppar' && t) { a.par = p[1]; t.par = p[1] === '4' ? 4 : 3; t.rail = p[1] === 'rail'; return paint(); }
       if (p[0] === 'brot' && t && t.blocks[bi]) { twTry(bi, function (q) { var w0 = q.w; q.w = q.d; q.d = w0; q.side = 'free'; }); return paint(); }
@@ -5791,15 +5794,15 @@
       if (TWQ[st.q] === 'place') st.pi = p[0] === 'prev' ? Math.max(0, twList().length - 1) : 0;
       paint(); if (TWQ[st.q] === 'view') tw3d();
     };
-    if (!d.dataset.twp) { d.dataset.twp = 1;   // 228: drag a block on the plan; a tap picks it
-      d.addEventListener('pointerdown', function (e) { var vx = e.target.closest && e.target.closest('[data-vtx]'); if (vx && d._vd) return d._vd.down(e, vx); var chh = e.target.closest && e.target.closest('[data-ch]'); if (chh && d._cd) return d._cd.down(e, chh); var rle = e.target.closest && e.target.closest('[data-rle]'); if (rle && st.site) { e.preventDefault(); var t9 = st.site, sv9 = rle.ownerSVGElement.getBoundingClientRect(), x9 = (e.clientX - sv9.left) / sv9.width * t9.pw, z9 = (e.clientY - sv9.top) / sv9.height * t9.pd, i9 = +rle.getAttribute('data-rle'), E9 = rlE(t9), A9 = E9[i9], B9 = E9[(i9 + 1) % E9.length], L9 = Math.hypot(B9[0] - A9[0], B9[1] - A9[1]), u9 = Math.max(0, Math.min(L9, ((x9 - A9[0]) * (B9[0] - A9[0]) + (z9 - A9[1]) * (B9[1] - A9[1])) / L9)), l9 = Math.min(L9, 10);
-          st.a.rails = st.a.rails || []; st.a.rails.push(rlMk(t9, i9, u9 - l9 / 2, l9, 'ms')); st.rsel = st.a.rails.length - 1; st.rlAdd = false; st.sel = null; rlSave(); return paint(); }   /* 398: tap a wall → a 10 ft railing there */
+    { if (d._twOff) d._twOff(); var _tw = [], dAdd = function (ty, fn) { d.addEventListener(ty, fn); _tw.push([ty, fn]); }; d._twOff = function () { _tw.forEach(function (x) { d.removeEventListener(x[0], x[1]); }); };   /* 514: the box is reused by the next space question — its handlers are bound again to this one's state (a second open kept the first one's, so tapping a wall to add a railing did nothing) */   // 228: drag a block on the plan; a tap picks it
+      dAdd('pointerdown', function (e) { var vx = e.target.closest && e.target.closest('[data-vtx]'); if (vx && d._vd) return d._vd.down(e, vx); var chh = e.target.closest && e.target.closest('[data-ch]'); if (chh && d._cd) return d._cd.down(e, chh); var rle = e.target.closest && e.target.closest('[data-rle]'); if (rle && st.site) { e.preventDefault(); var t9 = st.site, sv9 = rle.ownerSVGElement.getBoundingClientRect(), x9 = (e.clientX - sv9.left) / sv9.width * t9.pw, z9 = (e.clientY - sv9.top) / sv9.height * t9.pd, i9 = +rle.getAttribute('data-rle'), E9 = rlE(t9), A9 = E9[i9], B9 = E9[(i9 + 1) % E9.length], L9 = Math.hypot(B9[0] - A9[0], B9[1] - A9[1]), u9 = Math.max(0, Math.min(L9, ((x9 - A9[0]) * (B9[0] - A9[0]) + (z9 - A9[1]) * (B9[1] - A9[1])) / L9)), l9 = Math.min(L9, st.rlAdd === 'cut' ? 4 : 10), k9 = st.rlAdd === 'cut' ? 'cut' : 'ms';
+          st.a.rails = st.a.rails || []; st.a.rails.push(rlMk(t9, i9, u9 - l9 / 2, l9, k9)); if (k9 === 'cut') st.a.rails[st.a.rails.length - 1].use = 'stairs'; st.rsel = st.a.rails.length - 1; st.rlAdd = false; st.sel = null; rlSave(); return paint(); }   /* 398: tap a wall → a 10 ft railing there */
         var rlg = e.target.closest && e.target.closest('[data-rl]'); if (rlg && d._rd) return d._rd.down(e, rlg);
         var bh = e.target.closest && e.target.closest('[data-bh]'); if (bh && d._bh) return d._bh.down(e, bh); if (MT() && st.mdraw && !st.mnew && d._md) { var plw = e.target.closest && e.target.closest('.tw-pl'); if (plw && !(e.target.closest && e.target.closest('[data-sp],button,input'))) return d._md.down(e, plw); }
         var el = e.target.closest && e.target.closest('[data-blk]'); if (!el && (st.tz || 1) > 1 && !(e.target.closest && e.target.closest('[data-sp],button,input'))) { var zw = e.target.closest && e.target.closest('.tw-zw'); if (zw) d._zp = { zw: zw, x: e.clientX, y: e.clientY, sl: zw.scrollLeft, stp: zw.scrollTop }; return; } if (!el || !d._pd) return; d._pd.down(e, el); });   /* 345: drag the empty floor = move round a zoomed plan */
-      d.addEventListener('pointermove', function (e) { if (d._bh && d._bh.D) return d._bh.move(e); if (d._md && d._md.D) return d._md.move(e); if (d._rd && d._rd.D) return d._rd.move(e); if (d._zp) { e.preventDefault(); d._zp.zw.scrollLeft = d._zp.sl - (e.clientX - d._zp.x); d._zp.zw.scrollTop = d._zp.stp - (e.clientY - d._zp.y); return; } if (d._cd && d._cd.D) return d._cd.move(e); if (d._vd && d._vd.D) return d._vd.move(e); if (d._pd) d._pd.move(e); });
-      d.addEventListener('pointerup', function (e) { if (d._bh && d._bh.D) return d._bh.up(e); if (d._md && d._md.D) return d._md.up(e); if (d._rd && d._rd.D) return d._rd.up(e); if (d._zp) { d._zp = null; return; } if (d._cd && d._cd.D) return d._cd.up(e); if (d._vd && d._vd.D) return d._vd.up(e); if (d._pd) d._pd.up(e); }); d.addEventListener('pointercancel', function (e) { if (d._bh && d._bh.D) return d._bh.up(e); if (d._md && d._md.D) return d._md.up(e); if (d._vd && d._vd.D) return d._vd.up(e); if (d._pd) d._pd.up(e); });
-      d.addEventListener('change', function (e) { var k = e.target && e.target.dataset && e.target.dataset.shc; if (!k || !st.sc) return; var v = Math.round(+e.target.value * 2) / 2; if (!(v >= 0 && v <= 400)) return; st.sc[k] = k === 'f' ? v : Math.max(0.5, v); paint(); }); }
+      dAdd('pointermove', function (e) { if (d._bh && d._bh.D) return d._bh.move(e); if (d._md && d._md.D) return d._md.move(e); if (d._rd && d._rd.D) return d._rd.move(e); if (d._zp) { e.preventDefault(); d._zp.zw.scrollLeft = d._zp.sl - (e.clientX - d._zp.x); d._zp.zw.scrollTop = d._zp.stp - (e.clientY - d._zp.y); return; } if (d._cd && d._cd.D) return d._cd.move(e); if (d._vd && d._vd.D) return d._vd.move(e); if (d._pd) d._pd.move(e); });
+      dAdd('pointerup', function (e) { if (d._bh && d._bh.D) return d._bh.up(e); if (d._md && d._md.D) return d._md.up(e); if (d._rd && d._rd.D) return d._rd.up(e); if (d._zp) { d._zp = null; return; } if (d._cd && d._cd.D) return d._cd.up(e); if (d._vd && d._vd.D) return d._vd.up(e); if (d._pd) d._pd.up(e); }); dAdd('pointercancel', function (e) { if (d._bh && d._bh.D) return d._bh.up(e); if (d._md && d._md.D) return d._md.up(e); if (d._vd && d._vd.D) return d._vd.up(e); if (d._pd) d._pd.up(e); });
+      dAdd('change', function (e) { var k = e.target && e.target.dataset && e.target.dataset.shc; if (!k || !st.sc) return; var v = Math.round(+e.target.value * 2) / 2; if (!(v >= 0 && v <= 400)) return; st.sc[k] = k === 'f' ? v : Math.max(0.5, v); paint(); }); }
     d._cd = { down: function (e, el) { var t = st.site; if (!t || !t.outline || !st.sc || st.se == null) return; var G = shGeo(t.outline, st.se); if (!G) return; e.preventDefault(); var svg = el.ownerSVGElement;   // 250: the cut box — move along the wall, stretch either side, pull deeper
         var p = this.ft(e, svg); this.D = { k: el.getAttribute('data-ch'), G: G, svg: svg, u0: (p[0] - G.a[0]) * G.ux + (p[1] - G.a[1]) * G.uz, c0: Object.assign({}, st.sc) }; },
       ft: function (e, svg) { var t = st.site, r = svg.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * t.pw, (e.clientY - r.top) / r.height * t.pd]; },
@@ -5823,7 +5826,7 @@
     d._rd = { down: function (e, g) { var t = st.site, j = +g.getAttribute('data-rl'), r = (st.a.rails || [])[j], O = r && t && rlOn(t, r); if (!O) return; e.preventDefault(); var sv = g.ownerSVGElement.getBoundingClientRect();   /* 398: drag a railing along its wall or onto another wall */
         this.D = { j: j, g: g, x0: e.clientX, y0: e.clientY, sv: sv, len: O.e - O.s, k: r.k, mv: false }; try { g.ownerSVGElement.setPointerCapture(e.pointerId); } catch (er) {} },
       move: function (e) { var D = this.D, t = st.site; if (!D || !t) return; if (!D.mv && Math.hypot(e.clientX - D.x0, e.clientY - D.y0) < 5) return; D.mv = true; e.preventDefault();
-        var x = (e.clientX - D.sv.left) / D.sv.width * t.pw, z = (e.clientY - D.sv.top) / D.sv.height * t.pd, nb = rlNear(t, x, z); if (!nb) return; D.nr = rlMk(t, nb.i, nb.u - D.len / 2, D.len, D.k);
+        var x = (e.clientX - D.sv.left) / D.sv.width * t.pw, z = (e.clientY - D.sv.top) / D.sv.height * t.pd, nb = rlNear(t, x, z); if (!nb) return; D.nr = rlMk(t, nb.i, nb.u - D.len / 2, D.len, D.k); var u0r = (st.a.rails[D.j] || {}).use; if (u0r) D.nr.use = u0r;
         st.a.rails[D.j] = D.nr; var sv = D.g.ownerSVGElement, tmp = document.createElement('div'); tmp.innerHTML = rlSvg(t); var ns = tmp.firstChild; if (ns && sv) { sv.innerHTML = ns.innerHTML; } },
       up: function () { var D = this.D; this.D = null; if (!D) return; if (!D.mv) { st.rsel = st.rsel === D.j ? null : D.j; st.sel = null; return paint(); } st.rsel = D.j; rlSave(); paint(); } };
     d._bh = { down: function (e, el) { var t = st.site, i = st.sel, b = t && t.blocks[i]; if (!b || twFix(b)) return; e.preventDefault(); e.stopPropagation(); var pl = el.parentNode, r = pl.getBoundingClientRect();   /* 428: drag a side / corner of the picked box */
@@ -5886,7 +5889,7 @@
       if (k.indexOf('w:') === 0) return twGo(k.slice(2));
     };
     d.classList.add('open'); document.body.classList.add('sp-on'); paint();
-    var openRoof = function (site) { d._go('k:terrace'); var t0 = JSON.parse(JSON.stringify(site)); (t0.blocks || []).forEach(function (b) { b.lock = false; });
+    var openRoof = function (site) { st.roomOk = 1; d._go('k:terrace'); var t0 = JSON.parse(JSON.stringify(site)); (t0.blocks || []).forEach(function (b) { b.lock = false; });
       Object.assign(st.a, { pw: +t0.pw, pd: +t0.pd, plot: t0.plot || '', road: t0.road_back ? 'both' : t0.corner === 'left' ? 'cl' : t0.corner === 'right' ? 'cr' : 'front', tanks: t0.tanks !== false, par: t0.rail && !(t0.rails || []).length ? 'rail' : String(t0.par || 3), rails: (t0.rails || []).map(function (r) { return { p: r.p.slice(), q: r.q.slice(), k: r.k }; }), high: t0.high || {}, cuts: t0.cuts || {}, outline: t0.outline || null });
       st.a._t = { mpos: 1, lift: 1, room: 1, shaft: 1, lpos: 1, lsz: 1, rn: 1, sn: 1 }; st.a._m0 = 1; st.site = t0; st.q = 1; return paint(); };
     // ---------------------------------------------------------------- 243: the customer's own CAD layout (PDF) → the as-built roof
@@ -5954,7 +5957,7 @@
         var o = document.createElement('canvas'); o.width = Math.round(r90 ? sh : sw); o.height = Math.round(r90 ? sw : sh); var ox = o.getContext('2d'); ox.translate(o.width / 2, o.height / 2); ox.rotate(R === 'top' ? Math.PI : R === 'left' ? -Math.PI / 2 : R === 'right' ? Math.PI / 2 : 0); ox.drawImage(c, sx, sy, sw, sh, -sw / 2, -sh / 2, sw, sh);
         st.bg = o.toDataURL('image/jpeg', 0.72); st.bgOn = true; if (st.step === 'w' && TWQ[st.q] === 'plan') paint(); }).catch(function () {}); };
     if (opts && opts.site && opts.site.kind === 'terrace') {   // 234: back to the roof plan of a terrace already set up (planner "Change the roof")
-      d._go('k:terrace'); var t0 = JSON.parse(JSON.stringify(opts.site)); t0.roofLock = true; (t0.blocks || []).forEach(function (b) { b.lock = false; });   // 283: set up already → the roof was confirmed
+      st.roomOk = 1; d._go('k:terrace'); var t0 = JSON.parse(JSON.stringify(opts.site)); t0.roofLock = true;   /* 514: an existing plan's roof — no one-project check (it threw: st.a not made yet) */ (t0.blocks || []).forEach(function (b) { b.lock = false; });   // 283: set up already → the roof was confirmed
       Object.assign(st.a, { pw: +t0.pw, pd: +t0.pd, plot: t0.plot || '', road: t0.road_back ? 'both' : t0.corner === 'left' ? 'cl' : t0.corner === 'right' ? 'cr' : 'front', tanks: t0.tanks !== false, par: t0.rail && !(t0.rails || []).length ? 'rail' : String(t0.par || 3), rails: (t0.rails || []).map(function (r) { return { p: r.p.slice(), q: r.q.slice(), k: r.k }; }), high: t0.high || {}, cuts: t0.cuts || {}, outline: t0.outline || null });
       st.a._t = { mpos: 1, lift: 1, room: 1, shaft: 1, lpos: 1, lsz: 1, rn: 1, sn: 1 }; st.a._m0 = 1; st.site = t0; st.q = 1; return paint(); }
     if (opts && opts.fresh && what === 'planner') { st.roomOk = 1; st.step = 'kind'; paint(); return window.outrrAskName({ title: 'Name your new plan', sub: 'Give this space a name so you can find it later — e.g. the home or client it is for.', ok: 'Next', onCancel: close }, function (v) { window.__newPlanName = v; d._go(opts.fresh === 'lawn' ? 'k:ground' : 'tsrc'); }); }   /* 292: admin New design → a new space, never the device's last plan */

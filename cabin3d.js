@@ -686,7 +686,7 @@ export function railRuns(t, OL) {
   OL = OL || plotOutline(t); const n = OL.length; if (n < 3) return null;
   const R = Array.isArray(t.rails) && t.rails.length ? t.rails : t.rail ? OL.map((q, i) => ({ p: q, q: OL[(i + 1) % n], k: t.railK || 'ms' })) : null; if (!R) return null;
   const out = {}; let any = 0;
-  R.forEach(r => { if (!r || !r.p || !r.q) return; for (let i = 0; i < n; i++) { const A = OL[i], B = OL[(i + 1) % n], dx = B[0] - A[0], dz = B[1] - A[1], L2 = dx * dx + dz * dz; if (L2 < 0.01) continue;
+  R.forEach(r => { if (!r || !r.p || !r.q || r.k === 'cut') return; for (let i = 0; i < n; i++) {   /* 514: an opening still to be cut = the parapet stands (design views get it through t.parOff) */ const A = OL[i], B = OL[(i + 1) % n], dx = B[0] - A[0], dz = B[1] - A[1], L2 = dx * dx + dz * dz; if (L2 < 0.01) continue;
       const tp = ((r.p[0] - A[0]) * dx + (r.p[1] - A[1]) * dz) / L2, tq = ((r.q[0] - A[0]) * dx + (r.q[1] - A[1]) * dz) / L2, L = Math.sqrt(L2);
       const dp = Math.abs((r.p[0] - A[0]) * dz - (r.p[1] - A[1]) * dx) / L, dq = Math.abs((r.q[0] - A[0]) * dz - (r.q[1] - A[1]) * dx) / L;
       if (dp > 0.7 || dq > 0.7) continue; const t0 = Math.max(0, Math.min(tp, tq)), t1 = Math.min(1, Math.max(tp, tq)); if ((t1 - t0) * L < 0.5) continue;
@@ -715,6 +715,11 @@ function parRails(tg, t, OL, RR, o) {
     gaps.forEach(([t0, t1]) => { piece(i, t0, t1, 0, PT, O0, OP, Y + par, par, wallm); piece(i, t0, t1, -cw / 2, PT + cw / 2, OC0, OC1, Y + par + ct, ct, cop); });   // the wall that stays
     runs.forEach(([t0, t1, k]) => {   // a low kerb + the railing on it
       if (k === 'off' || k === 'open') return;   /* 455: no parapet there (taken down, or open today) */
+      if (/^cut_/.test(k)) { const use = k.slice(4);   /* 514 (owner): an opening cut in the parapet — outside stairs coming up to it, or a gate in it */
+        if (use === 'stairs') { const SM = M.t_step || (M.t_step = new THREE.MeshStandardMaterial({ color: 0xB8B2A8, roughness: 0.9 })); for (let s9 = 0; s9 < 8; s9++) { const d0 = -s9 * 0.9 - 0.02, d1 = -(s9 + 1) * 0.9; piece(i, t0, t1, d0, d1, off(d0), off(d1), Y - s9 * 0.6, 0.6 + (s9 ? 0 : 0.05), SM); } }
+        else if (use === 'gate') { const A = at(i, t0, PT / 2, off(PT / 2)), B = at(i, t1, PT / 2, off(PT / 2)), L = Math.hypot(B[0] - A[0], B[1] - A[1]); if (L < 0.6) return; const g = new THREE.Group(); g.position.set(A[0], Y, A[1]); g.rotation.y = -Math.atan2(B[1] - A[1], B[0] - A[0]); tg.add(g); const H = Math.max(3.5, par + 0.5), w2 = L / 2;
+          [0.08, L - 0.08].forEach(x => box(g, 0.2, H + 0.2, 0.2, x, (H + 0.2) / 2, 0, ms)); for (const x0 of [0.2, w2 + 0.02]) { const lw = w2 - 0.22; box(g, lw, 0.12, 0.1, x0 + lw / 2, H - 0.1, 0, ms); box(g, lw, 0.12, 0.1, x0 + lw / 2, 0.2, 0, ms); const nb = Math.max(2, Math.floor(lw / 0.4)); for (let j = 0; j <= nb; j++) box(g, 0.06, H - 0.3, 0.06, x0 + lw * j / nb, H / 2 + 0.05, 0, ms); } }
+        return; }
       piece(i, t0, t1, 0, PT, O0, OP, Y + KB, KB, wallm);
       const A = at(i, t0, PT / 2, off(PT / 2)), B = at(i, t1, PT / 2, off(PT / 2)), L = Math.hypot(B[0] - A[0], B[1] - A[1]); if (L < 0.3) return;
       const g = new THREE.Group(); g.position.set(A[0], Y + KB, A[1]); g.rotation.y = -Math.atan2(B[1] - A[1], B[0] - A[0]); tg.add(g);
@@ -736,7 +741,7 @@ function drawPlot(tg, t) {
   const CPM = { aluminium: [0x3A3A3C, 0.4], cement: [0xDCD3C4, 0.95], kota: [0x9AA596, 0.6], granite: [0x34322F, 0.25], marble: [0xF1EEE8, 0.3], sandstone: [0xD8C9A8, 0.85], tiles: [0xC4BDB1, 0.5] }, cp = t.coping && CPM[t.coping.mat] ? t.coping.mat : null;   // 273 (owner): the coping on the parapet — as it is now, or the new one
   const cop = cp ? M['t_cop_' + cp] || (M['t_cop_' + cp] = new THREE.MeshStandardMaterial({ color: CPM[cp][0], roughness: CPM[cp][1] })) : side2, cw = cp && cp !== 'cement' ? 0.35 : 0.1, ct = cp && cp !== 'cement' ? 0.12 : 0.15;
   const OL = plotOutline(t), shaped = OL.length > 4; let RLS = railRuns(t, OL);
-  if (Array.isArray(t.parOff) && t.parOff.length) { const PO = railRuns({ rails: t.parOff.map(g => ({ p: g.p, q: g.q, k: 'off' })) }, OL); if (PO) { RLS = RLS || {}; Object.keys(PO).forEach(i => { RLS[i] = (RLS[i] || []).filter(r => !PO[i].some(o => r[0] < o[1] - 1e-4 && r[1] > o[0] + 1e-4)).concat(PO[i]); }); } }   /* 455 (owner): a stretch of the parapet taken down in the design — nothing stands there */
+  if (Array.isArray(t.parOff) && t.parOff.length) { const PO = railRuns({ rails: t.parOff.map(g => ({ p: g.p, q: g.q, k: g.cut ? 'cut_' + (g.use || 'stairs') : 'off' })) }, OL); if (PO) { RLS = RLS || {}; Object.keys(PO).forEach(i => { RLS[i] = (RLS[i] || []).filter(r => !PO[i].some(o => r[0] < o[1] - 1e-4 && r[1] > o[0] + 1e-4)).concat(PO[i]); }); } }   /* 455 (owner): a stretch of the parapet taken down in the design — nothing stands there */
   if (RLS) parRails(tg, t, OL, RLS, { Y, par, PT, BH, shaped, tile, plaster, wallm, cop, cw, ct });   /* 398 (owner): railing runs in place of the parapet wall */
   else if (!shaped) {
     box(tg, pw, 0.5, pd, pw / 2, Y - 0.25, pd / 2, tile).userData.under = 1;
@@ -838,7 +843,7 @@ function drawPlot(tg, t) {
 // 193j: things around the cabin (sofa, planters, a pergola…) drawn by space3d's own models, loaded the first time they're needed
 let AROUND = null, AROUND_LOADING = false;
 function aroundOn(tg, t, y) {
-  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=358').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
+  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=360').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
   try { const r = AROUND(t.around, { sel: t.asel != null ? t.asel : null, labels: !t.nolab }); r.g.position.y = y; tg.add(r.g); } catch (e) { if (window.console) console.warn(e); }
 }
 function itemAt(hits) { const h = hits[0]; if (!h) return null; let o = h.object, hd = null; while (o) { if (hd == null && o.userData && o.userData.it != null) hd = o; if (o.name === 'planitems') return hd; o = o.parent; } return null; }
