@@ -4,11 +4,11 @@
 // Rules: nothing goes over the parapet / boundary, nothing sits on another thing or on a block (decking is a floor: things
 // stand on it); railings / gates snap to the edge, wall-type things to the parapet or a block when near. Blocks on the roof
 // move only in step 1. Undo / redo. Saved in this browser (localStorage outrr_plan). Phase 2: pick the real design per item + cart.
-import * as S3 from './space3d.js?v=378';
+import * as S3 from './space3d.js?v=380';
 import { layUrl } from './floorlay.js?v=13';
 import * as P2 from './plan2d.js?v=74';
 import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=5';
-import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=367';
+import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=369';
 import * as TM from './terrace-match.js?v=5';
 import PCL from './vendor/pclip.js?v=1';
 
@@ -4090,7 +4090,7 @@ function vwPanel() { const su = S.su || {}, sh = S.sh, own = S.vwOwnTh, cur = su
 function vwTools() { const B = (a, on, t, x, id) => `<button type="button" data-pl="${a}" class="${on ? 'on' : ''}" title="${t}" aria-label="${t}"${id ? ' id="' + id + '"' : ''}>${x}</button>`;
   return B('vw:2d', !!S.vw2, S.vw2 ? '3D view' : '2D layout', S.vw2 ? '3D' : '2D', 'vwT2') + B('vw:ms', !!S.vwMs, 'Measure', '📏', 'vwTm') +
     (S.vw2 ? '' : B('vw:eye', S.vwEye != null, 'Eye level', '👁', 'vwTe') + B('view', S.view === 'top', S.view === 'top' ? '3D view' : 'Top view', S.view === 'top' ? '🧊' : '▦') + B('zin', 0, 'Zoom in', '+') + B('zout', 0, 'Zoom out', '−') + B('vw:home', 0, 'Whole space', '⌖') + B('night', !!S.night, todLbl(S.night), todIco(S.night), 'vwTn') + B('lab', !!S.lab, 'Show names', '🏷')) +
-    B('vw:fs', !!S.vwFs, S.vwFs ? 'Exit full screen' : 'Full screen', S.vwFs ? '✕' : '⛶', 'vwTf') + B('vw:tour', 0, 'Quick tour', '?', 'vwTq'); }
+    B('wt:play', !!S.wt, 'Play walkthrough', '▶', 'vwTw') + B('vw:fs', !!S.vwFs, S.vwFs ? 'Exit full screen' : 'Full screen', S.vwFs ? '✕' : '⛶', 'vwTf') + B('vw:tour', 0, 'Quick tour', '?', 'vwTq'); }
 /* 526 (owner: "terrace ke scenes switch karne ki bajay Google 360 jaise arrows + rotate"): eye level = walk ▲ ▼, turn ⟲ ⟳, 360° spin; keys ↑ ↓ ← → too */
 function eyeBar(at, pf, st) { const B = (c, t, x, cl) => `<button type="button" ${at}="${pf}:${c}" aria-label="${t}" title="${t}"${cl ? ' class="' + cl + '"' : ''}>${x}</button>`;
   return `<div class="vw-eb"${st ? ' style="' + st + '"' : ''}><div class="vw-pad">${B('turn:-45', 'Turn left', '⟲')}<div class="vw-ud">${B('walk:3', 'Walk forward', '▲')}${B('walk:-3', 'Walk back', '▼')}</div>${B('turn:45', 'Turn right', '⟳')}</div>${B('spin', '360° — turn round slowly', '360°', 'vw-360' + (S._spin ? ' on' : ''))}<span>👁 Eye level<small>Drag to look round</small></span>${sndBtn(at, pf + ':snd')}<button type="button" ${at}="${pf}:eye" class="vw-ex">Exit</button></div>`; }
@@ -4125,7 +4125,7 @@ function vwDraw() {
   if (!S.vwEnd) { if (box) { if (getComputedStyle(box).position === 'static') box.style.position = 'relative'; madePut(box); } madePut(document.getElementById('plFt'), 'ft'); const ft = document.getElementById('plFt'), m = ft && ft.querySelector('.vw-made'); if (m) ft.insertBefore(m, ft.firstChild); }   /* 505 */
   if (!MPLH && innerWidth <= 760) EL.style.setProperty('--plh', '44dvh');   /* 440 (owner): phones — the viewer opens with its sheet up (See inside + themes in view) */
   if (S.vwEnd) return;
-  try { S3.show(document.getElementById('pl3d'), { creepers: crOn(), site: S.site, items: vwItems(), roofOff: S.vwIn != null, sel: S.sel, cabinCfg, cabinLay, pergolaSku: 'MTO-PG-OV', noDrag: true, theme: su.theme || 'natural', fmix: su.fmix, night: S.night || false, labels: !!S.lab }, { view: S.view }); } catch (e) { if (window.console) console.warn(e); }
+  try { S3.show(document.getElementById('pl3d'), { creepers: crOn(), site: S.site, items: vwItems(), roofOff: S.vwIn != null || !!S.wtRoof, sel: S.sel, cabinCfg, cabinLay, pergolaSku: 'MTO-PG-OV', noDrag: true, theme: su.theme || 'natural', fmix: su.fmix, night: S.night || false, labels: !!S.lab }, { view: S.view }); } catch (e) { if (window.console) console.warn(e); }
   vwPoll(); if (!S.vwTourDone) { S.vwTourDone = true; let seen = false; try { seen = !!localStorage.getItem('outrr_vw_tour'); } catch (e) {} if (!seen) setTimeout(() => vwTour(0), 700); }
 }
 /* 461 (owner): eye level is the live view — the water runs and the leaves move (space3d), with the sound of water and the theme's music. Nothing plays outside eye level; 🔊 mutes it (kept on the device). */
@@ -4163,9 +4163,59 @@ document.addEventListener('webkitfullscreenchange', () => { if (S && S.vwFs && !
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && S && S.vwFs) { const b = vwFsEl(); if (b && b.classList.contains('vw-fsx')) vwFs(false); } });
 function vwLive(on) { S.vwLive = !!on; S.vwOffer = false; try { S3.live(!!on); } catch (e) {} if (on) { const t = S.site || {}, p = S3.eyePos() || [(+t.pw || 30) / 2, (+t.pd || 40) / 2]; vwSeen('live'); sndGo(p); } else if (S.vwEye == null) sndStop(); vwFsBar(); }
 function vwFsBar() { const box = vwFsEl(); if (!box) return; let el = box.querySelector('.vw-fsb'); if (!el) { el = document.createElement('div'); el.className = 'vw-fsb'; box.appendChild(el); } if (!S.vwFs || S.vwEnd) { el.innerHTML = ''; return; }
-  const offer = S.vwOffer ? `<div class="vw-off"><b>Bring it to life?</b><p>Music, running water and plants moving in the breeze.</p><div><button type="button" data-pl="vw:live" class="go">▶ Turn on</button><button type="button" data-pl="vw:eye">👁 Walk around</button><button type="button" data-pl="vw:lvno">Not now</button></div></div>` : '';
-  el.innerHTML = `<div class="vw-fst"><button type="button" data-pl="vw:live" class="${S.vwLive ? 'on' : ''}">${S.vwLive ? '⏸ Live on' : '▶ Live view'}</button>${S.vwLive && S.vwEye == null ? sndBtn('data-pl', 'vw:snd') : ''}<button type="button" data-pl="vw:eye" class="${S.vwEye != null ? 'on' : ''}">👁 Eye level</button><button type="button" data-pl="vw:fs" class="x" aria-label="Exit full screen">✕</button></div>${offer}`; }
+  const offer = S.vwOffer ? `<div class="vw-off"><b>Bring it to life?</b><p>Music, running water and plants moving in the breeze.</p><div><button type="button" data-pl="wt:play" class="go">▶ Play walkthrough</button><button type="button" data-pl="vw:live">Live view</button><button type="button" data-pl="vw:eye">👁 Walk around</button><button type="button" data-pl="vw:lvno">Not now</button></div></div>` : '';
+  el.innerHTML = `<div class="vw-fst"><button type="button" data-pl="vw:live" class="${S.vwLive ? 'on' : ''}">${S.vwLive ? '⏸ Live on' : '▶ Live view'}</button>${S.vwLive && S.vwEye == null ? sndBtn('data-pl', 'vw:snd') : ''}<button type="button" data-pl="wt:play">▶ Play walkthrough</button><button type="button" data-pl="vw:eye" class="${S.vwEye != null ? 'on' : ''}">👁 Eye level</button><button type="button" data-pl="vw:fs" class="x" aria-label="Exit full screen">✕</button></div>${offer}`; }
 function vwEyeGo() { const L = vwSpots(); if (S.vwEye == null) { S._spin = false; eyeOff3(); return; } S.vwEye = ((S.vwEye % L.length) + L.length) % L.length; const s = L[S.vwEye]; S._spin = false; S3.eye(true, s[1], s[2], s[3]); sndGo(s[1]); vwBar(); }
+/* 527 (owner: "free walkthrough video with music + animations, cabins ke andar bhi; Play Walkthrough button full screen ke paas"): a camera tour of the design — from the air, down to eye level, past each element, into every cabin (roof off), back up */
+const WT_SKIP = new Set(['plant', 'planter', 'deck', 'privacy', 'partition', 'shaftcover', 'stool', 'works', 'mstair', 'lights', 'pathway', 'turf', 'rack', 'table', 'chair', 'bwall', 'umbrella', 'efloor']), WT_CAB = new Set(['cabin', 'wroom', 'staffr', 'proom', 'sroom']), WT_FR = new Set(['swing', 'sofa', 'chair', 'bench', 'fbench', 'bar', 'counter', 'water', 'feature', 'vgarden', 'graffiti', 'sculpture']);
+function wtName(o) { const c = CAT[o.cat] || {}; const n = o.nm ? o.nm + (WT_CAB.has(o.cat) && !/cabin|room|pod/i.test(o.nm) ? ' cabin' : '') : (o.label || c.t || o.cat); return String(n).replace(/^Existing /, '').replace(/\s*\(.*\)$/, '').replace(/\s+·.*$/, ''); }
+function wtKeys() {
+  const t = S.site || {}, pw = +t.pw || 30, pd = +t.pd || 40, cx = pw / 2, cz = pd / 2, R = Math.max(pw, pd), K = [], items = S.items || [];
+  const H = o => +o.h || (CAT[o.cat] || {}).h || 3, cl = (v, a, b) => Math.max(a, Math.min(b, v)), rot = (v, a) => [v[0] * Math.cos(a) - v[1] * Math.sin(a), v[0] * Math.sin(a) + v[1] * Math.cos(a)];
+  const tall = items.map((o, i) => o && !o.later && !att(o) && WT_CAB.has(o.cat) ? Object.assign(rectI(o), { h: H(o) + 1, i }) : null).filter(Boolean).concat((t.blocks || []).map(b => ({ x: +b.x, z: +b.z, w: +b.w, d: +b.d, h: (+b.h || 9) + 1, i: -1 })));
+  const inB = (q, b, m) => q[0] > b.x - (m || 0) && q[0] < b.x + b.w + (m || 0) && q[1] > b.z - (m || 0) && q[1] < b.z + b.d + (m || 0);
+  const seen = new Set(), E = []; items.forEach((o, i) => { if (!o || o.later || o.park || att(o) || WT_SKIP.has(o.cat)) return; if (o.grp) { if (seen.has(o.grp)) return; seen.add(o.grp); } E.push(i); });
+  const ord = [], left = E.slice(); let at = [cx, pd]; while (left.length && ord.length < 9) { let bi = 0, bd = 1e9; left.forEach((i, j) => { const r = rectI(items[i]), d = Math.hypot(r.x + r.w / 2 - at[0], r.z + r.d / 2 - at[1]) + (items[i].old ? 30 : 0); if (d < bd) { bd = d; bi = j; } }); const i = left.splice(bi, 1)[0], r = rectI(items[i]); ord.push(i); at = [r.x + r.w / 2, r.z + r.d / 2]; }   /* nearest first from the front, new things before what is already there */
+  K.push({ p: [cx + R * 0.8, R * 0.7, pd + R * 0.5], t: [cx, 0, cz], hold: 1.2, cap: S.pname ? esc(S.pname) : 'Your outdoor space' });
+  K.push({ p: [cx - R * 0.65, R * 0.55, pd + R * 0.4], t: [cx, 0, cz * 0.95], d: 6 });
+  K.push({ p: [cx - R * 0.1, R * 0.42, pd + R * 0.3], t: [cx, 1.5, cz], d: 4 });
+  ord.forEach(i => { const o = items[i], r = rectI(o), c = [r.x + r.w / 2, r.z + r.d / 2], m = Math.max(r.w, r.d), h = H(o), cab = WT_CAB.has(o.cat);
+    let dir; if (WT_FR.has(o.cat)) dir = rotV([0, 1], o.rot); else { const dx = cx - c[0], dz = cz - c[1], n = Math.hypot(dx, dz); dir = n > 2 ? [dx / n, dz / n] : [0, 1]; }
+    let p = null, best = -1e9, fv = null; for (const ang of [0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, 2.4, -2.4, Math.PI]) { const v = rot(dir, ang), ax = Math.abs(v[0]), az = Math.abs(v[1]), acr = az * r.w + ax * r.d, hd = (ax * r.w + az * r.d) / 2, need = hd + 0.75 * acr + 2;   /* the spot that sees it whole, nearest to straight in front */
+      let q = null; for (let D = Math.min(need, 30); D >= hd + 3.5; D -= 1) { const z = [c[0] + v[0] * D, c[1] + v[1] * D]; if (z[0] < 1.4 || z[0] > pw - 1.4 || z[1] < 1.4 || z[1] > pd - 1.4 || tall.some(b => inB(z, b, b.i === i ? 1.6 : 0.8))) continue; q = z; break; }
+      if (!q) continue; const got = Math.hypot(q[0] - c[0], q[1] - c[1]), sc = Math.min(got, need) * 2 - Math.abs(ang) * 4; if (sc > best) { best = sc; p = q; fv = { v, need, got, hd }; } }
+    if (!p) { const D = cl(0.65 * m + 5, 7, 16); p = [cl(c[0] + dir[0] * D, 1.4, pw - 1.4), cl(c[1] + dir[1] * D, 1.4, pd - 1.4)]; fv = { v: dir, need: D, got: D, hd: 0 }; } dir = fv.v;
+    const y = o.cat === 'pergola' || cab ? 5.8 : Math.min(8.5, 5.3 + Math.max(0, fv.need - fv.got) * 0.35), fc = [c[0] + dir[0] * fv.hd * 0.6, c[1] + dir[1] * fv.hd * 0.6];   /* aim at the face it shows, from a little higher when it can't be seen whole */
+    K.push({ p: [p[0], y, p[1]], t: [fc[0], Math.min(h * 0.42, 3.4), fc[1]], hold: 1.4, cap: esc(wtName(o)), sp: p });
+    if (!cab) return;
+    const B = o.cat === 'cabin' ? cabBodyR(o) : r, bc = [B.x + B.w / 2, B.z + B.d / 2], lw = B.w >= B.d;   /* inside: roof off from above, then down to eye level from one end */
+    K.push({ p: [p[0] + dir[0] * 2, h + 3.5, p[1] + dir[1] * 2], t: [fc[0], 1.5, fc[1]], d: 1.8 });   /* up first, clear of its roof edge / projection */
+    K.push({ p: [bc[0] + dir[0] * m * 0.45, h + m * 0.75 + 6, bc[1] + dir[1] * m * 0.45], t: [bc[0], 0.8, bc[1]], d: 3.2, hold: 2.2, roof: true, cap: 'Inside the ' + esc(wtName(o).toLowerCase()) });
+    const fx = Math.abs(dir[0]) > Math.abs(dir[1]), sg = fx ? Math.sign(dir[0]) : Math.sign(dir[1]), e0 = fx ? [bc[0] + sg * (B.w / 2 - 1.6), bc[1]] : [bc[0], bc[1] + sg * (B.d / 2 - 1.6)];   /* in from the side facing the terrace, then the eyes go across the room */
+    const bk = fx ? bc[0] - sg * B.w / 2 : bc[1] - sg * B.d / 2, sp = (fx ? B.d : B.w) * 0.42, cA = fx ? [bk, bc[1] - sp] : [bc[0] - sp, bk], cB = fx ? [bk, bc[1] + sp] : [bc[0] + sp, bk], e1 = [e0[0] - (fx ? sg * 1.5 : 0), e0[1] - (fx ? 0 : sg * 1.5)];
+    K.push({ p: [e0[0], 5.2, e0[1]], t: [cA[0], 2.8, cA[1]], d: 3.4, hold: 0.5, inC: i });
+    K.push({ p: [e1[0], 5.2, e1[1]], t: [cB[0], 2.8, cB[1]], d: 5.5, hold: 0.6, inC: i });
+    K.push({ p: [bc[0] + dir[0] * m * 0.7, h + 7, bc[1] + dir[1] * m * 0.7], t: [bc[0], 1.5, bc[1]], d: 3, roof: false }); });
+  K.push({ p: [cx + R * 0.35, R * 1.05, pd + R * 0.55], t: [cx, 0, cz], d: 5, hold: 2.4, cap: 'Designed for you · outrr' });
+  for (let j = 1; j < K.length; j++) { const a = K[j - 1], b = K[j]; if (b.d == null) b.d = cl(Math.hypot(b.p[0] - a.p[0], b.p[1] - a.p[1], b.p[2] - a.p[2]) / 7, 2.2, 4.5); }   /* about 7 ft a second */
+  const pgs = items.filter(o => o && !o.later && o.cat === 'pergola').map(o => Object.assign(rectI(o), { h: H(o) })); K.forEach(k => { pgs.forEach(g => { if (k.p[1] > 4 && k.p[1] < g.h + 2 && inB([k.p[0], k.p[2]], g, 0.6)) k.p[1] = Math.min(k.p[1], Math.max(4.6, g.h - 1.6)); }); });   /* never in a pergola's roof */
+  const crosses = (a, b) => { let hi = 0; for (let k = 1; k < 14; k++) { const f = k / 14, q = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; tall.forEach(B => { if (inB(q, B, 0.6) && !inB(a, B) && !inB(b, B)) hi = Math.max(hi, B.h); }); } return hi; };
+  for (let j = 1; j < K.length; j++) { const a = K[j - 1], b = K[j]; if (a.p[1] > 9 || b.p[1] > 9 || a.inC != null && a.inC === b.inC) continue;   /* a walk that would go through a cabin / stairs room goes round it at eye level, else over it */
+    const A = [a.p[0], a.p[2]], Bp = [b.p[0], b.p[2]], hi = crosses(A, Bp); if (!hi) continue; const L = Math.hypot(Bp[0] - A[0], Bp[1] - A[1]) || 1, n = [-(Bp[1] - A[1]) / L, (Bp[0] - A[0]) / L], M = [(A[0] + Bp[0]) / 2, (A[1] + Bp[1]) / 2]; let w = null;
+    for (let k = 3; k <= 30 && !w; k += 1.5) for (const sg of [1, -1]) { const q = [M[0] + n[0] * k * sg, M[1] + n[1] * k * sg]; if (q[0] < 1.4 || q[0] > pw - 1.4 || q[1] < 1.4 || q[1] > pd - 1.4 || tall.some(B => inB(q, B, 1))) continue; if (!crosses(A, q) && !crosses(q, Bp)) { w = q; break; } }
+    const m = w ? { p: [w[0], 5.6, w[1]], t: b.t.slice(), d: b.d * 0.6 } : { p: [M[0], hi + 9, M[1]], t: b.t.slice(), d: b.d * 0.6 }; b.d *= 0.6; K.splice(j, 0, m); j++; }
+  return K; }
+function wtPlay() { if (S.wt) return wtStop(); if (S.vwEye != null) { S.vwEye = null; S._spin = false; eyeOff3(); vwBar(); } S.vw2 = false; S.vwMs = false; S.vwOffer = false; S.vwIn = null; if (S.view === 'top') S.view = '3d'; draw(false);
+  const K = wtKeys(), t = S.site || {}, box = vwFsEl(); vwSeen('walkthrough');
+  const len = S3.tour(K, (i, k) => { if (i < 0) return wtStop(true); if (!k) return; if (k.roof != null) { S.wtRoof = !!k.roof; S3.roofOff(!!k.roof); } if (k.cap) wtCap(k.cap); if (k.sp || k.inC != null) sndGo([k.p[0], k.p[2]]); });
+  if (!len) return; S.wt = { t0: performance.now(), len }; sndGo([(+t.pw || 30) / 2, (+t.pd || 40) / 2]); if (box) box.classList.add('wt-on'); wtUi(); }
+function wtStop(end) { if (!S.wt) return; S.wt = null; S.wtRoof = false; try { S3.tourStop(); } catch (e) {} try { S3.roofOff(S.vwIn != null); } catch (e) {} if (!S.vwLive && S.vwEye == null) sndStop(); const box = vwFsEl(); if (box) { box.classList.remove('wt-on'); const u = box.querySelector('.wt-ui'); if (u) u.remove(); } if (S.sh) vwFsBar(); }
+function wtCap(tx) { const box = vwFsEl(); const c = box && box.querySelector('.wt-cap'); if (!c) return; c.classList.remove('on'); void c.offsetWidth; c.innerHTML = tx; c.classList.add('on'); }
+function wtUi() { const box = vwFsEl(); if (!box) return; let u = box.querySelector('.wt-ui'); if (!u) { u = document.createElement('div'); u.className = 'wt-ui'; box.appendChild(u); }
+  if (!document.getElementById('wtCss')) { const st = document.createElement('style'); st.id = 'wtCss'; st.textContent = `.wt-ui{position:absolute;inset:0;z-index:7;pointer-events:none}.wt-cap{position:absolute;left:50%;top:9%;transform:translate(-50%,8px);opacity:0;transition:opacity .7s,transform .7s;background:rgba(24,22,20,.55);color:#fff;font:600 clamp(16px,2.4vw,26px)/1.25 Inter,system-ui,sans-serif;letter-spacing:.01em;padding:10px 22px;border-radius:14px;backdrop-filter:blur(6px);text-align:center;max-width:80%}.wt-cap.on{opacity:1;transform:translate(-50%,0);animation:wtCapOut .8s 3.2s forwards}@keyframes wtCapOut{to{opacity:0}}.wt-bar{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:rgba(24,22,20,.72);color:#fff;border-radius:999px;padding:6px 8px 6px 14px;pointer-events:auto;font:600 13px Inter,system-ui,sans-serif;backdrop-filter:blur(6px)}.wt-bar button{height:32px;min-width:32px;border-radius:999px;border:0;background:rgba(255,255,255,.14);color:#fff;font:600 13px Inter,sans-serif;padding:0 12px;cursor:pointer}.wt-bar .wt-pg{width:min(260px,30vw);height:4px;border-radius:4px;background:rgba(255,255,255,.25);overflow:hidden}.wt-bar .wt-pg i{display:block;height:100%;width:0;background:#E8A27F}.pl-3d.wt-on #plZ,.pl-3d.wt-on .vw-made,.pl-3d.wt-on .vw-fsb,.pl-3d.wt-on .vw-eyw{display:none!important}`; document.head.appendChild(st); }
+  u.innerHTML = `<div class="wt-cap"></div><div class="wt-bar"><span>▶ Walkthrough</span><div class="wt-pg"><i></i></div>${sndBtn('data-pl', 'wt:snd')}<button type="button" data-pl="wt:stop">■ Stop</button></div>`;
+  const pg = u.querySelector('.wt-pg i'), tick = () => { if (!S.wt || !pg.isConnected) return; pg.style.width = Math.min(100, (performance.now() - S.wt.t0) / 10 / S.wt.len) + '%'; requestAnimationFrame(tick); }; tick(); }
+window.outrrWt = { keys: () => wtKeys(), play: () => wtPlay(), stop: () => wtStop() };
 function cinOpen(i, meas) {   /* 511 (owner): the client sees the cabin's inside layout with every size and the gaps on each side (share viewer) */
   const it = S.items[i]; let ov = document.getElementById('vwCin'); if (!it || !window.mtoCabPlan) return;
   if (!ov) { ov = document.createElement('div'); ov.id = 'vwCin'; document.body.appendChild(ov);
@@ -4183,6 +4233,7 @@ function vwAct(a) {   // the viewer's buttons; true = draw again
     case 'night': todPick(TODB, S.night, v => { S.night = v; vwSeen(S.night === 'eve' ? 'evening' : S.night ? 'night' : 'day'); S3.busy(() => draw(false), todMsg(S.night)); }); return;
     case 'view': if (S.vwEye != null) { S.vwEye = null; eyeOff3(); } S.view = S.view === 'top' ? '3d' : 'top'; return true;
     case 'shretry': case 'shcopy': return;
+    case 'wt': if (k === 'play') { wtPlay(); return; } if (k === 'stop') { wtStop(); return; } if (k === 'snd') { sndFlip(); if (S.wt) { const t = S.site || {}; sndGo([(+t.pw || 30) / 2, (+t.pd || 40) / 2]); wtUi(); } return; } return;
     case 'vw':
       if (k === 'home') { if (S.vwEye != null) { S.vwEye = null; eyeOff3(); vwBar(); return true; } return S3.home(); }
       if (k === '2d') { S.vw2 = !S.vw2; if (S.vw2) { vwSeen('2d'); if (S.vwEye != null) { S.vwEye = null; eyeOff3(); } } else { S.vwMs = false; S.vwPts = []; } return true; }
