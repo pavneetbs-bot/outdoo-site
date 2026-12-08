@@ -4,11 +4,11 @@
 // Rules: nothing goes over the parapet / boundary, nothing sits on another thing or on a block (decking is a floor: things
 // stand on it); railings / gates snap to the edge, wall-type things to the parapet or a block when near. Blocks on the roof
 // move only in step 1. Undo / redo. Saved in this browser (localStorage outrr_plan). Phase 2: pick the real design per item + cart.
-import * as S3 from './space3d.js?v=353';
+import * as S3 from './space3d.js?v=354';
 import { layUrl } from './floorlay.js?v=13';
 import * as P2 from './plan2d.js?v=70';
 import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=5';
-import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=342';
+import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=343';
 import * as TM from './terrace-match.js?v=5';
 import PCL from './vendor/pclip.js?v=1';
 
@@ -4033,7 +4033,7 @@ function vwPanel() { const su = S.su || {}, sh = S.sh, own = S.vwOwnTh, cur = su
   const tmv = !!assistTok();   /* 289: admin View = team mode, view only */
   return `<div class="vw-pn"><div class="vw-ey">${tmv ? 'Team mode · view only' : 'View only · shared by ' + esc(sh.owner || 'the owner')}</div><h3>${esc(S.pname || 'Shared plan')}</h3>` +
     `<p class="vw-till">${tmv ? 'Opened from the admin — use Open there to make changes' : (S.vwTill ? 'You can view it till ' + esc(vwDate(S.vwTill)) : 'No end date') + ' · changes by ' + esc(sh.owner || 'the owner') + ' show here by themselves'}</p><div class="vw-upd" id="vwUpd">${S.vwMsg ? esc(S.vwMsg) : ''}</div>` +
-    (() => { const C = L.filter(r => r.cab && !r.old); return C.length ? `<h4>See inside</h4><div class="vw-cb">${C.map(r => `<button type="button" class="vw-in${S.vwIn === r.i ? ' on' : ''}" data-pl="vw:in:${r.i}"><i>⌂</i>${S.vwIn === r.i ? 'Roof back on' : 'See inside the ' + esc(r.n.toLowerCase())}</button>`).join('')}</div>` : ''; })() +   /* 440 (owner): no list of what is in the design — only See inside for cabins / pods */
+    (() => { const C = L.filter(r => r.cab && !r.old); return C.length ? `<h4>See inside</h4><div class="vw-cb">${C.map(r => `<button type="button" class="vw-in${S.vwIn === r.i ? ' on' : ''}" data-pl="vw:in:${r.i}"><i>⌂</i>${S.vwIn === r.i ? 'Roof back on' : 'See inside the ' + esc(r.n.toLowerCase())}</button>${S.items[r.i] && S.items[r.i].sku && S.items[r.i].layout ? `<button type="button" class="vw-in" data-pl="vw:cin:${r.i}"><i>📏</i>Layout & sizes of the ${esc(r.n.toLowerCase())}</button>` : ''}`).join('')}</div>` : ''; })() +   /* 440 (owner): no list of what is in the design — only See inside for cabins / pods */
     (own ? `<h4>See it in another theme</h4><div class="vw-th">${THEMES6.map(z => `<button type="button" data-pl="vw:th:${z[0]}" class="${cur === z[0] ? 'on' : ''}"><i style="background:linear-gradient(135deg,${z[3][0]} 0 50%,${z[3][1]} 50%)"></i>${esc(z[1])}${z[0] === own ? ' <b title="Picked by the designer">★</b>' : ''}</button>`).join('')}</div><small class="vw-sm">★ = the designer's pick. Trying another theme changes only your screen.</small>` : '') +
     (() => { const V = voList(); return V && V.list.length > 1 ? `<h4>Design options</h4><div class="vw-th vw-vo">${V.list.map(o => `<button type="button" data-pl="vw:vo:${o.id}" class="${o.id === V.cur ? 'on' : ''}">${esc(o.nm)}</button>`).join('')}</div><small class="vw-sm">Switch to see each option the designer made for you.</small>` : ''; })() +   /* 469 */
     `<p class="vw-note">Prices are shared with you in the proposal.</p></div>`; }
@@ -4097,6 +4097,15 @@ function su3Eye() { const el = document.getElementById('suab3d'); let bx = el &&
   bx.innerHTML = `<div class="vw-eb" style="bottom:auto;top:14px"><button type="button" data-su="v3:spot:-1" aria-label="Previous spot">‹</button><span>👁 ${esc(s[0])}<small>Drag to look around</small></span><button type="button" data-su="v3:spot:1" aria-label="Next spot">›</button>${sndBtn('data-su', 'v3:snd')}<button type="button" data-su="v3:eye" class="vw-ex">Exit</button></div>`; }
 function su3EyeSync() { if (!S || S.su3eye == null) return; const el = document.getElementById('suab3d'); if (!el || S._eyeK !== S._v3k) { S.su3eye = null; return su3Eye(); } if (!el.querySelector('.vw-eyw')) su3Eye(); }
 function vwEyeGo() { const L = vwSpots(); if (S.vwEye == null) { eyeOff3(); return; } S.vwEye = ((S.vwEye % L.length) + L.length) % L.length; const s = L[S.vwEye]; S3.eye(true, s[1], s[2], s[3]); sndGo(s[1]); vwBar(); }
+function cinOpen(i, meas) {   /* 511 (owner): the client sees the cabin's inside layout with every size and the gaps on each side (share viewer) */
+  const it = S.items[i]; let ov = document.getElementById('vwCin'); if (!it || !window.mtoCabPlan) return;
+  if (!ov) { ov = document.createElement('div'); ov.id = 'vwCin'; document.body.appendChild(ov);
+    const st = document.createElement('style'); st.textContent = '#vwCin{position:fixed;inset:0;z-index:2147483000;background:rgba(20,18,16,.55);display:flex;align-items:center;justify-content:center;padding:14px}#vwCin .cin{background:#fff;border-radius:16px;max-width:1100px;width:100%;max-height:100%;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.3)}#vwCin .cin-h{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid #EDE6DC;font:700 15px Inter,sans-serif;color:#2E2E2E}#vwCin .cin-h b{flex:1}#vwCin .cin-h button{height:34px;border-radius:999px;border:1px solid #E6DFD6;background:#fff;padding:0 14px;font:600 13px Inter,sans-serif;cursor:pointer}#vwCin .cin-h button.on{background:#2E2E2E;color:#fff;border-color:#2E2E2E}#vwCin .cin-b{overflow:auto;padding:10px;flex:1;touch-action:pinch-zoom}#vwCin .cin-b svg{max-height:78vh}';
+    document.head.appendChild(st);
+    ov.addEventListener('click', e => { const b = e.target.closest('[data-cin]'); if (e.target === ov || (b && b.dataset.cin === 'x')) { ov.remove(); return; } if (b && b.dataset.cin === 'm') cinOpen(+ov.dataset.i, ov.dataset.m !== '1'); }); }
+  const nm = it.nm || (CAT[it.cat] || {}).t || 'Cabin', svg = window.mtoCabPlan(it.sku, it.layout, meas);
+  ov.dataset.i = i; ov.dataset.m = meas ? '1' : '0';
+  ov.innerHTML = `<div class="cin"><div class="cin-h"><b>${esc(nm)} · layout inside</b><button type="button" data-cin="m" class="${meas ? 'on' : ''}">📏 Sizes ${meas ? 'on' : 'off'}</button><button type="button" data-cin="x">✕</button></div><div class="cin-b">${svg || '<p style="padding:20px;font:14px Inter,sans-serif">This layout could not be drawn.</p>'}</div></div>`; }
 function vwAct(a) {   // the viewer's buttons; true = draw again
   const k = a[1];
   switch (a[0]) {
@@ -4113,6 +4122,7 @@ function vwAct(a) {   // the viewer's buttons; true = draw again
       if (k === 'spot') { if (S.vwEye == null) return; S.vwEye += +a[2] || 1; vwEyeGo(); return; }
       if (k === 'snd') { sndFlip(); if (S.vwEye != null) vwEyeGo(); return; }
       if (k === 'sel') { const i = +a[2]; S.sel = S.sel === i ? null : i; return true; }
+      if (k === 'cin') { cinOpen(+a[2], true); vwSeen('measure'); return; }   /* 511 */
       if (k === 'in') { const i = +a[2], it = S.items[i]; if (!it) return; if (S.vwIn === i) { S.vwIn = null; S.sel = null; S3.home(); return true; } S.vwIn = i; S.sel = null; S.vw2 = false; vwSeen('inside'); if (S.vwEye != null) { S.vwEye = null; eyeOff3(); } if (S.view === 'top') S.view = '3d'; draw(false);
         const f = foot(it), cx = +it.x + f[0] / 2, cz = +it.z + f[1] / 2, m = Math.max(f[0], f[1]); S3.look([cx, m * 1.35 + 9, cz + m * 1.1 + 5], [cx, 1, cz]); return; }
       if (k === 'th') { const th = a[2]; if (!th || (S.su && (S.su.thm || S.su.theme) === th)) return; vwSeen('theme:' + th); if (th === S.vwOwnTh) { S.vwTheme = null; vwFetch(true); return; } S.vwTheme = th; try { themeApply(th, true); } catch (e) { console.warn(e); } return true; }
