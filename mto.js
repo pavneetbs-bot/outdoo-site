@@ -1122,6 +1122,7 @@
       for (var j = 0; j < n; j++) if (Math.min(u1, (j + 1) * bay) - Math.max(u0, j * bay) > 0.25) out[j] = true; });
     return out; }
   function wzBuild(c, lay, w) {   // walls from the simple choices: glass level, one main door, windows on solid walls, a vent by the toilet
+    if (w.ps === undefined && lay.walls) wzPs(c, lay, w);   /* 501 (owner: picking curtains took the front glass away): a build from any other answer (rooms inside, curtains, size) starts from the walls as they are — only an explicit reset (ps = null) goes back to the simple glass level */
     var gw = w.gs || wzGlassWalls(w.glass), solid = cbBay(c, 'puf') ? 'puf' : cbFill(c), glass = cbBay(c, 'glass') ? 'glass' : solid;
     if (w.ps) {   /* 355: per side */
       gw = {}; var dl = [], WS = {}, WINS = [];
@@ -1824,7 +1825,7 @@
     if ((k = t.getAttribute('data-wp')) != null) { w.ai = +k; return true; }
     if ((k = t.getAttribute('data-wzpiece')) != null) { var ks = lay.walls[w.aside], hi = cbHead(ks, Math.min(w.ai, ks.length - 1)); if (cbSet(c, lay, w.aside, hi, k)) w.ai = Math.max(0, Math.min(hi, ks.length - cbSpan(c, k))); w.custom = true; delete w.ps; return true; }   /* 453: the per-side answers are read again from the walls — a door taken off here doesn't come back with the next answer */
     if ((k = t.getAttribute('data-wzsize')) != null) { var z = WZ_SIZES.filter(function (y) { return y[0] === k; })[0]; lay.L = z[1]; lay.W = z[2]; wzBuild(c, lay, w); return true; }
-    if ((k = t.getAttribute('data-wzglass')) != null) { w.glass = k; w.gs = null; if (cbSc(w.step) === 1 || w.ps) w.ps = wzLook(k, wzPs(c, lay, w)); wzBuild(c, lay, w); return true; }
+    if ((k = t.getAttribute('data-wzglass')) != null) { w.glass = k; w.gs = null; w.ps = wzLook(k, wzPs(c, lay, w)); wzBuild(c, lay, w); return true; }
     if ((k = t.getAttribute('data-wzw')) != null && t.getAttribute('data-v') === 'keep') return true;
     if ((k = t.getAttribute('data-wzw')) != null) { var p5 = wzPs(c, lay, w); var wv = t.getAttribute('data-v'), wo = (p5[k] || {}).wall; p5[k] = Object.assign({}, p5[k], { wall: wv }); delete p5[k].keep; if (wv !== 'win') delete p5[k].win; if (wv === 'fold') { p5[k].door = 'fold'; p5[k].span = null; p5[k].pos = 'm'; } else if (wo === 'fold') { p5[k].door = SIDES.some(function (sd) { return sd !== k && p5[sd] && p5[sd].door; }) ? null : 'single'; p5[k].span = null; } wzBuild(c, lay, w); return true; }   /* 355 */
     if ((k = t.getAttribute('data-wzdo')) != null) { var q5 = k.split(':'), p6 = wzPs(c, lay, w); if (q5[1] === '0') { if (!SIDES.some(function (sd) { return sd !== q5[0] && p6[sd] && p6[sd].door; })) { toast('Keep at least one entrance'); return true; } p6[q5[0]] = Object.assign({}, p6[q5[0]], { door: null }); } else p6[q5[0]] = Object.assign({}, p6[q5[0]], { door: (p6[q5[0]] || {}).door || 'single', pos: 'm' }); wzBuild(c, lay, w); return true; }
