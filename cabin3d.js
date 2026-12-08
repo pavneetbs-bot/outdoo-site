@@ -838,7 +838,7 @@ function drawPlot(tg, t) {
 // 193j: things around the cabin (sofa, planters, a pergola…) drawn by space3d's own models, loaded the first time they're needed
 let AROUND = null, AROUND_LOADING = false;
 function aroundOn(tg, t, y) {
-  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=357').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
+  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=358').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
   try { const r = AROUND(t.around, { sel: t.asel != null ? t.asel : null, labels: !t.nolab }); r.g.position.y = y; tg.add(r.g); } catch (e) { if (window.console) console.warn(e); }
 }
 function itemAt(hits) { const h = hits[0]; if (!h) return null; let o = h.object, hd = null; while (o) { if (hd == null && o.userData && o.userData.it != null) hd = o; if (o.name === 'planitems') return hd; o = o.parent; } return null; }
@@ -978,7 +978,7 @@ function acUnits(g, c, lay, L, W, H, T) {   /* 370 (owner): split AC indoor unit
 }
 /* 380 (owner): the rooms the partition walls make (same grid as mto.js cbRooms) — the main room keeps the main furniture, each other room what it is for */
 function roomsOf(c, lay, L, W) {
-  const XR = extRuns(lay, L, W), OX = XR.length ? 4 : 0, OZ = OX;   /* 418: with a joined gap the grid runs 4 ft past the cabin box — the gap's floor is part of the rooms */
+  const XR = extRuns(lay, L, W), OX = XR.length ? Math.min(81, Math.ceil(1 + Math.max(4, ...XR.map(r => { const len = r.side === 'front' || r.side === 'back' ? L : W; return Math.max(-r.u0, r.u1 - len, ...r.P.map(q => q[1])); })))) : 0, OZ = OX;   /* 514 (Ashutosh: WC wouldn't go into the room in the joined area): the grid takes in the whole joined area — it stopped 4 ft out, so rooms deeper in it were cut off */   /* 418: with a joined gap the grid runs 4 ft past the cabin box — the gap's floor is part of the rooms */
   const G = 0.25, nx = Math.max(1, Math.round((L + 2 * OX) / G)), nz = Math.max(1, Math.round((W + 2 * OZ) / G)), bl = new Uint8Array(nx * nz), T = /75/.test(String(lay.panel || '')) ? 0.246 : 0.164, TI = lay.ip75 || +((lay.items || {}).ipanel75) > 0 ? 0.246 : 0.164;
   const FT = { toilet: [4, 6], wc: [4, 4], store: [5, 5] };
   const mk = (x0, z0, x1, z1) => { for (let i = Math.max(0, Math.floor((x0 + OX) / G)); i < Math.min(nx, Math.ceil((x1 + OX) / G)); i++) for (let j = Math.max(0, Math.floor((z0 + OZ) / G)); j < Math.min(nz, Math.ceil((z1 + OZ) / G)); j++) bl[j * nx + i] = 1; };
