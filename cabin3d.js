@@ -33,7 +33,8 @@ function mat(name) {
   };
   return (M[name] = t[name] || S({ color: name }));
 }
-function floorTex(kind) {   // 188: planks / vinyl look, drawn once
+function floorTex(kind, L, W) {   // 188: planks / vinyl look, drawn once
+  if (kind === 'tiles' || kind === 'granite') return stoneFloor(kind, L, W);   /* 502 */
   const key = 'fl_' + kind; if (M[key]) return M[key];
   const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256; const x = cv.getContext('2d');
   if (kind === 'wood') { const cs = ['#A87A4E', '#9C6E43', '#B3865A', '#94673F']; for (let r = 0; r < 8; r++) { let px = -((r * 53) % 256); while (px < 256) { const w = 120 + ((r * 31 + px) % 60); x.fillStyle = cs[(r + Math.abs(px)) % 4]; x.fillRect(px, r * 32, w, 32); x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(px + w - 2, r * 32, 2, 32); px += w; } x.fillStyle = 'rgba(0,0,0,.3)'; x.fillRect(0, r * 32 + 31, 256, 1.5); } }
@@ -41,6 +42,18 @@ function floorTex(kind) {   // 188: planks / vinyl look, drawn once
   else { x.fillStyle = '#D6CDBF'; x.fillRect(0, 0, 256, 256); x.strokeStyle = 'rgba(0,0,0,.12)'; x.lineWidth = 2; for (let i = 0; i <= 256; i += 64) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, 256); x.stroke(); x.beginPath(); x.moveTo(0, i); x.lineTo(256, i); x.stroke(); } }
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4, 4);
   return (M[key] = new THREE.MeshStandardMaterial({ map: t, roughness: 0.7 }));
+}
+/* 502 (owner): tiles = 2 × 2 ft vitrified tiles with grout joints, granite = polished 2 × 4 ft slabs with grain — sized in feet on the cabin floor */
+function stoneFloor(kind, L, W) { const rx = Math.max(1, (+L || 12) / 4), rz = Math.max(1, (+W || 10) / 4), key = 'fl_' + kind + '_' + rx.toFixed(2) + '_' + rz.toFixed(2); if (M[key]) return M[key];
+  let base = M['flc_' + kind];
+  if (!base) { const cv = document.createElement('canvas'); cv.width = cv.height = 512; const x = cv.getContext('2d'); let sd = kind === 'tiles' ? 7 : 13; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    if (kind === 'tiles') { for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { const v = 222 + Math.round(rnd() * 10); x.fillStyle = `rgb(${v},${v - 4},${v - 10})`; x.fillRect(i * 256, j * 256, 256, 256); for (let k = 0; k < 900; k++) { const a = rnd() * 0.06; x.fillStyle = `rgba(120,110,95,${a})`; x.fillRect(i * 256 + rnd() * 256, j * 256 + rnd() * 256, 2 + rnd() * 3, 2 + rnd() * 3); } }
+      x.fillStyle = '#B9B0A3'; for (let i = 0; i <= 2; i++) { x.fillRect(i * 256 - 2, 0, 4, 512); x.fillRect(0, i * 256 - 2, 512, 4); } }
+    else { x.fillStyle = '#2A2826'; x.fillRect(0, 0, 512, 512); for (let k = 0; k < 9000; k++) { const c = rnd(); x.fillStyle = c < 0.55 ? 'rgba(15,14,13,.8)' : c < 0.85 ? 'rgba(95,90,84,.7)' : c < 0.96 ? 'rgba(150,140,128,.7)' : 'rgba(120,60,40,.6)'; x.fillRect(rnd() * 512, rnd() * 512, 1 + rnd() * 3, 1 + rnd() * 3); }
+      x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(0, 254, 512, 3); x.fillRect(254, 0, 3, 256); x.fillRect(510, 0, 2, 512); x.fillRect(0, 510, 512, 2); x.fillRect(126, 256, 3, 256); }   /* 2 × 4 slabs, staggered */
+    base = M['flc_' + kind] = cv; }
+  const t = new THREE.CanvasTexture(base); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, rz); t.anisotropy = 4;
+  return (M[key] = new THREE.MeshStandardMaterial({ map: t, roughness: kind === 'granite' ? 0.22 : 0.35, metalness: kind === 'granite' ? 0.1 : 0 }));
 }
 function frameMat(lay) { const f = (lay.frame || '').toLowerCase(); return mat(/grey/.test(f) ? 0x8A8A8A : /white/.test(f) ? 0xE8E8E8 : /wood/.test(f) ? 0x8B5A2B : 0x2B2B2B); }
 const FIX = { wc: [1.3, 2.2], sink: [1.8, 1.5] };   // 358: same as mto.js CB_FIX / cbFixes / cbFixAt
@@ -337,7 +350,7 @@ function build(c, lay, opts) {
   if (opts && opts.bare) {} else if (opts && opts.site && opts.site.kind === 'terrace') terrace(g, L, W, opts.site); else if (opts && opts.studio) { studio(g, L, W, lay, c); if (opts.look && opts.look.items && opts.look.items.length) { const lg = new THREE.Group(); lg.position.y = -0.6; g.add(lg); aroundOn(lg, { around: opts.look.items, nolab: true }, 0); } } else site(g, L, W);   // 299: Complete the look round the cabin   // 192: bare = the cabin alone (space planner)
   const PRE = new Set(g.children);   /* 361: the setting (terrace / studio) is never cut */
   box(g, L - 0.08, 0.6, W - 0.08, L / 2, -0.3, W / 2, mat('deck')).userData.under = 1;   /* 457: the MS base sits just inside; each side's skin below the wall is the wall's own finish */   /* 453 (owner: "niche black deck jaisa border kyu"): the MS base runs flush under the walls — no 3.6″ ledge round the cabin */
-  const ff = String(lay.floor || ''), FL = /wood|plank|laminate/i.test(ff) ? floorTex('wood') : /no finish|client/i.test(ff) ? mat('cement') : /vinyl/i.test(ff) ? floorTex('vinyl') : mat('floor');   // 188: floor finish
+  const ff = String(lay.floor || ''), FL = /wood|plank|laminate/i.test(ff) ? floorTex('wood') : /no finish|client/i.test(ff) ? mat('cement') : /granite/i.test(ff) ? floorTex('granite', L, W) : /tile/i.test(ff) ? floorTex('tiles', L, W) : /vinyl/i.test(ff) || !ff ? floorTex('vinyl') : mat('floor');   /* 502: none picked = vinyl (the price takes the first floor, vinyl); tiles / granite their own look */   // 188: floor finish
   box(g, L - 0.06, 0.05, W - 0.06, L / 2, 0.02, W / 2, FL, false).userData.under = 1;   /* 457: its edge never shows outside the wall */
   /* 428 (owner): the deck under the projection — MS frame + cement board at the cabin floor level, its own floor finish (lay.proj.floor, else the cabin's) */
   const pjS = false && lay.proj && Array.isArray(lay.proj.sides) && lay.proj.floor !== 'none' && c && c.proj && c.proj.deck ? lay.proj.sides.filter(x => SIDES.includes(x)) : [], pjD = +(c && c.proj && c.proj.depth || 1.5);
@@ -812,7 +825,7 @@ function drawPlot(tg, t) {
 // 193j: things around the cabin (sofa, planters, a pergola…) drawn by space3d's own models, loaded the first time they're needed
 let AROUND = null, AROUND_LOADING = false;
 function aroundOn(tg, t, y) {
-  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=350').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
+  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=351').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
   try { const r = AROUND(t.around, { sel: t.asel != null ? t.asel : null, labels: !t.nolab }); r.g.position.y = y; tg.add(r.g); } catch (e) { if (window.console) console.warn(e); }
 }
 function itemAt(hits) { const h = hits[0]; if (!h) return null; let o = h.object, hd = null; while (o) { if (hd == null && o.userData && o.userData.it != null) hd = o; if (o.name === 'planitems') return hd; o = o.parent; } return null; }
