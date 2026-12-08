@@ -4,11 +4,11 @@
 // Rules: nothing goes over the parapet / boundary, nothing sits on another thing or on a block (decking is a floor: things
 // stand on it); railings / gates snap to the edge, wall-type things to the parapet or a block when near. Blocks on the roof
 // move only in step 1. Undo / redo. Saved in this browser (localStorage outrr_plan). Phase 2: pick the real design per item + cart.
-import * as S3 from './space3d.js?v=364';
+import * as S3 from './space3d.js?v=365';
 import { layUrl } from './floorlay.js?v=13';
 import * as P2 from './plan2d.js?v=73';
 import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=5';
-import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=353';
+import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=354';
 import * as TM from './terrace-match.js?v=5';
 import PCL from './vendor/pclip.js?v=1';
 
@@ -3090,6 +3090,7 @@ function rzMove(D, p) { const k = D.rz, e = rzRect(D, p), ed = { x: [/w/.test(k)
   const g = guides(D.svg, null, ed, grpOf(S.sel)); if (/w/.test(k)) e.x0 += g.ox; if (/e/.test(k)) e.x1 += g.ox; if (/n/.test(k)) e.z0 += g.oz; if (/s/.test(k)) e.z1 += g.oz;
   ['x0', 'x1', 'z0', 'z1'].forEach(q => { if (!g.L.some(l => l[0] === q[0] && Math.abs(l[1] - e[q]) < 1e-6)) e[q] = rIn(e[q]); });
   const mn = 1; if (e.x1 - e.x0 < mn) { if (/w/.test(k)) e.x0 = e.x1 - mn; else e.x1 = e.x0 + mn; } if (e.z1 - e.z0 < mn) { if (/n/.test(k)) e.z0 = e.z1 - mn; else e.z1 = e.z0 + mn; }
+  { const it0 = S.items[S.sel]; if (k.length === 2 && it0 && !['cabin', 'pergola', 'deck', 'turf', 'pathway'].includes(it0.cat) && !it0.pod && !D.gkeep) { const r0 = D.r0, f = Math.max((e.x1 - e.x0) / r0.w, (e.z1 - e.z0) / r0.d), nw = rIn(r0.w * f), nd = rIn(r0.d * f); if (/w/.test(k)) e.x0 = e.x1 - nw; else e.x1 = e.x0 + nw; if (/n/.test(k)) e.z0 = e.z1 - nd; else e.z1 = e.z0 + nd; } }   /* 520 (owner): a corner handle keeps a piece's proportion */
   D.R = { x: e.x0, z: e.z0, w: r2(e.x1 - e.x0), d: r2(e.z1 - e.z0) }; ovDraw(D.svg, g.L, D.R, 'rz'); D.gs = D.gs || [...D.svg.querySelectorAll(`[data-it="${S.sel}"]`)]; D.gs.forEach(q => q.style.opacity = '.35');
   const h = D.svg.querySelector('.p2hd'); if (h) h.style.display = 'none';
   clearTimeout(D.pt2); D.pt2 = setTimeout(() => { try { rzLive(D); } catch (er) {} }, 40); }

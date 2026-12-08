@@ -5,8 +5,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline } from './cabin3d.js?v=353';
-import { pergolaModel } from './pergola3d.js?v=322';
+import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline } from './cabin3d.js?v=354';
+import { pergolaModel } from './pergola3d.js?v=323';
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick, snappy, panOne, eveOn, eveOff, eveSky as eveSky3, EVE_SUN } from './real3d.js?v=4';
 import { outline, sofaLayout } from './plan2d.js?v=73';
 import { plantModel, SWAY } from './plants3d.js?v=5';
@@ -2371,7 +2371,7 @@ function drawItems(items, H, P) {   // 193j: the plan's things as 3D holders (al
     if ((it.cat === 'cabin' || it.pod) && !P.noTrim) try { cabJoinTrim(hd, it, P); } catch (e) { console.warn('cabJoinTrim', e); }
     const hit = new THREE.Mesh(new THREE.BoxGeometry(Math.max(it.w, 0.8), Math.max(+it.h || 3, 2), Math.max(it.d, 0.8)), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = Math.max(+it.h || 3, 2) / 2; hit.userData.hit = i; hd.add(hit);
     if (it.old && P.labels !== false) { const tg = exTag(exName(it)); tg.position.y = (it.cat === 'pergola' ? 10 : Math.max(+it.h || 1, it.ef ? 0.6 : 2.2)) + 0.9; hd.add(tg); }   /* 405 / 460 (owner): 'EXISTING · Pergola', only while names are on */
-    if ((it.cat === 'cabin' || it.pod) && it.nm && !P.noTrim) { const tg = nmTag(String(it.nm).slice(0, 40)); tg.scale.set(8.5, 1.85, 1); tg.position.y = Math.max(+it.h || 9, 8) + 2.4; tg.userData.cnm = 1; hd.add(tg); }   /* 456 (owner): the cabin's name / purpose above it */
+    if ((it.cat === 'cabin' || it.pod) && it.nm && !P.noTrim && P.labels) {   /* 520: only with names on */ const tg = nmTag(String(it.nm).slice(0, 40)); tg.scale.set(8.5, 1.85, 1); tg.position.y = Math.max(+it.h || 9, 8) + 2.4; tg.userData.cnm = 1; hd.add(tg); }   /* 456 (owner): the cabin's name / purpose above it */
     if (P.labels !== false && !it.old && it.cat !== 'cabin' && !NOLABEL.has(it.cat)) { const tg = tag(it.label || it.cat); tg.position.y = (it.cat === 'pergola' ? 10 : Math.max(+it.h || 3, 3)) + 1.4; hd.add(tg); }
     { const sz = [it.w + 0.6, Math.max(+it.h || 3, 1) + 0.4, it.d + 0.6], ln = selTag(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(...sz)), new THREE.LineBasicMaterial({ color: 0xC26445 })), i, P); ln.position.y = sz[1] / 2; hd.add(ln);
       const pl = new THREE.Mesh(new THREE.PlaneGeometry(it.w + 0.6, it.d + 0.6), new THREE.MeshBasicMaterial({ color: 0xC26445, transparent: true, opacity: 0.18, depthWrite: false })); pl.rotation.x = -Math.PI / 2; pl.position.y = 0.04; selTag(pl, i, P); hd.add(pl); }
