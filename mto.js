@@ -2109,7 +2109,7 @@
     if ((k = t.getAttribute('data-cbuse')) != null) { if (cbUse(lay) !== k) { cbUseApply(c, lay, w, k, true); S.psel = null; S.sel3 = null; S.v3 = null; } return true; }   /* 367 */
     if ((k = t.getAttribute('data-cbpt')) != null) { cbPartClick(c, lay, k); return true; }   /* 380 */
     if ((k = t.getAttribute('data-cbsolar')) != null) { lay.items = Object.assign({}, lay.items); lay.items.solar = k === '1' ? 1 : 0; return true; }   /* 367 */
-    if ((k = t.getAttribute('data-wzgo')) != null) { if (cbParkStop()) return true; if (S.studio && +k > Math.max(w.max || 0, w.step)) return true; if (S.planLock && S.fromPlan != null && +k < 1) return true;   /* 397 (owner): size / shape can change from the plan too — the plan finds it room */ if (S.siteEd) { S.siteEd = false; S.siteDone = true; } w.step = +k; w.adv = false; S.psel = null; S.v3 = null; return true; }
+    if ((k = t.getAttribute('data-wzgo')) != null) { if (cbParkStop()) return true; if (S.studio && !DS_SOLO && +k > Math.max(w.max || 0, w.step)) return true; w.max = Math.max(w.max || 0, +k); S.cq = 0;   /* 535 (owner): any tab, any time */ if (S.planLock && S.fromPlan != null && +k < 1) return true;   /* 397 (owner): size / shape can change from the plan too — the plan finds it room */ if (S.siteEd) { S.siteEd = false; S.siteDone = true; } w.step = +k; w.adv = false; S.psel = null; S.v3 = null; return true; }
     if ((k = t.getAttribute('data-wzv')) != null) { S.v3 = k; return true; }
     if ((k = t.getAttribute('data-wztpl')) != null) { var tp = arr(c.templates).filter(function (x) { return x.code === k; })[0]; if (tp) { var keep = { step: w.step }; S.o.layout = lay = cbClone(tp.layout); cbDefaults(c, lay); S.wz = wzRead(c, lay); S.wz.step = keep.step; S.wz.adv = false; S.tpl = k; S.v3 = '3d'; S.sel3 = null; S.psel = null; if (S.pdp) S.furn = furnGuess(PRODS[S.id]); } return true; }
     if ((k = t.getAttribute('data-cstep')) != null) { var cs = k.split(':'); if (cs[0] === 'H') setDim('H', cbH(lay) + (+cs[1]) / 12); else setDim(cs[0], num(lay[cs[0]]) + (+cs[1]) / 12);   /* 394: inches */ return true; }
@@ -2439,6 +2439,7 @@
       b.querySelectorAll('.cbb').forEach(function (z) { if (z.getAttribute('aria-label') === 'Back' || z.classList.contains('cb-bk')) { if ((!S.wz.step || (S.planLock && S.fromPlan != null && S.wz.step === 1)) && !S.wz.adv && !(S.cq > 0 && S.cqSt === S.wz.step)) return z.remove(); z.textContent = 'Back'; z.classList.add('ds-bk'); } ft.appendChild(z); });   /* no Back on the first question (it opened the old terrace step) */ if (nb) ft.appendChild(nb); b.appendChild(ft);
       if (pb && q.ok) pb.insertAdjacentHTML('afterbegin', '<span>' + (lookTot() && !S.lkChild ? 'Cabin + look' : 'Your price so far') + '</span>'); }
     else b.classList.remove('dsf');
+    try { cbDesPut(q); } catch (e) {}
     var pr = document.getElementById('pdPrice'); if (pr && q.ok && x.oo !== false && S.studio) pr.innerHTML = rs(q.total) + '<span class="mrplab">your design, incl. GST</span>';
   }
   // 175: cabins — the product page shows photos, a highlighted Customise button and Check price (average cost of the three types);
@@ -2502,7 +2503,7 @@
       if (!el || !el.classList.contains('open')) return;
       if (on !== null && history.state && history.state.v === 'modal') return history.back();   // back closes it (popstate → closeModals)
       if (S.fromPlan != null) { S.fromPlan = null; S.planLock = false; setTimeout(function () { if (window.outrrPlan) window.outrrPlan({ reload: true }); }, 150); }   // 193g: closed without saving — back to the plan as it was
-      cbsWrap(false); el.classList.remove('open'); document.body.classList.remove('cb-studio', 'cbs-big'); S.studio = false; S.big = false; if (S.pan) { S.pan = false; try { window.Cabin3D.panMode(false); } catch (er) {} } S.v3 = null; draw(); window.scrollTo(0, 0);
+      cbsWrap(false); el.classList.remove('open'); document.body.classList.remove('cb-studio', 'cbs-big', 'cb-nl'); S.studio = false; S.big = false; if (S.pan) { S.pan = false; try { window.Cabin3D.panMode(false); } catch (er) {} } S.v3 = null; draw(); window.scrollTo(0, 0);
     }
   };
   function cbsGroup(el) {   // studio panel: a label and what it labels stay together in one column
@@ -2607,7 +2608,7 @@
   window.mtoShowParts = function () { if (mtoFull.args) mtoFull.apply(null, mtoFull.args); };
   window.mtoPdpReset = function () {
     try { var mf = document.getElementById('mtoFull'), rl = document.getElementById('pdRevList'); if (rl && mtoFull.home && rl.parentNode !== mtoFull.home) mtoFull.home.insertBefore(rl, mtoFull.home.firstChild); if (mf) mf.remove(); var pp = document.getElementById('pdp'); if (pp) pp.classList.remove('pdp-mtofull'); } catch (e) {}
-    try { cbsWrap(false); var sd = document.getElementById('cbStudio'); if (sd) sd.classList.remove('open'); document.body.classList.remove('cb-studio', 'cbs-big'); var cc = document.querySelector('.ctas .cbcta'); if (cc) cc.remove(); var cm = document.getElementById('cmpSec'); if (cm) cm.style.display = ''; } catch (e) {}
+    try { cbsWrap(false); var sd = document.getElementById('cbStudio'); if (sd) sd.classList.remove('open'); document.body.classList.remove('cb-studio', 'cbs-big', 'cb-nl'); var cc = document.querySelector('.ctas .cbcta'); if (cc) cc.remove(); var cm = document.getElementById('cmpSec'); if (cm) cm.style.display = ''; } catch (e) {}
     if (S) { S.studio = false; S.big = false; }
     var p = document.getElementById('pdp'); if (p) p.classList.remove('pdp-mto', 'pdp-cab'); document.body.classList.remove('pdp-mto-on', 'pdp-cab-on');
     ['cbStage', 'cbSheet'].forEach(function (k) { var e = document.getElementById(k); if (e) e.remove(); }); var cb = document.querySelector('.ctas .cbbar'); if (cb) cb.remove();
@@ -3922,8 +3923,98 @@
   function todT(v) { return v === 'eve' ? '🌇 Evening' : v ? '🌙 Night' : '☀ Day'; }
   var DS_PAN = false;
   function dsTools(k) { return '<div class="ds-z"><button type="button" data-' + k + 'z="pan" class="' + (DS_PAN ? 'on' : '') + '" aria-label="Move the model" title="Move: drag to slide the model (two fingers / right-drag always move it)">✋</button><button type="button" data-' + k + 'z="in" aria-label="Zoom in">+</button><button type="button" data-' + k + 'z="out" aria-label="Zoom out">−</button><button type="button" data-' + k + 'z="home" aria-label="Back to the start view">⌖</button></div>'; }
+
+  /* 535 (owner, mockups approved 9 Dec): the cabin studio works like the planner — customisation in a floating panel on the left
+     (stage tabs, sub-tabs for the rows inside a stage, Next opens the next tab), "Your design" on the right (every piece of the cabin,
+     tap = pick it on the 2D + open its tab), right-click / long-press a piece for its actions. Phone: the sheet has Customise | Your design. */
+  var CB_SUBT = { k: '', t: 0 };
+  function cbMob() { try { return matchMedia('(max-width:899px)').matches; } catch (e) { return false; } }
+  function cbTabs(stages, cur, body) {
+    dsCss(); cbNlCss(); var n = stages.length, g = stages[cur] || { t: '' }; DS_HS = 'Step ' + (cur + 1) + ' of ' + n + ' · ' + g.t; setTimeout(dsHsSet, 0);
+    setTimeout(function () { if (S && S.studio) czSave(); }, 0);
+    var mx = Math.max((S.wz && S.wz.max) || 0, cur), mob = cbMob();
+    var tabs = '<div class="cbt-tabs" role="tablist" aria-label="Customise">' + stages.map(function (st, i) { var dn = i <= mx && i !== cur; return '<button type="button" role="tab" aria-selected="' + (i === cur) + '" data-wzgo="' + i + '" class="' + (i === cur ? 'on' : dn ? 'dn' : '') + '"' + (st.sum ? ' title="' + esc(String(st.sum).replace(/<[^>]*>/g, '')) + '"' : '') + '>' + (dn ? '✓ ' : '') + esc(st.t) + '</button>'; }).join('') + '</div>';
+    var seg = mob ? '<div class="cbt-seg" role="tablist"><button type="button" role="tab" data-cbd="m:c" aria-selected="' + (S.cbMob !== 'd') + '" class="' + (S.cbMob !== 'd' ? 'on' : '') + '">Customise</button><button type="button" role="tab" data-cbd="m:d" aria-selected="' + (S.cbMob === 'd') + '" class="' + (S.cbMob === 'd' ? 'on' : '') + '">Your design</button></div>' : '';
+    var hd = '<button type="button" class="ds-hdl" aria-label="Drag to resize"><i></i></button>';
+    if (mob && S.cbMob === 'd') return '<div class="ds-g cbt">' + hd + dsLife() + seg + '<div class="cbd-in">' + cbDesHtml(null, true) + '</div></div>';
+    return '<div class="ds-g cbt">' + hd + dsLife() + seg + tabs + '<div class="ds-aq">' + body + '</div></div>';
+  }
+  function cbDesHtml(q, mob) {
+    var x = PRODS[S.id], c = x && x.cz && x.cz.cabin, lay = S.o && S.o.layout; if (!c || !lay) return '';
+    if (!q) { try { q = cabin(c, lay); } catch (e) { q = { ok: false }; } }
+    var P = function (j) { var i = CBORD.indexOf(j); return i < 0 ? 0 : i; }, sel = typeof LK2 !== 'undefined' ? LK2.sel : null;
+    var chip = function (code, t, on) { return '<button type="button" data-cbd="' + esc(code) + '" class="cbd-c' + (on ? ' on' : '') + '">' + esc(t) + '</button>'; };
+    var card = function (t, n, chips, tab, empty, on) { return '<div class="cbd-k' + (on ? ' on' : '') + '"><button type="button" class="cbd-h" data-cbd="t:' + tab + '"><b>' + esc(t) + '</b><span>' + esc(n == null ? '' : String(n)) + '</span></button>' + (chips ? '<div class="cbd-cs">' + chips + '</div>' : empty ? '<small class="cbd-e">' + esc(empty) + '</small>' : '') + '</div>'; };
+    var nm = String(x.n || 'Cabin').replace(/ — .*$/, ''), h = '';
+    h += card(nm, '', '', P(0), fLW(lay.L, lay.W) + ' · ' + fiS(cbH(lay)) + ' clear' + (lay.use ? ' · ' + ((CB_USE.filter(function (u) { return u[0] === lay.use; })[0] || ['', ''])[1]) : ''), !sel);
+    var op = ''; arr(lay.wins).forEach(function (w9, n9) { if (!w9 || w9.pair) return; op += chip('p:W:' + n9 + ':' + P(1), cbOpName(c, w9) + ' · ' + wzSN(w9.side), sel === 'W:' + n9); });
+    var nOp = arr(lay.wins).filter(function (w9) { return w9 && !w9.pair; }).length;
+    h += card('Doors, glass & windows', nOp || '', op, P(1), lay.v2 ? 'Walls are solid — add glass, doors or windows' : 'Set on Walls & doors');
+    var rm = ''; arr(lay.places).forEach(function (pl, n9) { if (!pl) return; rm += chip('p:P:' + n9 + ':' + P(3), CB_SHORT[pl.key] || (DOOR_T.filter(function (d) { return d[0] === pl.key; })[0] || [0, pl.key])[1], sel === 'P:' + n9); });
+    h += card('Rooms & partitions', arr(lay.places).length || '', rm, P(3), 'Open room');
+    var fu = '', seen = {}, FO = []; try { FO = (window.Cabin3D && window.Cabin3D.furnOut && window.Cabin3D.furnOut()) || []; } catch (e) {}
+    FO.forEach(function (f) { if (!f || !f.key || seen[f.key]) return; seen[f.key] = 1; fu += chip('p:U:' + f.key + ':' + P(3), cbFN(f.key), sel === 'U:' + f.key); });
+    arr(lay.racks).forEach(function (r9, n9) { fu += chip('p:K:' + n9 + ':' + P(3), 'Rack', sel === 'K:' + n9); });
+    h += card('Furniture & fittings', Object.keys(seen).length + arr(lay.racks).length || '', fu, P(3), 'Nothing added yet');
+    if (!lay.use && S.fromPlan == null) { var lk = ''; lookArr().forEach(function (e) { var z = PRODS[e.id]; lk += chip('t:' + P(6), String(z && z.n || e.k).replace(/ — .*$/, '') + ((+e.n || 1) > 1 ? ' × ' + e.n : ''), false); });
+      h += card('Complete the look', lookArr().length || 'outside', lk + chip('t:' + P(6), '+ Add', false).replace('cbd-c', 'cbd-c add'), P(6)); }
+    var lt = S.fromPlan == null && !S.lkChild ? lookTot() : 0, tot = q && q.ok ? q.total + lt : null;
+    var btn = S.fromPlan != null ? '<button type="button" class="cbd-go" data-cbd="plan">✓ Done — back to my plan</button>' : isProp(S.id) ? '<button type="button" class="cbd-go" data-cbd="prop"' + (q && q.ok ? '' : ' disabled') + '>See my proposal →</button>' : '';
+    var ft = '<div class="cbd-f"><div class="cbd-p"><span>' + (lt ? 'Cabin + look' : 'This cabin') + '</span><b>' + (tot != null ? rs(tot) : '—') + '</b></div>' + (q && q.ok ? '<button type="button" class="cbd-l" data-cbd="price">Price details</button>' : '<small class="cbd-e">' + esc((q && q.error) || '') + '</small>') + btn + '</div>';
+    return '<div class="cbd-t"><b>Your design</b><small>Tap anything to pick it. Its options open on the ' + (mob ? 'Customise tab' : 'left') + '.</small></div><div class="cbd-l1">' + h + '</div>' + ft;
+  }
+  function cbDesPut(q) {
+    var on = !!(S && S.studio && DS_SOLO && !S.host && !S.siteEd && !S.wz.adv), el = document.getElementById('cbDes');
+    document.body.classList.toggle('cb-nl', on); if (!on) { if (el) el.innerHTML = ''; return; } cbNlCss();
+    if (!el) { el = document.createElement('aside'); el.id = 'cbDes'; el.setAttribute('aria-label', 'Your design'); document.body.appendChild(el); }
+    if (!cbMob()) el.innerHTML = cbDesHtml(q); else el.innerHTML = '';
+    setTimeout(cbSubTabs, 0);
+  }
+  function cbGoTab(pos) { if (cbParkStop()) return false; var w = S.wz; if (S.planLock && S.fromPlan != null && pos < 1) return false; if (S.siteEd) { S.siteEd = false; S.siteDone = true; } w.step = pos; w.max = Math.max(w.max || 0, pos); w.adv = false; S.psel = null; S.v3 = null; S.cq = 0; return true; }
+  function cbSubTabs() {   // the rows of a stage (accordion) become sub-tabs: one open at a time, the first opens by itself
+    if (!document.body.classList.contains('cb-nl')) return; var cf = document.getElementById('mtoCfg'), aq = cf && cf.querySelector('.cbt .ds-aq'); if (!aq || aq.querySelector('.cb-sub')) return;
+    var G = []; [].forEach.call(aq.querySelectorAll('.wz-acc'), function (a) { var g = G[G.length - 1]; if (g && g.last.nextElementSibling === a) { g.l.push(a); g.last = a; } else G.push({ l: [a], last: a }); });
+    G.forEach(function (g) { if (g.l.length < 2) return; var at = function (a) { var hh = a.querySelector('.wz-acch'); return hh && [].filter.call(hh.attributes, function (z) { return /^data-/.test(z.name); })[0]; };
+      if (!g.l.some(function (a) { return a.classList.contains('on'); })) { var a0 = at(g.l[0]), key = a0 ? a0.name + '=' + a0.value : ''; if (a0 && (CB_SUBT.k !== key || Date.now() - CB_SUBT.t > 1500)) { CB_SUBT = { k: key, t: Date.now() }; g.l[0].querySelector('.wz-acch').click(); return; } }
+      var strip = document.createElement('div'); strip.className = 'cb-sub'; strip.setAttribute('role', 'tablist');
+      g.l.forEach(function (a) { var hh = a.querySelector('.wz-acch'), z = at(a), b = document.createElement('button'), on = a.classList.contains('on'); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', on); if (on) b.className = 'on'; else if (z) b.setAttribute(z.name, z.value);
+        var bt = hh.querySelector('b'), sm = hh.querySelector('small'); b.textContent = (bt || hh).textContent; if (sm && sm.textContent) b.title = sm.textContent; strip.appendChild(b); a.classList.add('cb-subd'); });
+      g.l[0].parentNode.insertBefore(strip, g.l[0]); var ac = strip.querySelector('.on'); if (ac && ac.scrollIntoView) try { strip.scrollLeft = ac.offsetLeft - 20; } catch (e) {} });
+  }
+  function cbNlCss() {
+    if (document.getElementById('cbNlCss')) return; var st = document.createElement('style'); st.id = 'cbNlCss';
+    st.textContent =
+      '.cbt .ds-ah{display:none}.cbt-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 12px}.cbt-tabs button{border:1px solid #DDD3C6;background:#fff;color:#2E2E2E;border-radius:999px;padding:7px 11px;font:500 12.5px Inter,sans-serif;cursor:pointer;min-height:34px}.cbt-tabs button.dn{background:#F4EFE7;border-color:#F4EFE7}.cbt-tabs button.on{background:#2E2E2E;border-color:#2E2E2E;color:#fff;font-weight:600}.cbt-tabs button:hover:not(.on){border-color:#C26445}' +
+      '.cb-sub{display:flex;gap:18px;overflow-x:auto;border-bottom:1px solid #EFE8DD;margin:4px 0 12px;scrollbar-width:none}.cb-sub::-webkit-scrollbar{display:none}.cb-sub button{flex:none;border:0;background:none;padding:8px 0 9px;font:500 13px Inter,sans-serif;color:#6B645B;border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap}.cb-sub button.on{color:#2E2E2E;font-weight:600;border-bottom-color:#C26445}.cb-sub button:hover:not(.on){color:#2E2E2E}' +
+      '.cb-subd>.wz-acch{display:none!important}.cb-subd{border:0!important;background:none!important;box-shadow:none!important;padding:0!important;margin:0!important}.cb-subd>.wz-accb{padding:0!important;border:0!important}' +
+      '.cbt-seg{display:flex;background:#F4EFE7;border-radius:12px;padding:3px;margin:4px 0 12px}.cbt-seg button{flex:1;border:0;background:none;border-radius:10px;padding:9px;font:600 13px Inter,sans-serif;color:#6B645B;cursor:pointer}.cbt-seg button.on{background:#fff;color:#2E2E2E;box-shadow:0 1px 3px rgba(0,0,0,.1)}' +
+      '.cbd-t{padding:18px 20px 8px}.cbd-t b{display:block;font:700 18px Inter,sans-serif;color:#2E2E2E}.cbd-t small{display:block;font:12px/1.45 Inter,sans-serif;color:#6B645B;margin-top:4px}' +
+      '.cbd-l1{flex:1;overflow:auto;padding:6px 16px 12px;display:flex;flex-direction:column;gap:10px}.cbd-k{border:1px solid #E2D9CC;border-radius:12px;padding:10px 12px;background:#fff}.cbd-k.on{border:1.5px solid #C26445;background:#FBF1EC}' +
+      '.cbd-h{display:flex;width:100%;align-items:baseline;gap:8px;border:0;background:none;padding:2px 0;cursor:pointer;text-align:left;font:inherit}.cbd-h b{flex:1;font:600 14px Inter,sans-serif;color:#2E2E2E}.cbd-h span{font:12px Inter,sans-serif;color:#6B645B}' +
+      '.cbd-cs{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.cbd-c{border:1px solid #DDD3C6;background:#fff;border-radius:999px;padding:5px 10px;font:12px Inter,sans-serif;color:#2E2E2E;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cbd-c:hover{border-color:#C26445}.cbd-c.on{background:#C26445;border-color:#C26445;color:#fff}.cbd-c.add{border-style:dashed;border-color:#C26445;color:#C26445}.cbd-e{display:block;font:12px Inter,sans-serif;color:#6B645B;margin-top:4px}' +
+      '.cbd-f{padding:14px 16px calc(14px + env(safe-area-inset-bottom));border-top:1px solid #EFE8DD;display:flex;flex-direction:column;gap:8px}.cbd-p{display:flex;align-items:baseline}.cbd-p span{flex:1;font:12px Inter,sans-serif;color:#6B645B}.cbd-p b{font:700 19px Inter,sans-serif;color:#2E2E2E}.cbd-l{align-self:flex-start;border:0;background:none;padding:0;color:#C26445;font:500 12px Inter,sans-serif;cursor:pointer;text-decoration:underline}' +
+      '.cbd-go{height:48px;border-radius:12px;border:0;background:#2E2E2E;color:#fff;font:600 14px Inter,sans-serif;cursor:pointer}.cbd-go:disabled{opacity:.45;cursor:default}' +
+      '.cbd-in{display:flex;flex-direction:column}.cbd-in .cbd-t{padding:4px 2px 8px}.cbd-in .cbd-l1{padding:0;overflow:visible}.cbd-in .cbd-f{padding:12px 0 4px}' +
+      '#cbDes{display:none}.cbd-in .cbd-p{display:none}@media(max-width:899px){.cbt-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-left:-2px;padding-left:2px}.cbt-tabs::-webkit-scrollbar{display:none}.cbt-tabs button{flex:none}}' +
+      '@media(min-width:900px){body.cb-nl:not(.cbs-big){--cbsw:372px;--cbdw:320px}' +
+      'body.cb-nl:not(.cbs-big) #cbDes{display:flex;flex-direction:column;position:fixed;top:var(--cbsh);right:0;bottom:0;width:var(--cbdw);background:#fff;border-left:1px solid #E6DDD0;z-index:903;font-family:Inter,sans-serif}' +
+      'body.cb-nl:not(.cbs-big) #cbStage{left:0!important;right:var(--cbdw)!important;padding:0 0 0 calc(var(--cbsw) + 28px)!important;background:#EDE6DA!important}' +
+      'body.cb-nl:not(.cbs-big) #mtoCfg{left:16px!important;right:auto!important;width:var(--cbsw)!important;top:calc(var(--cbsh) + 14px)!important;bottom:78px!important;border:1px solid #E6DDD0!important;border-bottom:0!important;border-radius:16px 16px 0 0!important;box-shadow:0 12px 32px rgba(0,0,0,.12)!important;padding:14px 16px!important}' +
+      'body.cb-nl:not(.cbs-big) .ctas .cbbar{left:16px!important;right:auto!important;width:var(--cbsw)!important;bottom:14px!important;height:64px!important;border:1px solid #E6DDD0!important;border-top:1px solid #EFE8DD!important;border-radius:0 0 16px 16px!important;box-shadow:0 12px 32px rgba(0,0,0,.12)!important;overflow:hidden;background:#fff!important}' +
+      'body.cb-nl:not(.cbs-big) .ctas .cbbar .cbp{display:none!important}body.cb-nl:not(.cbs-big) .ctas .cbbar.dsf .ds-ft{padding:10px 12px!important}}';
+    document.head.appendChild(st);
+    document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-cbd]'); if (!b || !S || !S.studio) return; e.preventDefault(); e.stopPropagation(); if (b.disabled) return; var a = b.getAttribute('data-cbd').split(':');
+      if (a[0] === 'm') { S.cbMob = a[1]; draw(); var cf = document.getElementById('mtoCfg'); if (cf) cf.scrollTop = 0; return; }
+      if (a[0] === 'price') return window.cbOpenSheet && window.cbOpenSheet();
+      if (a[0] === 'plan') { if (cbParkStop()) return; return window.mtoBackToPlan(); }
+      if (a[0] === 'prop') { if (cbParkStop()) return; return window.mtoProposal(true); }
+      if (a[0] === 't') { if (cbGoTab(+a[1])) { S.cbMob = 'c'; draw(); } return; }
+      if (a[0] === 'p') { var pos = +a[a.length - 1], id = a[1] + ':' + a.slice(2, -1).join(':'); if (!cbGoTab(pos)) return; S.cbMob = 'c'; S.v2 = true; if (typeof LK2 !== 'undefined') { LK2.sel = id; LK2.tool = ''; LK2.cbAdd = false; } S.sel3 = null; S.psel = a[1] === 'P' ? +a[2] : null; draw(); }
+    }, true);
+  }
   function dsStages(stages, cur, body, go) {
     if (S && S.host) return hostStages(stages, cur, body, go);
+    if (S && S.studio && DS_SOLO && go === 'wzgo' && !S.siteEd) return cbTabs(stages, cur, body);   /* 535: cabin studio = tabs on the left, your design on the right */
     dsCss(); var n = stages.length, g = stages[cur] || { t: '' }; DS_HS = 'Step ' + (cur + 1) + ' of ' + n + ' · ' + g.t; setTimeout(dsHsSet, 0);
     var all = '<div class="ds-aall"><div class="ds-sgs">' + stages.map(function (s, i) {
       if (i === cur) return '<div class="ds-sg cur0"><div class="ds-sgh"><i>●</i><span><b>' + esc(s.t) + '</b><small>You are here</small></span></div></div>';
@@ -4793,7 +4884,22 @@
   function lk2Wire(ov) {
     ov.addEventListener('click', function (ev) { ev.stopPropagation(); var b = ev.target.closest('[data-l2]'); if (b && !b.disabled) lk2Act(b.getAttribute('data-l2')); });
     /* 518 (owner: "har furniture pe right click wale options, jaise pure planner mei"): right-click / long-press a piece → Move · Turn · Resize · Copy · Remove · Done */
-    var cmOpen = function (id, x, y) { var k = id.slice(2), lay = S.o.layout, pk = ((cbIns(lay).fpos || {})[k] || {}).park, add = /^A_/.test(k), f = (window.Cabin3D.furnOut() || []).filter(function (q) { return q.key === k; })[0];
+    var cmMenu = function (id, title, it, x, y, run) { cmClose(); var m = document.createElement('div'); m.className = 'lk2-cm'; m.innerHTML = '<b>' + esc(title) + '</b>' + it.map(function (q) { return '<button type="button" data-cm="' + q[0] + '">' + q[1] + '</button>'; }).join(''); document.body.appendChild(m);
+      var w = m.offsetWidth, h = m.offsetHeight; m.style.left = Math.max(6, Math.min(innerWidth - w - 6, x)) + 'px'; m.style.top = Math.max(6, Math.min(innerHeight - h - 6, y)) + 'px';
+      m.addEventListener('click', function (e) { var b = e.target.closest('[data-cm]'); if (!b) return; e.stopPropagation(); var a = b.getAttribute('data-cm'); cmClose(); LK2.sel = id; run(a); }); };
+    var cmOpenW = function (id, x, y) { var c = PRODS[S.id].cz.cabin, lay = S.o.layout, n = +id.slice(2), w = arr(lay.wins)[n]; if (!w) return; LK2.cbAdd = false; LK2.sel = id; LK2.tool = ''; S.sel3 = null; S.psel = null; lk2Paint();   /* 535: right-click a door / glass / window */
+      var it = [['w:mv', '✥ Move along the wall'], ['w:rz', '⤢ Resize']]; ['front', 'right', 'back', 'left'].forEach(function (sd) { if (sd !== w.side && cbSideOk(lay, sd)) it.push(['cbw:sd:' + sd, '⇄ Move to: ' + esc(wzSN(sd))]); }); it.push(['w:cp', '⧉ Copy'], ['cbw:del', '🗑 Remove'], ['cbx', '✓ Done']);
+      cmMenu(id, cbOpName(c, w) + ' · ' + wzSN(w.side), it, x, y, function (a) {
+        if (a === 'w:mv') { lk2Paint(); return lk2Say('Drag it along the wall'); }
+        if (a === 'w:rz') { lk2Paint(); return lk2Say('Drag one of its ends to make it wider or narrower'); }
+        if (a === 'w:cp') { var cp = JSON.parse(JSON.stringify(w)); delete cp.pair; cp.cr = null; var ln = cbLen(c, lay, w.side), W = num(w.w), T = [num(w.u) + W + 0.5, num(w.u) - W - 0.5, 0, ln - W];
+          for (var i = 0; i < T.length; i++) { var tt = { u: Math.max(0, Math.min(ln - W, T[i])), w: W }; if (cbOpFit(c, lay, w.side, tt, cp) === true) { cp.u = tt.u; cp.w = tt.w; lay.wins.push(cp); cbOpAll(c, lay); cbSync(c, lay); var j = lay.wins.indexOf(cp); LK2.sel = j >= 0 ? 'W:' + j : null; draw(); return lk2Say('Copied beside it'); } }
+          return lk2Say('No free wall beside it — copy it to another wall from its options'); }
+        lk2Act(a); }); };
+    var cmOpenP = function (id, x, y) { var lay = S.o.layout, n = +id.slice(2), pl = arr(lay.places)[n]; if (!pl) return; LK2.cbAdd = false; LK2.sel = id; S.sel3 = null; S.psel = n; lk2Paint();
+      var dr = pl.key === 'pdoor' || pl.key === 'gdoorp' || DOOR_T.some(function (d) { return d[0] === pl.key; }), it = [['mvc', '✥ Move'], ['cbp:rot', dr ? '⇄ Swing' : '↻ Turn'], ['cbp:del', '🗑 Remove'], ['cbx', '✓ Done']];
+      cmMenu(id, CB_SHORT[pl.key] || 'Room', it, x, y, function (a) { S.psel = n; if (a === 'mvc') { LK2.mvOn = true; lk2Paint(); return lk2Say('Drag it now'); } lk2Act(a); }); };
+    var cmOpen = function (id, x, y) { if (/^W:/.test(id)) return cmOpenW(id, x, y); if (/^P:/.test(id)) return cmOpenP(id, x, y); var k = id.slice(2), lay = S.o.layout, pk = ((cbIns(lay).fpos || {})[k] || {}).park, add = /^A_/.test(k), f = (window.Cabin3D.furnOut() || []).filter(function (q) { return q.key === k; })[0];
       LK2.cbAdd = false; LK2.sel = id; S.sel3 = null; S.psel = null; if (LK2.rzK !== k) LK2.rzK = null; lk2Paint(); cmClose();
       var it = []; if (pk) it.push(['cbf:auto', 'Put it back inside']); it.push(['mvc', '✥ Move'], ['cbf:rot', '↻ Turn']); if (!pk && f && f.bw) it.push(['rz', '⤢ Resize']); if (add) it.push(['cbf:copy', '⧉ Copy']); if (add || (lay.use && k === 'ward')) it.push(['cbf:del', '🗑 Remove']); it.push(['cbx', '✓ Done']);
       var m = document.createElement('div'); m.className = 'lk2-cm'; m.innerHTML = '<b>' + esc(cbFN(k)) + '</b>' + it.map(function (q) { return '<button type="button" data-cm="' + q[0] + '">' + q[1] + '</button>'; }).join(''); document.body.appendChild(m);
@@ -4805,7 +4911,7 @@
     var cmClose = function () { [].forEach.call(document.querySelectorAll('.lk2-cm'), function (n) { n.remove(); }); };
     if (!document.getElementById('lk2CmCss')) { var cs = document.createElement('style'); cs.id = 'lk2CmCss'; cs.textContent = '.lk2-cm{position:fixed;z-index:100000;background:#fff;border:1px solid #E2D6C4;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:6px;min-width:170px;display:flex;flex-direction:column;font:13px Inter,sans-serif}.lk2-cm b{padding:6px 10px 4px;font-size:12px;color:#6A6258;font-weight:600}.lk2-cm button{background:none;border:0;text-align:left;padding:9px 10px;border-radius:8px;cursor:pointer;font:inherit;color:#2E2E2E}.lk2-cm button:hover{background:#F6EFE7}'; document.head.appendChild(cs);
       document.addEventListener('pointerdown', function (e) { if (!e.target.closest || !e.target.closest('.lk2-cm')) cmClose(); }, true); document.addEventListener('keydown', function (e) { if (e.key === 'Escape') cmClose(); }); }
-    var pcAt = function (t) { var g = t && t.closest && t.closest('[data-pc]'), id = g && g.getAttribute('data-pc'); return id && /^U:/.test(id) ? id : null; };
+    var pcAt = function (t) { var g = t && t.closest && t.closest('[data-pc]'), id = g && g.getAttribute('data-pc'); return id && /^(U|W|P):/.test(id) ? id : null; };
     ov.addEventListener('contextmenu', function (ev) { var id = pcAt(ev.target); ev.preventDefault(); ev.stopPropagation(); if (id) cmOpen(id, ev.clientX, ev.clientY); });
     var lp = null; ov.addEventListener('pointerdown', function (ev) { if (ev.pointerType !== 'touch') return; var id = pcAt(ev.target); if (!id) return; var x = ev.clientX, y = ev.clientY; clearTimeout(lp && lp.t); lp = { x: x, y: y, t: setTimeout(function () { lp = null; LK2.pan = null; LK2.dg = null; LK2.drag = null; try { navigator.vibrate && navigator.vibrate(15); } catch (e) {} cmOpen(id, x, y); }, 520) }; }, true);
     ov.addEventListener('pointermove', function (ev) { if (lp && Math.hypot(ev.clientX - lp.x, ev.clientY - lp.y) > 10) { clearTimeout(lp.t); lp = null; } }, true);
