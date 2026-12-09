@@ -281,7 +281,7 @@ export function calc(plan, R, tier, brandLW, dpFix) { const t = plan.site || {},
   const main = ['s', 'f', 'li', 'c'].reduce((a, g) => a + sum(g), 0), dp = dpFix != null ? dpFix : main >= (+R.design_hi_from || 2000000) ? +(R.design_pct_hi ?? R.design_pct) || 0 : +R.design_pct || 0, design = main * dp / 100;
   return { lines, sums: Object.fromEntries(G.map(([g]) => [g, sum(g)])), secs: Object.fromEntries(GS.map(([g]) => [g, lines.filter(x => x.s === g).reduce((a, x) => a + x.amt, 0)])), main, design, dpct: dp, total: main + design, A, per, actual: lines.filter(x => x.act).map(x => x.n) }; }
 
-export function estimate(plan, R) { const p0 = calc(plan, R, 'p', true), lw = p0.total >= (+R.lw_min || 1000000); const p = lw ? p0 : calc(plan, R, 'p', false); return { lw, p, l: calc(plan, R, 'l', lw, p.dpct) }; }   /* 380: one design-fee % for both tiers, set by the Premium total */
+export function estimate(plan, R, side) { const p0 = calc(plan, R, 'p', true), lw = side === 'lifewall' ? true : side === 'outrr' ? false : p0.total >= (+R.lw_min || 1000000); const p = lw ? p0 : calc(plan, R, 'p', false); return { lw, p, p0t: Math.round(p0.total), l: calc(plan, R, 'l', lw, p.dpct) }; }   /* 310: side = which CRM the lead is in (it follows the same ₹10 lakh rule, with a 5% buffer once decided) */   /* 380: one design-fee % for both tiers, set by the Premium total */
 
 // the 3D labels: number · name · size, above each priced piece
 export function tags(plan) { return things(plan).filter(x => x.n).map(x => { const [w, d] = foot(x.it); return { x: +x.it.x + w / 2, z: +x.it.z + d / 2, y: x.k === 'pergola' || x.k === 'cabin' ? 11 : Math.max(+x.it.h || 3, 3) + 1.6, text: `${x.n} · ${x.label}${x.size ? ' · ' + x.size : ''}` }; }); }

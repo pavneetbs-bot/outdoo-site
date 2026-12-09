@@ -127,7 +127,13 @@ async function cloudSave(extra) {
     if (S.ro || (S.sh && S.sh.role !== 'edit')) return;   // 224: view only / someone else is editing
     if (S.sh) { pl.id = S.sh.id; delete pl.name; }
     const r = assistTok() ? await anonRpc('sales_plan_save', { p_token: assistTok(), p: pl }) : S.sh ? await rpc('shared_plan_save', { p: pl }) : await rpc('plan_save', { p: pl });
-    if (r && r.id) { S._sync = jst({ site: pl.site, items: pl.items }); S.pid = r.id; if (!S.sh) S.pname = r.name; S.saveErr = ''; S.savedAt = Date.now(); S.dirty = false; save(); S.dirty = true; if (jst({ site: S.site, items: S.items }) === S._sync) unsDrop(); paintSaved(); roBan(); if (first) ev('plan_save', {});  markProp(); }
+    if (r && r.id) { S._sync = jst({ site: pl.site, items: pl.items }); S.pid = r.id; if (!S.sh) S.pname = r.name; S.saveErr = ''; S.savedAt = Date.now(); S.dirty = false; save(); S.dirty = true; if (jst({ site: S.site, items: S.items }) === S._sync) unsDrop(); paintSaved(); roBan(); if (first) ev('plan_save', {});  markProp(); propTot(E); }
+/* 310: the proposal's Premium total goes to the database — the lead moves to the CRM that fits (outrr under ₹10 lakh, LifeWall above),
+   and the brand of this proposal follows the lead's side (5% buffer once decided), so the page and the CRM never disagree */
+function propTot(E) { if (!S || !S.pid || S.sh || !E || !(E.p0t > 0)) return; const k = S.pid + ':' + E.p0t; if (S._ptK === k) return; S._ptK = k; const t = assistTok();
+  (t ? anonRpc('plan_prop_total', { p_id: S.pid, p_total: E.p0t, p_token: t }) : rpc('plan_prop_total', { p_id: S.pid, p_total: E.p0t }))
+    .then(r => { const sd = r && r.side ? r.side : null; if (sd !== (S._side || null)) { S._side = sd; if ((sd === 'lifewall') !== !!E.lw && document.getElementById('ppRoot')) propPaint(); } })
+    .catch(() => { S._ptK = null; }); }
   } catch (e) { S.saveErr = String(e.message || e); if (window.outrrLimit && window.outrrLimit(S.saveErr)) S.limBlock = true, S.saveErr = 'Not saved — ' + window.outrrLimitText(S.saveErr) + ' Kept on this device.'; const m = /^(.+) is editing this plan right now/.exec(S.saveErr); if (m) { S.ro = m[1]; lockAct = Date.now(); } unsKeep(); paintSaved(); roBan(); } finally { cloudBusy = false; }
 }
 function paintSaved() { const el = document.getElementById('plSv'); if (!el || !S) return;
@@ -2107,7 +2113,7 @@ function propPlan() { const t = S.site, f = t.floor || {}, k = (S.su || {}).thm,
   return { site: t, items: S.items, su: S.su, name: (S.pname || '') + voNm(), pname: S.pname || '', themeName: (THEMES6.find(z => z[0] === k) || [0, ''])[1], layoutName: flMat(k)[1] + (pathOff(S.su || {}) ? '' : f.layout === 'curve' ? ', curved path' : ', straight path'), floorDesc: rows, who: (window.ACC && window.ACC.name) || '', ref: S.pid ? 'OP-' + String(S.pid).replace(/-/g, '').slice(0, 6).toUpperCase() : '' }; }
 async function propPaint() { const el = document.getElementById('ppRoot'); if (!el) return;
   if (!S._ppOk && !S.lnkp && !signedIn() && window.acRequire && !window.ASSIST && !window.outrrPropTest && (window.OUTRR_SUPA || {}).url) { el.innerHTML = '<div style="padding:24px"><p class="pl-sub">Sign in to see your proposal — prices, every line and booking.</p><button type="button" class="pl-go" data-pl="unlock">Sign in to see it</button></div>'; el.onclick = e => { if (e.target.closest('[data-pl="unlock"]')) { e.stopPropagation(); unlock(); } }; return; }   /* 496: the sign-in sheet opened under the planner (stuck on 'Working out…'); a ?p= link (lnkp) needs none */
-  S._ppOk = 1; PPM = PPM || await import('./proposal.js?v=59'); const R = await propRates(), plan = propPlan(), E = PPM.estimate(plan, R); S.padd = S.padd || {};
+  S._ppOk = 1; PPM = PPM || await import('./proposal.js?v=60'); const R = await propRates(), plan = propPlan(), E = PPM.estimate(plan, R, S._side); S.padd = S.padd || {};
   const su = S.su || (S.su = {}), PS = su.prop || (su.prop = { t: {}, s: {} }); PS.t = PS.t || {}; PS.s = PS.s || {};   // 411 (owner): mix & match, client scope, removed — kept with the plan
   const snapSvg = sn => { try { return sn ? P2.svg(Object.assign({}, S.site, { blocks: sn.blocks, floor: null, railsOff: sn.railsOff, parOff: sn.parOff || [] }), { items: sn.items, road: ['front'] }) : ''; } catch (e) { return ''; } }, bef = snapSvg(liveSnap(false)), bas = rmAny() ? snapSvg(liveSnap(true)) : '';   // 284 (owner): before → base → after
   const hiT = S.phi ? PPM.things(plan).find(x => x.n === S.phi) : null, hiIdx = hiT ? hiT.idx : null;
@@ -2166,7 +2172,7 @@ function ecoSz(i, L, plan, R, done) { const o0 = S._ecs0; if (!o0 || o0.i !== i)
   else { const k = +it.w >= +it.d ? 'w' : 'd'; it[k] = rIn(L); if (it.cat === 'pergola') it.szBy = true; }
   growAt(it, i, b0); JSON.parse(o0.tw).forEach(j => { const o = S.items[j]; if (o) Object.assign(o, { x: it.x, z: it.z, w: it.w, d: it.d, rot: it.rot }); });
   try { cabFixAll(); } catch (e) {}
-  const p2 = propPlan(), E2 = PPM.estimate(p2, R), t2 = PPM.mix(p2, E2, (S.su || {}).prop, S.padd).cur.total, f = foot(it), lab = document.querySelector(`#ppRoot [data-ecl="${i}"]`);
+  const p2 = propPlan(), E2 = PPM.estimate(p2, R, S._side), t2 = PPM.mix(p2, E2, (S.su || {}).prop, S.padd).cur.total, f = foot(it), lab = document.querySelector(`#ppRoot [data-ecl="${i}"]`);
   if (lab) lab.textContent = `${fiTxt(f[0])} × ${fiTxt(f[1])} · ${t2 < o0.tot ? 'saves ₹' + Math.round(o0.tot - t2).toLocaleString('en-IN') : 'as now'}`;
   if (!done) { const v = document.getElementById('ppv'); if (v) try { S3.show(v, ppShowOpt(), { view: '3d', on: () => {} }); } catch (e) {} return; }
   S._ecs0 = null; if (Math.abs(L - (+orig.w >= +orig.d ? +orig.w : +orig.d)) < 0.01 && it.cat !== 'cabin') { (S.ecoH || []).pop(); } ecoFix(); ev_('plan_eco', 'size'); save(); propPaint(); }
@@ -3340,7 +3346,7 @@ function voAct(a) { const V = voEnsure(), cur = voCur();
   return false; }
 function voTotals(R) { const V = voList(); if (!V || V.list.length < 2 || !PPM) return; const keep = { items: S.items, site: S.site, su: S.su, bsel: S.bsel }, out = {};
   V.list.forEach(o => { try { if (o.id !== V.cur) { const T = { items: keep.items.slice(), site: Object.assign({}, keep.site), su: Object.assign({}, keep.su), bsel: {} }; voApply(o.snap, T); S.items = T.items; S.site = T.site; S.su = T.su; S.bsel = T.bsel; }
-      const p = propPlan(), E = PPM.estimate(p, R); out[o.id] = PPM.mix(p, E, (S.su || {}).prop, S.padd).cur.total; } catch (e) { console.warn('[vo]', e); } finally { S.items = keep.items; S.site = keep.site; S.su = keep.su; S.bsel = keep.bsel; } });
+      const p = propPlan(), E = PPM.estimate(p, R, S._side); out[o.id] = PPM.mix(p, E, (S.su || {}).prop, S.padd).cur.total; } catch (e) { console.warn('[vo]', e); } finally { S.items = keep.items; S.site = keep.site; S.su = keep.su; S.bsel = keep.bsel; } });
   S._voT = out; document.querySelectorAll('[data-vot]').forEach(el => { const v = out[el.getAttribute('data-vot')]; el.textContent = v ? voRs(v) : ''; }); }
 /* 522 (owner: "option 2 mei cabin ke andar ke changes — shape / size / jagah same ho to doosre option mei copy"): a cabin's inside (rooms, partitions + their doors, furniture, fittings, racks, floor, ceiling, inside walls, curtains, electrical) goes to the same cabin in another option — same kind, spot, turn, size and shape (to the inch); its outside walls / openings / roof stay as that option has them. */
 const VO_IN = ['inside', 'places', 'racks', 'ip75', 'floor', 'ceiling_type'], VO_INI = /^(ppart|pdoor|gdoorp|toilet|wc|pantry|store|staff|wproof|wtile|pcab|pctr|bctr|brk|iward|icab|ibook|itv|iwpaper|ifeat_|sglass|chim|rackfix|exhaust|ipanel75|ceiling)/;
