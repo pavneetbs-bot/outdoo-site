@@ -505,8 +505,7 @@ function build(c, lay, opts) {
       if (!atS || !x.cr) piece(wg, sf, u0, u0 + fr, w0, w1, FM, tt); else piece(wg, sf, u0, u0 + 0.04, w0, w1, FM, tt);
       if (!atE || !x.cr) piece(wg, sf, u1 - fr, u1, w0, w1, FM, tt); else piece(wg, sf, u1 - 0.04, u1, w0, w1, FM, tt);
       const n = t === 'slide3' ? 3 : t === 'fixed' ? 1 : 2; for (let j = 1; j < n; j++) { const m = u0 + (u1 - u0) * j / n; piece(wg, sf, m - 0.04, m + 0.04, w0, w1, FM, tt + 0.03); }
-      if (t === 'slide2' || t === 'slide3') { for (let j = 0; j < n; j++) { const m = u0 + (u1 - u0) * (j + (j % 2 ? 0.15 : 0.85)) / n; piece(wg, sf, m - 0.02, m + 0.02, (w0 + w1) / 2 - 0.3, (w0 + w1) / 2 + 0.3, mat('steel'), tt + 0.08); } }   // a pull on each sliding pane
-      if (t === 'case') { for (const m of [u0 + (u1 - u0) / 2 - 0.15, u0 + (u1 - u0) / 2 + 0.15]) piece(wg, sf, m - 0.02, m + 0.02, (w0 + w1) / 2 - 0.15, (w0 + w1) / 2 + 0.15, mat('steel'), tt + 0.12); }   // casement handles by the middle
+      /* 530 (owner): no handles / pulls drawn on windows */
       if (MS) piece(wg, sf, u0 + 0.05, u1 - 0.05, w0, w1, MS, 0.01, -T / 2 - 0.06);
       cRuns.push([u0, u1]); }
     cRuns.sort((p, q) => p[0] - q[0]);
@@ -908,7 +907,7 @@ function drawPlot(tg, t) {
 // 193j: things around the cabin (sofa, planters, a pergola…) drawn by space3d's own models, loaded the first time they're needed
 let AROUND = null, AROUND_LOADING = false;
 function aroundOn(tg, t, y) {
-  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=388').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
+  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=389').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
   try { const r = AROUND(t.around, { sel: t.asel != null ? t.asel : null, labels: !t.nolab }); r.g.position.y = y; tg.add(r.g); } catch (e) { if (window.console) console.warn(e); }
 }
 function itemAt(hits) { const h = hits[0]; if (!h) return null; let o = h.object, hd = null; while (o) { if (hd == null && o.userData && o.userData.it != null) hd = o; if (o.name === 'planitems') return hd; o = o.parent; } return null; }
@@ -1018,6 +1017,7 @@ function artWalls(g, c, lay, L, W, H, T) {
     const zTh = (u0, u1, y0, y1) => { let m = 0; if (WD && Array.isArray(WD.z)) for (const z of WD.z) if (z && +z.u0 < u1 && +z.u1 > u0 && +z.y0 < y1 && +z.y1 > y0) m = Math.max(m, ZTH[z.k] || 0.01); return m; };
     if (WD && (Array.isArray(WD.art) || Array.isArray(WD.sh))) { let n = 0;   /* 514: paintings / shelves put by hand on the wall's 2D */
       for (const a of (Array.isArray(WD.art) ? WD.art : [])) { if (!a) continue; const fw = Math.max(0.6, +a.w || 2), h = Math.max(0.6, +a.h || 2.6), u = +a.u || len / 2, yc = +a.y || 5.2, pal = a.pal != null ? (+a.pal) % ART_PAL.length : (Math.round(+a.p || seed) * 3 + side.length) % ART_PAL.length, [x, z] = sf.at(u, -(inDep(BWS, T, u - fw / 2, u + fw / 2) + 0.05 + zTh(u - fw / 2, u + fw / 2, yc - h / 2, yc + h / 2))), fr = 0.07;
+        if (rec.cut.some(c => c[0] < u + fw / 2 - 0.05 && c[1] > u - fw / 2 + 0.05 && c[2] < yc + h / 2 - 0.05 && c[3] > yc - h / 2 + 0.05)) continue;   /* 530 (owner): a window / glass / door added later where a painting hangs — the painting goes */
         const pc = new THREE.Group(); pc.position.set(x, yc, z); pc.rotation.y = side === 'front' ? Math.PI : side === 'back' ? 0 : side === 'left' ? Math.PI / 2 : -Math.PI / 2; ag.add(pc);
         const cvs = new THREE.Mesh(new THREE.PlaneGeometry(fw - 2 * fr, h - 2 * fr), artTex(Math.round(+a.p || seed), pal)); seed++; cvs.position.z = 0.051; pc.add(cvs);
         box(pc, fw, fr, 0.1, 0, h / 2 - fr / 2, 0, FR, false); box(pc, fw, fr, 0.1, 0, -h / 2 + fr / 2, 0, FR, false); box(pc, fr, h, 0.1, -fw / 2 + fr / 2, 0, 0, FR, false); box(pc, fr, h, 0.1, fw / 2 - fr / 2, 0, 0, FR, false); box(pc, fw - 2 * fr, h - 2 * fr, 0.02, 0, 0, 0.035, FR, false);
