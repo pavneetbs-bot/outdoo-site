@@ -242,10 +242,10 @@
         <div><b>${esc(p.name)}</b> <span class="mut sm">· ${p.kind === 'plan' ? 'Plan' : 'Proposal ' + esc(p.no || '')}</span>
           <div class="mut sm">Shared by <b>${esc(p.owner)}</b> · ${p.role === 'edit' ? 'Can edit' : 'View only'}${p.size ? ' · ' + esc(p.size) : ''}${p.item_count ? ' · ' + p.item_count + ' things' : ''}${p.price && p.price.total ? ' · ' + rs(p.price.total) : ''}</div>
           <div class="mut sm">Updated ${d8(p.updated_at, true)}${p.expires_at ? ' · open till ' + d8(p.expires_at, true) : ''}${p.editing ? ` · <b style="color:#9B2C22">${esc(p.editing)} is editing now</b>` : ''}</div></div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" style="padding:8px 14px" onclick="acShOpen('${p.kind}','${p.id}')">Open</button></div></div></div>`).join('')
+        <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" style="padding:8px 14px" onclick="acShOpen('${p.kind}','${p.id}','${p.clink || ''}')">Open</button></div></div></div>`).join('')
       : '<div class="ac-empty"><p>Nothing shared with you yet.</p><p class="mut sm">When someone shares a plan or proposal with your email or mobile, it shows here.</p></div>')
   }
-  window.acShOpen = async (k, id) => { if (k === 'plan') { if (window.outrrPlan) outrrPlan({ shared: id }); return }
+  window.acShOpen = async (k, id, cl) => { if (cl) { location.assign('/?p=' + cl); return }   /* 312: a share from the LifeWall team opens through its link */ if (k === 'plan') { if (window.outrrPlan) outrrPlan({ shared: id }); return }
     try { const p = await rpc('shared_proposal_get', { p_id: id }); if (p && window.mtoOpenProposal) mtoOpenProposal(p.sku, p.cfg, p.pincode) } catch (e) { say(e.message) } }
   const shBox = h => { let d = $('acShBox'); if (!d) { d = document.createElement('div'); d.id = 'acShBox'; d.style.cssText = 'position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:14px'; d.onclick = e => { if (e.target === d) d.remove() }; document.body.appendChild(d) }
     d.innerHTML = `<div style="background:#fff;border-radius:14px;max-width:520px;width:100%;max-height:86vh;overflow:auto;padding:18px 18px 14px;position:relative"><button onclick="document.getElementById('acShBox').remove()" style="position:absolute;right:10px;top:8px;border:0;background:none;font-size:20px;cursor:pointer" aria-label="Close">✕</button>${h}</div>` }

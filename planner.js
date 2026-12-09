@@ -117,7 +117,7 @@ async function anonRpc(fn, args) {
 const signedIn = () => { try { return !!localStorage.getItem('outrr_session'); } catch (e) { return false; } };
 const pinNow = () => { try { return (JSON.parse(localStorage.getItem('outrr_addr') || '{}').pincode) || ''; } catch (e) { return ''; } };
 let cloudT = null, cloudBusy = false;
-function cloudSoon(extra) { if (!S || S.ro || tabRo || S.lnk || (S.limBlock && !S.pid) || (S.sh && S.sh.role !== 'edit') || (!assistTok() && (!signedIn() || !priceOk()))) return; clearTimeout(cloudT); cloudT = setTimeout(() => cloudSave(extra), extra ? 0 : 3000); }
+function cloudSoon(extra) { if (!S || S.cm || S.ro || tabRo || S.lnk || (S.limBlock && !S.pid) || (S.sh && S.sh.role !== 'edit') || (!assistTok() && (!signedIn() || !priceOk()))) return; clearTimeout(cloudT); cloudT = setTimeout(() => cloudSave(extra), extra ? 0 : 3000); }
 async function cloudSave(extra) {
   if (cloudBusy || !S) return; cloudBusy = true;
   try {
@@ -160,7 +160,7 @@ function gTrack() { if (QUIET || !S || S._gRest || vwOn()) return; const G = gH(
   if (Date.now() - (S._gIn || 0) > 2500) { G.last = k; if (G.u.length) gLogSoon(); return; }   /* tidy-ups the planner makes by itself (no tap / key just before) are not an undo step */
   if (S.lnk) S.lnk = null;   /* 289: a ?p= link copy becomes the person's own plan only once they change something */
   if (Date.now() - G.at > 700) { G.u.push(G.last); if (G.u.length > 40) G.u.shift(); G.at = Date.now(); } G.r = []; G.last = k; gLogSoon(); gBtns(); }
-function gUndo(d) { const G = gH(), from = d < 0 ? G.u : G.r, to = d < 0 ? G.r : G.u; if (!from.length) return; to.push(gKey()); const [it, site, bs, su0] = JSON.parse(from.pop());
+function gUndo(d) { if (S && S.cm) return; const G = gH(), from = d < 0 ? G.u : G.r, to = d < 0 ? G.r : G.u; if (!from.length) return; to.push(gKey()); const [it, site, bs, su0] = JSON.parse(from.pop());
   S._gRest = true; try { S.items = it; S.site = site; S.bsel = bs; if (S.su && su0) { Object.keys(S.su).forEach(k => { if (!GNAV.has(k)) delete S.su[k]; }); Object.assign(S.su, su0); } S.sel = null; S.suMv = false; S.suSz = false; S.h2 = null; try { cabFixAll(); } catch (e) {} save(); } finally { S._gRest = false; }
   G.at = 0; S._gIn = 0; gLog({ a: d < 0 ? 'undo' : 'redo', d: {} }); gLogSoon();
   if (S.su && S.su.on) { suPaint(); suToast(d < 0 ? 'Undone ↶' : 'Redone ↷'); } else draw(true); G.last = gKey(); gBtns(); }
@@ -1857,7 +1857,7 @@ function suPaint() { if (S._noPaint) return; ttSet(); if (S.rzIt && S.items[S.se
   const su = S.su, q = SUQ[su.q], B = S.bsel || {}, terr = S.site.kind === 'terrace', chip = (k, on, tx) => `<button type="button" data-su="${k}" class="${on ? 'on' : ''}" aria-pressed="${!!on}">${tx}</button>`;
   const big = (k, on, e, t, sm) => chip(k, on, `<i>${e}</i><b>${t}</b>${sm ? `<small>${sm}</small>` : ''}`), next = (tx, dis) => `<div class="pl-subar"><button type="button" class="pl-go" data-su="next"${dis ? ' disabled' : ''}>${su.addK ? 'Add it to my plan →' : su.edK ? 'Save changes ✓' : tx || 'Next →'}</button></div>`;
   const P2Q = ['asbuilt', 'base', 'eplan', 'plan'].includes(q) && !su.addK && !su.edK;
-  let h = `<div class="pl-suh"><button type="button" data-su="back" aria-label="Back">←</button><b>${su.done ? 'Your design' : 'Set up your terrace'}</b>${S.sh ? '' : `<button type="button" class="pl-sunm" data-su="ren" title="Rename this plan">${esc(S.pname || 'New plan')} ✎</button>`}${S.ro || (S.sh && S.sh.role !== 'edit') ? '' : gBtnHtml('data-su')}${S.ro || (S.sh && S.sh.role !== 'edit') ? '' : '<button type="button" class="pl-sumb pl-shb" data-su="share" aria-label="Share this plan" title="Share this plan">Share</button>'}<button type="button" class="pl-sumb" data-su="menu" aria-label="More" aria-expanded="${!!S.suMenu}">⋯</button><button type="button" data-su="x" aria-label="Close">✕</button>${S.suMenu ? `<div class="pl-sumenu">${S.sh ? '' : '<button type="button" data-su="ren">Rename plan</button>'}<button type="button" data-su="share">Share this plan<small>with an outrr account, or copy a link</small></button>${assistTok() ? '' : '<button type="button" data-su="ghist">🕘 History<small>every change, who made it</small></button>'}${['asbuilt', 'base', 'eplan', 'plan'].includes(q) ? `<button type="button" data-su="meas">📏 Measurements${su.meas ? ' ✓' : ''}</button>` : ''}<button type="button" data-su="roof">Change the roof<small>doors, AC units, temp room</small></button>${['eplan', 'plan'].includes(q) ? '<hr><button type="button" class="dg" data-su="again">↺ Set up again<small>makes the layout fresh from your answers</small></button>' : ''}</div>` : ''}</div><div class="pl-sub2 pl-full">`;   /* 393 (owner): rarely used things in ⋯ */
+  let h = S.cm ? `<div class="pl-suh"><b>Your proposal</b><span class="pl-sunm" style="cursor:default">${esc(S.pname || '')}</span><button type="button" data-su="x" aria-label="Close">✕</button></div><div class="pl-sub2 pl-full">` : `<div class="pl-suh"><button type="button" data-su="back" aria-label="Back">←</button><b>${su.done ? 'Your design' : 'Set up your terrace'}</b>${S.sh ? '' : `<button type="button" class="pl-sunm" data-su="ren" title="Rename this plan">${esc(S.pname || 'New plan')} ✎</button>`}${S.ro || (S.sh && S.sh.role !== 'edit') ? '' : gBtnHtml('data-su')}${S.ro || (S.sh && S.sh.role !== 'edit') ? '' : '<button type="button" class="pl-sumb pl-shb" data-su="share" aria-label="Share this plan" title="Share this plan">Share</button>'}<button type="button" class="pl-sumb" data-su="menu" aria-label="More" aria-expanded="${!!S.suMenu}">⋯</button><button type="button" data-su="x" aria-label="Close">✕</button>${S.suMenu ? `<div class="pl-sumenu">${S.sh ? '' : '<button type="button" data-su="ren">Rename plan</button>'}<button type="button" data-su="share">Share this plan<small>with an outrr account, or copy a link</small></button>${assistTok() ? '' : '<button type="button" data-su="ghist">🕘 History<small>every change, who made it</small></button>'}${['asbuilt', 'base', 'eplan', 'plan'].includes(q) ? `<button type="button" data-su="meas">📏 Measurements${su.meas ? ' ✓' : ''}</button>` : ''}<button type="button" data-su="roof">Change the roof<small>doors, AC units, temp room</small></button>${['eplan', 'plan'].includes(q) ? '<hr><button type="button" class="dg" data-su="again">↺ Set up again<small>makes the layout fresh from your answers</small></button>' : ''}</div>` : ''}</div><div class="pl-sub2 pl-full">`;   /* 393 (owner): rarely used things in ⋯ */
   if (su.edK) h += `<div class="pl-msg" style="margin:10px 0 0">${su.edK[0] === '@' ? 'Change your answer, then save.' : `Changing ${esc(((CAT[su.edK] || {}).t || su.edK).toLowerCase())} ${(+su.edN || 0) + 1} — only its answers are used. ← cancels.`}</div>`;   // 266
   if (su.addK) h += `<div class="pl-msg" style="margin:10px 0 0">Adding a new ${esc((CAT[su.addK] || {}).t || su.addK).toLowerCase()} — answer for the <b>last one</b> in the list, then add it. ← goes back without adding.</div>`;   // 260
   h += '<!--q-->';
@@ -2113,8 +2113,8 @@ function propPlan() { const t = S.site, f = t.floor || {}, k = (S.su || {}).thm,
   return { site: t, items: S.items, su: S.su, name: (S.pname || '') + voNm(), pname: S.pname || '', themeName: (THEMES6.find(z => z[0] === k) || [0, ''])[1], layoutName: flMat(k)[1] + (pathOff(S.su || {}) ? '' : f.layout === 'curve' ? ', curved path' : ', straight path'), floorDesc: rows, who: (window.ACC && window.ACC.name) || '', ref: S.pid ? 'OP-' + String(S.pid).replace(/-/g, '').slice(0, 6).toUpperCase() : '' }; }
 async function propPaint() { const el = document.getElementById('ppRoot'); if (!el) return;
   if (!S._ppOk && !S.lnkp && !signedIn() && window.acRequire && !window.ASSIST && !window.outrrPropTest && (window.OUTRR_SUPA || {}).url) { el.innerHTML = '<div style="padding:24px"><p class="pl-sub">Sign in to see your proposal — prices, every line and booking.</p><button type="button" class="pl-go" data-pl="unlock">Sign in to see it</button></div>'; el.onclick = e => { if (e.target.closest('[data-pl="unlock"]')) { e.stopPropagation(); unlock(); } }; return; }   /* 496: the sign-in sheet opened under the planner (stuck on 'Working out…'); a ?p= link (lnkp) needs none */
-  S._ppOk = 1; PPM = PPM || await import('./proposal.js?v=60'); const R = await propRates(), plan = propPlan(), E = PPM.estimate(plan, R, S._side); S.padd = S.padd || {};
-  const su = S.su || (S.su = {}), PS = su.prop || (su.prop = { t: {}, s: {} }); PS.t = PS.t || {}; PS.s = PS.s || {};   // 411 (owner): mix & match, client scope, removed — kept with the plan
+  S._ppOk = 1; PPM = PPM || await import('./proposal.js?v=61'); const R = await propRates(), plan = propPlan(), E = PPM.estimate(plan, R, S._side);
+  const su = S.su || (S.su = {}), PS = su.prop || (su.prop = { t: {}, s: {} }); PS.t = PS.t || {}; PS.s = PS.s || {}; S.padd = S.padd || PS.padd || {}; PS.padd = S.padd;   /* 312: add-ons are kept with the plan (the team sees the customer's picks) */   // 411 (owner): mix & match, client scope, removed — kept with the plan
   const snapSvg = sn => { try { return sn ? P2.svg(Object.assign({}, S.site, { blocks: sn.blocks, floor: null, railsOff: sn.railsOff, parOff: sn.parOff || [] }), { items: sn.items, road: ['front'] }) : ''; } catch (e) { return ''; } }, bef = snapSvg(liveSnap(false)), bas = rmAny() ? snapSvg(liveSnap(true)) : '';   // 284 (owner): before → base → after
   const hiT = S.phi ? PPM.things(plan).find(x => x.n === S.phi) : null, hiIdx = hiT ? hiT.idx : null;
   let aft = ''; try { aft = P2.svg(S.site, { items: S.items, north: su.north, road: ['front'], sel: hiIdx != null ? { k: 'it', i: hiIdx } : {} }); } catch (e) {}
@@ -2126,13 +2126,17 @@ async function propPaint() { const el = document.getElementById('ppRoot'); if (!
   opt.bkEd = !!(TR && TR.book); opt.who = !!TR;
   if (S.pid && S._bkFor !== S.pid && !S.sh) { S._bkFor = S.pid; bkLoad().then(() => { if (S._bk) propPaint(); }); }
   opt.dmax = TR ? +TR.disc || 0 : 0;   /* 417 → 283: the profile's discount right (Designer / Inside sales 8 %, super admin 15 %, CSP none) */
-  let Q = null; try { Q = PPM.econ(plan, R, E, PS, S.padd); Q.later = PPM.laterOf(plan); opt.eco = PPM.econHtml(Q, { undo: (S.ecoH || []).length }); opt.ecoUp = Q.upto; } catch (e) { console.warn('[econ]', e); } S._eco = Q;   /* 413: make it economical */
+  if (S.cm) { opt.nobook = false; opt.cm = true; opt.bk = S._bk || null; }   /* 312: a customer's proposal link — Book now works, nothing else changes the plan */
+  let Q = null; if (!S.cm) try { Q = PPM.econ(plan, R, E, PS, S.padd); Q.later = PPM.laterOf(plan); opt.eco = PPM.econHtml(Q, { undo: (S.ecoH || []).length }); opt.ecoUp = Q.upto; } catch (e) { console.warn('[econ]', e); } S._eco = Q;   /* 413: make it economical */
   S._ppArgs = { plan, R, E, opt, aft }; setTimeout(() => { try { voTotals(R); } catch (e) {} }, 30);
   opt.origin = location.origin; opt.dtab = S.pdt || 'sheet'; S.ptab = '';   /* 469 (owner): one proposal page — Design · What you get · Price · Details */
   const sc0 = el.closest('.pl-ul') || el.parentNode, st0 = sc0 ? sc0.scrollTop : 0;
-  el.innerHTML = `<style>${PPM.CSS}${PPM.CSSX}${PPM.CSSC}</style>` + PPM.live(plan, R, E, PS, opt); if (sc0) sc0.scrollTop = st0; pqNav(el); { const vw = el.querySelector('.pq-vw'); if (vw) madePut(vw, 'inl', true); }   /* 505 */
+  el.classList.toggle('pp-cm', !!S.cm); if (S.cm) cmCss();
+  el.innerHTML = `<style>${PPM.CSS}${PPM.CSSX}${PPM.CSSC}</style>` + PPM.live(plan, R, E, PS, opt) + (S.cm ? cmTalkHtml(S.cm, true) : ''); if (sc0) sc0.scrollTop = st0; pqNav(el); { const vw = el.querySelector('.pq-vw'); if (vw) madePut(vw, 'inl', true); }   /* 505 */
   if (S.ppv && S.ptab !== 'det') propPv(S.ppv);
-  el.onclick = ev => { const b = ev.target.closest('[data-pp]'); if (!b) return; const a = b.getAttribute('data-pp').split(':'), id = a.slice(1).join(':'), keep = () => { save(); propPaint(); };
+  el.onclick = ev => { const b = ev.target.closest('[data-pp]'); if (!b) return; const a = b.getAttribute('data-pp').split(':'), id = a.slice(1).join(':'), keep = () => { save(); if (S.cm) cmProp(a[0] === 'all' ? (a[1] === 'l' ? 'Picked Luxury for everything' : 'Picked Premium for everything') : a[0] === 't' ? 'Picked ' + (a[a.length - 1] === 'l' ? 'Luxury' : 'Premium') + ' for one item' : ''); propPaint(); };
+    if (S.cm && ['cl', 'rm', 'back', 'eco', 'ecoundo', 'ecoback', 'ecogo', 'tn', 'tnx', 'tns', 'dsco', 'pack'].includes(a[0])) return;
+    if (S.cm && a[0] === 'pdf') cmPing(null, ['pdf']).then(() => anonRpc('plan_link_ping', { p_token: S.cm.tok, p_secs: 0, p_seen: null, p_act: 'pdf' }).catch(() => {}));
     if (a[0] === 'go') { const t = el.querySelector('#pq-' + a[1]), hd = el.querySelector('.pq-hd'); if (t) { const sc = pqScroller(el); if (sc) sc.scrollTo({ top: sc.scrollTop + t.getBoundingClientRect().top - sc.getBoundingClientRect().top - (a[1] === 'd' ? 200 : (hd ? hd.offsetHeight : 0)), behavior: 'smooth' }); else t.scrollIntoView({ behavior: 'smooth' }); } }
     else if (a[0] === 'dt') { S.pdt = a[1]; propPaint(); }
     else if (a[0] === 'tab') { S.ptab = a[1]; propPaint(); } else if (a[0] === 'pdf') { const hb = window.outrrBusy ? window.outrrBusy(['Preparing your PDF…', 'Taking pictures of your design…'], 12000) : null; try { propPdf(plan, R, E); } finally { if (hb) setTimeout(hb, 1200); } } else if (a[0] === 'pack') { const hb = window.outrrBusy ? window.outrrBusy(['Preparing your design package…', 'Drawing the plans…'], 12000) : null; try { propPack(plan); } finally { if (hb) setTimeout(hb, 1200); } }
@@ -2160,7 +2164,7 @@ async function propPaint() { const el = document.getElementById('ppRoot'); if (!
   el.onchange = ev => { const b = ev.target.closest('[data-pp]'); if (!b) return; const a = b.getAttribute('data-pp').split(':'); if (a[0] === 'ecs') { clearTimeout(S._ecsT); ecoSz(+a[1], +b.value, plan, R, true); return; }
     if (a[0] === 'dsc' && S._team) { const mx = +(teamRights() || {}).disc || 0, v = Math.max(0, +String(b.value).replace(/[^\d.]/g, '') || 0); if (v > mx && window.toast) window.toast('Discount can be up to ' + mx + '%'); PS.disc = Math.min(mx, Math.round(v * 100) / 100); if (!PS.disc) delete PS.disc; S.dscOpen = false; ev_('plan_prop_disc', String(PS.disc || 0)); save(); propPaint(); return; }
     if (a[0] === 'who' && S._team) { const v = String(b.value || '').trim().slice(0, 80); if (v) PS.who = v; else delete PS.who; save(); propPaint(); return; }
-    if (a[0] === 'tok' && (teamRights() || {}).book) { const v = +String(b.value).replace(/[^\d]/g, '') || 0, M = PPM.mix(plan, E, PS, S.padd), bk = PPM.booking(M, Object.assign({}, PS, { tok: 0 })); if (!v || v >= bk.auto) delete PS.tok; else { PS.tok = Math.max(bk.lo, v); if (v < bk.lo && window.toast) window.toast('Booking amount can\'t be under 8% — set to ₹' + bk.lo.toLocaleString('en-IN')); } ev_('plan_prop_tok', String(PS.tok || 'auto')); save(); propPaint(); return; } if (a[0] === 'add') { if (a[1] === 'fd') { S.padd.fu = S.padd.pl = b.checked; } S.padd[a[1]] = b.checked; ev_('plan_prop_add', a[1]); propPaint(); } };
+    if (a[0] === 'tok' && (teamRights() || {}).book) { const v = +String(b.value).replace(/[^\d]/g, '') || 0, M = PPM.mix(plan, E, PS, S.padd), bk = PPM.booking(M, Object.assign({}, PS, { tok: 0 })); if (!v || v >= bk.auto) delete PS.tok; else { PS.tok = Math.max(bk.lo, v); if (v < bk.lo && window.toast) window.toast('Booking amount can\'t be under 8% — set to ₹' + bk.lo.toLocaleString('en-IN')); } ev_('plan_prop_tok', String(PS.tok || 'auto')); save(); propPaint(); return; } if (a[0] === 'add') { if (a[1] === 'fd') { S.padd.fu = S.padd.pl = b.checked; } S.padd[a[1]] = b.checked; ev_('plan_prop_add', a[1]); save(); if (S.cm) cmProp((b.checked ? 'Added ' : 'Took off ') + (a[1] === 'fd' ? 'furniture & decor' : 'an add-on')); propPaint(); } };
   const v = document.getElementById('ppv'); if (v) { try { S3.show(v, { creepers: crOn(), roofOff: false, site: S.site, items: S.items, sel: hiIdx, cabinCfg, cabinLay, pergolaSku: 'MTO-PG-OV', noDrag: true, labels: false, ptags: PPM.tags(plan), theme: (S.su && S.su.theme) || 'natural', fmix: S.su && S.su.fmix }, { view: '3d', on: () => {} }); setTimeout(() => { try { S3.resize(); if (!S._ppHome) { S._ppHome = 1; S3.home(); } propThumbs(plan); } catch (e) {} }, 80); } catch (e) {} }
   if (!S._ppEv) { S._ppEv = 1; ev_('plan_proposal', E.lw ? 'lifewall' : 'outrr'); }
   markProp(); }
@@ -2207,13 +2211,13 @@ async function propBook(plan, E) { if (S._bking || (S._bk && S._bk.status === 'p
   if (S._bk && S._bk.status === 'pending' && assistTok()) return bkLinkBox(S._bk);
   S._bking = true; propPaint();
   const done = m => { S._bking = false; if (m && window.toast) window.toast(m); propPaint(); };
-  try { await saveFirst(); const t = assistTok(), b = PPM.bookSnap(plan, E, (S.su || {}).prop, S.padd);
-    const v = t ? await anonRpc('plan_book', { p_plan: S.pid, p: b, p_token: t }) : await rpc('plan_book', { p_plan: S.pid, p: b });
+  try { if (!S.cm) await saveFirst(); const t = assistTok(), b = PPM.bookSnap(plan, E, (S.su || {}).prop, S.padd);
+    const v = S.cm ? await anonRpc('plan_link_book', { p_token: S.cm.tok, p: b }) : t ? await anonRpc('plan_book', { p_plan: S.pid, p: b, p_token: t }) : await rpc('plan_book', { p_plan: S.pid, p: b });
     S._bk = v; ev_('plan_book', String(b.amount));
     if (v.status === 'paid') return done('This plan is already booked');
     if (t) { done(); return bkLinkBox(v); }
     if (!window.outrrPayBook) return done('Payment is not available right now — try again in a minute');
-    window.outrrPayBook(v.id, async () => { await bkLoad(); ev_('plan_booked', String(b.amount)); done('Thank you! Your project is booked — our team will call you for the site visit.'); }, w => done(w));
+    window.outrrPayBook(v.id, async () => { if (S.cm) { try { const g = await anonRpc('plan_link_get', { p_token: S.cm.tok }); if (g && g.booking) S._bk = g.booking; } catch (e) {} } else await bkLoad(); ev_('plan_booked', String(b.amount)); done('Thank you! Your project is booked — our team will call you for the site visit.'); }, w => done(w));
   } catch (e) { done(e.message || 'Could not book — try again'); } }
 function bkLinkBox(v) { const u = location.origin + '/#paybook=' + v.id, old = document.getElementById('plExit'); if (old) old.remove();
   const d = document.createElement('div'); d.id = 'plExit'; d.className = 'pl-exit'; const msg = `Your outrr booking ${v.booking_no}: pay the booking amount of Rs ${Math.round(v.amount).toLocaleString('en-IN')} here — ${u}`;
@@ -2231,7 +2235,7 @@ async function propPdf(plan, R, E) { const w = window.open('', '_blank'); if (!w
   let img = null; try { if (S3.ptagsShow) S3.ptagsShow(false); img = S3.snapshot(); if (S3.ptagsShow) S3.ptagsShow(true); } catch (e) {}
   const A = S._ppArgs || { opt: {} }, PS = (S.su || {}).prop || {}, opt = Object.assign({}, A.opt, { cover: img, thumbs: S._pth || {}, big: S._pbig || {}, origin: location.origin, bookUrl: '' });
   /* a booking link that works from the PDF: the plan's open booking (made / refreshed now with these prices); none when booked, view-only or no payment right */
-  if (!opt.nobook && !opt.ro && !(S._bk && S._bk.status === 'paid')) await Promise.race([new Promise(r => setTimeout(r, 8000)), (async () => { try { await saveFirst(); if (S.pid) { const t = assistTok(), b = PPM.bookSnap(plan, E, PS, S.padd), v = t ? await anonRpc('plan_book', { p_plan: S.pid, p: b, p_token: t }) : await rpc('plan_book', { p_plan: S.pid, p: b }); if (v && v.id) { S._bk = v; if (v.status !== 'paid') opt.bookUrl = 'https://outrr.in/#paybook=' + v.id; } } } catch (e) { console.warn('[pdf book]', e); } })()]);   /* never hold the PDF for the link */
+  if (!opt.nobook && !opt.ro && !(S._bk && S._bk.status === 'paid')) await Promise.race([new Promise(r => setTimeout(r, 8000)), (async () => { try { if (S.cm) { const v = await anonRpc('plan_link_book', { p_token: S.cm.tok, p: PPM.bookSnap(plan, E, PS, S.padd) }); if (v && v.id) { S._bk = v; if (v.status !== 'paid') opt.bookUrl = 'https://outrr.in/#paybook=' + v.id; } return; } await saveFirst(); if (S.pid) { const t = assistTok(), b = PPM.bookSnap(plan, E, PS, S.padd), v = t ? await anonRpc('plan_book', { p_plan: S.pid, p: b, p_token: t }) : await rpc('plan_book', { p_plan: S.pid, p: b }); if (v && v.id) { S._bk = v; if (v.status !== 'paid') opt.bookUrl = 'https://outrr.in/#paybook=' + v.id; } } } catch (e) { console.warn('[pdf book]', e); } })()]);   /* never hold the PDF for the link */
   const nm = String(plan.name || (S.site.kind === 'ground' ? 'Lawn plan' : 'Terrace plan')).replace(/[<>]/g, '');
   w.document.open(); w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${E.lw ? 'LifeWall' : 'outrr'} proposal — ${nm}</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet"><style>${PPM.CSSD}@media screen{body{background:#8C8378}.dk-p,.dk-q{margin:16px auto;box-shadow:0 6px 24px rgba(0,0,0,.25)}.dk-q{width:794px;background:#fff;padding:60px 52px}}</style></head><body>${PPM.deck(plan, R, E, PS, opt)}<script>(function(){var im=[].slice.call(document.images),n=0,go=function(){setTimeout(function(){print()},400)};if(!im.length)return go();var t=setTimeout(go,9000);im.forEach(function(i){if(i.complete){if(++n===im.length){clearTimeout(t);go()}}else{i.onload=i.onerror=function(){if(++n===im.length){clearTimeout(t);go()}}}})})()<\/script></body></html>`); w.document.close(); ev_('plan_prop_pdf', E.lw ? 'lifewall' : 'outrr'); }
 function propPack(plan) { const w = window.open('', '_blank'); if (!w) { if (window.toast) window.toast('Allow pop-ups to download the design package'); return; }   /* 378 (owner): free design package, no prices */
@@ -2597,7 +2601,7 @@ function hKey() { const su = S.su || {}, A = {}; Object.keys(su).forEach(k => { 
 function hOn() { const su = S.su; return !!(su && su.on && H2Q.includes(SUQ[su.q]) && !su.addK && !su.edK); }
 function hReset() { const su = S.su; if (!S.h2 || S.h2.q !== (su && su.q)) S.h2 = { q: su && su.q, u: [], r: [] }; return S.h2; }
 function hPush(pre) { const H = hReset(); if (pre == null || pre === hKey()) return; H.u.push(pre); if (H.u.length > 40) H.u.shift(); H.r = []; setTimeout(gBtns, 0); }
-function hGo(dir) { const H = hReset(), from = dir === 'undo' ? H.u : H.r, to = dir === 'undo' ? H.r : H.u; if (!from.length) return; to.push(hKey()); const [it, bl, gi, bs, A] = JSON.parse(from.pop()), su = S.su;
+function hGo(dir) { if (S && S.cm) return; const H = hReset(), from = dir === 'undo' ? H.u : H.r, to = dir === 'undo' ? H.r : H.u; if (!from.length) return; to.push(hKey()); const [it, bl, gi, bs, A] = JSON.parse(from.pop()), su = S.su;
   S.items = it; S.site.blocks = bl; S.site.goneIt = gi; S.bsel = bs; Object.keys(su).forEach(k => { if (!HNK.has(k) && !(k in A)) delete su[k]; }); Object.assign(su, A); S.sel = null; S.suMv = false; S.suSz = false; try { cabFixAll(); } catch (e) {} save(); draw(true); suPaint(); suToast(dir === 'undo' ? 'Undone ↶' : 'Redone ↷'); }
 /* 406 (owner's video: EX things on the question screens' plan didn't move): that plan is a picture — a tap on a thing opens the 2D plan where it is moved (existing → As it stands, new → its layout step), picked with Move on; ↩ brings you back */
 function bpPick(e) { const g = e.target.closest('[data-it]'), su = S.su; if (!g || !su) return; const o = (S._bpL || [])[+g.getAttribute('data-it')]; if (!o) return;
@@ -2615,6 +2619,7 @@ function slowMsg(code) { const a = String(code || '').split(':'), su = S.su || {
   /* 467: the light button opens its picker first — the 3D shows its own message once a look is picked */ if (a[0] === 'v3' && a[1] === 'roof') return ['Opening the roof…']; return null; }
 function suClick(e) { if (Date.now() - (S._hdT || 0) < 450) { e.preventDefault(); e.stopPropagation(); return; }   /* 468: the click after a handle tap lands on whatever moved under the finger */
   const b = e.target.closest('[data-su]'); if (!b || b.disabled) return; const k0 = b.getAttribute('data-su').split(':')[0];
+  if (S.cm && k0 !== 'x') return;   /* 312: a customer's proposal link changes nothing but the picks on the page */
   if (e.type && !e._busy && !QUIET && window.outrrBusyRun) { const BM = slowMsg(b.getAttribute('data-su')); if (BM) { const code = b.getAttribute('data-su'); return window.outrrBusyRun(BM, () => { const b2 = document.createElement('button'); b2.setAttribute('data-su', code); suClick({ target: b2, type: 'click', _busy: 1 }); return new Promise(ok => setTimeout(ok, 350)); }); } }
   if (k0 === 'undo' || k0 === 'redo') return hGo(k0);
   if (k0 === 'gundo' || k0 === 'gredo') { if (hOn()) { const H = hReset(); if ((k0 === 'gundo' ? H.u : H.r).length) return hGo(k0 === 'gundo' ? 'undo' : 'redo'); } return gUndo(k0 === 'gundo' ? -1 : 1); }   /* 487 (owner: "undo button kaam nahi karta, sirf Ctrl+Z"): on the 2D steps the button = Ctrl+Z (the plan's own undo), else the design's */
@@ -3333,7 +3338,7 @@ function voSwitch(id) { const V = voEnsure(); if (V.cur === id) return false; co
 function voCur() { const V = voList(); return V ? V.list.find(o => o.id === V.cur) : null; }
 function voNm() { const V = voList(), c = voCur(); return V && V.list.length > 1 && c ? ' · ' + c.nm : ''; }
 function voRs(v) { v = +v || 0; return v >= 1e5 ? '₹' + (v / 1e5).toFixed(v >= 1e7 ? 0 : 1) + ' L' : '₹' + Math.round(v).toLocaleString('en-IN'); }
-function voBar(q) { if (S.lnkp && (!S.su || !S.su.vo || (S.su.vo.list || []).length < 2)) return '';   /* 496: no '+ Make another option' on a customer's link */ const V = voList(), L = V ? V.list : [], one = L.length < 2, prop = q === 'prop', T = S._voT || {};
+function voBar(q) { if (S.cm) return ''; if (S.lnkp && (!S.su || !S.su.vo || (S.su.vo.list || []).length < 2)) return '';   /* 496: no '+ Make another option' on a customer's link */ const V = voList(), L = V ? V.list : [], one = L.length < 2, prop = q === 'prop', T = S._voT || {};
   if (one) return `<div class="pl-vo pl-vo1"><button type="button" class="pl-voadd" data-su="vo:add" title="Copy this design as a second option to show the client">＋ Make another option</button></div>`;
   return '<div class="pl-vo" role="tablist" aria-label="Design options"><span>Options</span>' + L.map(o => { const on = o.id === V.cur; return `<button type="button" role="tab" aria-selected="${on}" class="pl-vot${on ? ' on' : ''}" data-su="vo:go:${o.id}">${esc(o.nm)}${prop ? `<small data-vot="${o.id}">${T[o.id] ? voRs(T[o.id]) : ''}</small>` : ''}</button>`; }).join('') +
     `<span class="pl-voa"><button type="button" data-su="vo:ren" title="Rename this option">✎</button>${L.length > 1 ? '<button type="button" data-su="vo:del" title="Delete this option">🗑</button>' : ''}${L.length < VO_MAX ? '<button type="button" data-su="vo:add" title="Copy this option as a new one">＋ Option</button>' : ''}</span></div>`; }
@@ -4075,12 +4080,13 @@ function vwSpots() { const t = S.site || {}, pw = +t.pw || 30, pd = +t.pd || 40,
 function vwItems() { return S.vwIn == null ? S.items : S.items.map((o, i) => i === S.vwIn ? Object.assign({}, o, { vin: true }) : o); }
 function vwPanel() { const su = S.su || {}, sh = S.sh, own = S.vwOwnTh, cur = su.thm || su.theme, L = vwList();
   const tmv = !!assistTok();   /* 289: admin View = team mode, view only */
-  return `<div class="vw-pn"><div class="vw-ey">${tmv ? 'Team mode · view only' : 'View only · shared by ' + esc(sh.owner || 'the owner')}</div><h3>${esc(S.pname || 'Shared plan')}</h3>` +
+  if (S.cm) cmCss();
+  return `<div class="vw-pn"><div class="vw-ey">${tmv ? 'Team mode · view only' : S.cm ? 'Your design · from LifeWall' : 'View only · shared by ' + esc(sh.owner || 'the owner')}</div><h3>${esc(S.pname || 'Shared plan')}</h3>` +
     `<p class="vw-till">${tmv ? 'Opened from the admin — use Open there to make changes' : (S.vwTill ? 'You can view it till ' + esc(vwDate(S.vwTill)) : 'No end date') + ' · changes by ' + esc(sh.owner || 'the owner') + ' show here by themselves'}</p><div class="vw-upd" id="vwUpd">${S.vwMsg ? esc(S.vwMsg) : ''}</div>` +
     (() => { const C = L.filter(r => r.cab && !r.old); return C.length ? `<h4>See inside</h4><div class="vw-cb">${C.map(r => `<button type="button" class="vw-in${S.vwIn === r.i ? ' on' : ''}" data-pl="vw:in:${r.i}"><i>⌂</i>${S.vwIn === r.i ? 'Roof back on' : 'See inside the ' + esc(r.n.toLowerCase())}</button>${S.items[r.i] && S.items[r.i].sku && S.items[r.i].layout ? `<button type="button" class="vw-in" data-pl="vw:cin:${r.i}"><i>📏</i>Layout & sizes of the ${esc(r.n.toLowerCase())}</button>` : ''}`).join('')}</div>` : ''; })() +   /* 440 (owner): no list of what is in the design — only See inside for cabins / pods */
     (own ? `<h4>See it in another theme</h4><div class="vw-th">${THEMES6.map(z => `<button type="button" data-pl="vw:th:${z[0]}" class="${cur === z[0] ? 'on' : ''}"><i style="background:linear-gradient(135deg,${z[3][0]} 0 50%,${z[3][1]} 50%)"></i>${esc(z[1])}${z[0] === own ? ' <b title="Picked by the designer">★</b>' : ''}</button>`).join('')}</div><small class="vw-sm">★ = the designer's pick. Trying another theme changes only your screen.</small>` : '') +
     (() => { const V = voList(); return V && V.list.length > 1 ? `<h4>Design options</h4><div class="vw-th vw-vo">${V.list.map(o => `<button type="button" data-pl="vw:vo:${o.id}" class="${o.id === V.cur ? 'on' : ''}">${esc(o.nm)}</button>`).join('')}</div><small class="vw-sm">Switch to see each option the designer made for you.</small>` : ''; })() +   /* 469 */
-    `<p class="vw-note">Prices are shared with you in the proposal.</p></div>`; }
+    (S.cm ? cmTalkHtml(S.cm, true) + '</div>' : `<p class="vw-note">Prices are shared with you in the proposal.</p></div>`); }
 function vwTools() { const B = (a, on, t, x, id) => `<button type="button" data-pl="${a}" class="${on ? 'on' : ''}" title="${t}" aria-label="${t}"${id ? ' id="' + id + '"' : ''}>${x}</button>`;
   return B('vw:2d', !!S.vw2, S.vw2 ? '3D view' : '2D layout', S.vw2 ? '3D' : '2D', 'vwT2') + B('vw:ms', !!S.vwMs, 'Measure', '📏', 'vwTm') +
     (S.vw2 ? '' : B('vw:eye', S.vwEye != null, 'Eye level', '👁', 'vwTe') + B('view', S.view === 'top', S.view === 'top' ? '3D view' : 'Top view', S.view === 'top' ? '🧊' : '▦') + B('zin', 0, 'Zoom in', '+') + B('zout', 0, 'Zoom out', '−') + B('vw:home', 0, 'Whole space', '⌖') + B('night', !!S.night, todLbl(S.night), todIco(S.night), 'vwTn') + B('lab', !!S.lab, 'Show names', '🏷')) +
@@ -4094,7 +4100,7 @@ document.addEventListener('keydown', e => { if (!S || !EL || EL.style.display ==
 function vwBar() { const box = EL.querySelector('.pl-3d'); if (!box) return; let el = box.querySelector('.vw-eyw'); if (!el) { el = document.createElement('div'); el.className = 'vw-eyw'; box.appendChild(el); } if (S.vwEye == null || S.vw2) { el.innerHTML = ''; return; }
   el.innerHTML = eyeBar('data-pl', 'vw'); }
 function vwWm() { const box = EL.querySelector('.pl-3d'); if (!box) return; let w = box.querySelector('.vw-wm'); if ((window.ASSIST && window.ASSIST.token) || document.body.classList.contains('team-login')) { if (w) w.remove(); return; }   /* 293: no email mark in team mode */ if (!w) { w = document.createElement('div'); w.className = 'vw-wm'; w.setAttribute('aria-hidden', 'true'); box.appendChild(w); }
-  const m = esc(vwMail() || 'View only'), tx = `${m} · view only · outrr`; if (w.dataset.t !== tx) { w.dataset.t = tx; w.innerHTML = Array.from({ length: 40 }, () => `<span>${tx}</span>`).join(''); } }
+  const m = esc((S.cm && S.cm.who) || vwMail() || 'View only'), tx = `${m} · view only · outrr`; if (w.dataset.t !== tx) { w.dataset.t = tx; w.innerHTML = Array.from({ length: 40 }, () => `<span>${tx}</span>`).join(''); } }
 function vw2d() { const box = EL.querySelector('.pl-3d'); if (!box) return; let d = box.querySelector('.vw-2d'); if (!S.vw2) { if (d) d.remove(); return; } if (!d) { d = document.createElement('div'); d.className = 'vw-2d'; box.insertBefore(d, box.querySelector('.vw-wm')); }
   const t = S.site || {}, su = S.su || {}; let h = ''; try { h = P2.svg(t, { items: S.items, measure: !!S.vwMs, north: su.north, road: ['front'].concat(t.road_back ? ['back'] : []) }); } catch (e) { h = '<p class="vw-sm">Could not draw the 2D layout</p>'; }
   d.innerHTML = h + (S.vwMs ? `<p class="vw-mh">${(S.vwPts || []).length === 1 ? 'Now tap the second point' : 'Tap two points to measure between them'}</p>` : ''); const sv = d.querySelector('svg'); if (!sv) return;
@@ -4212,13 +4218,13 @@ function vwTour(n) { let d = EL.querySelector('.vw-tour'); const done = () => { 
 function vwPoll() { if (VW.t || assistTok()) return; VW.at = Date.now();
   const tick = async (fin) => { if (!vwOn() || !EL || EL.style.display === 'none') { clearInterval(VW.t); VW.t = null; return; }
     const now = Date.now(), vis = !document.hidden; if (vis) VW.sec += Math.min(60, (now - VW.at) / 1000); VW.at = now; const secs = Math.round(VW.sec); VW.sec -= secs;
-    let r = null; try { r = await rpc('shared_view_ping', { p_id: S.sh.id, p_secs: secs, p_seen: Array.from(VW.seen) }); } catch (e) { return; } if (fin || !r) return;
+    let r = null; try { r = S.sh.lnk ? await anonRpc('plan_link_ping', { p_token: S.sh.lnk, p_secs: secs, p_seen: Array.from(VW.seen), p_act: null }) : await rpc('shared_view_ping', { p_id: S.sh.id, p_secs: secs, p_seen: Array.from(VW.seen) }); } catch (e) { return; } if (fin || !r) return;
     if (r.ok === false) { S.vwEnd = r.msg || 'This share has ended'; clearInterval(VW.t); VW.t = null; eyeOff3(); draw(false); return; }
     if (r.role && r.role !== 'view') { clearInterval(VW.t); VW.t = null; return openShared(S.sh.id); }
     if (r.updated_at && r.updated_at !== S.vwUpd) vwFetch(!S.vwUpd); };
   VW.flush = () => tick(true); VW.t = setInterval(() => tick(false), 20000); }
 addEventListener('pagehide', () => { try { if (VW.t && VW.flush) VW.flush(); } catch (e) {} });
-async function vwFetch(quiet) { try { const v = await rpc('shared_plan_get', { p_id: S.sh.id }); if (!v || !vwOn()) return; const f = setupFor(v); S.site = v.site; S.items = v.items || []; S.su = f.su || null; S.bsel = f.bsel || null; S.pname = v.name; S.vwUpd = v.updated_at; S.vwTill = v.expires_at;
+async function vwFetch(quiet) { try { const v = S.sh.lnk ? await anonRpc('plan_link_get', { p_token: S.sh.lnk }) : await rpc('shared_plan_get', { p_id: S.sh.id }); if (S.sh.lnk && !v) throw new Error('This link has ended — ask your designer to send it again'); if (!v || !vwOn()) return; const f = setupFor(v); S.site = v.site; S.items = v.items || []; S.su = f.su || null; S.bsel = f.bsel || null; S.pname = v.name; S.vwUpd = v.updated_at; S.vwTill = v.expires_at;
     S.vwOwnTh = S.su ? S.su.thm || S.su.theme || null : null; if (S.vwTheme && S.vwTheme !== S.vwOwnTh) { try { themeApply(S.vwTheme, true); } catch (e) {} } if (S.sel != null && !S.items[S.sel]) S.sel = null; if (S.vwIn != null && !S.items[S.vwIn]) S.vwIn = null;
     S.vwMsg = quiet ? '' : 'Updated just now by ' + (S.sh.owner || 'the owner'); draw(false); setTimeout(() => { if (S && S.vwMsg) { S.vwMsg = ''; const u = document.getElementById('vwUpd'); if (u) u.textContent = ''; } }, 8000); } catch (e) { S.vwEnd = String(e.message || e); draw(false); } }
 document.addEventListener('contextmenu', e => { if (document.body.classList.contains('vw-on') && e.target.closest && e.target.closest('#plOv')) e.preventDefault(); });
@@ -4503,6 +4509,7 @@ async function share() {
 }
 async function openLink(t) {   // someone opened outrr.in/?p=<token>: a copy of that plan on this device (saving it makes their own plan)
   let v = null; try { v = await anonRpc('plan_link_get', { p_token: t }); } catch (e) {}
+  if (v && v.what) return cmOpen(t, v);   /* 312: a link from the LifeWall team = exactly what they sent (design or proposal) */
   try { const u = new URL(location.href); u.searchParams.delete('p'); history.replaceState(history.state, '', u.pathname + (u.search || '') + u.hash); } catch (e) {}
   if (!v || !v.site) { alert('This plan link is not valid any more'); return open(null); }
   const cur = load(); if (cur && cur.items && cur.items.length && JSON.stringify([cur.site, cur.items]) !== JSON.stringify([v.site, v.items]) && !confirm('Open the shared plan? It replaces the plan open on this device (your saved plans stay in your account).')) return open(null);
@@ -4511,6 +4518,50 @@ async function openLink(t) {   // someone opened outrr.in/?p=<token>: a copy of 
   ev('plan_link_open', {}); open({ reload: true });
   let n3 = 0; const t3 = () => { try { if (S.su && S.su.done && EL && EL.style.display !== 'none' && SUEL) { if (S.su.q !== SUQ.indexOf('prop')) { S.su.q = SUQ.indexOf('prop'); if (innerWidth <= 900) S.urMin = true; save(); suPaint(); } return; } } catch (e) {} if (++n3 < 30) setTimeout(t3, 400); }; setTimeout(t3, 500);   /* 496 (owner): a customer link opens straight on the proposal */
 }
+
+/* 312 (owner): what LifeWall Flow sends a customer opens as exactly that, with no sign-in.
+   design   = the share viewer (3D / 2D, themes, day / evening / night, eye level) — no prices, no proposal, no editing.
+   proposal = the proposal page only, view only: Premium / Luxury, add-ons, PDF and Book now; the picks are saved on the team's plan.
+   Everything they do is counted on the lead (plan_link_ping / _prop / _book). A "Talk to your designer" pill on both. */
+let CMT = null;
+function cmOpen(t, v) {
+  const cm = { tok: t, what: v.what, d: v.designer || {}, who: v.who || '', side: v.side || null, until: v.until || null };
+  if (v.t === 'design') return cmDesign(cm, v);
+  const SF = setupFor(Object.assign({}, v, { id: 'cm' })), su = doneOpen(SF.su ? Object.assign({}, SF.su, { on: false }) : null, v.items) || SF.su; if (!(v.setup && v.setup.bsel)) v.setup = Object.assign({}, v.setup, { bsel: SF.bsel });
+  const dsg = cm.what === 'design';
+  localStorage.setItem(KEY, JSON.stringify({ v: 1, step: 1, site: v.site, items: v.items || [], su, bsel: (v.setup && v.setup.bsel) || null, ctabs: [], pid: null, pname: v.name || 'Your design', source: 'planner',
+    lnk: true, lnkp: !dsg, sh: dsg ? { id: 'cm', role: 'view', owner: cm.d.name || 'LifeWall', lnk: t } : null }));
+  open({ reload: true }); S.cm = cm; S._side = cm.side; S._bk = v.booking || null; S._cmUpd = v.updated_at;
+  if (dsg) { Object.assign(S, { vwUpd: v.updated_at, vwTill: v.until, vwEnd: null, vwOwnTh: undefined, vwTheme: null, vw2: false, vwMs: false, vwPts: [], vwEye: null, vwIn: null, sel: null, view: '3d' }); try { eyeOff3(); } catch (e) {} draw(false); }
+  else { let n3 = 0; const t3 = () => { try { if (S.su && EL && EL.style.display !== 'none' && SUEL) { S.su.done = true; S.su.on = true; S.su.q = SUQ.indexOf('prop'); S.urMin = true; suPaint(); return; } } catch (e) {} if (++n3 < 30) setTimeout(t3, 300); }; setTimeout(t3, 200); }
+  cmPing('open'); clearInterval(CMT); CMT = setInterval(() => { if (!S || !S.cm || !EL || EL.style.display === 'none') { clearInterval(CMT); CMT = null; return; } if (!dsg) cmPing(); }, 20000);
+  ev('plan_link_open', { what: cm.what }); cmCss();
+}
+let CMA = Date.now();
+async function cmPing(act, seen) { const cm = (S && S.cm) || window.__cmLink; if (!cm) return null; const now = Date.now(), secs = act === 'open' ? 0 : Math.round(Math.min(60, (now - CMA) / 1000)); if (!document.hidden) {} CMA = now;
+  try { const r = await anonRpc('plan_link_ping', { p_token: cm.tok, p_secs: document.hidden ? 0 : secs, p_seen: seen || null, p_act: act || null }); if (r && r.ok === false && S && S.cm) { S.vwEnd = r.msg; if (vwOn()) draw(false); else if (window.toast) window.toast(r.msg); } return r; } catch (e) { return null; } }
+let CMP = null;
+function cmProp(note) { if (!S || !S.cm || S.cm.what !== 'proposal') return; const PS = (S.su || {}).prop || {}; clearTimeout(CMP);
+  CMP = setTimeout(() => anonRpc('plan_link_prop', { p_token: S.cm.tok, p: { t: PS.t || {}, all: PS.all || null, padd: S.padd || {}, note: note || '' } }).catch(e => console.warn('[cm prop]', e)), note ? 300 : 1200); }
+function cmDesign(cm, v) {   /* a customiser design (pergola, cabin…): its proposal page; as a 'design' without any price */
+  window.__cmLink = cm; document.body.classList.add('cm-on', cm.what === 'design' ? 'cm-dsg' : 'cm-prop'); cmCss();
+  let n = 0; (function w() { let P = null; try { P = typeof PRODS !== 'undefined' ? PRODS : window.PRODS; } catch (e) {} if (window.mtoOpenProposal && P && P[v.sku] && P[v.sku].cz) { window.mtoOpenProposal(v.sku, v.cfg || {}, v.pincode); return; } if (n++ < 80) setTimeout(w, 250); else if (window.toast) window.toast('This design is not on the store right now — ask your designer'); })();
+  cmPing('open'); clearInterval(CMT); CMT = setInterval(() => cmPing(), 20000); ev('plan_link_open', { what: cm.what, t: 'design' }); cmTalk(true);
+}
+function cmPhone(cm) { const p = String((cm.d || {}).phone || '9311040934').replace(/\D/g, '').slice(-10); return p.length === 10 ? p : '9311040934'; }
+function cmTalkHtml(cm, inl) { const p = cmPhone(cm), nm = esc((cm.d || {}).name || 'your designer'), msg = encodeURIComponent('Hi ' + ((cm.d || {}).name || '') + ', I have a question about my ' + (cm.what === 'proposal' ? 'proposal' : 'design') + '.');
+  return `<div class="cm-talk${inl ? ' inl' : ''}"><span>Questions? Talk to <b>${nm}</b></span><a href="tel:+91${p}" data-cmt="call">Call</a><a href="https://wa.me/91${p}?text=${msg}" target="_blank" rel="noopener" data-cmt="whatsapp">WhatsApp</a></div>`; }
+function cmCss() { if (document.getElementById('cmCss')) return; const st = document.createElement('style'); st.id = 'cmCss';
+  st.textContent = '.cm-talk{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#2E2E2E;color:#fff;border-radius:14px;padding:8px 10px 8px 14px;font:500 13px Inter,system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.22)}.cm-talk span{flex:1;min-width:140px}.cm-talk a{background:#C26445;color:#fff;text-decoration:none;border-radius:999px;padding:7px 12px;font-weight:600;font-size:12.5px}.cm-talk a+a{background:#25D366}' +
+    '#cmTalk{position:fixed;left:14px;bottom:14px;z-index:2147482000;max-width:min(420px,calc(100vw - 28px))}.cm-talk.inl{margin:12px 0 0;box-shadow:none}.cm-talk.inl span{flex-basis:100%}' +
+    'body.cm-on .pp-hd [data-pp="back"],body.cm-on [data-pp="plan"],body.cm-on .plan-card{display:none!important}' +
+    'body.cm-dsg .pp-price,body.cm-dsg #ppBar,body.cm-dsg .pp-cta,body.cm-dsg .pp-s:has(.pp-terms),body.cm-dsg .pp-s:has(.pp-inst),body.cm-dsg .pp-ar,body.cm-dsg .pp-mail{display:none!important}' +
+    '.pp-cm [data-pp="pack"],.pp-cm .pq-dm,.pp-cm [data-pp^="cl:"],.pp-cm [data-pp^="rm:"],.pp-cm [data-pp="ecogo"],.pp-cm #pxEco{display:none!important}';
+  document.head.appendChild(st);
+  if (!window.__cmClk) { window.__cmClk = 1; document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('[data-cmt]'); if (a) cmPing(null, [a.getAttribute('data-cmt')]); }, true); } }
+function cmTalk(on) { cmCss(); let d = document.getElementById('cmTalk'); const cm = (S && S.cm) || window.__cmLink;
+  if (!on || !cm || (cm.what === 'design' && !window.__cmLink)) { if (d) d.remove(); return; }   /* a planner design link shows it in the viewer panel */
+  if (!d) { d = document.createElement('div'); d.id = 'cmTalk'; document.body.appendChild(d); } d.innerHTML = cmTalkHtml(cm); }
 function fromLink(q) {   // ?plan=<link>: someone shared a plan
   try { const v = JSON.parse(unb64(q)); if (!v || !v.site || !Array.isArray(v.items)) return false;
     if (S.items.length && snap() !== JSON.stringify([v.site, v.items]) && !confirm('Open the shared plan? It replaces the plan saved on this device.')) return false;
@@ -4653,6 +4704,7 @@ async function openSaved(id, sales) {   // My account → Saved plans → Open; 
 // 224: a plan someone shared with me (My account → Shared with me) — view, or edit when nobody else is editing; one editor at a time
 async function openShared(id) {
   try { const v = await rpc('shared_plan_get', { p_id: id }); if (!v) throw new Error('Plan not found');
+    if (v.clink && v.what) { location.assign('/?p=' + v.clink); return; }   /* 312: a share from the LifeWall team opens through its link */
     if (v.role === 'owner') return openSaved(id); const u0 = unsGet(v);
     localStorage.setItem(KEY, JSON.stringify({ v: 1, step: v.step || 1, site: v.site, items: v.items || [], ...(x => ({ su: doneOpen(x.su, v.items), bsel: x.bsel || null, ctabs: x.ctabs || [] }))(setupFor(v)), pid: v.id, pname: v.name, source: v.source, sh: { id: v.id, role: v.role, owner: v.owner } }));
     open({ reload: true }); S._sync = jst({ site: v.site, items: v.items || [] }); if (v.role === 'view') { Object.assign(S, { vwUpd: v.updated_at, vwTill: v.expires_at, vwEnd: null, vwOwnTh: undefined, vwTheme: null, vw2: false, vwMs: false, vwPts: [], vwEye: null, vwIn: null, sel: null, view: '3d' }); try { eyeOff3(); } catch (e) {} draw(false); } S.ro = v.role === 'edit' && v.editing ? v.editing : null; paintSaved(); if (v.role === 'edit') { lockGo(true); unsOffer(v, u0); }

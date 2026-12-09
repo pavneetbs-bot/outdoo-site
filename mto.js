@@ -3212,7 +3212,7 @@
   };
   // 193j: things around the cabin / pergola in the designers — the planner's own things and rules (planner.js api) on a plan { site, items }; the design itself is the item marked _me
   var AR = { m: null, st: 0 };
-  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=582').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
+  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=583').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
   function arRe() { try { if (S && isPg(S.id)) p3Draw(); else mount3d(); } catch (e) {} }
   function arOn() { return !!(S && S.site && S.site.kind === 'terrace' && S.o && (isPg(S.id) || (S.studio && PRODS[S.id] && PRODS[S.id].cz.unit === 'cabin'))); }
   function arPlan() {
@@ -3466,7 +3466,7 @@
   // ------------------------------------------------------------ 172: Made to Order prices open after sign-in (email code + name, mobile, city).
   // The first price check makes the customer's CRM lead; every later price check / product view / login lands on it.
   var OKK = 'outrr_mto_ok';
-  function mtoOk() { if (window.ASSIST && window.ASSIST.name) return true;   // 186: Sales mode sees the prices
+  function mtoOk() { if (window.ASSIST && window.ASSIST.name) return true; if (window.__cmLink && window.__cmLink.what === 'proposal') return true;   /* 312: a proposal link from the LifeWall team shows its prices */   // 186: Sales mode sees the prices
     try { return !!(window.acToken && localStorage.getItem('outrr_session') && sessionStorage.getItem(OKK) === '1'); } catch (e) { return false; } }
   window.mtoOk = mtoOk;
   async function crm(kind, d) {
@@ -3872,7 +3872,7 @@
     if (a === 'x') return dspClose();
     if (a.indexOf('tab:') === 0) { DSP.tab = a.slice(4); return dspPaint(); }
     if (a.indexOf('own:') === 0) { DSP.own = a.slice(4); DSP.tab = ''; return dspPaint(); }
-    if (a.indexOf('so:') === 0) { var sid = a.slice(3); dspClose(); try { var sp = await authRpc('shared_proposal_get', { p_id: sid }); if (sp && window.mtoOpenProposal) return window.mtoOpenProposal(sp.sku, sp.cfg, sp.pincode); } catch (e) {} return toast('Could not open — it may not be shared with you any more'); }
+    if (a.indexOf('so:') === 0) { var sid = a.slice(3); dspClose(); try { var sp = await authRpc('shared_proposal_get', { p_id: sid }); if (sp && sp.clink && sp.what) { location.assign('/?p=' + sp.clink); return; } if (sp && window.mtoOpenProposal) return window.mtoOpenProposal(sp.sku, sp.cfg, sp.pincode); } catch (e) {} return toast('Could not open — it may not be shared with you any more'); }
     if (a === 'new') { dspClose(); return dsAskNew(function () { try { draw(); } catch (e) {} if (DSP.go) DSP.go(); }); }
     var p = a.split(':'), id = p[1], z = (DSV.list || []).filter(function (y) { return y.id === id; })[0]; if (!z) return;
     if (p[0] === 'o') { dspClose(); if (z.sku !== S.id) return window.mtoOpenDesign(z); dsApply(z); try { draw(); } catch (e) {} if (DSP.go) DSP.go(); return; }
@@ -5168,7 +5168,7 @@
     var mats = arr(m.materials).filter(function (y) { return y.name; }), mat = mats.filter(function (y) { return y.name === o.material; })[0] || mats[0];
     var row = function (a, b) { return b ? '<div><span>' + esc(a) + '</span><b>' + esc(b) + '</b></div>' : ''; }, specOf = function (re) { var s = arr(m.specs).filter(function (z) { return re.test(z.label); })[0]; return s ? s.value : ''; };
     var grpVal = function (g) { return String((o.groups || {})[g.name] || (arr(g.options)[0] || {}).name || '').split(' (')[0]; }, others = arr(m.groups).filter(function (g) { return g.name && arr(g.options).length && !/roof|cover|height|layout/i.test(g.name); });
-    var h = '<div class="pp-hd"><button type="button" data-pp="back">← Change in 3D</button><b>Your proposal · ' + esc(nm) + '</b><button type="button" data-pp="close" aria-label="Close">✕</button></div><div class="pp-bd"><div class="pp-w">';
+    var h = '<div class="pp-hd"><button type="button" data-pp="back">← Change in 3D</button><b>' + (window.__cmLink && window.__cmLink.what === 'design' ? 'Your design · ' : 'Your proposal · ') + esc(nm) + '</b><button type="button" data-pp="close" aria-label="Close">✕</button></div><div class="pp-bd"><div class="pp-w">';
     // 1. the design
     h += '<section class="pp-s pp-top"><h1>' + esc(nm) + '</h1><div class="meta">' + esc(sp.L + ' × ' + sp.W + ' ft · ' + q.height + ' clear · ' + (o.colour || '') + (mat && mats.length > 1 ? ' ' + mat.name : '')) + ' · ' + esc(today) + ' · SKU ' + esc(S.id) + ' · outrr in-house design</div>' +
       '<div class="pp-pics">' + (S.snap ? '<figure><img src="' + S.snap + '" alt="Your pergola in 3D"><figcaption>Your design (3D)</figcaption></figure>' : '') + '<figure><img src="' + esc(refPhoto(x)) + '" alt="' + esc(x.alt || nm) + '"><figcaption>' + esc(nm) + ' (reference photo, for the look)</figcaption></figure></div></section>';
@@ -5245,7 +5245,7 @@
     return r.text().then(function (x) { return x ? JSON.parse(x) : true; });   // 242: void functions (plan_delete) answer with no body
   }
   var propT = null;
-  function propSave(extra) {
+  function propSave(extra) { if (window.__cmLink) return;   /* 312: a customer link never saves a copy */
     if (!S || !S.prop || !(window.acToken)) return; clearTimeout(propT);
     var key = S.id + JSON.stringify(cfgOf(S.o)) + JSON.stringify(lookSave()) + (S.o.pin || '') + JSON.stringify(extra || {}); if (key === S.propKey) return;
     propT = setTimeout(async function () { try {
@@ -5606,7 +5606,7 @@
     var mats = arr(m.materials).filter(function (y) { return y.name; }), mat = mats.filter(function (y) { return y.name === o.material; })[0] || mats[0], szT = sizeTxt(m, o);
     var row = function (a, b) { return b ? '<div><span>' + esc(a) + '</span><b>' + esc(b) + '</b></div>' : ''; };
     var specs = arr(m.specs).filter(function (s) { return s && s.label && s.value && !/^installation$/i.test(s.label); }), parts = arr(m.parts).length ? arr(m.parts) : specs.filter(isPart).map(function (s) { return { name: s.label, spec: s.value }; }), rest = arr(m.parts).length ? specs : specs.filter(function (s) { return !isPart(s); });
-    var h = '<div class="pp-hd"><button type="button" data-pp="back">← Change ' + (cab ? 'in 3D' : 'choices') + '</button><b>Your proposal · ' + esc(nm) + '</b><button type="button" data-pp="close" aria-label="Close">✕</button></div><div class="pp-bd"><div class="pp-w">';
+    var h = '<div class="pp-hd"><button type="button" data-pp="back">← Change ' + (cab ? 'in 3D' : 'choices') + '</button><b>' + (window.__cmLink && window.__cmLink.what === 'design' ? 'Your design · ' : 'Your proposal · ') + esc(nm) + '</b><button type="button" data-pp="close" aria-label="Close">✕</button></div><div class="pp-bd"><div class="pp-w">';
     h += '<section class="pp-s pp-top"><h1>' + esc(nm) + '</h1><div class="meta">' + esc([szT, o.colour, mat && mats.length > 1 ? mat.name : ''].filter(Boolean).join(' · ')) + ' · ' + esc(today) + ' · SKU ' + esc(S.id) + ' · outrr in-house design</div>' +
       '<div class="pp-pics' + (S.snap && cab ? '' : ' one') + '">' + (S.snap && cab ? '<figure><img src="' + S.snap + '" alt="Your design in 3D"><figcaption>Your design (3D)</figcaption></figure>' : '') + '<figure><img src="' + esc(refPhoto(x)) + '" alt="' + esc(x.alt || nm) + '"><figcaption>' + esc(nm) + ' (reference photo' + (cab ? ', for the look' : ' — made to your size and finish') + ')</figcaption></figure></div></section>';
     var dw = genDrawings(x, m, o);
