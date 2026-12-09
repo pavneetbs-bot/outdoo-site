@@ -720,7 +720,7 @@ footer{background:var(--char);color:#cfcbc2;padding:30px 0 22px;font-size:12px}
 #toast.show{transform:translateX(-50%) translateY(0);opacity:1}
 
 @media(prefers-color-scheme:dark){
-  html,body,#home,#pdp,section,header,.bottomnav,.ctas{background:#ffffff !important;color:#2E2E2E}
+  html,body,#home,#pdp,section:not(.pq-s),header,.bottomnav,.ctas{background:#ffffff !important;color:#2E2E2E}
 }
 /* wide screens: page width up to 1440px (like the big marketplaces), 5 products a row */
 @media(min-width:1360px){.prods{grid-template-columns:repeat(5,1fr)}}
