@@ -907,7 +907,7 @@ function drawPlot(tg, t) {
 // 193j: things around the cabin (sofa, planters, a pergola…) drawn by space3d's own models, loaded the first time they're needed
 let AROUND = null, AROUND_LOADING = false;
 function aroundOn(tg, t, y) {
-  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=389').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
+  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=390').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
   try { const r = AROUND(t.around, { sel: t.asel != null ? t.asel : null, labels: !t.nolab }); r.g.position.y = y; tg.add(r.g); } catch (e) { if (window.console) console.warn(e); }
 }
 function itemAt(hits) { const h = hits[0]; if (!h) return null; let o = h.object, hd = null; while (o) { if (hd == null && o.userData && o.userData.it != null) hd = o; if (o.name === 'planitems') return hd; o = o.parent; } return null; }
@@ -991,6 +991,7 @@ function artWalls(g, c, lay, L, W, H, T) {
   g.children.forEach(ch => { if (ch.name === 'ac') { const b = new THREE.Box3().setFromObject(ch); OB.push([b.min.x, b.min.z, b.max.x, b.max.z, 99]); } });
   const FR = M.artFr || (M.artFr = (() => { const m = new THREE.MeshStandardMaterial({ color: 0x1E1C1A, roughness: 0.5 }); m.userData = { keep: 1, pbrNo: 1 }; return m; })());
   const ag = new THREE.Group(); ag.name = 'art'; g.add(ag); let seed = 1; const zg = new THREE.Group(); zg.name = 'wzone'; g.add(zg); const WDS = (lay.inside || {}).wdes || {};
+  const CAND = [];
   for (const side of ['back', 'left', 'right', 'front']) {
     const WD = lay.use ? null : WDS[side], fsS = WD && fs === side ? null : fs;   /* 514: a wall designed on its own 2D keeps only what was put on it */
     const len = side === 'front' || side === 'back' ? L : W, sf = sideFrame(side, L, W), ks = (lay.walls || {})[side] || [], rec = { side, len, H, wd: !!WD, hand: !!(WD && Array.isArray(WD.art)), cut: [], near: [], acs: [], arts: [], fin: side === fsS ? 'feature' : (s0.on && s0.fin === 'wallpaper' ? 'wallpaper' : 'paint'), feat: side === fsS ? ft : null, n: 0, off: !!off[side] || !all, why: '' };
@@ -1033,7 +1034,12 @@ function artWalls(g, c, lay, L, W, H, T) {
     for (const r of RU) { if (r[0] < 0.25) r[0] = 0.25; if (r[1] > len - 0.25) r[1] = len - 0.25; }
     if (rec.off) { rec.why = 'off'; rec.room = RU.some(r => r[1] - r[0] >= 1.75); continue; }
     let any = false;
-    for (const [a, e] of RU) { const S = e - a; if (S < 1.75) continue;
+    for (const [a, e] of RU) { if (e - a < 1.75) continue; const sofa = rec.near.some(q => /^A_(s[123]|sofa|arm)|sofa/i.test(q[3] || '') && q[1] > a + 0.5 && q[0] < e - 0.5);   /* 534 (owner: 'museum jaisa'): paintings only behind a sofa or on the one big empty wall — candidates first, chosen after every wall is read */
+      CAND.push({ side, a, e, sofa, near, rec, sf, BWS, zTh, H }); }
+    rec.arts = []; if (!RU.some(r => r[1] - r[0] >= 1.75)) rec.why = RU.length ? 'small' : 'none'; }
+  const pickA = CAND.filter(q => q.sofa).sort((p, q) => (q.e - q.a) - (p.e - p.a)).slice(0, 2); if (!pickA.length) { const big = CAND.filter(q => q.e - q.a >= 6.5 && !q.near.some(n => n[1] > q.a && n[0] < q.e)).sort((p, q) => (q.e - q.a) - (p.e - p.a))[0]; if (big) pickA.push(big); }
+  CAND.forEach(q => { if (pickA.indexOf(q) < 0 && !q.rec.n && !q.rec.why) q.rec.why = 'few'; });
+  for (const C of pickA) { const { side, a, e, near, rec, sf, BWS, zTh } = C; let any = false; { const S = e - a;
       const low = near.filter(q => q[2] < Math.min(5.8, H - 1.6) && q[1] > a && q[0] < e), lowTop = low.reduce((m, q) => Math.max(m, q[2]), 0);
       const n = S >= 6.5 ? 3 : S >= 4 ? 2 : 1, G = Math.min(S, n === 3 ? 7.25 : n === 2 ? 5 : 3), fw = Math.min(n === 1 ? 3 : 2.25, (G - (n - 1) * 0.25) / n);
       const bot0 = Math.max(3.6, lowTop + 0.5), top = H - 0.7; let h = n === 1 ? (fw > 2.4 ? fw * 0.72 : fw * 1.3) : fw * 1.3; h = Math.min(h, 3, top - bot0); if (h < 1.1 || fw < 1.2) continue;
@@ -1047,8 +1053,7 @@ function artWalls(g, c, lay, L, W, H, T) {
         box(pc, fw - 2 * fr, h - 2 * fr, 0.02, 0, 0, 0.035, FR, false);
         ART.push({ side, u, w: fw, h, y: yc, p: sd0, pal }); }
       rec.n += n; any = true; }
-    rec.arts = ART.filter(a => a.side === side).map(a => ({ u: a.u, y: a.y, w: a.w, h: a.h, p: a.p, pal: a.pal }));
-    if (!any) rec.why = RU.length ? 'small' : 'none'; }
+    rec.arts = ART.filter(a => a.side === side).map(a => ({ u: a.u, y: a.y, w: a.w, h: a.h, p: a.p, pal: a.pal })); if (any) delete rec.why; }
 }
 /* 514 (owner): a wall designed on its own 2D — finish zones (wallpaper / fluted / stone / slats / mural / mirror / paint) over the inside face, cut round glass, doors and windows */
 const ZTH = { fluted: 0.06, slats: 0.08, stone: 0.08, mirror: 0.025, wallpaper: 0.012, fwp: 0.012, paint: 0.012 };
