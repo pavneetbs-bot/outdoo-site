@@ -259,12 +259,17 @@ function cutU(cg, side, a, e) { const cc = !cg ? null : side === cg.xs ? cg.xc :
 export function extRuns(lay, L, W) { const out = []; const E = lay && lay.ext; if (!E || typeof E !== 'object') return out; for (const side of SIDES) for (const P of (Array.isArray(E[side]) ? E[side] : [])) { if (!Array.isArray(P) || P.length < 2) continue; const len = side === 'front' || side === 'back' ? L : W, Q = P.map(q => [Math.max(-80, Math.min(len + 80, +q[0])), Math.max(0, Math.min(80, +q[1]))])   /* 470: a fitted cabin's joined area can be deep and run past the box's corners */.filter(q => isFinite(q[0]) && isFinite(q[1])).sort((a, b) => a[0] - b[0]); if (Q.length >= 2 && Q[Q.length - 1][0] - Q[0][0] > 0.5) out.push({ side, P: Q, u0: Q[0][0], u1: Q[Q.length - 1][0] }); } return out; }
 export function extDepth(runs, side, u) { for (const r of runs) { if (r.side !== side || u < r.u0 - 0.01 || u > r.u1 + 0.01) continue; for (let k = 0; k < r.P.length - 1; k++) { const a = r.P[k], b = r.P[k + 1]; if (u >= a[0] - 0.01 && u <= b[0] + 0.01) { const t = b[0] - a[0] > 1e-6 ? (u - a[0]) / (b[0] - a[0]) : 0; return a[1] + (b[1] - a[1]) * Math.max(0, Math.min(1, t)); } } } return 0; }
 function extIn(runs, L, W, x, z, wt) { let side, u, d; if (z < 0) { side = 'back'; u = x; d = -z; } else if (z > W) { side = 'front'; u = x; d = z - W; } else if (x < 0) { side = 'left'; u = W - z; d = -x; } else if (x > L) { side = 'right'; u = W - z; d = x - L; } else return true; for (const r of runs) if (r.side === side && u >= r.u0 + (wt || 0) && u <= r.u1 - (wt || 0) && d <= extDepth(runs, side, u) - (wt || 0)) return true; return false; }
+function shapeIn(lay, L, W, runs) { runs = runs || extRuns(lay, L, W); const polys = runs.map(r => { const sf = sideFrame(r.side, L, W); return [sf.at(r.u0, 0)].concat(r.P.map(q => sf.at(q[0], q[1])), [sf.at(r.u1, 0)]); });
+  const IN = (x, z) => (x > 0 && x < L && z > 0 && z < W) || polys.some(P => pinP(P, x, z)); return { polys, IN }; }
+function pinP(P, x, z) { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
+/* 531 (owner: shaped cabin walls white, not in the theme): a joined-area wall is a back wall (plain) only where it stands on the parapet — the planner sends the parapet's inner face (lay.olp, cabin feet) */
+function onParapet(lay, x, z) { const O = lay && lay.olp; if (!Array.isArray(O) || O.length < 3) return true; if (!pinP(O, x, z)) return true; for (let i = 0; i < O.length; i++) { const a = O[i], b = O[(i + 1) % O.length], dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / l2)); if (Math.hypot(x - a[0] - t * dx, z - a[1] - t * dz) < 0.45) return true; } return false; }
 function extWalls(eg, lay, L, W, H, T, WM, runs) {   /* 470: walls only on the outside of the cabin + its joined area (an edge between two parts is inside the room) — on an existing lower wall only the Aerocon above it */
   const polys = runs.map(r => { const sf = sideFrame(r.side, L, W); return [sf.at(r.u0, 0)].concat(r.P.map(q => sf.at(q[0], q[1])), [sf.at(r.u1, 0)]); });
   const pin = (P, x, z) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
   const IN = (x, z) => (x > 0 && x < L && z > 0 && z < W) || polys.some(P => pin(P, x, z)), BK = Array.isArray(lay.blk) ? lay.blk : [];
   const AE = M.aero || (M.aero = new THREE.MeshStandardMaterial({ color: 0xD3CFC6, roughness: 0.92 })), w0 = (lay.inside || {}).walls, SK = w0 && w0.on ? finMat(w0.fin) : mat('puf');
-  const wall = (a, b, y0, m, keep) => { const dx = b[0] - a[0], dz = b[1] - a[1], ln = Math.hypot(dx, dz); if (ln < 0.05 || H - y0 < 0.05) return; const ms = box(eg, ln, H - y0, T, (a[0] + b[0]) / 2, y0 + (H - y0) / 2, (a[1] + b[1]) / 2, m); ms.rotation.y = -Math.atan2(dz, dx); ms.userData.par = 1; if (keep) { ms.userData.keep = 1; ms.name = 'aerocon'; } };
+  const wall = (a, b, y0, m, keep, pr, fi) => { const dx = b[0] - a[0], dz = b[1] - a[1], ln = Math.hypot(dx, dz); if (ln < 0.05 || H - y0 < 0.05) return; if (fi != null && !keep) m = [0, 1, 2, 3, 4, 5].map(i => i === fi ? SK : m);   /* 531: the inside face takes the cabin's inside finish */ const ms = box(eg, ln, H - y0, T, (a[0] + b[0]) / 2, y0 + (H - y0) / 2, (a[1] + b[1]) / 2, m); ms.rotation.y = -Math.atan2(dz, dx); if (pr !== false) ms.userData.par = 1; if (keep) { ms.userData.keep = 1; ms.name = 'aerocon'; } else if (fi != null) ms.userData.inF = fi; };   /* 531: its inside face (the theme dresses only the outside) */
   for (const P of polys) for (let k = 0; k < P.length; k++) { const a = P[k], b = P[(k + 1) % P.length], dx = b[0] - a[0], dz = b[1] - a[1], ln = Math.hypot(dx, dz); if (ln < 0.05) continue;
     const nx = dz / ln, nz = -dx / ln, n = Math.max(1, Math.ceil(ln / 0.5));
     for (let s = 0; s < n; s++) { const t0 = s / n, t1 = (s + 1) / n, p = [a[0] + dx * t0, a[1] + dz * t0], q = [a[0] + dx * t1, a[1] + dz * t1], mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2, i1 = IN(mx + nx * 0.12, mz + nz * 0.12), i2 = IN(mx - nx * 0.12, mz - nz * 0.12); if (i1 === i2) continue;
@@ -273,7 +278,7 @@ function extWalls(eg, lay, L, W, H, T, WM, runs) {   /* 470: walls only on the o
       if (bk) { const qa = [pa[0] - 2 * ox, pa[1] - 2 * oz], qb = [pb[0] - 2 * ox, pb[1] - 2 * oz];   /* 521 (owner): the Aerocon stands on the existing wall, in line with its face (it stood T inside it); inside, the existing wall gets the cabin's inside finish */
         if (bk[4] < H - 0.05) wall(qa, qb, Math.max(0, bk[4]), AE, 1);
         const sx = ox * 0.04 / T, sz = oz * 0.04 / T, dx2 = b[0] - a[0], dz2 = b[1] - a[1], l2 = Math.hypot(dx2, dz2), ms = box(eg, Math.hypot(q[0] - p[0], q[1] - p[1]), H, 0.04, mx + sx / 2, H / 2, mz + sz / 2, SK); ms.rotation.y = -Math.atan2(dz2, dx2); ms.userData.par = 1; ms.userData.keep = 1; }
-      else wall(pa, pb, 0, WM); } } }
+      else wall(pa, pb, 0, WM, 0, onParapet(lay, mx - nx * sg * 0.6, mz - nz * sg * 0.6), sg === 1 ? 5 : 4); } } }
 function extDraw(g, roof, lay, L, W, H, T, WM, FLm, RM) { const runs = extRuns(lay, L, W); if (!runs.length) return; const eg = new THREE.Group(); eg.name = 'ext'; g.add(eg);
   for (const r of runs) { const sf = sideFrame(r.side, L, W), O = [sf.at(r.u0, -0.02)].concat(r.P.map(q => sf.at(q[0], q[1])), [sf.at(r.u1, -0.02)]), sh = new THREE.Shape(); O.forEach((q, k) => k ? sh.lineTo(q[0], q[1]) : sh.moveTo(q[0], q[1])); sh.closePath();
     const slab = (y0, t, m, par) => { const gm = new THREE.ExtrudeGeometry(sh, { depth: t, bevelEnabled: false }); gm.rotateX(Math.PI / 2); const ms = new THREE.Mesh(gm, m); ms.position.y = y0 + t; ms.castShadow = ms.receiveShadow = true; par.add(ms); return ms; };
@@ -315,6 +320,25 @@ function opsOf(lay, side) { return (Array.isArray(lay && lay.wins) ? lay.wins : 
 function opDoor(x) { return x.c === 'd' || (x.c === 'g' && x.t && x.t !== 'gfix'); }
 function opDoors(lay, side) { return opsOf(lay, side).filter(opDoor).map(x => [Math.max(0, +x.u || 0), (+x.u || 0) + (+x.w || 3), x.c === 'g' && x.t !== 'gdoor' ? 2 : 1]); }
 function opHit(lay, side, u0, u1) { return opsOf(lay, side).some(x => (+x.u || 0) < u1 - 0.05 && (+x.u || 0) + (+x.w || 3) > u0 + 0.05); }
+/* 531 (owner: "projection pure mei nahi aa rha"): a fitted / shaped cabin — the projection runs along every outside edge of the whole shape that faces a projection side, not only the box's own side (never over the parapet, a room or the cabin itself) */
+function projShape(pg, lay, L, W, H, dep, pj, FM, RF, XR) {
+  const { polys, IN } = shapeIn(lay, L, W, XR), BK = Array.isArray(lay.blk) ? lay.blk : [], y = H + 0.1, design = pj.design || '', top = /glass/i.test(pj.top || '') ? mat('roofGlass') : mat('poly'), stp = /grid/i.test(design) ? 1.5 : 0.75;
+  const DIR = { front: [0, 1], back: [0, -1], right: [1, 0], left: [-1, 0] }, want = pj.sides.map(sd => DIR[sd]).filter(Boolean), all = [[0, 0], [L, 0], [L, W], [0, W]];
+  const free = (x, z) => !IN(x, z) && !onParapet(lay, x, z) && !BK.some(r => x > r[0] - 0.1 && x < r[2] + 0.1 && z > r[1] - 0.1 && z < r[3] + 0.1);
+  const segs = []; for (const P of [all].concat(polys)) for (let k = 0; k < P.length; k++) { const a = P[k], b = P[(k + 1) % P.length], dx = b[0] - a[0], dz = b[1] - a[1], ln = Math.hypot(dx, dz); if (ln < 0.3) continue;
+    const ux = dx / ln, uz = dz / ln, n = Math.max(1, Math.ceil(ln / 0.25)); let nx = uz, nz = -ux; { const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2; if (IN(mx + nx * 0.12, mz + nz * 0.12) && !IN(mx - nx * 0.12, mz - nz * 0.12)) { nx = -nx; nz = -nz; } }
+    if (!want.some(w => w[0] * nx + w[1] * nz > 0.97)) continue; let run = null;
+    const fin = () => { if (run && run[1] - run[0] > 0.9) segs.push({ A: [a[0] + ux * run[0], a[1] + uz * run[0]], ux, uz, nx, nz, len: run[1] - run[0] }); run = null; };
+    for (let s = 0; s < n; s++) { const t0 = s / n * ln, t1 = (s + 1) / n * ln, tm = (t0 + t1) / 2, px = a[0] + ux * tm, pz = a[1] + uz * tm, ok = IN(px - nx * 0.12, pz - nz * 0.12) && free(px + nx * 0.15, pz + nz * 0.15) && free(px + nx * (dep - 0.1), pz + nz * (dep - 0.1));
+      if (ok) { if (run && Math.abs(run[1] - t0) < 0.01) run[1] = t1; else { fin(); run = [t0, t1]; } } else fin(); } fin(); }
+  if (!segs.length) return true;
+  for (const g of segs) { const cg = { A: g.A, ux: g.ux, uz: g.uz, nx: g.nx, nz: g.nz }, sf = sideFrame('cut', L, W, cg), len = g.len;
+    piece(pg, sf, -0.1, len + 0.1, y - 0.5, y, FM, 0.25, dep + 0.12);
+    for (let u = 0.3; u < len; u += stp) { const [xa, za] = sf.at(u, 0.2), [xb, zb] = sf.at(u, dep + 0.1), m = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.35, 1), RF); m.scale.z = Math.hypot(xb - xa, zb - za); m.position.set((xa + xb) / 2, y - 0.2, (za + zb) / 2); m.lookAt(xb, y - 0.2, zb); if (/slanted/i.test(design)) m.rotateZ(0.6); m.castShadow = true; pg.add(m); }
+    piece(pg, sf, -0.1, len + 0.1, y + 0.02, y + 0.06, top, dep + 0.2, dep / 2);
+    if (/hpl/i.test(pj.under || '')) piece(pg, sf, 0, len, y - 0.62, y - 0.55, mat('hpl'), dep, dep / 2 + 0.1);
+    const lyp = /hpl/i.test(pj.under || '') ? y - 0.645 : y - 0.4; for (let u = Math.min(1.5, len / 2); u < len; u += 3) { const [lx, lz] = sf.at(u, dep / 2 + 0.1), [wx, wz] = sf.at(u, 0.04), l = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.04, 16), mat('light')); l.position.set(lx, lyp, lz); l.userData.pjl = { wx, wz, nx: g.nx, nz: g.nz, solid: false }; pg.add(l); } }
+  return true; }
 function sideFrame(side, L, W, cg) {
   if (side === 'cut' && cg) return { at: (u, o) => [cg.A[0] + cg.ux * u + cg.nx * o, cg.A[1] + cg.uz * u + cg.nz * o], along: 'd', ang: Math.atan2(cg.uz, cg.ux) };
   // front: z = W, x = u (left → right); back: z = 0, x = u; right: x = L, z = W - u (front → back); left: x = 0, z = W - u
@@ -590,7 +614,8 @@ function build(c, lay, opts) {
   const pj = lay.proj; if (pj && Array.isArray(pj.sides)) {
     const dep = +(c.proj && c.proj.depth || 1.5), pg = new THREE.Group(); pg.name = 'proj'; g.add(pg);
     const design = pj.design || '', RF = /wood/i.test(design) ? mat('wood') : FM;
-    for (const side of pj.sides) {
+    const XR = extRuns(lay, L, W), SHP = XR.length ? projShape(pg, lay, L, W, H, dep, pj, FM, RF, XR) : false;
+    for (const side of (SHP ? [] : pj.sides)) {
       const len = side === 'front' || side === 'back' ? L : W, sf = sideFrame(side, L, W), y = H + 0.1;
       piece(pg, sf, -0.1, len + 0.1, y - 0.5, y, FM, 0.25, dep + 0.12);   // fascia beam
       const slat = (u, rot) => { const [xa, za] = sf.at(u, 0.2), [xb, zb] = sf.at(u, dep + 0.1), m = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.35, 1), RF);
@@ -607,7 +632,7 @@ function build(c, lay, opts) {
     // 188: where two projection sides meet, the corner square is built too (fascia, rafters, top, underside, a light)
     const y = H + 0.1, top = /glass/i.test(pj.top || '') ? mat('roofGlass') : mat('poly'), stp = /grid/i.test(design) ? 1.5 : 0.75, D = dep + 0.12;
     for (const [s1, s2] of [['front', 'right'], ['right', 'back'], ['back', 'left'], ['left', 'front']]) {
-      if (!pj.sides.includes(s1) || !pj.sides.includes(s2)) continue;
+      if (SHP || !pj.sides.includes(s1) || !pj.sides.includes(s2)) continue;
       const sx = [s1, s2].includes('right') ? 1 : -1, sz = [s1, s2].includes('front') ? 1 : -1, x0 = sx > 0 ? L : 0, z0 = sz > 0 ? W : 0, cx = x0 + sx * D / 2, cz = z0 + sz * D / 2;
       box(pg, D + 0.25, 0.5, 0.25, x0 + sx * (D + 0.25) / 2, y - 0.25, z0 + sz * D, FM); box(pg, 0.25, 0.5, D + 0.25, x0 + sx * D, y - 0.25, z0 + sz * (D + 0.25) / 2, FM);
       for (let u = 0.3; u < D; u += stp) box(pg, 0.12, 0.35, D, x0 + sx * u, y - 0.2, cz, RF);
