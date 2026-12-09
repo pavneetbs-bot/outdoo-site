@@ -4012,9 +4012,65 @@
       if (a[0] === 'p') { var pos = +a[a.length - 1], id = a[1] + ':' + a.slice(2, -1).join(':'); if (!cbGoTab(pos)) return; S.cbMob = 'c'; S.v2 = true; if (typeof LK2 !== 'undefined') { LK2.sel = id; LK2.tool = ''; LK2.cbAdd = false; } S.sel3 = null; S.psel = a[1] === 'P' ? +a[2] : null; draw(); }
     }, true);
   }
+
+  /* 536 (owner: "sabhi studios mein cabin jaisa"): pergola + every cuOpen customiser — stage tabs + sub-tabs in a floating left panel,
+     Your design on the right (each stage as a card with its summary, Complete the look pieces, price, See my proposal), right-click on look pieces. */
+  function dsTabs(stages, cur, body, go) {
+    dsCss(); cbNlCss(); dsNlCss(); var T = stages.filter(function (st) { return st.k !== 'prop'; }), g = stages[cur] || { t: '' }; DS_HS = 'Step ' + (cur + 1) + ' of ' + T.length + ' · ' + g.t; setTimeout(dsHsSet, 0);
+    var mob = cbMob(), tabs = '<div class="cbt-tabs" role="tablist" aria-label="Customise">' + T.map(function (st) { var i = stages.indexOf(st), dn = i < cur; return '<button type="button" role="tab" aria-selected="' + (i === cur) + '" data-' + go + '="' + esc(st.k) + '" class="' + (i === cur ? 'on' : dn ? 'dn' : '') + '"' + (st.sum ? ' title="' + esc(String(st.sum).replace(/<[^>]*>/g, '')) + '"' : '') + '>' + (dn ? '✓ ' : '') + esc(st.t) + '</button>'; }).join('') + '</div>';
+    var seg = mob ? '<div class="cbt-seg" role="tablist"><button type="button" role="tab" data-dsd="m:c" aria-selected="' + (S.dsMob !== 'd') + '" class="' + (S.dsMob !== 'd' ? 'on' : '') + '">Customise</button><button type="button" role="tab" data-dsd="m:d" aria-selected="' + (S.dsMob === 'd') + '" class="' + (S.dsMob === 'd' ? 'on' : '') + '">Your design</button></div>' : '';
+    var hd = '<button type="button" class="ds-hdl" aria-label="Drag to resize"><i></i></button>';
+    setTimeout(function () { dsDesPut(T, cur, go); }, 0);
+    if (mob && S.dsMob === 'd') return '<div class="ds-g cbt">' + hd + dsLife() + seg + '<div class="cbd-in dsd-in">' + dsDesHtml(T, go, true) + '</div></div>';
+    return '<div class="ds-g cbt">' + hd + dsLife() + seg + tabs + '<div class="ds-aq">' + body + '</div></div>';
+  }
+  function dsGoBtn(go) {
+    var p = go === 'p3s' ? 'p3' : 'cu', a = S.lkChild && p === 'cu' ? 'lksave' : S.fromPlan != null ? 'toplan' : 'done';
+    return '<button type="button" class="cbd-go" data-' + p + '="' + a + '">' + (a === 'lksave' ? 'Save to my design ✓' : a === 'toplan' ? '✓ Done — back to my plan' : 'See my proposal →') + '</button>';
+  }
+  function dsDesHtml(T, go, mob) {
+    var x = PRODS[S.id] || {}, h = '', nm = String(x.n || 'Your design').replace(/ — .*$/, '');
+    T.forEach(function (st, i) { var lk = st.k === 'ctl', sum = String(st.sum || '').replace(/<[^>]*>/g, '');
+      var chips = lk ? lookArr().map(function (e) { var z = PRODS[e.id]; return '<button type="button" class="cbd-c" data-' + go + '="ctl">' + esc(String(z && z.n || e.k).replace(/ — .*$/, '')) + ((+e.n || 1) > 1 ? ' × ' + e.n : '') + '</button>'; }).join('') + '<button type="button" class="cbd-c add" data-' + go + '="ctl">+ Add</button>' : '';
+      h += '<div class="cbd-k' + (i === 0 ? ' on' : '') + '"><button type="button" class="cbd-h" data-' + go + '="' + esc(st.k) + '"><b>' + esc(i === 0 ? nm : st.t) + '</b><span>' + (i === 0 ? esc(st.t) : '') + '</span></button>' + (chips ? '<div class="cbd-cs">' + chips + '</div>' : sum ? '<small class="cbd-e">' + esc(sum) + '</small>' : '<small class="cbd-e">Not set yet</small>') + '</div>'; });
+    return '<div class="cbd-t"><b>Your design</b><small>Tap anything to change it. Its options open on the ' + (mob ? 'Customise tab' : 'left') + '.</small></div><div class="cbd-l1">' + h + '</div><div class="cbd-f"><div class="dsd-pr"></div>' + dsGoBtn(go) + '</div>';
+  }
+  function dsDesPut(T, cur, go) {
+    var ov = document.getElementById(go === 'p3s' ? 'pg3' : 'cuOv'); if (!ov || !S) return; var bd = ov.querySelector('.pg3-bd'); if (!bd) return;
+    ov.classList.add('nl'); var el = bd.querySelector('.pg3-des'); if (!el) { el = document.createElement('aside'); el.className = 'pg3-des'; el.setAttribute('aria-label', 'Your design'); bd.appendChild(el); }
+    el.innerHTML = cbMob() ? '' : dsDesHtml(T, go); dsPrSync(ov);
+    if (!ov._dsObs) { ov._dsObs = 1; try { new MutationObserver(function () { dsPrSync(ov); }).observe(ov.querySelector('.pg3-ft') || ov, { childList: true, subtree: true, characterData: true }); } catch (e) {} }
+    setTimeout(function () { dsSubTabs(ov); }, 0);
+  }
+  function dsPrSync(ov) { var src = ov.querySelector('.pg3-ft .ds-fpr'); [].forEach.call(ov.querySelectorAll('.dsd-pr'), function (d) { var hv = src ? src.innerHTML : ''; if (d.innerHTML !== hv) d.innerHTML = hv; }); }
+  function dsSubTabs(ov) {   // like cbSubTabs, for the pergola / customiser panel
+    var aq = ov.querySelector('.pg3-pn .cbt .ds-aq'); if (!aq || aq.querySelector('.cb-sub')) return;
+    var G = []; [].forEach.call(aq.querySelectorAll('.wz-acc'), function (a) { var g = G[G.length - 1]; if (g && g.last.nextElementSibling === a) { g.l.push(a); g.last = a; } else G.push({ l: [a], last: a }); });
+    G.forEach(function (g) { if (g.l.length < 2) return; var at = function (a) { var hh = a.querySelector('.wz-acch'); return hh && [].filter.call(hh.attributes, function (z) { return /^data-/.test(z.name); })[0]; };
+      if (!g.l.some(function (a) { return a.classList.contains('on'); })) { var a0 = at(g.l[0]), key = a0 ? a0.name + '=' + a0.value : ''; if (a0 && (CB_SUBT.k !== key || Date.now() - CB_SUBT.t > 1500)) { CB_SUBT = { k: key, t: Date.now() }; g.l[0].querySelector('.wz-acch').click(); return; } }
+      var strip = document.createElement('div'); strip.className = 'cb-sub'; strip.setAttribute('role', 'tablist');
+      g.l.forEach(function (a) { var hh = a.querySelector('.wz-acch'), z = at(a), b = document.createElement('button'), on = a.classList.contains('on'); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', on); if (on) b.className = 'on'; else if (z) b.setAttribute(z.name, z.value); var bt = hh.querySelector('b'); b.textContent = (bt || hh).textContent; strip.appendChild(b); a.classList.add('cb-subd'); });
+      g.l[0].parentNode.insertBefore(strip, g.l[0]); });
+  }
+  function dsNlCss() {
+    if (document.getElementById('dsNlCss')) return; var st = document.createElement('style'); st.id = 'dsNlCss';
+    st.textContent = '.pg3-des{display:none}' +
+      '@media(min-width:901px){.pg3-ov.nl .pg3-bd{grid-template-columns:388px minmax(0,1fr) 320px;background:#EDE6DA;position:relative}' +
+      '.pg3-ov.nl .pg3-pn{order:-1;margin:14px 0 80px 16px;border:1px solid #E6DDD0!important;border-bottom:0!important;border-radius:16px 16px 0 0;box-shadow:0 12px 32px rgba(0,0,0,.12);background:#fff;padding:14px 16px 20px!important;min-height:0}' +
+      '.pg3-ov.nl .pg3-st{order:0}.pg3-ov.nl .pg3-des{order:1;display:flex;flex-direction:column;background:#fff;border-left:1px solid #E6DDD0;min-height:0;font-family:Inter,sans-serif}' +
+      '.pg3-ov.nl .pg3-ft{left:16px;right:auto;width:372px;bottom:14px;box-sizing:border-box;border:1px solid #E6DDD0;border-top:1px solid #EFE8DD;border-radius:0 0 16px 16px;box-shadow:0 12px 32px rgba(0,0,0,.12);padding:0;overflow:hidden}' +
+      '.pg3-ov.nl .pg3-ft .ds-fpr{display:none!important}.pg3-ov.nl .pg3-ft .ds-ft{padding:10px 12px!important}' +
+      '.dsd-pr{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;font:12px Inter,sans-serif;color:#6B645B}.dsd-pr span{flex:1}.dsd-pr b{font:700 19px Inter,sans-serif;color:#2E2E2E}.dsd-pr small{flex-basis:100%;font-size:11px}.dsd-pr .ds-lock{width:100%}}' +
+      '.dsd-in .dsd-pr{display:none}';
+    document.head.appendChild(st);
+    document.addEventListener('click', function (e) { var t = e.target; if (!t.closest || !S) return; if (t.closest('.dsd-in') && t.closest('button') && !t.closest('[data-dsd]')) S.dsMob = 'c';
+      var b = t.closest('[data-dsd]'); if (!b) return; e.preventDefault(); e.stopPropagation(); var a = b.getAttribute('data-dsd').split(':');
+      if (a[0] === 'm') { S.dsMob = a[1]; if (document.getElementById('cuOv') && CU.open) cuDraw(); else if (typeof p3Draw === 'function') p3Draw(); var pn = document.querySelector('.pg3-ov .pg3-pn'); if (pn) pn.scrollTop = 0; } }, true);
+  }
   function dsStages(stages, cur, body, go) {
     if (S && S.host) return hostStages(stages, cur, body, go);
     if (S && S.studio && DS_SOLO && go === 'wzgo' && !S.siteEd) return cbTabs(stages, cur, body);   /* 535: cabin studio = tabs on the left, your design on the right */
+    if (S && DS_SOLO && !S.lkChild && (go === 'p3s' || go === 'custg')) return dsTabs(stages, cur, body, go);   /* 536: pergola + every customiser the same way */
     dsCss(); var n = stages.length, g = stages[cur] || { t: '' }; DS_HS = 'Step ' + (cur + 1) + ' of ' + n + ' · ' + g.t; setTimeout(dsHsSet, 0);
     var all = '<div class="ds-aall"><div class="ds-sgs">' + stages.map(function (s, i) {
       if (i === cur) return '<div class="ds-sg cur0"><div class="ds-sgh"><i>●</i><span><b>' + esc(s.t) + '</b><small>You are here</small></span></div></div>';
@@ -4899,7 +4955,10 @@
     var cmOpenP = function (id, x, y) { var lay = S.o.layout, n = +id.slice(2), pl = arr(lay.places)[n]; if (!pl) return; LK2.cbAdd = false; LK2.sel = id; S.sel3 = null; S.psel = n; lk2Paint();
       var dr = pl.key === 'pdoor' || pl.key === 'gdoorp' || DOOR_T.some(function (d) { return d[0] === pl.key; }), it = [['mvc', '✥ Move'], ['cbp:rot', dr ? '⇄ Swing' : '↻ Turn'], ['cbp:del', '🗑 Remove'], ['cbx', '✓ Done']];
       cmMenu(id, CB_SHORT[pl.key] || 'Room', it, x, y, function (a) { S.psel = n; if (a === 'mvc') { LK2.mvOn = true; lk2Paint(); return lk2Say('Drag it now'); } lk2Act(a); }); };
-    var cmOpen = function (id, x, y) { if (/^W:/.test(id)) return cmOpenW(id, x, y); if (/^P:/.test(id)) return cmOpenP(id, x, y); var k = id.slice(2), lay = S.o.layout, pk = ((cbIns(lay).fpos || {})[k] || {}).park, add = /^A_/.test(k), f = (window.Cabin3D.furnOut() || []).filter(function (q) { return q.key === k; })[0];
+    var cmOpenL = function (id, x, y) { var e = lookGet(id.split(':')[0]); if (!e) return; LK2.sel = id; LK2.sz = false; lk2Paint(); var mt = PRODS[e.id] && PRODS[e.id].kind === 'mto' && e.o;   /* 536: Complete the look pieces */
+      var it = [['l:mv', '✥ Move'], ['turn', '↻ Turn']]; if (mt) it.push(['size', '⤢ Resize'], ['cu', '✎ Customise']); it.push(['n:1', '⧉ Copy'], ['del', '🗑 Remove'], ['done', '✓ Done']);
+      cmMenu(id, String(PRODS[e.id] && PRODS[e.id].n || 'Piece').replace(/ — .*$/, ''), it, x, y, function (a) { if (a === 'l:mv') return lk2Say('Drag it where you want it'); lk2Act(a); }); };
+    var cmOpen = function (id, x, y) { if (/^W:/.test(id)) return cmOpenW(id, x, y); if (/^P:/.test(id)) return cmOpenP(id, x, y); if (!/^U:/.test(id)) return cmOpenL(id, x, y); var k = id.slice(2), lay = S.o.layout, pk = ((cbIns(lay).fpos || {})[k] || {}).park, add = /^A_/.test(k), f = (window.Cabin3D.furnOut() || []).filter(function (q) { return q.key === k; })[0];
       LK2.cbAdd = false; LK2.sel = id; S.sel3 = null; S.psel = null; if (LK2.rzK !== k) LK2.rzK = null; lk2Paint(); cmClose();
       var it = []; if (pk) it.push(['cbf:auto', 'Put it back inside']); it.push(['mvc', '✥ Move'], ['cbf:rot', '↻ Turn']); if (!pk && f && f.bw) it.push(['rz', '⤢ Resize']); if (add) it.push(['cbf:copy', '⧉ Copy']); if (add || (lay.use && k === 'ward')) it.push(['cbf:del', '🗑 Remove']); it.push(['cbx', '✓ Done']);
       var m = document.createElement('div'); m.className = 'lk2-cm'; m.innerHTML = '<b>' + esc(cbFN(k)) + '</b>' + it.map(function (q) { return '<button type="button" data-cm="' + q[0] + '">' + q[1] + '</button>'; }).join(''); document.body.appendChild(m);
@@ -4911,7 +4970,7 @@
     var cmClose = function () { [].forEach.call(document.querySelectorAll('.lk2-cm'), function (n) { n.remove(); }); };
     if (!document.getElementById('lk2CmCss')) { var cs = document.createElement('style'); cs.id = 'lk2CmCss'; cs.textContent = '.lk2-cm{position:fixed;z-index:100000;background:#fff;border:1px solid #E2D6C4;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:6px;min-width:170px;display:flex;flex-direction:column;font:13px Inter,sans-serif}.lk2-cm b{padding:6px 10px 4px;font-size:12px;color:#6A6258;font-weight:600}.lk2-cm button{background:none;border:0;text-align:left;padding:9px 10px;border-radius:8px;cursor:pointer;font:inherit;color:#2E2E2E}.lk2-cm button:hover{background:#F6EFE7}'; document.head.appendChild(cs);
       document.addEventListener('pointerdown', function (e) { if (!e.target.closest || !e.target.closest('.lk2-cm')) cmClose(); }, true); document.addEventListener('keydown', function (e) { if (e.key === 'Escape') cmClose(); }); }
-    var pcAt = function (t) { var g = t && t.closest && t.closest('[data-pc]'), id = g && g.getAttribute('data-pc'); return id && /^(U|W|P):/.test(id) ? id : null; };
+    var pcAt = function (t) { var g = t && t.closest && t.closest('[data-pc]'), id = g && g.getAttribute('data-pc'); return id && (/^(U|W|P):/.test(id) || (!/^[BKFA]:/.test(id) && lookGet(id.split(':')[0]))) ? id : null; };
     ov.addEventListener('contextmenu', function (ev) { var id = pcAt(ev.target); ev.preventDefault(); ev.stopPropagation(); if (id) cmOpen(id, ev.clientX, ev.clientY); });
     var lp = null; ov.addEventListener('pointerdown', function (ev) { if (ev.pointerType !== 'touch') return; var id = pcAt(ev.target); if (!id) return; var x = ev.clientX, y = ev.clientY; clearTimeout(lp && lp.t); lp = { x: x, y: y, t: setTimeout(function () { lp = null; LK2.pan = null; LK2.dg = null; LK2.drag = null; try { navigator.vibrate && navigator.vibrate(15); } catch (e) {} cmOpen(id, x, y); }, 520) }; }, true);
     ov.addEventListener('pointermove', function (ev) { if (lp && Math.hypot(ev.clientX - lp.x, ev.clientY - lp.y) > 10) { clearTimeout(lp.t); lp = null; } }, true);
