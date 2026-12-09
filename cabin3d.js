@@ -6,7 +6,7 @@ import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
 import { studioFloor, wall as sWall, person } from './studio3d.js?v=10';
-import { rboxGeo, skyEnv, fxInit, fxRender, fxSize, fxNight, nightTone, nightLights, dressTick, snappy, eveOn, eveOff, LITE } from './real3d.js?v=4';   // 375: the planner's realism in the cabin studio too   // 283: the design studio setting
+import { rboxGeo, skyEnv, fxInit, fxRender, fxSize, fxNight, nightTone, nightLights, dressTick, snappy, eveOn, eveOff, LITE } from './real3d.js?v=5';   // 375: the planner's realism in the cabin studio too   // 283: the design studio setting
 
 const SIDES = ['front', 'right', 'back', 'left'];
 let R = null;   // { renderer, scene, cam, ortho, controls, key, view, group, L, W, H, raf, el }
@@ -131,7 +131,7 @@ function washIn(g, wa, x0, z0, x1, z1, sd, TI, wh, dg) {   /* 364: shower + glas
   if (wa.graf) { const gw = wa.gwall || 'b', y0 = 1, y1 = wh - 0.6, GM = grafMat(), pl = (L2, cx, cz, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(L2, y1 - y0), GM); m.position.set(cx, (y0 + y1) / 2, cz); m.rotation.y = ry; g.add(m); };
     if (gw === 'b') pl(w - 0.2, (fx + bx) / 2, bz + 0.02, 0); else if (gw === 'l') pl(d - 0.2, fx + 0.02, (bz + fz) / 2, Math.PI / 2); else if (gw === 'r') pl(d - 0.2, bx - 0.02, (bz + fz) / 2, -Math.PI / 2); else if (w - dg > 0.6) pl(w - dg - 0.2, fx + (w - dg) / 2, fz - 0.02, Math.PI); }
   if (wa.shower && wa.shower !== 'none') { const sw = Math.min(2.8, w - dg - 0.1), sz0 = fz - Math.min(3, d * 0.45);
-    if (sw > 1.4) { box(g, sw, 0.06, fz - sz0, fx + sw / 2, 0.06, (sz0 + fz) / 2, mat(0xBFC3C6));   // shower tray
+    if (sw > 1.4) { box(g, sw, 0.06, fz - sz0, fx + sw / 2, 0.06, (sz0 + fz) / 2, chevTray(sw, fz - sz0));   // shower tray
       box(g, 0.08, 0.08, 0.7, fx + 0.04, 6.9, (sz0 + fz) / 2, mat('steel')); const hd = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.06, 24), mat('steel')); hd.position.set(fx + 0.6, 6.85, (sz0 + fz) / 2); g.add(hd); box(g, 0.6, 0.05, 0.05, fx + 0.3, 6.9, (sz0 + fz) / 2, mat('steel'));
       const mx = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.1, 16), mat('steel')); mx.rotation.z = Math.PI / 2; mx.position.set(fx + 0.05, 3.6, (sz0 + fz) / 2); g.add(mx);
       if (wa.shower === 'div') { box(g, 0.04, 2.2, 0.06, fx + 0.04, 4.6, (sz0 + fz) / 2 + 0.5, mat('steel')); box(g, 0.12, 0.6, 0.12, fx + 0.1, 5.3, (sz0 + fz) / 2 + 0.5, mat('steel')); }
@@ -883,7 +883,7 @@ function drawPlot(tg, t) {
 // 193j: things around the cabin (sofa, planters, a pergola…) drawn by space3d's own models, loaded the first time they're needed
 let AROUND = null, AROUND_LOADING = false;
 function aroundOn(tg, t, y) {
-  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=384').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
+  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=385').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
   try { const r = AROUND(t.around, { sel: t.asel != null ? t.asel : null, labels: !t.nolab }); r.g.position.y = y; tg.add(r.g); } catch (e) { if (window.console) console.warn(e); }
 }
 function itemAt(hits) { const h = hits[0]; if (!h) return null; let o = h.object, hd = null; while (o) { if (hd == null && o.userData && o.userData.it != null) hd = o; if (o.name === 'planitems') return hd; o = o.parent; } return null; }
@@ -922,14 +922,17 @@ function armchair() { return upRun(2.8, { armL: true, armR: true, seats: 1, fab:
 function rug(w, d) { const g = F(); box(g, w, 0.04, d, 0, 0.06, 0, mat('rug'), false); return g; }
 function plant() { const g = F(); const p = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.42, 1.4, 16), mat('pot')); p.position.y = 0.7; p.castShadow = true; g.add(p);
   [[0, 2.3, 0, 0.9], [0.4, 2.9, 0.2, 0.7], [-0.35, 3.2, -0.2, 0.65], [0.1, 3.7, 0, 0.55]].forEach(([x, y, z, r], j) => { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), mat(j % 2 ? 'leaf' : 'leaf2')); m.position.set(x, y, z); m.castShadow = true; g.add(m); }); return g; }
-function floorLamp() { const g = F(); box(g, 0.08, 5, 0.08, 0, 2.5, 0, mat('blk')); const s = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.65, 0.8, 20, 1, true), mat('lamp')); s.position.y = 5.2; g.add(s); box(g, 0.9, 0.06, 0.9, 0, 0.03, 0, mat('blk')); return g; }
+/* 531 (owner: 'table lamp bas glow, effect nahi'): every lamp shade carries a warm lamp of its own (on at night) */
+function lampLt(g, x, y, z, i) { const l = new THREE.PointLight(0xFFB070, i || 6, 11, 2); l.position.set(x, y, z); l.userData.lampPt = 1; l.visible = !!(R && R.night); g.add(l); return l; }
+function chevTray(w, d) { const m = chevMat().clone(); m.map = m.map.clone(); m.map.needsUpdate = true; m.map.repeat.set(Math.max(0.5, w / 2), Math.max(0.5, d / 2)); return m; }   /* 531: the shower area's floor = the washroom's own chevron tiles */
+function floorLamp() { const g = F(); box(g, 0.08, 5, 0.08, 0, 2.5, 0, mat('blk')); const s = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.65, 0.8, 20, 1, true), mat('lamp')); s.position.y = 5.2; g.add(s); lampLt(g, 0, 5.0, 0, 8); box(g, 0.9, 0.06, 0.9, 0, 0.03, 0, mat('blk')); return g; }
 function deskSet() { const g = F(); at(g, table(5, 2.4, 2.5, 'desk'), 0, -1.05); box(g, 1.9, 1.2, 0.08, 0, 3.25, -1.8, mat('screen')); box(g, 0.2, 0.6, 0.2, 0, 2.85, -1.8, mat('blk')); at(g, chair(), 0, 0.9, Math.PI); return g; }
 function meetSet(w = 6) { const g = F(); at(g, table(w, 3, 2.5, 'oak'), 0, 0); const n = Math.max(2, Math.floor(w / 2.2)); for (let j = 0; j < n; j++) { const x = -w / 2 + w / n * (j + 0.5); at(g, chair(), x, -2.1); at(g, chair(), x, 2.1, Math.PI); } return g; }
 function cafeSet() { const g = F(); const t = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 0.1, 28), mat('oak')); t.position.y = 2.5; t.castShadow = true; g.add(t); box(g, 0.15, 2.5, 0.15, 0, 1.25, 0, mat('blk')); at(g, chair('terra'), 0, -1.7); at(g, chair('terra'), 0, 1.7, Math.PI); return g; }
 function diningSet() { const g = F(); at(g, table(5, 3, 2.5, 'oak'), 0, 0); [-1.6, 0, 1.6].forEach(x => { at(g, chair('fab2'), x, -2.1); at(g, chair('fab2'), x, 2.1, Math.PI); }); return g; }
 function bedSet() { const g = F(); box(g, 5.2, 1.0, 6.6, 0, 0.6, 0.4, mat('oak')); box(g, 5.0, 0.7, 6.3, 0, 1.4, 0.45, mat('linen')); box(g, 5.05, 0.25, 3.2, 0, 1.8, 1.9, mat('fab2'));
   box(g, 1.8, 0.45, 1.0, -1.2, 1.95, -2.2, mat('linen')); box(g, 1.8, 0.45, 1.0, 1.2, 1.95, -2.2, mat('linen')); box(g, 5.6, 3.6, 0.35, 0, 1.8, -2.95, mat('fab'));
-  [-3.5, 3.5].forEach(x => { box(g, 1.4, 1.8, 1.4, x, 0.9, -2.3, mat('oak')); const l = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.45, 0.6, 16), mat('lamp')); l.position.set(x, 2.3, -2.3); g.add(l); }); return g; }
+  [-3.5, 3.5].forEach(x => { box(g, 1.4, 1.8, 1.4, x, 0.9, -2.3, mat('oak')); const l = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.45, 0.6, 16), mat('lamp')); l.position.set(x, 2.3, -2.3); g.add(l); lampLt(g, x, 2.5, -2.0); }); return g; }
 function bedSmall() { const g = F(); box(g, 4.2, 1.0, 6.6, 0, 0.6, 0.3, mat('oak')); box(g, 4.0, 0.7, 6.3, 0, 1.4, 0.35, mat('linen')); box(g, 4.05, 0.25, 3, 0, 1.8, 1.8, mat('fab2')); box(g, 2.6, 0.45, 1.0, 0, 1.95, -2.3, mat('linen')); box(g, 4.6, 3.4, 0.35, 0, 1.7, -3.05, mat('fab')); return g; }
 function wardrobe(ww = 4) { return wardF(ww); }   /* 508: the fancy wardrobe (wardF) everywhere */
 function shelf() { const g = F(); at(g, bookK(4), 0, 1.15); return g; }   /* 439: open shelves, same as the catalogue bookshelf */
@@ -1234,7 +1237,7 @@ function credF(w = 6) { const g = F(), z0 = -1.25, D = 1.6, zc = z0 + D / 2, H =
   box(g, w, H - lg - 0.1, D, 0, lg + (H - lg - 0.1) / 2, zc, W8); const nd = Math.max(2, Math.round(w / 1.5)), dw = (w - 0.1) / nd;
   for (let i = 0; i < nd; i++) { const cx = -w / 2 + 0.05 + dw * (i + 0.5); flutP(g, dw - 0.04, H - lg - 0.3, cx, lg + (H - lg - 0.1) / 2, zc + D / 2 + 0.02, FL); box(g, 0.32, 0.035, 0.06, cx + (i % 2 ? -1 : 1) * (dw / 2 - 0.3), H - 0.5, zc + D / 2 + 0.07, brassM()); }
   rb(g, w + 0.12, 0.1, D + 0.08, 0, H - 0.02, zc, marbleM(), 0.03); box(g, w - 0.4, 0.03, 0.05, 0, lg - 0.03, zc + D / 2 - 0.15, ledM(), false);
-  const lx = -w / 2 + 0.7; cyl(g, 0.22, 0.28, 0.08, lx, H + 0.07, zc, brassM()); cyl(g, 0.03, 0.03, 1.2, lx, H + 0.7, zc, brassM(), 8); cyl(g, 0.35, 0.45, 0.6, lx, H + 1.45, zc, mat('lamp'), 20);
+  const lx = -w / 2 + 0.7; cyl(g, 0.22, 0.28, 0.08, lx, H + 0.07, zc, brassM()); cyl(g, 0.03, 0.03, 1.2, lx, H + 0.7, zc, brassM(), 8); cyl(g, 0.35, 0.45, 0.6, lx, H + 1.45, zc, mat('lamp'), 20); lampLt(g, lx, H + 1.4, zc + 0.3);
   cyl(g, 0.17, 0.12, 0.6, w / 2 - 0.6, H + 0.33, zc, mat(0x1F2A2A), 16); if (w >= 4) { [0x2F4A5A, 0xD9CBB4, 0x8C6D46].forEach((c, i) => box(g, 0.95 - i * 0.08, 0.09, 0.7, 0.2, H + 0.07 + i * 0.09, zc, mat(c))); cyl(g, 0.22, 0.18, 0.12, 0.2, H + 0.34, zc, brassM(), 16); }
   return g; }
 /* TV wall: a fluted walnut back board (8 ft) with an LED cove, the TV on it, open shelves either side with books / vases (7 ft+), a floating fluted low unit with a marble top + light under it. Back at z = -2 */
@@ -1321,7 +1324,7 @@ function foosK() { const g = F(), W8 = mat(0x6B4A33); box(g, 4.6, 0.25, 2.5, 0, 
   for (let k = 0; k < 8; k++) { const x = -1.9 + k * 0.54, r = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 4.2, 8), mat('steel')); r.rotation.x = Math.PI / 2; r.position.set(x, 2.75, 0); g.add(r); const h = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.45, 10), mat('blk')); h.rotation.x = Math.PI / 2; h.position.set(x, 2.75, k % 2 ? 2.3 : -2.3); g.add(h); for (let m = 0; m < 3; m++) box(g, 0.12, 0.4, 0.12, x, 2.55, -0.7 + m * 0.7, mat(k % 2 ? 0xC0392B : 0x2E4E8C)); }
   return g; }
 function showerK(v) { const g = F(), D = v + 2.2, z0 = -D / 2, GL = M.shg || (M.shg = new THREE.MeshPhysicalMaterial({ color: 0xDDEEF2, roughness: 0.05, transmission: 0.6, transparent: true, opacity: 0.32 }));   /* 387: shower area — tray, head, mixer, glass on the open sides */
-  box(g, v, 0.06, v, 0, 0.06, z0 + v / 2, mat(0xBFC3C6)); const hd = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.06, 24), mat('steel')); hd.position.set(0, 6.85, z0 + 0.7); g.add(hd); box(g, 0.05, 0.05, 0.6, 0, 6.9, z0 + 0.35, mat('steel'));
+  box(g, v, 0.06, v, 0, 0.06, z0 + v / 2, chevTray(v, v)); const hd = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.06, 24), mat('steel')); hd.position.set(0, 6.85, z0 + 0.7); g.add(hd); box(g, 0.05, 0.05, 0.6, 0, 6.9, z0 + 0.35, mat('steel'));
   const mx = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.1, 16), mat('steel')); mx.rotation.x = Math.PI / 2; mx.position.set(0, 3.6, z0 + 0.05); g.add(mx); box(g, v, 6.6, 0.03, 0, 3.35, z0 + v, GL).userData.shG = 'f'; box(g, 0.03, 6.6, v * 0.6, v / 2, 3.35, z0 + v * 0.3, GL).userData.shG = 's'; box(g, v, 0.05, 0.05, 0, 6.68, z0 + v, mat('steel')).userData.shG = 'f'; return g; }   /* 523: glass tagged — only when picked, side glass on the open side (roomFurn) */
 function foodPlus(L, k) { const g = foodK(L), z0 = -2.25, top = 3.05, cab = M.pcab || (M.pcab = new THREE.MeshStandardMaterial({ color: 0xE7E1D6, roughness: 0.55 }));   /* 387: counter + wall cabinets, or + hob + chimney */
   if (k === 'cab') { const n = Math.max(1, Math.floor(L / 2)); for (let i = 0; i < n; i++) box(g, 1.95, 2.3, 1.17, -L / 2 + 1 + i * (L / n), top + 3.15, z0 + 0.6, cab); }
@@ -1470,7 +1473,7 @@ function bedK(bw, stools, D) { const g = F(), z0 = -D / 2;   /* 439: upholstered
   rb(g, bw, 0.72, 6.3, 0, 1.28, z0 + 3.7, mat('linen'), 0.16); rb(g, bw + 0.12, 0.2, 3.6, 0, 1.68, z0 + 5.05, mat('fab2'), 0.09); rb(g, bw + 0.14, 0.24, 0.55, 0, 1.73, z0 + 3.3, mat('fab2'), 0.11);
   const np = bw >= 4.5 ? 2 : 1; for (let i = 0; i < np; i++) { const pw = np > 1 ? bw / 2 - 0.25 : bw - 0.7, q = rb(g, pw, 0.5, 1.05, np > 1 ? (i ? 1 : -1) * bw / 4 : 0, 1.85, z0 + 1.05, mat('linen'), 0.22); q.rotation.x = -0.22; }
   rb(g, bw + 0.6, 3.5, 0.45, 0, 1.75, z0 + 0.22, mat('fab'), 0.14); const nb = Math.max(2, Math.round(bw / 1.5)); for (let i = 0; i < nb; i++) rb(g, (bw + 0.5) / nb - 0.06, 2.0, 0.14, -(bw + 0.5) / 2 + (bw + 0.5) / nb * (i + 0.5), 2.35, z0 + 0.5, mat('fab'), 0.06);
-  if (stools) [-1, 1].forEach(sg => { const x = sg * (bw / 2 + 1.0); box(g, 1.4, 1.8, 1.4, x, 0.9, z0 + 0.9, mat('oak')); const l = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.45, 0.6, 16), mat('lamp')); l.position.set(x, 2.3, z0 + 0.9); g.add(l); box(g, 0.06, 0.5, 0.06, x, 1.95, z0 + 0.9, mat('blk')); });
+  if (stools) [-1, 1].forEach(sg => { const x = sg * (bw / 2 + 1.0); box(g, 1.4, 1.8, 1.4, x, 0.9, z0 + 0.9, mat('oak')); const l = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.45, 0.6, 16), mat('lamp')); l.position.set(x, 2.3, z0 + 0.9); g.add(l); lampLt(g, x, 2.5, z0 + 1.2); box(g, 0.06, 0.5, 0.06, x, 1.95, z0 + 0.9, mat('blk')); });
   return g; }
 function tvK(D) { const g = F(), z0 = -D / 2; box(g, 6, 1.5, 1.4, 0, 0.95, z0 + 0.7, mat('oak')); box(g, 5.8, 0.06, 1.3, 0, 1.72, z0 + 0.7, mat('desk')); box(g, 4.4, 2.5, 0.12, 0, 4.0, z0 + 0.08, mat('screen')); return g; }
 function custSet(lay) { if (!lay.use) return [];   /* 385: a cabin's furniture is the catalogue (roomFurn); pods keep their own set */
@@ -1537,11 +1540,12 @@ function staffRoom(fg, lay, W, mark) {   /* 365: the staff room = the strip behi
 function sky(top, bottom) { const cv = document.createElement('canvas'); cv.width = 4; cv.height = 256; const x = cv.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, top); gr.addColorStop(0.62, bottom); gr.addColorStop(1, bottom); x.fillStyle = gr; x.fillRect(0, 0, 4, 256); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; }
 function setNight(md) {   // 420: md = false (day) | true (night) | 'eve' (evening: sunset sky, the lights on)
   const on = !!md, eve = md === 'eve'; R.md = md; R.night = on; const S0 = R.scene; eveOff(R); if (R.envDay) S0.environment = R.envDay; if (R.fog0) S0.fog = R.fog0;
-  S0.background = on ? R.skyN : R.skyD; S0.fog.color.set(on ? 0x1D2638 : 0xEFEDE6);
-  nightLights(R.hemi, R.sun, on, { hemi: 1.1, sun: 2.2, sunC: 0xFFF4E0, gnd: 0xB8AE9C }); S0.environmentIntensity = on ? 0.06 : (R.envDay ? 0.7 : 0.45);   /* 375: the planner's night (moon, dim blue sky, Neutral tone mapping) */
+  S0.background = on ? R.skyN : R.skyD; S0.fog.color.set(on ? 0x2E3852 : 0xEFEDE6);
+  nightLights(R.hemi, R.sun, on, { hemi: 1.1, sun: 2.2, sunC: 0xFFF4E0, gnd: 0xB8AE9C }); S0.environmentIntensity = on ? 0.16 : (R.envDay ? 0.7 : 0.45);   /* 375: the planner's night (moon, dim blue sky, Neutral tone mapping) */
   mat('light').emissiveIntensity = on ? 5 : 1.6; mat('lamp').emissiveIntensity = on ? 4 : 0.6; nightTone(R.renderer, on, 1.05); fxNight(R, on); R.dirty = true;
   if (eve) { const cx = (R.L || 12) / 2, cz = (R.W || 10) / 2; R.sun.position.set(cx + 40, 60, cz + 30); eveOn(R, { x: cx, y: 0, z: cz }, -0.85, 'auto', true); mat('light').emissiveIntensity = 3.5; mat('lamp').emissiveIntensity = 2.8; } else if (R.sunDay) R.sun.position.copy(R.sunDay);
   const n = R.group && R.group.getObjectByName('night'); if (n) n.visible = on && R.view !== 'top';
+  if (R.group) R.group.traverse(o => { if (o.userData && o.userData.lampPt) o.visible = on; });
 }
 
 function ensure(el) {
@@ -1558,7 +1562,7 @@ function ensure(el) {
     const cam = new THREE.PerspectiveCamera(40, 1, 0.1, 1000), ortho = new THREE.OrthographicCamera(-10, 10, 10, -10, 0.1, 1000);
     const controls = new OrbitControls(cam, renderer.domElement); snappy(controls); controls.maxPolarAngle = Math.PI * 0.49; controls.addEventListener('change', () => { if (R && R.active === cam && cam.position.y < 1) cam.position.y = 1; });   // 266: look up from below, never under the floor
     renderer.domElement.style.cssText = 'width:100%;height:100%;display:block;touch-action:none;border-radius:16px';
-    R = { renderer, scene, cam, ortho, controls, sun, hemi, key: '', view: '', group: null, skyD: sky('#BFD8EA', '#F1EEE7'), skyN: sky('#0B1222', '#2B3550'), night: false, md: false, sunDay: sun.position.clone(), fog0: scene.fog };
+    R = { renderer, scene, cam, ortho, controls, sun, hemi, key: '', view: '', group: null, skyD: sky('#BFD8EA', '#F1EEE7'), skyN: sky('#1A2740', '#46506E'), night: false, md: false, sunDay: sun.position.clone(), fog0: scene.fog };
     scene.background = R.skyD;
     const loop = () => { R.raf = requestAnimationFrame(loop); if (!R.el || !R.el.isConnected || R.el.offsetParent === null) return; const mv = R.controls.update() || R.pd; keepNear(); under(); dressTick(R, R.group); fxRender(R, R.scene, R.active || R.cam, mv); };   /* 375: surface detail, AO when still, bloom at night (desktop) */
     loop();

@@ -71,11 +71,11 @@ export function fxNight(host, on) { if (host && host.fx) { host.fx.bl.enabled = 
 // the night look shared by every viewer: Neutral tone mapping keeps a warm lamp warm, a cool moon, a dim blue sky light
 export function nightTone(renderer, on, dayExp) {
   renderer.toneMapping = on && THREE.NeutralToneMapping != null ? THREE.NeutralToneMapping : THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = on ? 0.95 : (dayExp || 1);
+  renderer.toneMappingExposure = on ? 1.1 : (dayExp || 1);   /* 531: night a little lighter */
 }
 export function nightLights(hemi, sun, on, day) {   // day = { hemi, sun, sunC, sky, gnd } to go back to
-  if (hemi) { hemi.intensity = on ? 0.27 : day.hemi; hemi.color.set(on ? 0x4A5A7C : (day.sky || 0xffffff)); hemi.groundColor.set(on ? 0x1E1C1A : (day.gnd || 0xb8ad98)); }
-  if (sun) { sun.intensity = on ? 0.16 : day.sun; sun.color.set(on ? 0x9DB4FF : (day.sunC || 0xffffff)); }
+  if (hemi) { hemi.intensity = on ? 0.62 : day.hemi; hemi.color.set(on ? 0x6B7BA2 : (day.sky || 0xffffff)); hemi.groundColor.set(on ? 0x2E2A26 : (day.gnd || 0xb8ad98)); }
+  if (sun) { sun.intensity = on ? 0.42 : day.sun; sun.color.set(on ? 0xA9BCE8 : (day.sunC || 0xffffff)); }
 }
 
 // 421: the same feel as the planner for every viewer's orbit controls — a short glide (none on phones), move the model with right-drag / two fingers
