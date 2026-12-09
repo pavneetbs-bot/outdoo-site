@@ -325,7 +325,7 @@ function sideFrame(side, L, W, cg) {
 }
 /* 521: runs of a side flush on an existing wall (planner lay.bw) — [u0, u1, its height above the cabin floor, how far its face is outside the cabin's outer line (− = the cabin runs into it)] */
 export function bwRuns(lay, side, len) { return (((lay && lay.bw) || {})[side] || []).map(q => [Math.max(0, +q[0]), Math.min(len, +q[1]), +q[2] || 0, Math.max(-0.35, Math.min(0.35, +q[3] || 0))]).filter(q => q[1] - q[0] > 0.3); }
-function inDep(BW, T, u0, u1) { const q = BW.find(r => u0 >= r[0] - 0.05 && u1 <= r[1] + 0.05); return q ? 0.04 - q[3] : T; }   /* 521: how far in the inside face is — on an existing wall it is that wall's face */
+function inDep(BW, T, u0, u1) { const q = BW.find(r => u0 >= r[0] - 0.05 && u1 <= r[1] + 0.05); return q ? Math.max(T, 0.04 - q[3]) : T; }   /* 521: how far in the inside face is — on an existing wall it is that wall's face */
 function piece(g, sf, a, e, y0, y1, m, t, off = 0) {   // a panel between u = a..e and height y0..y1, thickness t
   const [x0, z0] = sf.at(a, off), [x1, z1] = sf.at(e, off), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, len = Math.abs(e - a);
   if (sf.along === 'd') { const bx = box(g, len, y1 - y0, t, cx, (y0 + y1) / 2, cz, m); bx.rotation.y = -sf.ang; return bx; }   /* 361: the slanted wall */
@@ -408,7 +408,7 @@ function build(c, lay, opts) {
           for (const [p0, p1] of uMinus(a, e, bw)) if (p1 - p0 > 0.04) piece(wg, sf, p0, p1, 0, H, WM, T);
           for (const q of bw) { const p0 = Math.max(a, q[0]), p1 = Math.min(e, q[1]), of = q[3]; if (p1 - p0 <= 0.04) continue;   /* 521 (owner: "aerocon existing wall se flush aage badhe, overlap na kare; andar cabin ki wall jaisi"): the Aerocon stands on the existing wall, its face in line with that wall's face — and inside, that face is finished like a cabin wall (paint / wallpaper / the wall's own 2D) */
             if (q[2] < H - 0.05) { const m = piece(wg, sf0, p0, p1, Math.max(0, q[2]), H, AE, T, of + T / 2); m.userData.keep = 1; m.userData.par = 1; m.name = 'aerocon'; }
-            const sk = piece(wg, sf0, p0, p1, 0, H, WM, 0.04, of - 0.02); sk.userData.bwIn = 1; sk.userData.par = 1; }
+            const sk = of + T >= 0.04 ? piece(wg, sf0, p0, p1, 0, H, WM, of + T, (of - T) / 2) : piece(wg, sf0, p0, p1, 0, H, WM, 0.04, of - 0.02); sk.userData.bwIn = 1; sk.userData.par = 1; }   /* 528 (owner: "aerocon wall alag se bahar nikli, ek wall jaisi nahi"): the lining fills from the existing wall's face to the cabin's own inner wall line — one flat wall with the rest of that side */
           prevSolid = true; prevGl = false; endU = e; endSolid = true; i += sp; continue; } }
       { const ov = OPN.find(q => q[0] < e - 0.2 && q[1] > a + 0.2); if (ov) { const p0 = Math.max(a, ov[0]), p1 = Math.min(e, ov[1]); if (p0 > a + 0.05) piece(wg, sf, a, p0, 0, H, WM, T); if (p1 < e - 0.05) piece(wg, sf, p1, e, 0, H, WM, T); /* 420 (owner: one unit): no post / header where the gap opens — the cabin and its gap are one room */ prevSolid = false; prevGl = false; i += sp; continue; } }   // 332 (owner: "pattiyan kyu"): on a parapet side the post starts at the sill — below it the knee wall hides it   // 329 (owner): MS posts run from the floor on every side, parapet sides too — the glass starts after the frame
       const hb = piece(hits, sf, a + 0.05, e - 0.05, 0, H, mat('hit'), 0.8); hb.userData = { bay: { side, i } }; hb.castShadow = false;
@@ -883,7 +883,7 @@ function drawPlot(tg, t) {
 // 193j: things around the cabin (sofa, planters, a pergola…) drawn by space3d's own models, loaded the first time they're needed
 let AROUND = null, AROUND_LOADING = false;
 function aroundOn(tg, t, y) {
-  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=385').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
+  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=386').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
   try { const r = AROUND(t.around, { sel: t.asel != null ? t.asel : null, labels: !t.nolab }); r.g.position.y = y; tg.add(r.g); } catch (e) { if (window.console) console.warn(e); }
 }
 function itemAt(hits) { const h = hits[0]; if (!h) return null; let o = h.object, hd = null; while (o) { if (hd == null && o.userData && o.userData.it != null) hd = o; if (o.name === 'planitems') return hd; o = o.parent; } return null; }
@@ -1101,7 +1101,7 @@ function wallPolys(c, lay, L, W) { const T = /75/.test(String(lay.panel || '')) 
     for (let i = 0; i < ks.length;) { const sp = spanOf(c, ks[i]); if (ks[i] === 'open' || ks[i] === 'cutx') OP.push([i * bay, Math.min(ln, (i + sp) * bay)]); i += sp; }
     const BW = bwRuns(lay, sd, ln);   /* 521: on an existing wall the inside face is that wall's face */
     for (const [a, b] of uMinus(0, ln, OP)) for (const [a2, b2] of uMinus(a, b, BW)) { const p = sf.at(a2, 0), q = sf.at(b2, 0), m = sf.at(a2, -1); quad(p, q, m[0] - p[0], m[1] - p[1], T); }
-    for (const r of BW) for (const [a, b] of [[r[0], r[1]]]) { const p = sf.at(a, r[3]), q = sf.at(b, r[3]), m = sf.at(a, r[3] - 1); quad(p, q, m[0] - p[0], m[1] - p[1], 0.04); } }
+    for (const r of BW) for (const [a, b] of [[r[0], r[1]]]) { if (0.04 - r[3] <= T) { const p = sf.at(a, 0), q = sf.at(b, 0), m = sf.at(a, -1); quad(p, q, m[0] - p[0], m[1] - p[1], T); continue; } const p = sf.at(a, r[3]), q = sf.at(b, r[3]), m = sf.at(a, r[3] - 1); quad(p, q, m[0] - p[0], m[1] - p[1], 0.04); } }
   if (CG) { const A = CG.A, B = [CG.A[0] + CG.ux * CG.len, CG.A[1] + CG.uz * CG.len]; quad(A, B, -CG.nx, -CG.nz, T); }
   for (const r of extRuns(lay, L, W)) { const sf = sideFrame(r.side, L, W), Q = [sf.at(r.u0, 0)].concat(r.P.map(q => sf.at(q[0], q[1])), [sf.at(r.u1, 0)]);
     for (let k = 0; k + 1 < Q.length; k++) { const dx = Q[k + 1][0] - Q[k][0], dz = Q[k + 1][1] - Q[k][1], l = Math.hypot(dx, dz); if (l < 0.05) continue; let nx = dz / l, nz = -dx / l; const md = [(Q[k][0] + Q[k + 1][0]) / 2, (Q[k][1] + Q[k + 1][1]) / 2];
