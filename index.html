@@ -552,6 +552,7 @@ body.flt-open .ctas,body.cmp-in .ctas{display:none!important}
 /* info graphics (factory / warranty / "Customise & order now") are 4:3 — shown whole, never cropped */
 #pdp img[src*="/img/trust/"]{object-fit:contain!important;background:#F4EEE5}#pdp img[src*="mto-cta"],#lbx img[src*="mto-cta"]{background:#141210}
 .thumbs{display:flex;gap:9px;margin-top:10px}
+.pd-ar{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:12px;padding:13px 14px;border-radius:12px;border:1.5px solid var(--terra);background:#fff;color:var(--terra);font-family:inherit;font-weight:600;font-size:15px;line-height:1.2;cursor:pointer}.pd-ar[hidden]{display:none}.pd-ar:disabled{opacity:.6}.pd-ar small{display:block;font-weight:500;font-size:11.5px;color:#6b665e;margin-top:2px}.pd-ar svg{width:22px;height:22px;flex:none}
 .thumbs .th{width:60px;height:60px;border-radius:10px;border:2px solid transparent;cursor:pointer;overflow:hidden}
 .thumbs .th.on{border-color:var(--terra)}
 .thumbs{overflow-x:auto;scrollbar-width:none}.thumbs .th{flex:0 0 auto}
@@ -2255,6 +2256,7 @@ header{position:static!important}
         <div class="th im"><img loading="lazy" data-img="STOOL" alt=""></div>
         <div class="th im"><img loading="lazy" data-img="CHAIR" alt=""></div>
       </div>
+      <button type="button" class="pd-ar" id="pdAr" hidden onclick="outrrAR()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 3l7.5 4.2v9.6L12 21l-7.5-4.2V7.2z"/><path d="M4.5 7.2L12 11.5l7.5-4.3M12 11.5V21"/></svg><span><span id="pdArT">View in your space</span><small>See its real size through your camera</small></span></button>
     </div>
     <div class="pdp-info">
       <div class="pcard">
@@ -3196,8 +3198,26 @@ function openProduct(id){ window.PDID=id; try{ recentDraw(id); recentPush(id); }
   try{cmpRender(id);}catch(e){console.warn(e)}
   try{const rl=document.getElementById('pdRevList'); if(rl) rl.innerHTML='<p class="rv-none">Loading reviews…</p>'; window.rvPdp&&rvPdp(id);}catch(e){}
   if(x.cz&&window.mtoPdp){try{mtoPdp(id);}catch(e){console.warn(e)}}
+
   showView('pdp');
 }
+/* 540: View in your space (AR) — the product's own 3D model, real size, through the phone camera. iPhone / iPad (AR Quick Look) first. */
+(function(){
+  var AR={url:{},busy:{}}, V='1';
+  function can(){ try{ if(/[?&]ar=1/.test(location.search)) return true; return document.createElement('a').relList.supports('ar'); }catch(e){ return false; } }
+  function has(id){ return /^S9-/.test(id||''); }
+  function lab(t){ var e=document.getElementById('pdArT'); if(e) e.textContent=t; }
+  function prep(id){ if(AR.url[id]) return Promise.resolve(AR.url[id]); if(AR.busy[id]) return AR.busy[id];
+    return AR.busy[id]=import('/ar3d.js?v='+V).then(function(m){ if(!m.arHas(id)) throw new Error('no model'); return m.arUsdz(id); }).then(function(bl){ AR.url[id]=URL.createObjectURL(bl); delete AR.busy[id]; return AR.url[id]; },function(e){ delete AR.busy[id]; throw e; }); }
+  function go(id){ var a=document.createElement('a'); a.setAttribute('rel','ar'); a.setAttribute('download',id+'.usdz'); a.appendChild(document.createElement('img')); a.href=AR.url[id]+'#allowsContentScaling=0'; a.click(); try{ track('ar_view',{sku:id}); }catch(e){} }
+  window.outrrAR=function(){ var id=window.PDID, b=document.getElementById('pdAr'); if(!id||!b) return;
+    if(AR.url[id]){ go(id); return; }
+    b.disabled=true; lab('Getting it ready…');
+    prep(id).then(function(){ b.disabled=false; if(window.PDID!==id) return; lab('Open camera view'); go(id); },function(){ b.disabled=false; lab('View in your space'); try{ toast('Could not make the 3D view — please try again'); }catch(e){} }); };
+  window.outrrArSync=function(id){ var b=document.getElementById('pdAr'); if(!b) return; var on=has(id)&&can(); b.hidden=!on; b.disabled=false; lab('View in your space');
+    if(on) setTimeout(function(){ if(window.PDID===id) prep(id).catch(function(){}); },1200); };
+  var op=window.openProduct; if(typeof op==='function') window.openProduct=openProduct=function(id){ var r=op.apply(this,arguments); try{ window.outrrArSync(id); }catch(e){} return r; };
+})();
 // ---- Buy This Set (089): pieces of one set are separate products sharing set_key ----
 let SETOFF={};
 function setIds(id){const x=PRODS[id]; if(!x||!x.sk) return [];
