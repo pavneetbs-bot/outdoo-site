@@ -4,11 +4,11 @@
 // Rules: nothing goes over the parapet / boundary, nothing sits on another thing or on a block (decking is a floor: things
 // stand on it); railings / gates snap to the edge, wall-type things to the parapet or a block when near. Blocks on the roof
 // move only in step 1. Undo / redo. Saved in this browser (localStorage outrr_plan). Phase 2: pick the real design per item + cart.
-import * as S3 from './space3d.js?v=383';
+import * as S3 from './space3d.js?v=384';
 import { layUrl } from './floorlay.js?v=13';
 import * as P2 from './plan2d.js?v=74';
 import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=5';
-import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=372';
+import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=373';
 import * as TM from './terrace-match.js?v=5';
 import PCL from './vendor/pclip.js?v=1';
 
@@ -128,14 +128,14 @@ async function cloudSave(extra) {
     if (S.sh) { pl.id = S.sh.id; delete pl.name; }
     const r = assistTok() ? await anonRpc('sales_plan_save', { p_token: assistTok(), p: pl }) : S.sh ? await rpc('shared_plan_save', { p: pl }) : await rpc('plan_save', { p: pl });
     if (r && r.id) { S._sync = jst({ site: pl.site, items: pl.items }); S.pid = r.id; if (!S.sh) S.pname = r.name; S.saveErr = ''; S.savedAt = Date.now(); S.dirty = false; save(); S.dirty = true; if (jst({ site: S.site, items: S.items }) === S._sync) unsDrop(); paintSaved(); roBan(); if (first) ev('plan_save', {});  markProp(); propTot(S._E); }
+  } catch (e) { S.saveErr = String(e.message || e); if (window.outrrLimit && window.outrrLimit(S.saveErr)) S.limBlock = true, S.saveErr = 'Not saved — ' + window.outrrLimitText(S.saveErr) + ' Kept on this device.'; const m = /^(.+) is editing this plan right now/.exec(S.saveErr); if (m) { S.ro = m[1]; lockAct = Date.now(); } unsKeep(); paintSaved(); roBan(); } finally { cloudBusy = false; }
+}
 /* 310: the proposal's Premium total goes to the database — the lead moves to the CRM that fits (outrr under ₹10 lakh, LifeWall above),
    and the brand of this proposal follows the lead's side (5% buffer once decided), so the page and the CRM never disagree */
 function propTot(E) { if (!S || !S.pid || S.sh || !E || !(E.p0t > 0)) return; const k = S.pid + ':' + E.p0t; if (S._ptK === k) return; S._ptK = k; const t = assistTok();
   (t ? anonRpc('plan_prop_total', { p_id: S.pid, p_total: E.p0t, p_token: t }) : rpc('plan_prop_total', { p_id: S.pid, p_total: E.p0t }))
     .then(r => { const sd = r && r.side ? r.side : null; if (sd !== (S._side || null)) { S._side = sd; if ((sd === 'lifewall') !== !!E.lw && document.getElementById('ppRoot')) propPaint(); } })
     .catch(() => { S._ptK = null; }); }
-  } catch (e) { S.saveErr = String(e.message || e); if (window.outrrLimit && window.outrrLimit(S.saveErr)) S.limBlock = true, S.saveErr = 'Not saved — ' + window.outrrLimitText(S.saveErr) + ' Kept on this device.'; const m = /^(.+) is editing this plan right now/.exec(S.saveErr); if (m) { S.ro = m[1]; lockAct = Date.now(); } unsKeep(); paintSaved(); roBan(); } finally { cloudBusy = false; }
-}
 function paintSaved() { const el = document.getElementById('plSv'); if (!el || !S) return;
   if (S.sh || S.ro) { const sh = S.sh;   // 224: a plan shared with me / someone else editing my plan
     el.innerHTML = (sh ? `<span title="Shared with you">${esc(S.pname || 'Shared plan')} · ${assistTok() ? 'team mode' : 'shared by ' + esc(sh.owner)} · ${sh.role === 'edit' ? 'can edit' : 'view only'}</span>` : `<span>✓ ${esc(S.pname || 'Saved')}</span>`) +
@@ -4125,12 +4125,18 @@ function vw2d() { const box = EL.querySelector('.pl-3d'); if (!box) return; let 
   const P = S.vwPts || []; if (S.vwMs && P.length) { const NS = 'http://www.w3.org/2000/svg', el = (n, a) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); sv.appendChild(e); return e; }, s = Math.max(+t.pw || 30, +t.pd || 40) / 60;
     P.forEach(p => el('circle', { cx: p.x, cy: p.z, r: s * 0.7, fill: '#C26445' }));
     if (P.length === 2) { el('line', { x1: P[0].x, y1: P[0].z, x2: P[1].x, y2: P[1].z, stroke: '#C26445', 'stroke-width': s * 0.35, 'stroke-dasharray': s + ' ' + s * 0.6 }); const L = Math.hypot(P[1].x - P[0].x, P[1].z - P[0].z), tx = el('text', { x: (P[0].x + P[1].x) / 2, y: (P[0].z + P[1].z) / 2 - s * 1.2, 'text-anchor': 'middle', 'font-size': s * 2.4, 'font-weight': 700, fill: '#9B3E22', stroke: '#fff', 'stroke-width': s * 0.5, 'paint-order': 'stroke' }); tx.textContent = fiTxt(L); } }
-  sv.onpointerdown = e => { if (!S.vwMs) return; const q = P2.toFt(sv, e); if (!q) return; const P0 = S.vwPts || []; S.vwPts = P0.length >= 2 ? [q] : P0.concat([q]); vw2d(); }; }
+  sv.onpointerdown = e => { if (!S.vwMs) { const g = e.target.closest && e.target.closest('[data-it]'), i = g ? +g.getAttribute('data-it') : -1, it = S.items[i]; if (it && (it.cat === 'cabin' || it.pod) && !it.old) { S.vw2 = false; vwAct(['vw', 'in', String(i)]); } return; }   /* 530: a tap on a cabin in the 2D opens it in 3D, roof off */ const q = P2.toFt(sv, e); if (!q) return; const P0 = S.vwPts || []; S.vwPts = P0.length >= 2 ? [q] : P0.concat([q]); vw2d(); }; }
 /* 505 (owner): what a client sees on a shared design / proposal — "made on LifeWall Group's tool, free; detailed design after the token payment". Planner only, never for our team (CSS hides it under body.assist / .team-login / .vw-team), ✕ hides it on that device for that plan. */
 function madeKey() { return 'outrr_made_x_' + ((S.sh && S.sh.id) || S.pid || 'p'); }
 function madeHtml(cls) { try { if (localStorage.getItem(madeKey())) return ''; } catch (e) {} if (assistTok()) return ''; return `<div class="vw-made ${cls || ''}"><button type="button" class="vw-made-x" data-made-x aria-label="Close">✕</button>Made on <b>LifeWall Group’s</b> proprietary design tool — free of cost.<span>Detailed design will be done by a dedicated architect after the token payment.</span></div>`; }
 function madePut(box, cls, after) { if (!box) return; const old = (after ? box.parentNode : box).querySelector('.vw-made'); if (old) old.remove(); const h = madeHtml(cls); if (!h) return; if (!document.getElementById('vwMadeCss')) { const st = document.createElement('style'); st.id = 'vwMadeCss'; st.textContent = `.vw-made{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:6;width:max-content;max-width:min(620px,calc(100% - 24px));background:rgba(28,26,24,.8);color:#fff;border-radius:12px;padding:9px 34px 9px 14px;font:500 12.5px/1.45 Inter,system-ui,sans-serif;text-align:center;backdrop-filter:blur(6px)}.vw-made b{font-weight:700}.vw-made span{display:block;opacity:.82;font-weight:400;font-size:11.5px;margin-top:2px}.vw-made-x{position:absolute;top:5px;right:6px;width:24px;height:24px;border:0;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;font-size:11px;line-height:24px;cursor:pointer;padding:0}.vw-made.inl{position:relative;left:auto;bottom:auto;transform:none;width:auto;max-width:none;margin:10px 0 0;text-align:left;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);color:#e9e4dc}.vw-made.ft{position:relative;left:auto;bottom:auto;transform:none;width:auto;max-width:none;margin:0 0 6px;text-align:left;font-size:11.5px;padding:8px 32px 8px 12px}.vw-made.ft span{font-size:11px}body.assist .vw-made,body.team-login .vw-made,body.vw-team .vw-made{display:none!important}@media (max-width:760px){.pl-3d>.vw-made{display:none}#plFt:has(.vw-made.ft) .vw-ft{display:none}.vw-made.ft{flex:1 1 100%;width:100%;box-sizing:border-box}}@media (min-width:761px){.vw-made.ft{display:none}}`; document.head.appendChild(st); } if (after) box.insertAdjacentHTML('afterend', h); else box.insertAdjacentHTML('beforeend', h); }
 document.addEventListener('click', e => { const x = e.target.closest && e.target.closest('[data-made-x]'); if (!x) return; e.preventDefault(); e.stopPropagation(); try { localStorage.setItem(madeKey(), '1'); } catch (er) {} document.querySelectorAll('.vw-made').forEach(n => n.remove()); }, true);
+/* 530 (owner): customers don't find the roof-off button - tap a cabin in 3D / 2D; a chip says which one is open with 'Roof back on'; a one-time hint */
+function vwInChip() { const box = EL.querySelector('.pl-3d'); if (!box) return; let c = box.querySelector('.vw-inc'); const it = S.vwIn != null ? S.items[S.vwIn] : null;
+  if (!document.getElementById('vwIncCss')) { const st = document.createElement('style'); st.id = 'vwIncCss'; st.textContent = '.vw-inc{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:8px;background:rgba(46,46,46,.92);color:#fff;border-radius:999px;padding:6px 6px 6px 14px;font:600 13px Inter,Arial,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.25);max-width:calc(100% - 24px)}.vw-inc button{border:0;border-radius:999px;background:#C26445;color:#fff;font:700 13px Inter,Arial,sans-serif;padding:7px 12px;cursor:pointer;white-space:nowrap}.vw-inc span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vw-inh{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:6;background:#C26445;color:#fff;border-radius:999px;padding:10px 18px;font:700 14px Inter,Arial,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.25);pointer-events:none;transition:opacity .5s;white-space:nowrap}'; document.head.appendChild(st); }
+  if (!it || S.wt) { if (c) c.remove(); } else { if (!c) { c = document.createElement('div'); c.className = 'vw-inc'; box.appendChild(c); } const n = it.nm || (CAT[it.cat] || {}).t || 'Cabin'; c.innerHTML = `<span>Inside: ${esc(n)}</span><button type="button" data-pl="vw:in:${S.vwIn}">\u2302 Roof back on</button>`; }
+  if (S._vwHint || S.wt || S.vwEnd || !S.items.some(o => o && (o.cat === 'cabin' || o.pod) && !o.old)) return; S._vwHint = true; let seen = false; try { seen = !!localStorage.getItem('outrr_vw_inhint'); localStorage.setItem('outrr_vw_inhint', '1'); } catch (e) {} if (seen) return;
+  setTimeout(() => { const b = EL.querySelector('.pl-3d'); if (!b || S.vwIn != null) return; const h = document.createElement('div'); h.className = 'vw-inh'; h.textContent = 'Tap any cabin to see inside'; b.appendChild(h); setTimeout(() => { h.style.opacity = '0'; setTimeout(() => h.remove(), 600); }, 6000); }, 1500); }
 function vwDraw() {
   EL.classList.add('pl-vw'); document.body.classList.add('vw-on'); document.body.classList.toggle('vw-team', !!assistTok()); const su = S.su || {};
   if (S.vwOwnTh === undefined) S.vwOwnTh = su.thm || su.theme || null;
@@ -4138,12 +4144,12 @@ function vwDraw() {
   document.getElementById('plPn').innerHTML = S.vwEnd ? `<div class="vw-pn"><div class="vw-ey">View only</div><h3>This share has ended</h3><p>${esc(S.vwEnd)}</p></div>` : vwPanel();
   document.getElementById('plFt').innerHTML = '<p class="vw-ft">View only — this design can\'t be changed, copied or downloaded here.</p>';
   { const v = document.getElementById('plV23'); if (v) v.innerHTML = ''; }
-  document.getElementById('plZ').innerHTML = S.vwEnd ? '' : vwTools(); paintSaved(); vwWm(); vw2d(); vwBar(); vwFsBar();
+  document.getElementById('plZ').innerHTML = S.vwEnd ? '' : vwTools(); paintSaved(); vwWm(); vw2d(); vwBar(); vwFsBar(); vwInChip();
   const box = EL.querySelector('.pl-3d'); if (box) box.classList.toggle('vw-end', !!S.vwEnd);
   if (!S.vwEnd) { if (box) { if (getComputedStyle(box).position === 'static') box.style.position = 'relative'; madePut(box); } madePut(document.getElementById('plFt'), 'ft'); const ft = document.getElementById('plFt'), m = ft && ft.querySelector('.vw-made'); if (m) ft.insertBefore(m, ft.firstChild); }   /* 505 */
   if (!MPLH && innerWidth <= 760) EL.style.setProperty('--plh', '44dvh');   /* 440 (owner): phones — the viewer opens with its sheet up (See inside + themes in view) */
   if (S.vwEnd) return;
-  try { S3.show(document.getElementById('pl3d'), { creepers: crOn(), site: S.site, items: vwItems(), roofOff: S.vwIn != null || !!S.wtRoof, sel: S.sel, cabinCfg, cabinLay, pergolaSku: 'MTO-PG-OV', noDrag: true, theme: su.theme || 'natural', fmix: su.fmix, night: S.night || false, labels: !!S.lab || !!S.wtLab }, { view: S.view }); } catch (e) { if (window.console) console.warn(e); }
+  try { S3.show(document.getElementById('pl3d'), { creepers: crOn(), site: S.site, items: vwItems(), roofOff: S.vwIn != null || !!S.wtRoof, sel: S.sel, cabinCfg, cabinLay, pergolaSku: 'MTO-PG-OV', noDrag: true, vwHint: !S.wt, theme: su.theme || 'natural', fmix: su.fmix, night: S.night || false, labels: !!S.lab || !!S.wtLab }, { view: S.view }); } catch (e) { if (window.console) console.warn(e); }
   vwPoll(); if (!S.vwTourDone) { S.vwTourDone = true; let seen = false; try { seen = !!localStorage.getItem('outrr_vw_tour'); } catch (e) {} if (!seen) setTimeout(() => vwTour(0), 700); }
 }
 /* 461 (owner): eye level is the live view — the water runs and the leaves move (space3d), with the sound of water and the theme's music. Nothing plays outside eye level; 🔊 mutes it (kept on the device). */
@@ -4282,7 +4288,7 @@ function vwAct(a) {   // the viewer's buttons; true = draw again
 const VW_TOUR = [['pl3d', 'Turn and zoom', 'Drag with one finger to turn the view, pinch or scroll to zoom. ⌖ brings the whole space back.'],
   ['vwT2', '2D layout', 'The plan from the top, with the sizes of everything on it.'], ['vwTm', 'Measure', 'On the 2D layout, tap any two points to see the distance between them.'],
   ['vwTe', 'Eye level', 'Stand on the terrace and look around, as you would in person. ‹ › moves you to the next spot.'], ['vwTn', 'Day, evening and night', 'See it at sunset and after dark, with the lights on.'],
-  ['.vw-th', 'Themes', 'Try the space in other themes. ★ is the designer\'s pick — your choice here changes only your screen.'], ['.vw-in', 'See inside', 'Take the roof off a cabin and look inside it — or go in at eye level.']];
+  ['.vw-th', 'Themes', 'Try the space in other themes. ★ is the designer\'s pick — your choice here changes only your screen.'], ['.vw-in', 'See inside', 'Tap any cabin (on the 3D or the 2D) to take its roof off and look inside — or use these buttons.']];
 function vwTour(n) { let d = EL.querySelector('.vw-tour'); const done = () => { if (d) d.remove(); try { localStorage.setItem('outrr_vw_tour', '1'); } catch (e) {} };
   const L = VW_TOUR.filter(s => s[0][0] === '.' ? EL.querySelector(s[0]) : document.getElementById(s[0])); if (n < 0 || n >= L.length) return done();
   const s = L[n], tg = s[0][0] === '.' ? EL.querySelector(s[0]) : document.getElementById(s[0]); if (!d) { d = document.createElement('div'); d.className = 'vw-tour'; EL.appendChild(d); }
@@ -4512,7 +4518,7 @@ window.outrrSuDo = code => suDo(code);   /* test hook */ window.outrrDraw = () =
 window.outrrSuDo = code => suDo(code);   /* test hook */
 window.outrrClash = i => { const it = S.items[i]; return { c: clashes(it, i), why: whyNot(it, i), r: rectI(it), b: it.cat === 'cabin' ? cabBodyR(it) : null, ex: it.ex }; };   /* 437 test hook */
 window.outrrCabBw = (i, z) => { const it = S.items[i]; if (z != null) it.z = z; cabWalls(it); return { bw: it.layout.bw, b: cabBodyR(it), z: it.z }; };   /* 444 test hook */
-window.outrrFn = () => ({ parRuns, splitPar, attach, par526, SCREEN_STOP, cabHid, rectI, cabBodyR, cabNoPl, clashes, whyNot, cabCj, cabFixAll, S, S3, pickCard, suPlan, cabDoorNote, ofinHtml, cabSidesHtml, cabFitSpace, fitGrid, fitSnapT, fitRect, fitComp, fitFill, cabinFoot, inside, cabParts, fitTrim, shpInit, shpApply, fitPA, shpOn, cpWant, ipWant, msOn, vwOn, edOn, rpWant, rpSync });   /* tests: geometry helpers */
+window.outrrFn = () => ({ parRuns, splitPar, attach, par526, SCREEN_STOP, cabHid, rectI, cabBodyR, cabNoPl, clashes, whyNot, cabCj, cabFixAll, S, S3, pickCard, suPlan, cabDoorNote, ofinHtml, cabSidesHtml, cabFitSpace, fitGrid, fitSnapT, fitRect, fitComp, fitFill, cabinFoot, inside, cabParts, fitTrim, shpInit, shpApply, fitPA, shpOn, cpWant, ipWant, msOn, vwOn, edOn, rpWant, rpSync, on3d });   /* tests: geometry helpers */
 window.outrrDrop = (i, x, z) => { const it = S.items[i], G = grpOf(i); S.sel = i; SUD = { mv: true, drag: true, G, xs: G.map(j => [S.items[j].x, S.items[j].z]), dx: r2(x - it.x), dz: r2(z - it.z) }; S._noPaint = true; try { suUp0(); } finally { S._noPaint = false; } const o = S.items[i]; return [S.msg, o && [o.x, o.z, o.rot, o.w, o.d, JSON.stringify(o.ex)]]; };   /* 385 test hook: a 2D drop */
 window.outrrMv3 = (i, x, z) => { S.mv3 = true; S.sel = i; const r = move3d(i, x, z); draw(true); return [r, S.msg, S.items[S.sel] && [S.items[S.sel].x, S.items[S.sel].z, S.items[S.sel].rot]]; };   /* test hook */
 function moveItem(i, x, z) { const it = S.items[i]; if (!it || it.lock || att(it)) return false; const keep = JSON.stringify(it); it.x = x; it.z = z; if (!settle(it, i, [x, z])) { Object.assign(it, JSON.parse(keep)); S.msg = 'It doesn\'t fit there'; }
@@ -4520,7 +4526,10 @@ function moveItem(i, x, z) { const it = S.items[i]; if (!it || it.lock || att(it
   else if (CAT[it.cat] && CAT[it.cat].kind === 'wall' && !it.wside && it.on && it.on.side) it.wside = it.on.side;   // a panel put on a parapet stays on it
   S.sel = i; return true; }
 function on3d(ev) {
-  if (vwOn()) { if (ev.t === 'sel') { S.sel = ev.i; draw(false); } return; }   // 400: the viewer only picks
+  if (vwOn()) { if (ev.t === 'sel') { if (S.wt) return; const it = ev.i != null ? S.items[ev.i] : null;   /* 530 (owner): a tap on a cabin takes its roof off; a tap on open ground puts it back */
+      if (it && (it.cat === 'cabin' || it.pod) && !it.old) { if (S.vwIn !== ev.i) vwAct(['vw', 'in', String(ev.i)]); return; }
+      if (ev.i == null && S.vwIn != null) { vwAct(['vw', 'in', String(S.vwIn)]); draw(false); return; }
+      S.sel = ev.i; draw(false); } return; }   // 400: the viewer only picks
   const t = S.site; S.msg = '';
   if (ev.t === 'block') { const b = t.blocks[ev.i]; if (!b || b.lock) return; const keep = { x: b.x, z: b.z, side: b.side }; b.x = ev.x; b.z = ev.z;
     if (keep.side && keep.side !== 'free') b.side = keep.side; else b.side = b.x <= PAR + 1 ? 'left' : b.x + b.w >= t.pw - PAR - 1 ? 'right' : b.z <= PAR + 1 ? 'back' : b.z + b.d >= t.pd - PAR - 1 ? 'front' : 'free'; wallB(t, b, b.side);
