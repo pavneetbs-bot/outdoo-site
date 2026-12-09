@@ -3203,9 +3203,9 @@ function openProduct(id){ window.PDID=id; try{ recentDraw(id); recentPush(id); }
 }
 /* 540: View in your space (AR) — the product's own 3D model, real size, through the phone camera. iPhone / iPad (AR Quick Look) first. */
 (function(){
-  var AR={url:{},busy:{}}, V='1';
+  var AR={url:{},busy:{}}, V='2';
   function can(){ try{ if(/[?&]ar=1/.test(location.search)) return true; return document.createElement('a').relList.supports('ar'); }catch(e){ return false; } }
-  function has(id){ return /^S9-/.test(id||''); }
+  function has(id){ return /^S9-|^MTO-PG-/.test(id||''); }
   function lab(t){ var e=document.getElementById('pdArT'); if(e) e.textContent=t; }
   function prep(id){ if(AR.url[id]) return Promise.resolve(AR.url[id]); if(AR.busy[id]) return AR.busy[id];
     return AR.busy[id]=import('/ar3d.js?v='+V).then(function(m){ if(!m.arHas(id)) throw new Error('no model'); return m.arUsdz(id); }).then(function(bl){ AR.url[id]=URL.createObjectURL(bl); delete AR.busy[id]; return AR.url[id]; },function(e){ delete AR.busy[id]; throw e; }); }
@@ -3214,7 +3214,7 @@ function openProduct(id){ window.PDID=id; try{ recentDraw(id); recentPush(id); }
     if(AR.url[id]){ go(id); return; }
     b.disabled=true; lab('Getting it ready…');
     prep(id).then(function(){ b.disabled=false; if(window.PDID!==id) return; lab('Open camera view'); go(id); },function(){ b.disabled=false; lab('View in your space'); try{ toast('Could not make the 3D view — please try again'); }catch(e){} }); };
-  window.outrrArSync=function(id){ var b=document.getElementById('pdAr'); if(!b) return; var on=has(id)&&can(); b.hidden=!on; b.disabled=false; lab('View in your space');
+  window.outrrArSync=function(id){ var b=document.getElementById('pdAr'); if(!b) return; var on=has(id)&&can(); b.hidden=!on; b.disabled=false; lab('View in your space'); var sm=b.querySelector('small'); if(sm) sm.textContent=/^MTO-PG-/.test(id||'')?'12 × 10 ft, 9 ft high — real size through your camera':'See its real size through your camera';
     if(on) setTimeout(function(){ if(window.PDID===id) prep(id).catch(function(){}); },1200); };
   var op=window.openProduct; if(typeof op==='function') window.openProduct=openProduct=function(id){ var r=op.apply(this,arguments); try{ window.outrrArSync(id); }catch(e){} return r; };
 })();

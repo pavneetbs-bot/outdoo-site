@@ -3,10 +3,13 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { USDZExporter } from './vendor/three/USDZExporter.js';
 import { rtsHas, rtsModel, isLamp, DIM } from './rts3d.js?v=3';
+import { pergolaModel, PERGOLA_SKUS } from './pergola3d.js?v=350';
 
 const FT = 0.3048;
-export function arHas(sku) { return rtsHas(sku) && !isLamp(sku); }
-export function arSize(sku) { const d = DIM[sku]; return d ? { w: d[0], d: d[1], h: d[2] } : null; }
+const PG = new Set(PERGOLA_SKUS), PG_O = { l: 12, w: 10, height: '9', colour: 'Black' };   // pergola: a usual 12 x 10 ft, 9 ft clear — for size and shape before customising
+const isPg = sku => PG.has(sku);
+export function arHas(sku) { return isPg(sku) || (rtsHas(sku) && !isLamp(sku)); }
+export function arSize(sku) { if (isPg(sku)) return { w: PG_O.l, d: PG_O.w, h: +PG_O.height }; const d = DIM[sku]; return d ? { w: d[0], d: d[1], h: d[2] } : null; }
 
 // only what an AR file can carry: plain solid meshes (no glow sprites, flames, night-only washes)
 function clean(g) {
@@ -16,7 +19,7 @@ function clean(g) {
     if (o.isSprite || o.isLight || o.isLine || o.isPoints) { out.push(o); return; }
     if (!o.isMesh) return;
     const m = o.material;
-    if (!m || Array.isArray(m) || !m.isMeshStandardMaterial) { out.push(o); return; }
+    if (!m || Array.isArray(m) || !m.isMeshStandardMaterial || m.visible === false || o.visible === false) { out.push(o); return; }
     if (o.userData && (o.userData.nightOnly || o.userData.lbl)) { out.push(o); return; }
     if (m.blending === THREE.AdditiveBlending || (m.emissive && m.emissiveIntensity > 1)) { out.push(o); return; }
   });
@@ -39,9 +42,9 @@ function flip(g0) {
   const nm = g.attributes.normal; if (nm) { const a = nm.array; for (let i = 0; i < a.length; i++) a[i] = -a[i]; nm.needsUpdate = true; }
   return g;
 }
-export function arModel(sku) {
+export function arModel(sku, o) {
   if (!arHas(sku)) return null;
-  const m = rtsModel(sku); if (!m) return null;
+  const m = isPg(sku) ? pergolaModel(sku, Object.assign({}, PG_O, o || {})).g : rtsModel(sku); if (!m) return null;
   clean(m);
   const root = new THREE.Group(); root.add(m);
   // stand it on the floor, centred
@@ -52,8 +55,8 @@ export function arModel(sku) {
   root.updateMatrixWorld(true);
   return root;
 }
-export async function arUsdz(sku) {
-  const root = arModel(sku); if (!root) throw new Error('No 3D model for this product yet');
+export async function arUsdz(sku, o) {
+  const root = arModel(sku, o); if (!root) throw new Error('No 3D model for this product yet');
   const scene = new THREE.Scene(); scene.add(root); scene.updateMatrixWorld(true);
   const buf = await new USDZExporter().parseAsync(scene, { quickLookCompatible: true, maxTextureSize: 1024, ar: { anchoring: { type: 'plane' }, planeAnchoring: { alignment: 'horizontal' } } });
   return new Blob([buf], { type: 'model/vnd.usdz+zip' });
