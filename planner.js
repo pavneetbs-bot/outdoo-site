@@ -4,11 +4,11 @@
 // Rules: nothing goes over the parapet / boundary, nothing sits on another thing or on a block (decking is a floor: things
 // stand on it); railings / gates snap to the edge, wall-type things to the parapet or a block when near. Blocks on the roof
 // move only in step 1. Undo / redo. Saved in this browser (localStorage outrr_plan). Phase 2: pick the real design per item + cart.
-import * as S3 from './space3d.js?v=391';
+import * as S3 from './space3d.js?v=392';
 import { layUrl } from './floorlay.js?v=13';
 import * as P2 from './plan2d.js?v=74';
 import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=5';
-import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=380';
+import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=381';
 import * as TM from './terrace-match.js?v=5';
 import PCL from './vendor/pclip.js?v=1';
 
@@ -4116,10 +4116,21 @@ function vwPanel() { const su = S.su || {}, sh = S.sh, own = S.vwOwnTh, cur = su
   if (S.cm) cmCss();
   return `<div class="vw-pn"><div class="vw-ey">${tmv ? 'Team mode · view only' : S.cm ? 'Your design · from LifeWall' : 'View only · shared by ' + esc(sh.owner || 'the owner')}</div><h3>${esc(S.pname || 'Shared plan')}</h3>` +
     `<p class="vw-till">${tmv ? 'Opened from the admin — use Open there to make changes' : (S.vwTill ? 'You can view it till ' + esc(vwDate(S.vwTill)) : 'No end date') + ' · changes by ' + esc(sh.owner || 'the owner') + ' show here by themselves'}</p><div class="vw-upd" id="vwUpd">${S.vwMsg ? esc(S.vwMsg) : ''}</div>` +
-    `<h4>Watch it</h4><div class="vw-cb"><button type="button" class="vw-in${S.vwFs ? ' on' : ''}" data-pl="vw:fs"><i>⛶</i>${S.vwFs ? 'Exit full screen' : 'Full screen'}</button><button type="button" class="vw-in${S.vwLive ? ' on' : ''}" data-pl="vw:live"><i>✨</i>${S.vwLive ? 'Live view on — turn off' : 'Live view (water, plants, music)'}</button><button type="button" class="vw-in${S.wt ? ' on' : ''}" data-pl="${S.wt ? 'wt:stop' : 'wt:play'}"><i>▶</i>${S.wt ? 'Stop walkthrough' : 'Play walkthrough'}</button></div>` +   /* 533 (owner): See inside / Layout & sizes buttons gone; Full screen, Live view, Play walkthrough here */
+    (vwCust() ? `<h4>Light</h4><div class="vw-th vw-tod">${[['day', '☀️', 'Day', false], ['eve', '🌇', 'Evening', 'eve'], ['night', '🌙', 'Night', true]].map(z => `<button type="button" data-pl="vw:tod:${z[0]}" class="${(S.night || false) === z[3] ? 'on' : ''}">${z[1]} ${z[2]}</button>`).join('')}</div><small class="vw-sm">The live view and the walkthrough play in the light and theme you pick.</small>` : `<h4>Watch it</h4><div class="vw-cb"><button type="button" class="vw-in${S.vwFs ? ' on' : ''}" data-pl="vw:fs"><i>⛶</i>${S.vwFs ? 'Exit full screen' : 'Full screen'}</button><button type="button" class="vw-in${S.vwLive ? ' on' : ''}" data-pl="vw:live"><i>✨</i>${S.vwLive ? 'Live view on — turn off' : 'Live view (water, plants, music)'}</button><button type="button" class="vw-in${S.wt ? ' on' : ''}" data-pl="${S.wt ? 'wt:stop' : 'wt:play'}"><i>▶</i>${S.wt ? 'Stop walkthrough' : 'Play walkthrough'}</button></div>`) +   /* 533 (owner): See inside / Layout & sizes buttons gone; Full screen, Live view, Play walkthrough here */
     (own ? `<h4>See it in another theme</h4><div class="vw-th">${THEMES6.map(z => `<button type="button" data-pl="vw:th:${z[0]}" class="${cur === z[0] ? 'on' : ''}"><i style="background:linear-gradient(135deg,${z[3][0]} 0 50%,${z[3][1]} 50%)"></i>${esc(z[1])}${z[0] === own ? ' <b title="Picked by the designer">★</b>' : ''}</button>`).join('')}</div><small class="vw-sm">★ = the designer's pick. Trying another theme changes only your screen.</small>` : '') +
     (() => { const V = voList(); return V && V.list.length > 1 ? `<h4>Design options</h4><div class="vw-th vw-vo">${V.list.map(o => `<button type="button" data-pl="vw:vo:${o.id}" class="${o.id === V.cur ? 'on' : ''}">${esc(o.nm)}</button>`).join('')}</div><small class="vw-sm">Switch to see each option the designer made for you.</small>` : ''; })() +   /* 469 */
     (S.cm ? cmTalkHtml(S.cm, true) + '</div>' : `<p class="vw-note">Prices are shared with you in the proposal.</p></div>`); }
+/* 536 (owner): the customer's view has no tool column — it asks first (Live view / Play walkthrough), a button bottom right switches between the two, the panel picks day / evening / night */
+function vwCust() { return !!(S && S.sh && S.sh.role === 'view' && !assistTok()); }
+function vwSwCss() { if (document.getElementById('vwSwCss')) return; const st = document.createElement('style'); st.id = 'vwSwCss'; st.textContent = '#plOv .vw-sw{position:absolute;right:14px;bottom:14px;z-index:8;display:flex;gap:8px}#plOv .vw-sw button{height:44px;border-radius:999px;border:0;background:#C26445;color:#fff;font:700 14px Inter,system-ui,sans-serif;padding:0 20px;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.28);white-space:nowrap}#plOv .vw-sw{align-items:center}#plOv .vw-sw button.g,#plOv .vw-sw button[aria-label^="Sound"]{background:rgba(28,26,24,.82)}#plOv .vw-sw button[aria-label^="Sound"]{padding:0 13px}#plOv .vw-ask{position:absolute;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;background:rgba(20,18,16,.45);backdrop-filter:blur(2px)}#plOv .vw-ask>div{background:#fff;border-radius:18px;padding:22px 22px 16px;width:min(400px,88%);text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.3);font:14px/1.45 Inter,system-ui,sans-serif;color:#2E2E2E}#plOv .vw-ask b{display:block;font:700 19px \'Plus Jakarta Sans\',Inter,sans-serif;margin-bottom:4px}#plOv .vw-ask p{margin:0 0 14px;color:#6B6660;font-size:13px}#plOv .vw-ask button{display:block;width:100%;height:48px;border-radius:12px;border:1px solid #C26445;background:#fff;color:#C26445;font:700 15px Inter,sans-serif;cursor:pointer;margin-top:8px}#plOv .vw-ask button.go{background:#C26445;color:#fff}#plOv .vw-ask button.no{border:0;height:36px;color:#6B6660;font-weight:500;font-size:13px}#plOv .vw-tod{grid-template-columns:repeat(3,minmax(0,1fr))}#plOv .vw-tod button{justify-content:center}@media(max-width:760px){#plOv .vw-sw{right:10px;bottom:10px}#plOv .vw-sw button{height:40px;font-size:13px;padding:0 16px}}'; document.head.appendChild(st); }
+function vwSw() { const box = vwFsEl(); if (!box) return; let el = box.querySelector('.vw-sw'), ak = box.querySelector('.vw-ask'); if (!vwCust() || S.vwEnd) { if (el) el.remove(); if (ak) ak.remove(); return; } vwSwCss();
+  if (!el) { el = document.createElement('div'); el.className = 'vw-sw'; box.appendChild(el); }
+  el.innerHTML = S.vwAsk ? '' : S.wt ? '<button type="button" data-pl="vw:golive">✨ Live view</button>' : S.vwLive ? sndBtn('data-pl', 'vw:snd') + '<button type="button" data-pl="vw:gowt">▶ Play walkthrough</button>' : '<button type="button" class="g" data-pl="vw:golive">✨ Live view</button><button type="button" data-pl="vw:gowt">▶ Play walkthrough</button>';
+  if (!S.vwAsk) { if (ak) ak.remove(); return; } if (!ak) { ak = document.createElement('div'); ak.className = 'vw-ask'; box.appendChild(ak); }
+  ak.innerHTML = '<div><b>How would you like to see your design?</b><p>With music, running water and plants moving in the breeze.</p><button type="button" class="go" data-pl="vw:golive">✨ Live view — turns round slowly</button><button type="button" data-pl="vw:gowt">▶ Play the walkthrough video</button><button type="button" class="no" data-pl="vw:askno">Just let me look around</button></div>'; }
+function vwGoLive() { S.vwAsk = false; if (S.wt) wtStop(); vwLive(true); try { S3.home(); S3.orbitSpin(true); } catch (e) {} vwSw(); }
+function vwGoWt() { S.vwAsk = false; try { S3.orbitSpin(false); } catch (e) {} if (S.vwLive) { S.vwLive = false; } if (!S.wt) wtPlay(); vwSw(); }
+function vwRedo(fn) { const w = !!S.wt, l = !!S.vwLive; if (w) wtStop(); let ran = false; const done = () => { if (ran) return; ran = true; setTimeout(() => { if (!vwOn()) return; if (w) { if (!S.wt) vwGoWt(); } else if (l) { vwLive(true); try { S3.orbitSpin(true); } catch (e) {} vwSw(); } }, 500); }; if (fn(done) !== 'wait') done(); }   /* the light / theme picked is what the live view and the walkthrough play in: a running one starts again in it */
 function vwTools() { const B = (a, on, t, x, id) => `<button type="button" data-pl="${a}" class="${on ? 'on' : ''}" title="${t}" aria-label="${t}"${id ? ' id="' + id + '"' : ''}>${x}</button>`;
   return B('vw:2d', !!S.vw2, S.vw2 ? '3D view' : '2D layout', S.vw2 ? '3D' : '2D', 'vwT2') + B('vw:ms', !!S.vwMs, 'Measure', '📏', 'vwTm') +
     (S.vw2 ? '' : B('vw:eye', S.vwEye != null, 'Eye level', '👁', 'vwTe') + B('view', S.view === 'top', S.view === 'top' ? '3D view' : 'Top view', S.view === 'top' ? '🧊' : '▦') + B('zin', 0, 'Zoom in', '+') + B('zout', 0, 'Zoom out', '−') + B('vw:home', 0, 'Whole space', '⌖') + B('night', !!S.night, todLbl(S.night), todIco(S.night), 'vwTn') + B('lab', !!S.lab, 'Show names', '🏷')) +
@@ -4159,13 +4170,14 @@ function vwDraw() {
   document.getElementById('plPn').innerHTML = S.vwEnd ? `<div class="vw-pn"><div class="vw-ey">View only</div><h3>This share has ended</h3><p>${esc(S.vwEnd)}</p></div>` : vwPanel();
   document.getElementById('plFt').innerHTML = '<p class="vw-ft">View only — this design can\'t be changed, copied or downloaded here.</p>';
   { const v = document.getElementById('plV23'); if (v) v.innerHTML = ''; }
-  document.getElementById('plZ').innerHTML = S.vwEnd ? '' : vwTools(); paintSaved(); vwWm(); vw2d(); vwBar(); vwFsBar(); vwInChip();
+  if (vwCust() && !S._vwAsked && !S.vwEnd) { S._vwAsked = true; S.vwAsk = true; }
+  document.getElementById('plZ').innerHTML = S.vwEnd || vwCust() ? '' : vwTools(); paintSaved(); vwWm(); vw2d(); vwBar(); vwFsBar(); vwInChip(); vwSw();
   const box = EL.querySelector('.pl-3d'); if (box) box.classList.toggle('vw-end', !!S.vwEnd);
   if (!S.vwEnd) { if (box) { if (getComputedStyle(box).position === 'static') box.style.position = 'relative'; madePut(box); } madePut(document.getElementById('plFt'), 'ft'); const ft = document.getElementById('plFt'), m = ft && ft.querySelector('.vw-made'); if (m) ft.insertBefore(m, ft.firstChild); }   /* 505 */
   if (!MPLH && innerWidth <= 760) EL.style.setProperty('--plh', '44dvh');   /* 440 (owner): phones — the viewer opens with its sheet up (See inside + themes in view) */
   if (S.vwEnd) return;
   try { S3.show(document.getElementById('pl3d'), { creepers: crOn(), site: S.site, items: vwItems(), roofOff: S.vwIn != null || !!S.wtRoof, sel: S.sel, cabinCfg, cabinLay, pergolaSku: 'MTO-PG-OV', noDrag: true, vwHint: !S.wt, theme: su.theme || 'natural', fmix: su.fmix, night: S.night || false, labels: !!S.lab || !!S.wtLab }, { view: S.view }); } catch (e) { if (window.console) console.warn(e); }
-  vwPoll(); if (!S.vwTourDone) { S.vwTourDone = true; let seen = false; try { seen = !!localStorage.getItem('outrr_vw_tour'); } catch (e) {} if (!seen) setTimeout(() => vwTour(0), 700); }
+  vwPoll(); if (!S.vwTourDone && !vwCust()) { S.vwTourDone = true; let seen = false; try { seen = !!localStorage.getItem('outrr_vw_tour'); } catch (e) {} if (!seen) setTimeout(() => vwTour(0), 700); }
 }
 /* 461 (owner): eye level is the live view — the water runs and the leaves move (space3d), with the sound of water and the theme's music. Nothing plays outside eye level; 🔊 mutes it (kept on the device). */
 const SND = { ctx: null, wg: null, mu: null, src: '' }, SND_TH = { tropical: 'lounge-1', turkish: 'warm-1', santorini: 'lounge-2', modern: 'lounge-3', boho: 'warm-2', fusion: 'warm-3' };
@@ -4253,7 +4265,7 @@ function wtPlay() { setTimeout(vwCbSync, 0); if (S.wt) return wtStop(); if (S.vw
   const K = wtKeys(), t = S.site || {}, box = vwFsEl(); vwSeen('walkthrough');
   const len = S3.tour(K, (i, k) => { if (i < 0) return wtStop(true); if (!k) return; if (k.roof != null) { S.wtRoof = !!k.roof; S3.roofOff(!!k.roof, true); } if (k.lab != null) S3.labelsShow(!!k.lab, 1.7); if (k.disc != null) wtDisc(!!k.disc); if (k.cap) wtCap(k.cap); if (k.sp || k.inC != null) sndGo([k.p[0], k.p[2]]); });
   if (!len) return; S.wt = { t0: performance.now(), len }; sndGo([(+t.pw || 30) / 2, (+t.pd || 40) / 2]); if (box) box.classList.add('wt-on'); wtUi(); wtDisc(!!K[0].disc); }
-function wtStop(end) { setTimeout(vwCbSync, 0); if (!S.wt) return; S.wt = null; wtDisc(false); S.wtRoof = false; const lb = S.wtLab; S.wtLab = false; if (lb && !S.lab) setTimeout(() => { try { draw(false); } catch (e) {} }, 0); try { S3.tourStop(); } catch (e) {} try { S3.roofOff(S.vwIn != null); } catch (e) {} if (!S.vwLive && S.vwEye == null) sndStop(); const box = vwFsEl(); if (box) { box.classList.remove('wt-on'); const u = box.querySelector('.wt-ui'); if (u) u.remove(); } if (S.sh) vwFsBar(); }
+function wtStop(end) { setTimeout(vwCbSync, 0); if (!S.wt) return; S.wt = null; wtDisc(false); S.wtRoof = false; const lb = S.wtLab; S.wtLab = false; if (lb && !S.lab) setTimeout(() => { try { draw(false); } catch (e) {} }, 0); try { S3.tourStop(); } catch (e) {} try { S3.roofOff(S.vwIn != null); } catch (e) {} if (!S.vwLive && S.vwEye == null) sndStop(); const box = vwFsEl(); if (box) { box.classList.remove('wt-on'); const u = box.querySelector('.wt-ui'); if (u) u.remove(); } if (S.sh) vwFsBar(); if (end && vwCust()) setTimeout(() => { if (vwOn() && !S.wt) vwGoLive(); }, 300); else vwSw(); }
 const WT_DISC = ['For reference only', 'Made free of cost on LifeWall Group’s proprietary design tool.', 'The detailed design will be made by a dedicated architect after the token payment.'];
 function wtDisc(on) { const box = vwFsEl(); const d = box && box.querySelector('.wt-disc'); if (d) d.classList.toggle('on', on); }
 function wtCap(tx) { const box = vwFsEl(); const c = box && box.querySelector('.wt-cap'); if (!c) return; c.classList.remove('on'); void c.offsetWidth; c.innerHTML = tx; c.classList.add('on'); }
@@ -4286,8 +4298,12 @@ function vwAct(a) {   // the viewer's buttons; true = draw again
       if (k === 'ms') { S.vwMs = !S.vwMs; S.vwPts = []; if (S.vwMs) { S.vw2 = true; vwSeen('measure'); } return true; }
       if (k === 'eye') { if (S.vwEye != null) { S.vwEye = null; S._spin = false; eyeOff3(); if (S.vwLive) vwLive(true); vwBar(); return true; } S.vwOffer = false; S.vwEye = 0; S.vw2 = false; S.vwMs = false; if (S.view === 'top') { S.view = '3d'; draw(false); } vwSeen('eye'); vwEyeGo(); return true; }
       if (k === 'spot') { if (S.vwEye == null) return; S.vwEye += +a[2] || 1; vwEyeGo(); return; }
-      if (k === 'snd') { sndFlip(); if (S.vwEye != null) { const p = S3.eyePos(); if (p) sndGo(p); else sndStop(); vwBar(); } else if (S.vwLive) { vwLive(true); } return; }
+      if (k === 'snd') { sndFlip(); if (S.vwEye != null) { const p = S3.eyePos(); if (p) sndGo(p); else sndStop(); vwBar(); } else if (S.vwLive) { vwLive(true); vwSw(); } return; }
       if (k === 'turn' || k === 'walk' || k === 'spin') { if (S.vwEye == null) return; if (eyeDo(k, a[2])) vwBar(); return; }
+      if (k === 'golive') { vwGoLive(); return; }
+      if (k === 'gowt') { vwGoWt(); return; }
+      if (k === 'askno') { S.vwAsk = false; vwSw(); return; }
+      if (k === 'tod') { const v = a[2] === 'night' ? true : a[2] === 'eve' ? 'eve' : false; if ((S.night || false) === v) return; vwSeen(a[2] === 'eve' ? 'evening' : a[2]); vwRedo(done => { S.night = v; S3.busy(() => { draw(false); done(); }, todMsg(S.night)); return 'wait'; }); return; }
       if (k === 'fs') { vwFs(!S.vwFs); return; }
       if (k === 'live') { vwLive(!S.vwLive); return; }
       if (k === 'lvno') { S.vwOffer = false; vwFsBar(); return; }
@@ -4295,7 +4311,7 @@ function vwAct(a) {   // the viewer's buttons; true = draw again
       if (k === 'cin') { cinOpen(+a[2], true); vwSeen('measure'); return; }   /* 511 */
       if (k === 'in') { const i = +a[2], it = S.items[i]; if (!it) return; if (S.vwIn === i) { S.vwIn = null; S.sel = null; S3.home(); return true; } S.vwIn = i; S.sel = null; S.vw2 = false; vwSeen('inside'); if (S.vwEye != null) { S.vwEye = null; eyeOff3(); } if (S.view === 'top') S.view = '3d'; draw(false);
         const f = foot(it), cx = +it.x + f[0] / 2, cz = +it.z + f[1] / 2, m = Math.max(f[0], f[1]); S3.look([cx, m * 1.35 + 9, cz + m * 1.1 + 5], [cx, 1, cz]); return; }
-      if (k === 'th') { const th = a[2]; if (!th || (S.su && (S.su.thm || S.su.theme) === th)) return; vwSeen('theme:' + th); if (th === S.vwOwnTh) { S.vwTheme = null; vwFetch(true); return; } S.vwTheme = th; try { themeApply(th, true); } catch (e) { console.warn(e); } return true; }
+      if (k === 'th') { const th = a[2]; if (!th || (S.su && (S.su.thm || S.su.theme) === th)) return; vwSeen('theme:' + th); let r; vwRedo(() => { if (th === S.vwOwnTh) { S.vwTheme = null; vwFetch(true); return; } S.vwTheme = th; try { themeApply(th, true); } catch (e) { console.warn(e); } r = true; }); return r; }
       if (k === 'vo') { if (!voSwitch(a[2])) return; vwSeen('option'); S.vwOwnTh = (S.su || {}).thm || (S.su || {}).theme || S.vwOwnTh; S.vwTheme = null; S.vwIn = null; return true; }   /* 469: an option, on this screen only */
       if (k === 'tour') { vwSeen('tour'); vwTour(0); return; }
       if (k === 'tn') { vwTour(+a[2]); return; }
