@@ -3203,12 +3203,12 @@ function openProduct(id){ window.PDID=id; try{ recentDraw(id); recentPush(id); }
 }
 /* 540: View in your space (AR) — the product's own 3D model, real size, through the phone camera. iPhone / iPad (AR Quick Look) first. */
 (function(){
-  var AR={url:{},busy:{}}, V='2';
+  var AR={url:{},busy:{}}, V='3';
   function can(){ try{ if(/[?&]ar=1/.test(location.search)) return true; return document.createElement('a').relList.supports('ar'); }catch(e){ return false; } }
-  function has(id){ return /^S9-|^MTO-PG-/.test(id||''); }
+  function has(id){ return /^S9-|^MTO-PG-|^MTO-PL-[A-Z]{2}$|^S7-WP[CS]-/.test(id||''); }
   function lab(t){ var e=document.getElementById('pdArT'); if(e) e.textContent=t; }
   function prep(id){ if(AR.url[id]) return Promise.resolve(AR.url[id]); if(AR.busy[id]) return AR.busy[id];
-    return AR.busy[id]=import('/ar3d.js?v='+V).then(function(m){ if(!m.arHas(id)) throw new Error('no model'); return m.arUsdz(id); }).then(function(bl){ AR.url[id]=URL.createObjectURL(bl); delete AR.busy[id]; return AR.url[id]; },function(e){ delete AR.busy[id]; throw e; }); }
+    return AR.busy[id]=import('/ar3d.js?v='+V).then(function(m){ if(!m.arHas(id)) throw new Error('no model'); return m.arUsdz(id,null,(PRODS[id]||{}).cz); }).then(function(bl){ AR.url[id]=URL.createObjectURL(bl); delete AR.busy[id]; return AR.url[id]; },function(e){ delete AR.busy[id]; throw e; }); }
   function go(id){ var a=document.createElement('a'); a.setAttribute('rel','ar'); a.setAttribute('download',id+'.usdz'); a.appendChild(document.createElement('img')); a.href=AR.url[id]+'#allowsContentScaling=0'; a.click(); try{ track('ar_view',{sku:id}); }catch(e){} }
   window.outrrAR=function(){ var id=window.PDID, b=document.getElementById('pdAr'); if(!id||!b) return;
     if(AR.url[id]){ go(id); return; }

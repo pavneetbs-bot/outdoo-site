@@ -4,11 +4,13 @@ import * as THREE from './vendor/three/three.module.min.js';
 import { USDZExporter } from './vendor/three/USDZExporter.js';
 import { rtsHas, rtsModel, isLamp, DIM } from './rts3d.js?v=3';
 import { pergolaModel, PERGOLA_SKUS } from './pergola3d.js?v=350';
+import { furnSpec, furnModel } from './furn3d.js?v=6';
 
 const FT = 0.3048;
 const PG = new Set(PERGOLA_SKUS), PG_O = { l: 12, w: 10, height: '9', colour: 'Black' };   // pergola: a usual 12 x 10 ft, 9 ft clear — for size and shape before customising
 const isPg = sku => PG.has(sku);
-export function arHas(sku) { return isPg(sku) || (rtsHas(sku) && !isLamp(sku)); }
+const isFn = sku => /^S7-WP[CS]-/.test(sku || ''), isPl = sku => /^MTO-PL-[A-Z]{2}$/.test(sku || '');   // Made to Order furniture (furn3d), outrr planters (space3d)
+export function arHas(sku) { return isPg(sku) || isFn(sku) || isPl(sku) || (rtsHas(sku) && !isLamp(sku)); }
 export function arSize(sku) { if (isPg(sku)) return { w: PG_O.l, d: PG_O.w, h: +PG_O.height }; const d = DIM[sku]; return d ? { w: d[0], d: d[1], h: d[2] } : null; }
 
 // only what an AR file can carry: plain solid meshes (no glow sprites, flames, night-only washes)
@@ -42,9 +44,33 @@ function flip(g0) {
   const nm = g.attributes.normal; if (nm) { const a = nm.array; for (let i = 0; i < a.length; i++) a[i] = -a[i]; nm.needsUpdate = true; }
   return g;
 }
-export function arModel(sku, o) {
+// InstancedMesh (plants' leaves) → one plain mesh, so the AR file carries every leaf
+function bake(g) {
+  const L = []; g.traverse(o => { if (o.isInstancedMesh) L.push(o); });
+  L.forEach(o => { const g0 = o.geometry, n = o.count, P0 = g0.attributes.position, N0 = g0.attributes.normal, I0 = g0.index, vc = P0.count, ic = I0 ? I0.count : vc, M = new THREE.Matrix4(), NM = new THREE.Matrix3(), v = new THREE.Vector3(), c = new THREE.Color(), m0 = o.material;
+    // leaves carry their own shade (instanceColor): one mesh per shade, a few shades
+    const B = new Map(); for (let i = 0; i < n; i++) { c.setRGB(1, 1, 1); if (o.instanceColor) o.getColorAt(i, c); if (m0 && m0.color) c.multiply(m0.color); const q = [c.r, c.g, c.b].map(x => Math.round(x * 6) / 6), k = q.join(','); if (!B.has(k)) B.set(k, { q, ids: [] }); B.get(k).ids.push(i); }
+    B.forEach(({ q, ids }) => { const nn = ids.length, pos = new Float32Array(nn * vc * 3), nor = N0 ? new Float32Array(nn * vc * 3) : null, idx = new Uint32Array(nn * ic);
+      ids.forEach((id, i) => { o.getMatrixAt(id, M); NM.getNormalMatrix(M);
+        for (let k = 0; k < vc; k++) { v.fromBufferAttribute(P0, k).applyMatrix4(M); pos.set([v.x, v.y, v.z], (i * vc + k) * 3); if (nor) { v.fromBufferAttribute(N0, k).applyMatrix3(NM).normalize(); nor.set([v.x, v.y, v.z], (i * vc + k) * 3); } }
+        for (let k = 0; k < ic; k++) idx[i * ic + k] = (I0 ? I0.getX(k) : k) + i * vc; });
+      const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(pos, 3)); if (nor) G.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); else G.computeVertexNormals(); G.setIndex(new THREE.BufferAttribute(idx, 1));
+      const m = new THREE.MeshStandardMaterial({ color: new THREE.Color(q[0], q[1], q[2]), roughness: (m0 && m0.roughness) || 0.8, metalness: 0, side: m0 ? m0.side : THREE.FrontSide });
+      const k = new THREE.Mesh(G, m); k.position.copy(o.position); k.quaternion.copy(o.quaternion); k.scale.copy(o.scale); o.parent.add(k); });
+    o.parent.remove(o); });
+}
+let S3 = null;
+export async function arLoad(sku) { if (isPl(sku) && !S3) S3 = await import('./space3d.js?v=392'); }
+function plItem(sku, m) { m = m || {}; const n = v => +v || 0, l = n(m.l && m.l.min) || 2, w = m.round ? l : n(m.w && m.w.min) || 1.5, mt = (m.materials || [])[0] || {}, c0 = (mt.colours || [])[0];
+  return { cat: 'planter', cfgId: sku, pick: sku, cfg: { l, w, material: mt.name, colour: c0 && (c0.name || c0) }, w: l, d: w, h: n(m.ht) || 2, x: 0, z: 0, rot: 0 }; }
+export function arModel(sku, o, pm) {
   if (!arHas(sku)) return null;
-  const m = isPg(sku) ? pergolaModel(sku, Object.assign({}, PG_O, o || {})).g : rtsModel(sku); if (!m) return null;
+  let m;
+  if (isPg(sku)) m = pergolaModel(sku, Object.assign({}, PG_O, o || {})).g;
+  else if (isFn(sku)) m = furnModel(furnSpec(sku, pm || {}, o || {})).g;
+  else if (isPl(sku)) { if (!S3) return null; m = S3.itemsGroup([Object.assign(plItem(sku, pm), o || {})], { site: {}, kind: 'terrace' }).g; bake(m); }
+  else m = rtsModel(sku);
+  if (!m) return null;
   clean(m);
   const root = new THREE.Group(); root.add(m);
   // stand it on the floor, centred
@@ -55,14 +81,15 @@ export function arModel(sku, o) {
   root.updateMatrixWorld(true);
   return root;
 }
-export async function arUsdz(sku, o) {
-  const root = arModel(sku, o); if (!root) throw new Error('No 3D model for this product yet');
+export async function arUsdz(sku, o, pm) {
+  await arLoad(sku);
+  const root = arModel(sku, o, pm); if (!root) throw new Error('No 3D model for this product yet');
   const scene = new THREE.Scene(); scene.add(root); scene.updateMatrixWorld(true);
   const buf = await new USDZExporter().parseAsync(scene, { quickLookCompatible: true, maxTextureSize: 1024, ar: { anchoring: { type: 'plane' }, planeAnchoring: { alignment: 'horizontal' } } });
   return new Blob([buf], { type: 'model/vnd.usdz+zip' });
 }
-export function arStats(sku) {
-  const root = arModel(sku); if (!root) return null; let n = 0, tri = 0;
+export function arStats(sku, o, pm) {
+  const root = arModel(sku, o, pm); if (!root) return null; let n = 0, tri = 0;
   root.traverse(o => { if (o.isMesh) { n++; const g = o.geometry; tri += (g.index ? g.index.count : g.attributes.position.count) / 3; } });
   const b = new THREE.Box3().setFromObject(root), s = b.getSize(new THREE.Vector3());
   return { meshes: n, tris: Math.round(tri), m: [s.x, s.y, s.z].map(v => +v.toFixed(3)) };
