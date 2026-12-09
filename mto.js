@@ -1535,10 +1535,11 @@
   function wzAuto(st, w, lay) { var it = lay.items || {}; return st === 0 ? 'top' : st === 1 ? (w.side || 'front') : st === 2 ? 'inside' : st === 3 ? (C3.st === 2 ? 'cut' : 'top') : st === 4 ? '3d' : st === 5 ? ((num(it.ceiling) || 0) > 0 ? 'inside' : '3d') : '360'; }
   var C3 = { st: 0 };   // 0 not loaded, 1 loading, 2 ready, -1 not possible (no WebGL)
   function mount3d() {
-    var el = document.getElementById('cb3d'); if (!el || !S || !S.wz) return;
+    var h3 = S && S.host && S.hostIn3 && S.hostIn3.isConnected ? S.hostIn3 : null, el = h3 || document.getElementById('cb3d'); if (!el || !S || !S.wz) return;   /* 533: the planner's 'Inside the cabin' 3D pane takes the viewer while it is open */
     var hd = S.pdp && document.querySelector('header'), box = el.parentNode; if (box && box.classList.contains('wz-3d')) box.style.top = (hd ? Math.max(0, Math.round(hd.getBoundingClientRect().height)) : 52) + 'px';   // stay under the store header
     if (C3.st === 2) { try { if (!C3.ev) { C3.ev = 1; window.Cabin3D.onEvent(on3d); }
       arr(S.o.layout.places).forEach(function (p) { if (/part$/.test(p.key)) cbJoin(PRODS[S.id].cz.cabin, S.o.layout, p); });   /* 399: corners flush before every draw (old plans too) */
+      if (h3) { var ih = S.o.layout.inside || {}; window.Cabin3D.show(el, PRODS[S.id].cz.cabin, S.o.layout, S.hostV3 || 'cut', { furn: (ih.furn && ih.furn.on) || ih.staff || (ih.wfit && ih.wfit.on) ? 'custom' : 'none', mvGate: true, mv: false, night: false, site: null, studio: false, look: null }); try { window.Cabin3D.resize(); } catch (e3) {} return; }
       window.Cabin3D.show(el, PRODS[S.id].cz.cabin, S.o.layout, S.view3, { sel: S.sel3 ? { bay: S.sel3 } : S.psel != null ? { pl: S.psel } : null, furn: DS_SOLO && S.studio ? (S.o.layout.inside && ((S.o.layout.inside.furn && S.o.layout.inside.furn.on) || S.o.layout.inside.staff) ? 'custom' : 'none') : S.furn || 'none', mvGate: !!(DS_SOLO && S.studio), mv: !!S.mv3c, night: S.night || false, site: S.studio ? tsOpts() : null, studio: !!(DS_SOLO && S.studio && !S.site), look: DS_SOLO && S.studio && !S.site && lookArr().length ? lookNow() : null }); cbMissPaint(); } catch (er) { C3.st = -1; if (window.console) console.warn(er); } return; }
     if (C3.st !== 0) return;
     try { var cv = document.createElement('canvas'); if (!(cv.getContext('webgl2') || cv.getContext('webgl'))) { C3.st = -1; return; } } catch (er) { C3.st = -1; return; }
@@ -3172,7 +3173,9 @@
   window.mtoCabIn2 = function (el) {   /* 488 (owner): the studio's 2D layout of the cabin, opened from the planner's cabin panel */
     if (!S || !S.host || S.hostK === 'pg' || !S.o || !S.o.layout) return false; S.hostIn = el || null; LK2.sel = null; LK2.sz = false; LK2.cbAdd = false; LK2.mvOn = false; S.sel3 = null; S.psel = null; LK2.z = 1; LK2.px = LK2.pz = 0; LK2.base = null;
     if (!el) { document.querySelectorAll('.lk2,.lk-vt').forEach(function (n) { if (!n.closest('#cbStage,#pg3St,#cuOv')) n.remove(); }); var pk = document.getElementById('lk2Pick'); if (pk) pk.remove(); return true; } lk2Sync(); return !!el.querySelector('.lk2'); };
-  window.mtoCabHostOff = function () { if (!S || !S.host) return; S.hostIn = null; try { window.mtoCabIn2(null); } catch (e) {} clearTimeout(HOST_T); try { hostPush(); } catch (e) {} var cfg = document.getElementById('mtoCfg'), r = S._hostRet;
+  window.mtoCabIn3 = function (el, view) {   /* 533 (owner): the cabin's inside in 3D from the planner's 'Edit in 2D' screen — roof off or walking inside */
+    if (!S || !S.host || S.hostK === 'pg' || !S.o || !S.o.layout) return false; S.hostIn3 = el || null; if (!el) return true; S.hostV3 = view === 'inside' ? 'inside' : 'cut'; try { mount3d(); } catch (e) { return false; } return C3.st !== -1; };
+  window.mtoCabHostOff = function () { if (!S || !S.host) return; S.hostIn = null; S.hostIn3 = null; try { window.mtoCabIn2(null); } catch (e) {} clearTimeout(HOST_T); try { hostPush(); } catch (e) {} var cfg = document.getElementById('mtoCfg'), r = S._hostRet;
     if (cfg && r && r.p) { try { r.p.insertBefore(cfg, r.n && r.n.parentNode === r.p ? r.n : null); } catch (e) { r.p.appendChild(cfg); } } S._hostRet = null; if (S.hostK === 'pg' && S.host) S.host.innerHTML = ''; S.host = null; S.hostK = null; S.hostCb = null; S.studio = false; S.dsHold = false; S.fromPlan = null; S.planLock = false; document.body.classList.remove('cb-host'); try { pgOrdSet(); draw(); } catch (e) {} };
   /* 482 (owner): the pergola customiser in the planner's floating panel too — Look (height, finish, colour, roof, frame, ceiling) + Extras (add-ons, deck switch); size / shape stay on the plan */
   function pgHostOn(o) {
@@ -3224,7 +3227,7 @@
   };
   // 193j: things around the cabin / pergola in the designers — the planner's own things and rules (planner.js api) on a plan { site, items }; the design itself is the item marked _me
   var AR = { m: null, st: 0 };
-  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=600').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
+  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=601').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
   function arRe() { try { if (S && isPg(S.id)) p3Draw(); else mount3d(); } catch (e) {} }
   function arOn() { return !!(S && S.site && S.site.kind === 'terrace' && S.o && (isPg(S.id) || (S.studio && PRODS[S.id] && PRODS[S.id].cz.unit === 'cabin'))); }
   function arPlan() {
