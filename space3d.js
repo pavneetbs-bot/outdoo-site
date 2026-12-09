@@ -5,8 +5,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline, inDress, IN_OF } from './cabin3d.js?v=369';
-import { pergolaModel } from './pergola3d.js?v=338';
+import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline, inDress, IN_OF } from './cabin3d.js?v=370';
+import { pergolaModel } from './pergola3d.js?v=339';
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick, snappy, panOne, eveOn, eveOff, eveSky as eveSky3, EVE_SUN } from './real3d.js?v=4';
 import { outline, sofaLayout } from './plan2d.js?v=74';
 import { plantModel, SWAY } from './plants3d.js?v=5';
@@ -675,8 +675,11 @@ function roofTag(g, l0, it) {   /* 400 (owner): "Roof off" in the plan — the c
   g.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(g.matrixWorld).invert();
   g.traverse(o => { if (!o.isMesh || keep.has(o) || o.userData.roofPart) return; const b = new THREE.Box3().setFromObject(o).applyMatrix4(inv); if (!b.isEmpty() && b.min.y >= H - 0.3) o.userData.roofPart = true; });
 }
-function roofApply() { if (!R || !R.group) return; const off = !!R.roofOff; R.group.traverse(o => { if (o.userData && o.userData.roofPart) o.visible = !off; }); R.dirty = true; }
-export function roofOff(on) { if (!R) return false; R.roofOff = !!on; roofApply(); return R.roofOff; }
+function roofApply() { if (!R || !R.group) return; const off = !!R.roofOff; R.group.traverse(o => { if (o.userData && o.userData.roofPart) o.visible = !off; }); pgTops(off && R.roofAll); R.dirty = true; }
+function pgTops(hide) {   /* 527: the walkthrough's look inside a cabin also takes the pergola tops away (a pergola joined to the cabin hid half of it) */
+  const its = R.group && R.group.getObjectByName('items'); if (!its) return; const L = (R.P && R.P.items) || [];
+  its.children.forEach(hd => { const it = L[hd.userData.it]; if (!it || it.cat !== 'pergola') return; if (!hd.userData.pgTop) { hd.updateMatrixWorld(true); const y0 = hd.getWorldPosition(new THREE.Vector3()).y, H = Math.max(6.5, +it.h || 9), T = []; hd.traverse(o => { if (!o.isMesh) return; const b = new THREE.Box3().setFromObject(o); if (!b.isEmpty() && b.min.y - y0 >= H * 0.72) T.push(o); }); hd.userData.pgTop = T; } hd.userData.pgTop.forEach(o => { o.visible = !hide; }); }); }
+export function roofOff(on, all) { if (!R) return false; R.roofOff = !!on; R.roofAll = !!(on && all); roofApply(); return R.roofOff; }
 const CABIN_IN = new Set(['places', 'furn', 'rfurn', 'art', 'wzone']);   /* 456 (owner: "cabin ke andar bed, WC wooden jaise"): rooms, fittings and furniture inside a cabin are never themed / palette-coloured */
 function themeOut(g, fn) {
   const orig = new Map(); g.traverse(o => { if (o.isMesh && (o.userData.par || o.userData.keep)) orig.set(o, o.material); });   /* 334 (owner): a wall against the parapet stays plain — the theme dresses only the open sides */
@@ -1718,7 +1721,7 @@ function generic0(cat, w, d, h, it) {   // centred on (0, 0), on the floor; w al
 const EXT = {}; function exTag(name) {   /* 405: the dark 'EXISTING' tag — 460 (owner): with the thing's name, and only while names are on */
   const text = 'EXISTING' + (name ? ' · ' + name : ''); let T = EXT[text];
   if (!T) { const cv = document.createElement('canvas'), x = cv.getContext('2d'); x.font = '700 34px Inter, Arial, sans-serif'; const tw = Math.ceil(x.measureText(text).width), W = Math.max(256, tw + 64); cv.width = W; cv.height = 72; const c = cv.getContext('2d'); c.fillStyle = 'rgba(91,82,72,.95)'; c.beginPath(); c.roundRect ? c.roundRect(4, 4, W - 8, 64, 26) : c.rect(4, 4, W - 8, 64); c.fill(); c.fillStyle = '#fff'; c.font = '700 34px Inter, Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, W / 2, 38); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; T = EXT[text] = { t, W }; }
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.t, depthTest: false, transparent: true, toneMapped: false })); s.scale.set(3.4 * T.W / 256, 0.96, 1); s.renderOrder = 20; return s; }
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.t, depthTest: false, transparent: true, toneMapped: false })); s.scale.set(3.4 * T.W / 256, 0.96, 1); s.renderOrder = 20; s.userData.lbl = 'x'; return s; }
 const exName = it => String(it.label || it.cat || '').replace(/^existing\s+/i, '').replace(/\s*\(.*$/, '').replace(/^./, c => c.toUpperCase());
 function nmTag(text) {   // 456: a cabin's name — dark pill, white text, never written to depth (AO drew a dark streak round it)
   const cv = document.createElement('canvas'); cv.width = 512; cv.height = 112; const x = cv.getContext('2d');
@@ -1726,7 +1729,7 @@ function nmTag(text) {   // 456: a cabin's name — dark pill, white text, never
   x.fillStyle = '#FFFFFF'; let fs = 50; x.font = `700 ${fs}px Inter, Arial, sans-serif`; while (x.measureText(text).width > 460 && fs > 22) { fs -= 2; x.font = `700 ${fs}px Inter, Arial, sans-serif`; }
   x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 256, 58);
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, depthWrite: false, transparent: true, toneMapped: false, fog: false })); s.renderOrder = 30; s.userData.pbrNo = 1; return s;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, depthWrite: false, transparent: true, toneMapped: false, fog: false })); s.renderOrder = 30; s.userData.pbrNo = 1; s.userData.lbl = 'n'; return s;
 }
 function tag(text) {   // a small label above a placed thing
   const cv = document.createElement('canvas'); cv.width = 512; cv.height = 112; const x = cv.getContext('2d');
@@ -1734,7 +1737,7 @@ function tag(text) {   // a small label above a placed thing
   x.fillStyle = '#2E2E2E'; let fs = 46; x.font = `700 ${fs}px Inter, Arial, sans-serif`; while (x.measureText(text).width > 470 && fs > 24) { fs -= 2; x.font = `700 ${fs}px Inter, Arial, sans-serif`; }
   x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 256, 58);
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true, toneMapped: false })); s.scale.set(4.6, 1, 1); s.renderOrder = 20; return s;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true, toneMapped: false })); s.scale.set(4.6, 1, 1); s.renderOrder = 20; s.userData.lbl = 't'; return s;
 }
 
 function pgO(it) {   // 193g: the pergola as set up in its designer (finish, colour, roof, layout), at the plan's size
@@ -2445,11 +2448,14 @@ function tourCurve(K) { const C3 = a => new THREE.CatmullRomCurve3(K.map(k => ne
 function tourPlan(K) { const seg = []; let t = 0; K.forEach((k, i) => { if (i) { seg.push({ a: t, b: t + Math.max(0.2, +k.d || 2), i: i - 1 }); t += Math.max(0.2, +k.d || 2); } if (+k.hold > 0) { seg.push({ a: t, b: t + +k.hold, i, hold: 1 }); t += +k.hold; } }); return { seg, len: t }; }
 function tourPose(T, sec) { const n = T.K.length; let s = T.pl.seg.find(q => sec >= q.a && sec < q.b) || T.pl.seg[T.pl.seg.length - 1]; let u; if (!s) u = 0; else if (s.hold) u = s.i; else { const f = Math.min(1, (sec - s.a) / (s.b - s.a)), e = 0.5 * f + 0.5 * f * f * (3 - 2 * f); u = s.i + e; }   /* half linear, half ease — flows, slows a little at each key */
   const q = n > 1 ? Math.min(1, u / (n - 1)) : 0; return { p: T.c.P.getPoint(q), t: T.c.T.getPoint(q), k: s ? (s.hold ? s.i : Math.round(u)) : 0, key: s ? (s.hold ? s.i : (u - s.i > 0.999 ? s.i + 1 : s.i)) : 0 }; }
-function tourApply(sec) { const T = R.tourS; if (!T) return; const o = tourPose(T, sec); R.cam.position.copy(o.p); R.controls.target.copy(o.t); R.controls.update(); R.dirty = true; if (o.key !== T.last) { for (let i = T.last + 1; i <= o.key; i++) try { T.on && T.on(i, T.K[i]); } catch (e) {} T.last = o.key; } return o; }
-export function tour(K, on) { if (!R || !K || K.length < 2) return 0; tourStop(true); const C = R.controls; R.tourS = { K, c: tourCurve(K), pl: tourPlan(K), on, last: -1, t0: null, C: { en: C.enabled, min: C.minDistance, pol: C.maxPolarAngle } }; C.enabled = false; C.minDistance = 0.01; C.maxPolarAngle = Math.PI * 0.98; R.liveKeep = true; if (!R.liveOn) liveSet(true); tourApply(0); return R.tourS.pl.len; }
+function tourApply(sec) { const T = R.tourS; if (!T) return; if (R.lblSt && R.lblG !== R.group) labelsShow(R.lblSt[0], R.lblSt[1]); const o = tourPose(T, sec); R.cam.position.copy(o.p); R.controls.target.copy(o.t); R.controls.update(); R.dirty = true; const sg = T.pl.seg.find(q => sec >= q.a && sec < q.b); if (sg && !sg.hold && sg.i > T.aft) { for (let i = T.aft + 1; i <= sg.i; i++) if (T.K[i] && T.K[i].after) try { T.on && T.on(i, T.K[i].after); } catch (e) {} T.aft = sg.i; }   /* a key's 'after' runs as the camera leaves it */ if (o.key !== T.last) { for (let i = T.last + 1; i <= o.key; i++) try { T.on && T.on(i, T.K[i]); } catch (e) {} T.last = o.key; } return o; }
+const LBL_MINOR = new Set(['plant', 'planter', 'privacy', 'partition', 'shaftcover', 'works', 'mstair', 'stool', 'lights']);
+export function labelsShow(on, k) { if (!R || !R.group) return; R.lblSt = [!!on, k]; R.lblG = R.group; R.group.traverse(o => { if (!o.userData || !o.userData.lbl) return; let p = o.parent, cat = null; while (p && cat == null) { const ii = p.userData && p.userData.it; if (ii != null) { const it = ((R.P && R.P.items) || [])[ii]; cat = it ? it.cat : ''; } p = p.parent; } o.visible = !!on && !(k && LBL_MINOR.has(cat)); if (o.userData.s0 == null) o.userData.s0 = [o.scale.x, o.scale.y]; const f = on && k ? (o.userData.lbl === 'n' ? k : k * 1.6) : 1; o.scale.set(o.userData.s0[0] * f, o.userData.s0[1] * f, 1); }); R.dirty = true; }   /* 527: the walkthrough's zoning view shows the main names big (not plants / screens), the rest of it none */   /* 527: the walkthrough's zoning view shows the names big, the rest of it none */
+export function camFov() { return R && R.cam ? R.cam.fov : 50; }
+export function tour(K, on) { if (!R || !K || K.length < 2) return 0; tourStop(true); const C = R.controls; R.tourS = { K, c: tourCurve(K), pl: tourPlan(K), on, last: -1, aft: -1, t0: null, C: { en: C.enabled, min: C.minDistance, pol: C.maxPolarAngle } }; C.enabled = false; C.minDistance = 0.01; C.maxPolarAngle = Math.PI * 0.98; R.liveKeep = true; if (!R.liveOn) liveSet(true); tourApply(0); return R.tourS.pl.len; }
 export function tourAt(sec) { if (!R || !R.tourS) return null; R.tourS.t0 = false; const o = tourApply(sec); liveTick(sec * 1000); return o; }   // frame by frame (sample videos)
 export function tourFrame(sec, q) { if (!R || !R.tourS) return null; tourAt(sec); if (R.fx) R.fx.ao.enabled = false; rend(); const c = R.renderer.domElement; return window.outrrWMShot ? window.outrrWMShot(c, 'image/jpeg', q || 0.88) : c.toDataURL('image/jpeg', q || 0.88); }   // a sample video frame: as the moving view looks (no AO)
-export function tourStop(quiet) { if (!R || !R.tourS) return; const T = R.tourS, C = R.controls; R.tourS = null; C.enabled = T.C.en; C.minDistance = T.C.min; C.maxPolarAngle = T.C.pol; if (!quiet) { R.liveKeep = false; if (R.liveOn && !R.eyeK) liveSet(false); if (R.P) camHome(R.P.site || {}, R.view); } R.dirty = true; }
+export function tourStop(quiet) { if (!R || !R.tourS) return; const T = R.tourS, C = R.controls; R.tourS = null; R.lblSt = null; C.enabled = T.C.en; C.minDistance = T.C.min; C.maxPolarAngle = T.C.pol; if (!quiet) { R.liveKeep = false; if (R.liveOn && !R.eyeK) liveSet(false); if (R.P) camHome(R.P.site || {}, R.view); } R.dirty = true; }
 export function touring() { return !!(R && R.tourS); }
 export function home() { if (R) R.dirty = true; if (R && R.P) camHome(R.P.site || {}, R.view); }
 export function resize() { size(); }

@@ -4,11 +4,11 @@
 // Rules: nothing goes over the parapet / boundary, nothing sits on another thing or on a block (decking is a floor: things
 // stand on it); railings / gates snap to the edge, wall-type things to the parapet or a block when near. Blocks on the roof
 // move only in step 1. Undo / redo. Saved in this browser (localStorage outrr_plan). Phase 2: pick the real design per item + cart.
-import * as S3 from './space3d.js?v=380';
+import * as S3 from './space3d.js?v=381';
 import { layUrl } from './floorlay.js?v=13';
 import * as P2 from './plan2d.js?v=74';
 import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=5';
-import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=369';
+import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=370';
 import * as TM from './terrace-match.js?v=5';
 import PCL from './vendor/pclip.js?v=1';
 
@@ -4125,7 +4125,7 @@ function vwDraw() {
   if (!S.vwEnd) { if (box) { if (getComputedStyle(box).position === 'static') box.style.position = 'relative'; madePut(box); } madePut(document.getElementById('plFt'), 'ft'); const ft = document.getElementById('plFt'), m = ft && ft.querySelector('.vw-made'); if (m) ft.insertBefore(m, ft.firstChild); }   /* 505 */
   if (!MPLH && innerWidth <= 760) EL.style.setProperty('--plh', '44dvh');   /* 440 (owner): phones — the viewer opens with its sheet up (See inside + themes in view) */
   if (S.vwEnd) return;
-  try { S3.show(document.getElementById('pl3d'), { creepers: crOn(), site: S.site, items: vwItems(), roofOff: S.vwIn != null || !!S.wtRoof, sel: S.sel, cabinCfg, cabinLay, pergolaSku: 'MTO-PG-OV', noDrag: true, theme: su.theme || 'natural', fmix: su.fmix, night: S.night || false, labels: !!S.lab }, { view: S.view }); } catch (e) { if (window.console) console.warn(e); }
+  try { S3.show(document.getElementById('pl3d'), { creepers: crOn(), site: S.site, items: vwItems(), roofOff: S.vwIn != null || !!S.wtRoof, sel: S.sel, cabinCfg, cabinLay, pergolaSku: 'MTO-PG-OV', noDrag: true, theme: su.theme || 'natural', fmix: su.fmix, night: S.night || false, labels: !!S.lab || !!S.wtLab }, { view: S.view }); } catch (e) { if (window.console) console.warn(e); }
   vwPoll(); if (!S.vwTourDone) { S.vwTourDone = true; let seen = false; try { seen = !!localStorage.getItem('outrr_vw_tour'); } catch (e) {} if (!seen) setTimeout(() => vwTour(0), 700); }
 }
 /* 461 (owner): eye level is the live view — the water runs and the leaves move (space3d), with the sound of water and the theme's music. Nothing plays outside eye level; 🔊 mutes it (kept on the device). */
@@ -4176,9 +4176,11 @@ function wtKeys() {
   const inB = (q, b, m) => q[0] > b.x - (m || 0) && q[0] < b.x + b.w + (m || 0) && q[1] > b.z - (m || 0) && q[1] < b.z + b.d + (m || 0);
   const seen = new Set(), E = []; items.forEach((o, i) => { if (!o || o.later || o.park || att(o) || WT_SKIP.has(o.cat)) return; if (o.grp) { if (seen.has(o.grp)) return; seen.add(o.grp); } E.push(i); });
   const ord = [], left = E.slice(); let at = [cx, pd]; while (left.length && ord.length < 9) { let bi = 0, bd = 1e9; left.forEach((i, j) => { const r = rectI(items[i]), d = Math.hypot(r.x + r.w / 2 - at[0], r.z + r.d / 2 - at[1]) + (items[i].old ? 30 : 0); if (d < bd) { bd = d; bi = j; } }); const i = left.splice(bi, 1)[0], r = rectI(items[i]); ord.push(i); at = [r.x + r.w / 2, r.z + r.d / 2]; }   /* nearest first from the front, new things before what is already there */
-  K.push({ p: [cx + R * 0.8, R * 0.7, pd + R * 0.5], t: [cx, 0, cz], hold: 1.2, cap: S.pname ? esc(S.pname) : 'Your outdoor space' });
+  K.push({ p: [cx + R * 0.8, R * 0.7, pd + R * 0.5], t: [cx, 0, cz], hold: 1.2, lab: false, cap: S.pname ? esc(S.pname) : 'Your outdoor space' });
   K.push({ p: [cx - R * 0.65, R * 0.55, pd + R * 0.4], t: [cx, 0, cz * 0.95], d: 6 });
-  K.push({ p: [cx - R * 0.1, R * 0.42, pd + R * 0.3], t: [cx, 1.5, cz], d: 4 });
+  const fv = (S3.camFov ? S3.camFov() : 50) * Math.PI / 180, asp = (el => el && el.clientHeight ? el.clientWidth / el.clientHeight : 16 / 9)(document.getElementById('pl3d')), TH = Math.max(pd, pw / asp) / 2 / Math.tan(fv / 2) * 1.04 + 4;   /* zoning: straight down, every roof off, names on */
+  K.push({ p: [cx, TH, cz + 0.6], t: [cx, 0, cz], d: 4.5, hold: 4.8, roof: true, lab: true, cap: 'Your layout', after: { roof: false, lab: false } });
+  K.push({ p: [cx + R * 0.15, R * 0.5, cz + R * 0.4], t: [cx, 1, cz], d: 3.2 });
   ord.forEach(i => { const o = items[i], r = rectI(o), c = [r.x + r.w / 2, r.z + r.d / 2], m = Math.max(r.w, r.d), h = H(o), cab = WT_CAB.has(o.cat);
     let dir; if (WT_FR.has(o.cat)) dir = rotV([0, 1], o.rot); else { const dx = cx - c[0], dz = cz - c[1], n = Math.hypot(dx, dz); dir = n > 2 ? [dx / n, dz / n] : [0, 1]; }
     let p = null, best = -1e9, fv = null; for (const ang of [0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, 2.4, -2.4, Math.PI]) { const v = rot(dir, ang), ax = Math.abs(v[0]), az = Math.abs(v[1]), acr = az * r.w + ax * r.d, hd = (ax * r.w + az * r.d) / 2, need = hd + 0.75 * acr + 2;   /* the spot that sees it whole, nearest to straight in front */
@@ -4190,7 +4192,8 @@ function wtKeys() {
     if (!cab) return;
     const B = o.cat === 'cabin' ? cabBodyR(o) : r, bc = [B.x + B.w / 2, B.z + B.d / 2], lw = B.w >= B.d;   /* inside: roof off from above, then down to eye level from one end */
     K.push({ p: [p[0] + dir[0] * 2, h + 3.5, p[1] + dir[1] * 2], t: [fc[0], 1.5, fc[1]], d: 1.8 });   /* up first, clear of its roof edge / projection */
-    K.push({ p: [bc[0] + dir[0] * m * 0.45, h + m * 0.75 + 6, bc[1] + dir[1] * m * 0.45], t: [bc[0], 0.8, bc[1]], d: 3.2, hold: 2.2, roof: true, cap: 'Inside the ' + esc(wtName(o).toLowerCase()) });
+    const rr = Math.hypot(B.w, B.d) / 2, fvv = (S3.camFov ? S3.camFov() : 50) * Math.PI / 180, dd = rr / Math.tan(fvv / 2) * 1.08 + 2, el = 1.1;   /* the whole cabin in view, from 63° up */
+    K.push({ p: [bc[0] + dir[0] * Math.cos(el) * dd, 1 + Math.sin(el) * dd, bc[1] + dir[1] * Math.cos(el) * dd], t: [bc[0], 1, bc[1]], d: 3.2, hold: 2.6, roof: true, cap: 'Inside the ' + esc(wtName(o).toLowerCase()) });
     const fx = Math.abs(dir[0]) > Math.abs(dir[1]), sg = fx ? Math.sign(dir[0]) : Math.sign(dir[1]), e0 = fx ? [bc[0] + sg * (B.w / 2 - 1.6), bc[1]] : [bc[0], bc[1] + sg * (B.d / 2 - 1.6)];   /* in from the side facing the terrace, then the eyes go across the room */
     const bk = fx ? bc[0] - sg * B.w / 2 : bc[1] - sg * B.d / 2, sp = (fx ? B.d : B.w) * 0.42, cA = fx ? [bk, bc[1] - sp] : [bc[0] - sp, bk], cB = fx ? [bk, bc[1] + sp] : [bc[0] + sp, bk], e1 = [e0[0] - (fx ? sg * 1.5 : 0), e0[1] - (fx ? 0 : sg * 1.5)];
     K.push({ p: [e0[0], 5.2, e0[1]], t: [cA[0], 2.8, cA[1]], d: 3.4, hold: 0.5, inC: i });
@@ -4205,11 +4208,11 @@ function wtKeys() {
     for (let k = 3; k <= 30 && !w; k += 1.5) for (const sg of [1, -1]) { const q = [M[0] + n[0] * k * sg, M[1] + n[1] * k * sg]; if (q[0] < 1.4 || q[0] > pw - 1.4 || q[1] < 1.4 || q[1] > pd - 1.4 || tall.some(B => inB(q, B, 1))) continue; if (!crosses(A, q) && !crosses(q, Bp)) { w = q; break; } }
     const m = w ? { p: [w[0], 5.6, w[1]], t: b.t.slice(), d: b.d * 0.6 } : { p: [M[0], hi + 9, M[1]], t: b.t.slice(), d: b.d * 0.6 }; b.d *= 0.6; K.splice(j, 0, m); j++; }
   return K; }
-function wtPlay() { if (S.wt) return wtStop(); if (S.vwEye != null) { S.vwEye = null; S._spin = false; eyeOff3(); vwBar(); } S.vw2 = false; S.vwMs = false; S.vwOffer = false; S.vwIn = null; if (S.view === 'top') S.view = '3d'; draw(false);
+function wtPlay() { if (S.wt) return wtStop(); if (S.vwEye != null) { S.vwEye = null; S._spin = false; eyeOff3(); vwBar(); } S.vw2 = false; S.vwMs = false; S.vwOffer = false; S.vwIn = null; S.wtLab = true; if (S.view === 'top') S.view = '3d'; draw(false);
   const K = wtKeys(), t = S.site || {}, box = vwFsEl(); vwSeen('walkthrough');
-  const len = S3.tour(K, (i, k) => { if (i < 0) return wtStop(true); if (!k) return; if (k.roof != null) { S.wtRoof = !!k.roof; S3.roofOff(!!k.roof); } if (k.cap) wtCap(k.cap); if (k.sp || k.inC != null) sndGo([k.p[0], k.p[2]]); });
+  const len = S3.tour(K, (i, k) => { if (i < 0) return wtStop(true); if (!k) return; if (k.roof != null) { S.wtRoof = !!k.roof; S3.roofOff(!!k.roof, true); } if (k.lab != null) S3.labelsShow(!!k.lab, 1.7); if (k.cap) wtCap(k.cap); if (k.sp || k.inC != null) sndGo([k.p[0], k.p[2]]); });
   if (!len) return; S.wt = { t0: performance.now(), len }; sndGo([(+t.pw || 30) / 2, (+t.pd || 40) / 2]); if (box) box.classList.add('wt-on'); wtUi(); }
-function wtStop(end) { if (!S.wt) return; S.wt = null; S.wtRoof = false; try { S3.tourStop(); } catch (e) {} try { S3.roofOff(S.vwIn != null); } catch (e) {} if (!S.vwLive && S.vwEye == null) sndStop(); const box = vwFsEl(); if (box) { box.classList.remove('wt-on'); const u = box.querySelector('.wt-ui'); if (u) u.remove(); } if (S.sh) vwFsBar(); }
+function wtStop(end) { if (!S.wt) return; S.wt = null; S.wtRoof = false; const lb = S.wtLab; S.wtLab = false; if (lb && !S.lab) setTimeout(() => { try { draw(false); } catch (e) {} }, 0); try { S3.tourStop(); } catch (e) {} try { S3.roofOff(S.vwIn != null); } catch (e) {} if (!S.vwLive && S.vwEye == null) sndStop(); const box = vwFsEl(); if (box) { box.classList.remove('wt-on'); const u = box.querySelector('.wt-ui'); if (u) u.remove(); } if (S.sh) vwFsBar(); }
 function wtCap(tx) { const box = vwFsEl(); const c = box && box.querySelector('.wt-cap'); if (!c) return; c.classList.remove('on'); void c.offsetWidth; c.innerHTML = tx; c.classList.add('on'); }
 function wtUi() { const box = vwFsEl(); if (!box) return; let u = box.querySelector('.wt-ui'); if (!u) { u = document.createElement('div'); u.className = 'wt-ui'; box.appendChild(u); }
   if (!document.getElementById('wtCss')) { const st = document.createElement('style'); st.id = 'wtCss'; st.textContent = `.wt-ui{position:absolute;inset:0;z-index:7;pointer-events:none}.wt-cap{position:absolute;left:50%;top:9%;transform:translate(-50%,8px);opacity:0;transition:opacity .7s,transform .7s;background:rgba(24,22,20,.55);color:#fff;font:600 clamp(16px,2.4vw,26px)/1.25 Inter,system-ui,sans-serif;letter-spacing:.01em;padding:10px 22px;border-radius:14px;backdrop-filter:blur(6px);text-align:center;max-width:80%}.wt-cap.on{opacity:1;transform:translate(-50%,0);animation:wtCapOut .8s 3.2s forwards}@keyframes wtCapOut{to{opacity:0}}.wt-bar{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:rgba(24,22,20,.72);color:#fff;border-radius:999px;padding:6px 8px 6px 14px;pointer-events:auto;font:600 13px Inter,system-ui,sans-serif;backdrop-filter:blur(6px)}.wt-bar button{height:32px;min-width:32px;border-radius:999px;border:0;background:rgba(255,255,255,.14);color:#fff;font:600 13px Inter,sans-serif;padding:0 12px;cursor:pointer}.wt-bar .wt-pg{width:min(260px,30vw);height:4px;border-radius:4px;background:rgba(255,255,255,.25);overflow:hidden}.wt-bar .wt-pg i{display:block;height:100%;width:0;background:#E8A27F}.pl-3d.wt-on #plZ,.pl-3d.wt-on .vw-made,.pl-3d.wt-on .vw-fsb,.pl-3d.wt-on .vw-eyw{display:none!important}`; document.head.appendChild(st); }
