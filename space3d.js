@@ -5,8 +5,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline, inDress, IN_OF } from './cabin3d.js?v=371';
-import { pergolaModel } from './pergola3d.js?v=340';
+import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline, inDress, IN_OF } from './cabin3d.js?v=372';
+import { pergolaModel } from './pergola3d.js?v=341';
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick, snappy, panOne, eveOn, eveOff, eveSky as eveSky3, EVE_SUN } from './real3d.js?v=4';
 import { outline, sofaLayout } from './plan2d.js?v=74';
 import { plantModel, SWAY } from './plants3d.js?v=5';
@@ -1648,7 +1648,7 @@ function generic0(cat, w, d, h, it) {   // centred on (0, 0), on the floor; w al
       box(g, w + 0.5, 0.28, D0 + 0.4, 0, H + 0.14, 0.05, dk); box(g, pw + 0.8, 0.14, 0.6, 0, py - 0.2, zF + 0.3, gs); lant(pw / 2 - 0.1, py - 0.13, zF + 0.35);
       [-1, 1].forEach(e => { const ul = new THREE.Sprite(haloMat()); ul.scale.set(0.9, H * 0.9, 1); ul.position.set(e * (pw / 2 + 0.9), H * 0.45, zF + 0.2); nightOnly(ul, g); });
       const cr = C(); for (let k = 0; k < Math.round(w * 1.6); k++) { const x = -w / 2 + 0.2 + ((k * 0.618) % 1) * (w - 0.4); if (Math.abs(x) < pw / 2 + 0.2) continue; const len = 1.2 + ((k * 37) % 10) / 3; for (let j = 0; j < len / 0.35; j++) { const lf = new THREE.Mesh(new THREE.IcosahedronGeometry(0.18 + ((k + j) % 3) * 0.05, 0), (k + j) % 2 ? cr.leaf : cr.leaf2); lf.position.set(x + Math.sin(j * 1.3 + k) * 0.18, H - 0.1 - j * 0.35, zF + 0.12); g.add(lf); } }
-      [-0.36, 0.33].forEach((f, i) => { const m = noSh(plantModel(THREE, i ? 'BIRDPARADISE' : 'BANANA', 4.5, { pot: 'none', seed: 7 + i })); m.position.set(w * f, 0, zF + 0.9); g.add(m); });
+      [-0.36, 0.33].forEach((f, i) => { const m = noSh(plantModel(THREE, i ? 'BIRDPARADISE' : 'BANANA', 4.5, { pot: 'pot', seed: 7 + i })); m.position.set(w * f, 0, zF + 0.9); g.add(m); });
     }
   } else if (cat === 'feature') {
     const H = h || 8; box(g, w, H, Math.max(0.4, d), 0, H / 2, 0, K.stone); for (let y = 0.5; y < H; y += 0.8) box(g, w + 0.02, 0.06, Math.max(0.4, d) + 0.02, 0, y, 0, mat('c_joint', 0x9C958A), false);
@@ -2289,12 +2289,14 @@ function floorFin0(g, t, items) {
   if (themeKey() === 'tropical') { const ZS = f.zones || [], lawns = [];   // 293 (owner): tropical landscaping — the lawn edged with clumps of big leaves, grasses and colour
     ZS.forEach(zn => { if (zn.k === 'poly' && zn.s === 'turf' && zn.pts && zn.pts.length > 2) lawns.push(zn.pts); else if (zn.k === 'turf' && zn.w > 3 && zn.d > 3) lawns.push([[zn.x, zn.z], [zn.x + zn.w, zn.z], [zn.x + zn.w, zn.z + zn.d], [zn.x, zn.z + zn.d]]); });
     const SK = new Set(['turf', 'pathway', 'privacy', 'lights', 'accover', 'shaftcover', 'mstair', 'works']), stones = ZS.filter(zn => zn.k === 'stone' || (zn.k === 'path')).map(zn => zn.k === 'stone' ? [zn.cx, zn.cz] : [zn.x + zn.w / 2, zn.z + zn.d / 2]);
-    const busy = (x, z) => (items || []).some(o => { if (SK.has(o.cat) || o.segs || o.box) return false; const fo = foot(o); return x > +o.x - 1 && x < +o.x + fo[0] + 1 && z > +o.z - 1 && z < +o.z + fo[1] + 1; }) || (t.blocks || []).some(b2 => x > b2.x - 1 && x < b2.x + b2.w + 1 && z > b2.z - 1 && z < b2.z + b2.d + 1) || stones.some(([a, c]) => Math.hypot(a - x, c - z) < 1.8);
+    const pw0 = +t.pw || 30, pd0 = +t.pd || 40, nearW = (x, z) => Math.min(x, pw0 - x, z, pd0 - z) < 3.6 || (t.blocks || []).some(b2 => x > b2.x - 3 && x < b2.x + b2.w + 3 && z > b2.z - 3 && z < b2.z + b2.d + 3);   /* 528 (owner: "plants bich mein nahi, doors / sliders ke saamne kabhi nahi, bina pot ke nahi"): only lawn edges by a wall, in pots, never by a door */
+    const dZ = (t.blocks || []).filter(b2 => ['mumty', 'room', 'lift', 'troom'].includes(b2.type) && b2.door).map(b2 => b2.door === 'right' ? [b2.x + b2.w, b2.z + b2.d / 2 - 3, 5, 6] : b2.door === 'left' ? [b2.x - 5, b2.z + b2.d / 2 - 3, 5, 6] : b2.door === 'front' ? [b2.x + b2.w / 2 - 3, b2.z + b2.d, 6, 5] : [b2.x + b2.w / 2 - 3, b2.z - 5, 6, 5]);
+    const busy = (x, z) => !nearW(x, z) || dZ.some(([a, b, w, d]) => x > a && x < a + w && z > b && z < b + d) || (items || []).some(o => { if (SK.has(o.cat) || o.segs || o.box) return false; const fo = foot(o), m = o.cat === 'cabin' || o.pod ? 5 : 1; return x > +o.x - m && x < +o.x + fo[0] + m && z > +o.z - m && z < +o.z + fo[1] + m; }) || (t.blocks || []).some(b2 => x > b2.x - 1 && x < b2.x + b2.w + 1 && z > b2.z - 1 && z < b2.z + b2.d + 1) || stones.some(([a, c]) => Math.hypot(a - x, c - z) < 1.8);
     const TALL = ['BANANA', 'BIRDPARADISE', 'TRAVELLER', 'FISHTAIL'], LOW = ['FOUNTAINGRASS', 'CROTON', 'SONGOFINDIA', 'CORDYLINE', 'IXORA']; let q = 0;
     lawns.forEach(pts => { const cx = pts.reduce((s1, p) => s1 + p[0], 0) / pts.length, cz = pts.reduce((s1, p) => s1 + p[1], 0) / pts.length; let carry = 0;
       for (let i = 0; i < pts.length; i++) { const [x0, z0] = pts[i], [x1, z1] = pts[(i + 1) % pts.length], L = Math.hypot(x1 - x0, z1 - z0); if (L < 0.01) continue;
         for (let u = carry; u < L; u += 4.2) { const px = x0 + (x1 - x0) * u / L, pz = z0 + (z1 - z0) * u / L, dl = Math.hypot(cx - px, cz - pz) || 1, ix = px + (cx - px) / dl * 1.2, iz = pz + (cz - pz) / dl * 1.2; if (busy(ix, iz)) continue;
-          const tall = q % 3 === 0, k = tall ? TALL[(q / 3 | 0) % TALL.length] : LOW[q % LOW.length], m = noSh(plantModel(THREE, k, tall ? 4.5 + (q % 2) : 1.8 + (q % 3) * 0.4, { pot: 'none', seed: 4 + q % 3 })); m.position.set(ix, 0.1, iz); m.rotation.y = q * 1.7; g.add(m);
+          const tall = q % 3 === 0, k = tall ? TALL[(q / 3 | 0) % TALL.length] : LOW[q % LOW.length], m = noSh(plantModel(THREE, k, tall ? 4.5 + (q % 2) : 1.8 + (q % 3) * 0.4, { pot: 'pot', seed: 4 + q % 3 })); m.position.set(ix, 0.1, iz); m.rotation.y = q * 1.7; g.add(m);
           if (!LITE && q % 2 === 0) { const sp = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 8), mat('c_tsph', 0x7E7C77, { roughness: 0.95 })); sp.position.set(ix + 0.9, 0.3, iz + 0.5); sp.castShadow = true; g.add(sp); } q++; }
         carry = 0; } }); }
   if (f.pebble) { const b = 0.6, pm = new THREE.MeshStandardMaterial({ map: finTex('pebble'), roughness: 1 });
