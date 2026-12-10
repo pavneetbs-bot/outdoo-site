@@ -2566,7 +2566,7 @@
       [ic('<path d="M3 7l9-4 9 4-9 4z"/><path d="M3 7v10l9 4 9-4V7"/>'), 'Delivered as a kit', 'Frame, panels, glass and doors are packed, numbered and delivered together on one truck.'],
       [ic('<path d="M14 7l3-3 3 3-3 3M17 4v7"/><path d="M4 20l8-8M9 13l2 2"/>'), 'Assembled in 2–5 days', 'Male–female panels lock into each other and are screwed tight to the frame. No welding, no civil work by us.']] : [
       [ic('<path d="M3 21h18M5 21V9l7-5 7 5v12"/><path d="M9 21v-6h6v6"/>'), 'Made in the factory', 'Cut, welded and drilled in the factory to your approved drawing, in frames sized to travel.'],
-      [ic('<path d="M4 7h16v4H4zM6 11v9M18 11v9M9 15h6"/>'), 'Factory finish', 'Zinc primer and powder coat, baked in an oven: an even colour with no brush marks.'],
+      [ic('<path d="M4 7h16v4H4zM6 11v9M18 11v9M9 15h6"/>'), 'Factory finish', 'Zinc oxide primer or hot-dip galvanising, then Asian Paints powder coat baked in an oven: an even colour with no brush marks.'],
       [ic('<path d="M3 7l9-4 9 4-9 4z"/><path d="M3 7v10l9 4 9-4V7"/>'), 'Packed & numbered', 'Every part is pre-drilled, tagged and wrapped, packed with its bolts and base plates.'],
       [ic('<path d="M14 7l3-3 3 3-3 3M17 4v7"/><path d="M4 20l8-8M9 13l2 2"/>'), 'Installed in 2 days', 'The factory frames bolt together at your home, with small touch-up welds only. Up to 12 × 10 ft is installed in 2 days.']];
     var days = daysTxt(m.make_days) || (cab ? '20–30 days' : '15–25 days'), IMG = cab ? TRUST_CB : TRUST_IMG;
@@ -2574,7 +2574,7 @@
       C.map(function (c, i) { return '<div class="tr-c"><img src="' + IMG[i] + '" alt="" loading="lazy" onerror="this.remove()"><div><b>' + c[0] + esc(c[1]) + '</b><p>' + esc(c[2]) + '</p></div></div>'; }).join('') + '</div>' +
       (cab ? '<div class="tr-line" style="font-weight:600"><span><em>✓</em>10-year warranty on all items</span><span><em>✓</em>Built for Indian weather — heat, monsoon, strong winds</span><span><em>✓</em>No civil work by us — sits on our steel deck</span><span><em>✓</em>Electrical + LED lights included</span><span><em>✓</em>Damage in delivery or assembly is ours to fix</span></div>' +
         '</section>'
-      : '<div class="tr-line" style="font-weight:600"><span><em>✓</em>10-year warranty on the steel frame</span><span><em>✓</em>Built for Indian weather and Delhi wind loads</span><span><em>✓</em>Damage in delivery or fitting is ours to fix</span><span><em>✓</em>Fixed on steel base plates with chemical anchors</span></div>' +
+      : '<div class="tr-line" style="font-weight:600"><span><em>✓</em>10-year warranty on the steel frame</span><span><em>✓</em>5 or 10-year rust warranty — your choice of coating</span><span><em>✓</em>Built for Indian weather and Delhi wind loads</span><span><em>✓</em>Damage in delivery or fitting is ours to fix</span><span><em>✓</em>Fixed on steel base plates with chemical anchors</span></div>' +
         '</section>');   // 8: the steps are in "How your order is made" just below
   }
   function partsMini() { var ps = arr(mtoFull.parts); if (!ps.length) return '';
@@ -2583,7 +2583,8 @@
     mtoFull.args = [x, m, stp, faqs, own];
     var pdp = document.getElementById('pdp'), cmp = document.getElementById('cmpSec'); if (!pdp || !cmp) return;
     var el = document.getElementById('mtoFull'); if (!el) { el = document.createElement('div'); el.id = 'mtoFull'; var at = document.getElementById('pdMore') || cmp; at.parentNode.insertBefore(el, at); el.addEventListener('click', function (e) { var t = e.target.closest('[data-pimg]'); if (t && window.lbxOne) window.lbxOne(t.getAttribute('data-pimg')); }); }
-    var specs = arr(m.specs).filter(function (s) { return s && s.label && s.value; }), parts = arr(m.parts).length ? arr(m.parts) : specs.filter(isPart).map(function (s) { return { name: s.label, spec: s.value }; });
+    var mbs = arr(m.specs).filter(function (s) { return s && s.label && s.value && /^materials & build$/i.test(s.group || ''); });   /* 546: the pergola's material sheet, its own section */
+    var specs = arr(m.specs).filter(function (s) { return s && s.label && s.value && mbs.indexOf(s) < 0; }), parts = arr(m.parts).length ? arr(m.parts) : specs.filter(isPart).map(function (s) { return { name: s.label, spec: s.value }; });
     var rest = arr(m.parts).length ? specs : specs.filter(function (s) { return !isPart(s); });
     var nm = String(x.n || '').replace(/ — .*$/, '');
     var h = '';
@@ -2597,6 +2598,7 @@
     var kv = rest.map(function (s) { return '<div><span>' + esc(s.label) + (s.group && rest.filter(function (z) { return z.label === s.label; }).length > 1 ? ' · ' + esc(s.group) : '') + '</span><b>' + esc(s.value) + '</b></div>'; }).join('') +
       '<div><span>Made in</span><b>' + esc(daysTxt(m.make_days) || '—') + ' after you order' + (m.drawing !== 'no' ? ' (and approve the drawing)' : '') + '</b></div><div><span>Installation</span><b>' + (isProp(S.id) && m.install && m.install.offered ? (m.install.required ? 'Included — by your nearest outrr installer' : 'By your nearest outrr installer, or by you (assembly guide + all hardware in the package)') : m.install && m.install.required ? 'Included' : m.install && m.install.offered ? 'Optional — priced for your city' : 'By you, with the fixing guide') + '</b></div><div><span>SKU</span><b>' + esc(x.sku || S.id) + ' · Made in India</b></div>';
     h += '<section class="mf"><h2>Specifications</h2><div class="mf-spec">' + kv + '</div></section>';
+    if (mbs.length) h += '<section class="mf" id="mfMat"><h2>Materials &amp; build</h2><p class="mf-sub">What it is made of — tube sizes, coating, fixings and brands</p><div class="mf-spec">' + mbs.map(function (s) { return '<div><span>' + esc(s.label) + '</span><b>' + esc(s.value) + '</b></div>'; }).join('') + '</div></section>';
     h += '<section class="mf"><h2>How your order is made</h2><p class="mf-sub">You see and approve everything before making starts</p><div class="mf-steps">' + stp.map(function (t, i) { var q = t.split('|'); return '<div><i class="mf-ic" aria-hidden="true">' + stepIcon(q[0]) + '<em>' + (i + 1) + '</em></i><b>' + esc(q[0]) + '</b><small>' + esc(q[1]) + '</small></div>'; }).join('') + '</div></section>';
     h += '<section class="mf" id="mfRev"><h2>Reviews</h2><p class="mf-sub">Only verified buyers can review, after delivery — with photos of their own</p><div class="mf-rv"></div></section>';
     var mine = faqs.slice(0, own), seen = mine.map(function (f) { return String(f.q).toLowerCase().trim(); }), ours = faqs.slice(own).filter(function (f) { return seen.indexOf(String(f.q).toLowerCase().trim()) < 0; });
@@ -3230,7 +3232,7 @@
   };
   // 193j: things around the cabin / pergola in the designers — the planner's own things and rules (planner.js api) on a plan { site, items }; the design itself is the item marked _me
   var AR = { m: null, st: 0 };
-  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=619').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
+  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=621').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
   function arRe() { try { if (S && isPg(S.id)) p3Draw(); else mount3d(); } catch (e) {} }
   function arOn() { return !!(S && S.site && S.site.kind === 'terrace' && S.o && (isPg(S.id) || (S.studio && PRODS[S.id] && PRODS[S.id].cz.unit === 'cabin'))); }
   function arPlan() {
@@ -5088,8 +5090,9 @@
       var mats = arr(m.materials).filter(function (y) { return y.name; }), mat = mats.filter(function (y) { return y.name === o.material; })[0] || mats[0], cols = arr(mat && mat.colours);
       if (mats.length > 1) L.push([(m.labels && m.labels.material) || 'Finish', 'What it is made and clad in', '<div class="pq-cards">' + mats.map(function (y) { return '<button type="button" class="' + (y === mat ? 'on' : '') + '" data-p3m="' + esc(y.name) + '"><b>' + esc(y.name) + '</b></button>'; }).join('') + '</div>']);
       if (cols.length) L.push(['Colour', esc(o.colour || ''), '<div class="pq-sw">' + cols.map(function (c) { return '<button type="button" class="' + (c.name === o.colour ? 'on' : '') + '" data-p3c="' + esc(c.name) + '"><i style="background:' + (c.hex2 ? 'linear-gradient(135deg,' + c.hex + ' 50%,' + c.hex2 + ' 50%)' : c.hex || '#999') + '"></i>' + esc(c.name) + '</button>'; }).join('') + '</div>']);
-      gs.filter(function (g) { return !/height|layout/i.test(g.name); }).forEach(function (g) { var rf = /roof|cover/i.test(g.name), fr = /^frame/i.test(g.name), ce = /ceiling/i.test(g.name); L.push([rf ? 'The roof' : fr ? 'The frame' : ce ? 'Ceiling under the roof' : g.name, rf ? 'Open to the sky, or covered against sun and rain' : fr ? 'Standard 3″ posts and frame, or heavier 4″ — stronger, bolder look' : ce ? 'Aluminium louvres under the roof — a finished ceiling, hides the rafters and the roof sheet' : '', cards(g, gv(g))]); });   /* 400 */
+      gs.filter(function (g) { return !/height|layout|rust/i.test(g.name); }).forEach(function (g) { var rf = /roof|cover/i.test(g.name), fr = /^frame/i.test(g.name), ce = /ceiling/i.test(g.name); L.push([rf ? 'The roof' : fr ? 'The frame' : ce ? 'Ceiling under the roof' : g.name, rf ? 'Open to the sky, or covered against sun and rain' : fr ? 'Standard 3″ posts and frame, or heavier 4″ — stronger, bolder look' : ce ? 'Aluminium louvres under the roof — a finished ceiling, hides the rafters and the roof sheet' : '', cards(g, gv(g))]); });   /* 400 */
     } else if (k === 'extras') {
+      gs.filter(function (g) { return /rust/i.test(g.name); }).forEach(function (g) { L.push(['Rust protection', 'Under the powder coat — sets how long the steel is guaranteed against rust', cards(g, gv(g))]); });   /* 546 (owner): zinc oxide primer (5 years) or hot-dip galvanised (10 years) */
       var adds = arr(m.addons).filter(function (a) { return a.name && !(S.host && /curtain|hook|planter/i.test(a.name)); }), SD = [['front', 'Front'], ['back', 'Back'], ['left', 'Left'], ['right', 'Right']], wallLay = /wall/i.test(pgOpts().layout || '');
       L.push(['Extras', adds.length ? 'Optional — tap to add, tap again to remove' : 'No extras for this design', '<div class="pq-cards">' + adds.map(function (a) { var on2 = arr(o.addons).indexOf(a.name) >= 0, ns = +a.sides || 0, cur = pgSides(a);
         return '<div class="pq-add' + (on2 ? ' on' : '') + '"><button type="button" class="' + (on2 ? 'on' : '') + '" data-p3a="' + esc(a.name) + '"><b>' + (on2 ? '✓ ' : '+ ') + esc(a.name) + '</b>' + (ok && +a.price ? '<small>' + rs(a.price) + (a.charge === 'unit' ? ' / ' + UW(m.unit) : '') + '</small>' : '') + '</button>' +
