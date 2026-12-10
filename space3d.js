@@ -5,8 +5,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline, inDress, IN_OF, sharedMat } from './cabin3d.js?v=400';
-import { pergolaModel } from './pergola3d.js?v=369';
+import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline, inDress, IN_OF, sharedMat } from './cabin3d.js?v=401';
+import { pergolaModel } from './pergola3d.js?v=370';
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick, snappy, panOne, eveOn, eveOff, eveSky as eveSky3, EVE_SUN } from './real3d.js?v=5';
 import { outline, sofaLayout } from './plan2d.js?v=74';
 import { plantModel, SWAY } from './plants3d.js?v=5';
@@ -19,7 +19,7 @@ import { acStudio, acSpec } from './ac3d.js?v=6';   // 309
 import { scStudio, scSpec, scModel } from './sculpt3d.js?v=4';   // 309b
 import { furnStudio, furnSpec, furnModel } from './furn3d.js?v=6';   // 310
 import { graffitiStudio, graffitiSpec, vgStudio, vgSpec, deckStudio, deckSpec } from './misc3d.js?v=6';   // 309
-import { barStudio, barSpec, barModel } from './bar3d.js?v=27';   // 295: the bar studio
+import { barStudio, barSpec, barModel } from './bar3d.js?v=29';   // 295: the bar studio
 import { fwStudio, fwModel, fwPicks } from './fw3d.js?v=7';
 import { rtsHas, rtsModel, lampShade } from './rts3d.js?v=3';   // 311: fire pits / BBQ / cane lights
 import { benchStudio, benchModel, benchCode } from './bench3d.js?v=4';
@@ -2506,6 +2506,12 @@ export function pvHome() { if (!PV) return; PV.vk = ''; PV.span = 0; PV.key = ''
 export function _pvCam() { return PV ? [PV.cam.position.toArray().map(v => +v.toFixed(1)), PV.controls.target.toArray().map(v => +v.toFixed(1)), PV.vk, PV.cam.aspect] : null; }
 export function pvFoot() { return PV && PV.foot ? PV.foot : null; }   // 378: the studio design's real footprint (Complete the look)
 export function ptagsShow(on) { if (!R || !R.scene) return; R.scene.traverse(o => { if (o.userData && o.userData.ptag) o.visible = !!on; }); R.dirty = true; }   // 411: the proposal's item close-ups are taken without the number labels
+/* 556: render shots — screen position of points in the current camera; and a clean picture for Runway (no bokeh halos, glass clear so what is behind it shows) */
+export function project(pts) { if (!R || !R.cam) return []; R.cam.updateMatrixWorld(); const v = new THREE.Vector3(); return pts.map(p => { v.set(p[0], p[1], p[2]).project(R.cam); return [v.x, v.y, v.z]; }); }
+export function shotClean(on) { if (!R || !R.scene) return; if (on) { const keep = R._shk = []; R.scene.traverse(o => { const m = o.material; if (!m || Array.isArray(m)) return;
+    if (o.isSprite && m.blending === THREE.AdditiveBlending && o.visible) { keep.push([o, 'v', true]); o.visible = false; }
+    else if (o.isMesh && m.isMeshPhysicalMaterial && m.transparent && m.opacity < 0.6 && m.roughness <= 0.12 && !m._shG) { m._shG = 1; keep.push([m, 'o', m.opacity, m.envMapIntensity]); m.opacity = Math.min(m.opacity, 0.1); m.envMapIntensity = 0.15; } });
+  } else (R._shk || []).forEach(([o, t, a, b]) => { if (t === 'v') o.visible = a; else { o.opacity = a; o.envMapIntensity = b; delete o._shG; } }); R.dirty = true; }
 export function snapshot() { if (R) { if (R.fx) R.fx.ao.enabled = true; rend(); } return R ? (window.outrrWMShot ? window.outrrWMShot(R.renderer.domElement, 'image/jpeg', 0.85) : R.renderer.domElement.toDataURL('image/jpeg', 0.85)) : null; }   /* 459: outrr mark */
 
 // ---- picking and dragging: items (step 2) or the blocks already on the roof (step 1)

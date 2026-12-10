@@ -4,11 +4,11 @@
 // Rules: nothing goes over the parapet / boundary, nothing sits on another thing or on a block (decking is a floor: things
 // stand on it); railings / gates snap to the edge, wall-type things to the parapet or a block when near. Blocks on the roof
 // move only in step 1. Undo / redo. Saved in this browser (localStorage outrr_plan). Phase 2: pick the real design per item + cart.
-import * as S3 from './space3d.js?v=411';
+import * as S3 from './space3d.js?v=412';
 import { layUrl } from './floorlay.js?v=13';
 import * as P2 from './plan2d.js?v=74';
 import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=5';
-import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=400';
+import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom, ADDS as CB_ADDS } from './cabin3d.js?v=401';
 import * as TM from './terrace-match.js?v=5';
 import PCL from './vendor/pclip.js?v=1';
 
@@ -2277,13 +2277,31 @@ function rsDesc(idx, extra, nofl) { const su = S.su || {}, th = THEMES6.find(t =
   const lay = String(fl.lay || fl.tile || ''), fk = Object.keys(RS_FL).find(k => lay.indexOf(k) >= 0); if (!nofl && (fk || fl.keep)) out.push('floor: ' + (fl.keep ? 'the existing floor' : RS_FL[fk]) + (fl.grass || (fl.zones || []).some(z => z.s === 'turf') ? ' with real lawn grass' : ''));
   const seen = new Set(); (idx || []).forEach(k => { const it = S.items[k]; if (!it || (it.att && it.cat !== 'pergola' && !isCab(it))) return; let t = String(it.label || it.nm || it.cat || '').replace(/^Existing /, 'existing ').slice(0, 60); if (it.cat === 'plant' || it.cat === 'planter') t = it.cat === 'plant' ? 'plants (' + t + ')' : 'planters'; if (it.cat === 'deck') t = 'WPC wooden deck'; if (t && !seen.has(t)) { seen.add(t); out.push(t); } });
   if (extra) out.push(extra); return out.slice(0, 14).join('; '); }
+/* 556 (owner: renders mein elements galat): each shot also says what stands where in the picture, measured from the camera — the prompt keeps them there */
+function rsMap(cam) { const its = S.items || [], P = [], M = []; its.forEach((it, k) => { if (!it || it.later || (it.att && it.cat !== 'pergola' && !isCab(it))) return; if (/^(lights|pathway|turf)$/.test(it.cat)) return;
+    const [w, d] = foot(it), h = Math.min(+it.h || 3, 7), y = (+it.lvl || 0) + h / 2; P.push([(+it.x || 0) + (w || 0) / 2, y, (+it.z || 0) + (d || 0) / 2]); M.push([k, it, Math.max(w || 1, d || 1)]); });
+  if (!P.length) return ''; const pr = S3.project ? S3.project(P) : [], out = [], cnt = {};
+  M.forEach(([k, it, sz], j) => { const q = pr[j]; if (!q || q[2] > 1 || q[2] < -1 || Math.abs(q[0]) > 0.98 || Math.abs(q[1]) > 1.05) return; const p = P[j], dx = p[0] - cam[0], dy = p[1] - cam[1], dz = p[2] - cam[2], dist = Math.hypot(dx, dy, dz);
+    if (cam[3] !== 'bird' && S3.rays) { const hit = (S3.rays([cam[0], cam[1], cam[2]], [[dx / dist, dy / dist, dz / dist]], dist + 1) || [])[0]; if (hit != null && hit < dist - sz / 2 - 0.8) return; }
+    let nm = String(it.label || it.nm || it.cat || '').replace(/^Existing /, 'existing ').slice(0, 50); if (it.cat === 'plant') nm = 'potted plant'; if (it.cat === 'planter') nm = 'planter'; if (isCab(it)) nm = (it.nm ? 'cabin "' + it.nm + '"' : 'cabin');
+    if (it.cat === 'plant' || it.cat === 'planter') { cnt[nm] = (cnt[nm] || 0) + 1; return; }
+    const hz = q[0] < -0.33 ? 'left' : q[0] > 0.33 ? 'right' : 'centre', dp = cam[3] === 'bird' ? '' : dist < 10 ? 'near' : dist < 22 ? 'middle distance' : 'far';
+    out.push([q[0], nm + ' (' + [dp, hz].filter(Boolean).join(', ') + ')']); });
+  out.sort((a, b) => a[0] - b[0]); const L = out.slice(0, 14).map(x => x[1]); Object.keys(cnt).forEach(n => L.push(cnt[n] + ' ' + n + (cnt[n] > 1 ? 's' : '')));
+  return L.length ? 'Main pieces in this picture, left to right: ' + L.join('; ') : ''; }
+function rsCabIn(it) { const L = it.layout || {}, ins = L.inside || {}, ad = ins.adds || {}, nm = [];
+  Object.keys(ad).forEach(k => { const n = +ad[k] || 0, a = CB_ADDS.find(q => q[0] === k); if (n > 0 && a) nm.push((n > 1 ? n + ' × ' : '') + a[1].toLowerCase()); });
+  const fl = String(L.floor || 'vinyl'), flt = /tile/i.test(fl) ? '2 × 2 ft vitrified floor tiles' : /granite/i.test(fl) ? 'polished dark granite floor' : /lam|wood|plank/i.test(fl) ? 'wooden plank floor' : 'light oak wood-look vinyl plank floor';
+  return 'inside of the cabin: ' + flt + ', white walls, ceiling as in the picture with warm lights' + (nm.length ? ', furniture: ' + nm.join(', ') : '') + ((ins.curt || {}).kind && (ins.curt || {}).kind !== 'none' ? ', sheer curtains on the glass' : '') + ' — only the furniture in the picture'; }
+function rsCabOut(it) { const L = it.layout || {}, W = (L.wins || []).filter(w => w.c === 'g' || /^g/.test(w.t || '')).length; let gb = 0; Object.values(L.walls || {}).forEach(v => (Array.isArray(v) ? v : []).forEach(b => { if (/glass|slide|fold|gdoor|frost/.test(String(b))) gb++; }));
+  return gb + W ? 'cabin walls partly glass (glass panels / sliding doors exactly where they are in the picture), the rest solid walls' : 'cabin with solid walls and its doors as in the picture'; }
 async function rshotTake(plan, small, gone) { const W = ms => new Promise(r => setTimeout(r, ms)), st = S.site || {}, pw = +st.pw || 30, pd = +st.pd || 30, MX = Math.max(pw, pd), shots = [];
   /* the cabins' furniture needs the catalogue: wait for it, then draw again */
   for (let n = 0; n < 100; n++) { const c = PR()['MTO-CB-HYBRID']; if (c && c.cz) break; await W(250); }
   const vv = document.getElementById('ppv'); try { S3.show(vv, ppShowOpt(), { view: '3d', on: () => {} }); } catch (e) {} await W(1800);
   try { S3.shotSize(1600, 900); } catch (e) {} const fv0 = S3.setFov ? S3.setFov(50) : null;
   const evn = () => { try { S3.nightMode(true); } catch (e) {} }; evn(); await W(500); evn(); await W(200);
-  const snap = async (nm, a, k, desc) => { await W(120); const u = S3.snapshot(); if (!u) return; shots.push({ a, k, nm, desc, img: await small(u, 1400) }); console.info('[rshot] shot', nm, k); };
+  const snap = async (nm, a, k, desc) => { await W(120); try { S3.shotClean && S3.shotClean(true); } catch (e) {} const u = S3.snapshot(); try { S3.shotClean && S3.shotClean(false); } catch (e) {} if (!u) return; shots.push({ a, k, nm, desc, img: await small(u, 1400) }); console.info('[rshot] shot', nm, k); };
   const RY = (o, ds, f, g) => (S3.rays ? S3.rays(o, ds, f, g) : null) || ds.map(() => f || 60), HV = fv => 2 * Math.atan(Math.tan(fv * Math.PI / 360) * 16 / 9);
   /* a spot where a person can stand: nothing within 0.8 ft around at knee and eye height, the floor (or a deck) under it */
   const free = (x, z, y, m) => { const ds = []; for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; ds.push([Math.cos(a), 0, Math.sin(a)]); } const e = RY([x, y, z], ds, 3, 1), kn = RY([x, 2, z], ds, 3, 1), dn = RY([x, y, z], [[0, -1, 0]], y + 2)[0];
@@ -2293,8 +2311,8 @@ async function rshotTake(plan, small, gone) { const W = ms => new Promise(r => s
   const ang = (x, z, tx, tz) => Math.atan2(tz - z, tx - x);
   /* 1. bird's-eye, roofs off — framed on the terrace */
   try { if (S3.roofOff) S3.roofOff(true); } catch (e) {} await W(400); try { if (S3.roofOff) S3.roofOff(true); } catch (e) {} await W(150);
-  { const v = [0.5, 0.78, 0.62], L = Math.hypot(...v), D = Math.hypot(pw, pd) * 0.95 + 6; S3.setFov && S3.setFov(40); S3.look([pw / 2 + v[0] / L * D, v[1] / L * D, pd / 2 + v[2] / L * D], [pw / 2, 0, pd / 2]); }
-  await snap("Bird's-eye view", -1, 'bird', rsDesc((S.items || []).map((x, k) => k)));
+  { const v = [0.5, 0.78, 0.62], L = Math.hypot(...v), D = Math.hypot(pw, pd) * 0.95 + 6; S3.setFov && S3.setFov(40); S3.look([pw / 2 + v[0] / L * D, v[1] / L * D, pd / 2 + v[2] / L * D], [pw / 2, 0, pd / 2]); S._rsBm = rsMap([0, 0, 0, 'bird']); }
+  await snap("Bird's-eye view", -1, 'bird', [rsDesc((S.items || []).map((x, k) => k)), S._rsBm].filter(Boolean).join('. '));
   try { if (S3.roofOff) S3.roofOff(false); } catch (e) {} await W(400);
   if (gone()) return null;
   const Z = PPM.zoneList(plan, S._E, (S.su || {}).prop, S.padd), rect = it => rectI(it), hgt = it => +it.h || (isCab(it) || it.cat === 'pergola' ? 9.5 : 3);
@@ -2312,7 +2330,7 @@ async function rshotTake(plan, small, gone) { const W = ms => new Promise(r => s
       if (sc > bs) { bs = sc; best = { p: [x, z], t: [C[0], C[1]], fv: Math.hypot(x - C[0], z - C[1]) < o.ideal * 0.7 ? 56 : 46 }; } }
     console.info('[rshot] out', JSON.stringify({ C, cand: cand.length, nf, bs: +bs.toFixed(2), best })); return best; };
   const ptsOf = idx => { const P = []; idx.forEach(k => { const it = S.items[k]; if (!it || (it.att && it.cat !== 'pergola' && !isCab(it))) return; const r = rect(it), h = Math.min(hgt(it), 9) * 0.75; [[r.x, r.z], [r.x + r.w, r.z], [r.x, r.z + r.d], [r.x + r.w, r.z + r.d], [r.x + r.w / 2, r.z + r.d / 2]].forEach(([a, b]) => { P.push([a, 1.5, b]); P.push([a, Math.max(1.6, h), b]); }); }); return P; };
-  const eyeShot = async (b, y, fov, nm, a, k, desc) => { if (!b) return; S3.setFov && S3.setFov(b.fv || fov); S3.look([b.p[0], y, b.p[1]], [b.t[0], y, b.t[1]]); await snap(nm, a, k, desc); };
+  const eyeShot = async (b, y, fov, nm, a, k, desc) => { if (!b) return; S3.setFov && S3.setFov(b.fv || fov); S3.look([b.p[0], y, b.p[1]], [b.t[0], y, b.t[1]]); await W(60); let mp = ''; try { if (k !== 'in1' && k !== 'in2') mp = rsMap([b.p[0], y, b.p[1], k]); } catch (e) {} await snap(nm, a, k, [desc, mp].filter(Boolean).join('. ')); };
   /* inside a cabin: spots on a 1.5 ft grid, 16 headings; in1 = sees the room and its furniture, in2 = looks out through the glass (other side) */
   const inside = (r) => { const fv = 56, out = []; for (let x = r.x + 1.3; x <= r.x + r.w - 1.3; x += 1.5) for (let z = r.z + 1.3; z <= r.z + r.d - 1.3; z += 1.5) { if (!free(x, z, 5.0, 0.6)) continue;
       for (let h = 0; h < 16; h++) { const hd = h * Math.PI / 8, fn = fan(x, z, 5.0, hd, fv, 9), fg = fan(x, z, 5.0, hd, fv, 9, 1), eye = fn.filter((v, i) => !(i % 2)), low = fn.filter((v, i) => i % 2), diag = Math.hypot(r.w, r.d);
@@ -2332,8 +2350,8 @@ async function rshotTake(plan, small, gone) { const W = ms => new Promise(r => s
           if (sc > bs) { bs = sc; best = { p: [x, z], t: [x + Math.cos(hd) * 30, z + Math.sin(hd) * 30], fv: 50 }; } } }
       console.info('[rshot] around', JSON.stringify({ bs, best })); await eyeShot(best, 5.25, 50, z.nm, i, 'all', rsDesc(all)); }); return; }
     if (cab) { const r = cabBodyR(cab), C = [r.x + r.w / 2, r.z + r.d / 2], rr = (+cab.rot || 0) * Math.PI / 180, sp = Math.max(r.w, r.d), ci = S.items.indexOf(cab);
-      ext.push(async () => eyeShot(outside(C, ptsOf([ci]), { dmin: Math.min(r.w, r.d) / 2 + 4, ideal: sp * 0.9 + 4, front: [-Math.sin(rr), Math.cos(rr)] }), 5.25, 42, z.nm, i, 'ext', rsDesc(z.idx, 'glass walls and sliding doors, the furnished room inside lit warm')));
-      if (cab.cat === 'cabin' && !cab.pod && r.w > 7 && r.d > 7) { const indesc = rsDesc([], 'inside of a modern cabin: wood-look vinyl plank floor, white walls and ceiling with warm lights, its furniture (bed / sofa / TV unit / wardrobe / tables), curtains, glass walls looking out to the terrace', true);
+      ext.push(async () => eyeShot(outside(C, ptsOf([ci]), { dmin: Math.min(r.w, r.d) / 2 + 4, ideal: sp * 0.9 + 4, front: [-Math.sin(rr), Math.cos(rr)] }), 5.25, 42, z.nm, i, 'ext', rsDesc(z.idx, rsCabOut(cab) + ', the furnished room inside lit warm')));
+      if (cab.cat === 'cabin' && !cab.pod && r.w > 7 && r.d > 7) { const indesc = rsDesc([], rsCabIn(cab), true);
         late.push(async () => { const v = inside(r); if (v[0]) await eyeShot(v[0], 5.0, 56, z.nm + ' · inside', i, 'in1', indesc); if (v[1]) await eyeShot(v[1], 5.0, 56, z.nm + ' · inside, looking out', i, 'in2', indesc); }); } return; }
     if (pg) { const r = rect(pg), C = [r.x + r.w / 2, r.z + r.d / 2], pi = S.items.indexOf(pg);
       ext.push(async () => eyeShot(outside(C, ptsOf([pi]), { dmin: Math.max(r.w, r.d) / 2 + 3, ideal: Math.max(r.w, r.d) * 1.1 + 4 }) || outside(C, ptsOf([pi]), { dmin: Math.min(r.w, r.d) / 2 + 1, ideal: Math.max(r.w, r.d) }), 5.25, 50, z.nm, i, 'ext', rsDesc(z.idx, 'pergola frame and roof, the seating and deck under it')));
