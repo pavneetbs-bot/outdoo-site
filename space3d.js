@@ -5,8 +5,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline, inDress, IN_OF, sharedMat } from './cabin3d.js?v=395';
-import { pergolaModel } from './pergola3d.js?v=364';
+import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline, inDress, IN_OF, sharedMat } from './cabin3d.js?v=396';
+import { pergolaModel } from './pergola3d.js?v=365';
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick, snappy, panOne, eveOn, eveOff, eveSky as eveSky3, EVE_SUN } from './real3d.js?v=5';
 import { outline, sofaLayout } from './plan2d.js?v=74';
 import { plantModel, SWAY } from './plants3d.js?v=5';
@@ -19,7 +19,7 @@ import { acStudio, acSpec } from './ac3d.js?v=6';   // 309
 import { scStudio, scSpec, scModel } from './sculpt3d.js?v=4';   // 309b
 import { furnStudio, furnSpec, furnModel } from './furn3d.js?v=6';   // 310
 import { graffitiStudio, graffitiSpec, vgStudio, vgSpec, deckStudio, deckSpec } from './misc3d.js?v=6';   // 309
-import { barStudio, barSpec, barModel } from './bar3d.js?v=23';   // 295: the bar studio
+import { barStudio, barSpec, barModel } from './bar3d.js?v=24';   // 295: the bar studio
 import { fwStudio, fwModel, fwPicks } from './fw3d.js?v=7';
 import { rtsHas, rtsModel, lampShade } from './rts3d.js?v=3';   // 311: fire pits / BBQ / cane lights
 import { benchStudio, benchModel, benchCode } from './bench3d.js?v=4';
@@ -456,7 +456,7 @@ function turCabin(g) {   // 294 → 313 (owner: "kuch aur bold … badi badi Tur
   g.traverse(o => { if (!o.isMesh || gl.includes(o) || o.material === lw || !o.material || !o.material.color) return; TB.setFromObject(o).applyMatrix4(inv); TB.getSize(TS); const vx = TS.x < 0.3, vz = TS.z < 0.3, w = vx ? TS.z : TS.x;   // a solid door leaf (solid cabin): walnut with brass studs, in the same gumbad arch
     if (!(vx || vz) || TS.y < 6.5 || TS.y > 8.2 || w < 2.5 || w > 4.6) return; TB.getCenter(V1); o.material = wn; bays.push({ vx, w, h: TS.y, x: V1.x, z: V1.z, y: TB.min.y, big: true, side: vx ? (V1.x < cX ? 'l' : 'r') : (V1.z < cZ ? 'b' : 'f'), t: vx ? TS.x : TS.z, leaf: 1 }); });
   const hMax = bays.reduce((m, b) => Math.max(m, b.h), 0), doorOf = {}; bays.forEach(b => { if (b.leaf || b.dr) { doorOf[b.x + ',' + b.z] = 1; return; } if (b.big && b.h < hMax - 0.4 && b.y < 0.3 + Math.min(...bays.map(q => q.y))) doorOf[b.x + ',' + b.z] = 1; });   // a door = a tall bay that is shorter than the fixed glass (its frame) and starts at the floor
-  bays.forEach(b => { const door = !!doorOf[b.x + ',' + b.z], W = b.w, H = b.h, D = 0.22, a = W / 2 - 0.42, sill = door ? 0 : b.big ? (PGJ.has(b.side) ? 0.25 : 2.1) : 0.25, top = H - 0.35, c = door ? Math.max(2, top - a) : top, out = b.vx ? (b.x < cX ? -1 : 1) : (b.z < cZ ? -1 : 1);   // 316 (owner: "har jagah stars aur pointed gumbad"): doors = round arch, windows = upright rectangles with a walnut kafes lattice up top + a little timber hood — Ottoman house windows
+  bays.forEach(b => { const door = !!doorOf[b.x + ',' + b.z], W = b.w, H = b.h, D = 0.22, a = W / 2 - 0.42, sill = door ? 0 : 0.25 /* 551 (owner: front glass became windows): full-height glass stays full height — never a raised sill */, top = H - 0.35, c = door ? Math.max(2, top - a) : top, out = b.vx ? (b.x < cX ? -1 : 1) : (b.z < cZ ? -1 : 1);   // 316 (owner: "har jagah stars aur pointed gumbad"): doors = round arch, windows = upright rectangles with a walnut kafes lattice up top + a little timber hood — Ottoman house windows
     const E2 = b.big ? 0.06 : 0.22, H2 = H + (b.big ? 0.02 : 0.2), y2 = b.big ? 0 : -0.2, sh = new THREE.Shape(); sh.moveTo(-W / 2 - E2, door ? 0 : y2);
     if (door) { sh.lineTo(-a, 0); sh.lineTo(-a, c); sh.absarc(0, c, a, Math.PI, 0, true); sh.lineTo(a, 0); sh.lineTo(W / 2 + E2, 0); sh.lineTo(W / 2 + E2, H2); sh.lineTo(-W / 2 - E2, H2); sh.lineTo(-W / 2 - E2, 0); }
     else { sh.lineTo(W / 2 + E2, y2); sh.lineTo(W / 2 + E2, H2); sh.lineTo(-W / 2 - E2, H2); sh.lineTo(-W / 2 - E2, y2); const hole = new THREE.Path(); hole.moveTo(-a, sill); hole.lineTo(a, sill); hole.lineTo(a, top); hole.lineTo(-a, top); hole.lineTo(-a, sill); sh.holes.push(hole); }
