@@ -3010,7 +3010,8 @@ function renderPLP(){ try{ plpCrumb(); }catch(e){}
   ids=vOnePerGroup(ids);   // 092: one card per variant group (the first that matches the filters)
   if(sort==='pop' && k==='__seller'){const ord=Object.keys(COLS); ids.sort((a,b)=>ord.indexOf(PRODS[a].col)-ord.indexOf(PRODS[b].col)||String(PRODS[a].n).localeCompare(PRODS[b].n));}
   if(sort==='pop' && RANK_FOR===k) ids.sort((a,b)=>(a in RANK?RANK[a]:1e9)-(b in RANK?RANK[b]:1e9));
-  if(sort==='pop' && window.nearSort) ids=nearSort(ids);   // near.js: nearest first once the visitor set their city
+  if(sort==='pop' && window.nearSort){ if(k==='__search'){ if(window.nearRank){ const far=id=>nearRank(id)===9?1:0; ids=ids.map((id,i)=>[id,i]).sort((a,b)=>far(a[0])-far(b[0])||a[1]-b[1]).map(a=>a[0]); } }   // search keeps the best match first; only "doesn't deliver here" goes last
+    else ids=nearSort(ids); }   // near.js: nearest first once the visitor set their city
   if(sort==='lo') ids.sort((a,b)=>PRODS[a].p-PRODS[b].p);
   if(sort==='hi') ids.sort((a,b)=>PRODS[b].p-PRODS[a].p);
   if(sort==='rat') ids.sort((a,b)=>parseFloat(PRODS[b].r)-parseFloat(PRODS[a].r));
