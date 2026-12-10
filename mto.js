@@ -3137,7 +3137,12 @@
     var n = 0; (function wait() { if (!S || S.id !== id || !S.o) { if (n++ < 80) return setTimeout(wait, 100); return; } window.mtoCustomise(); })();
     return true;
   };
+  function detWait(f, t, a) {   /* 553: spec sheets + FAQs load a moment after the page — wait for them (≤ 6 s) before a page that shows them */
+    if (window.__mtoDet || !window.__mtoDetP) return false; var done = false, go = function () { if (done) return; done = true; window.__mtoDet = 1; f.apply(t, a); };
+    window.__mtoDetP.then(go); setTimeout(go, 6000); return true;
+  }
   window.mtoFromPlan = function (idx, it, site, hostO) {
+    if (detWait(window.mtoFromPlan, this, arguments)) return true;
     var cb9 = it.cat === 'cabin' || !!it.pod, id = cb9 ? it.sku : (it.cfgId || it.pick); if (!id || !PRODS[id]) return false;   /* 368: a washroom / storage / staff room pod opens the cabin studio too */
     try { openProduct(id); } catch (e) { return false; }
     var n = 0; (function wait() { if (!S || S.id !== id || !S.o) { if (n++ < 60) return setTimeout(wait, 100); return; }
@@ -3904,6 +3909,7 @@
       if (id === S.did) { S.did = null; S.dname = ''; S.dstage = 'concept'; czSaveQuiet(); } var L = await dsList(true); if (!L.length) { dspClose(); return DSP.go && DSP.go(); } return dspPaint(); }
   }
   window.mtoOpenDesign = function (r) {   // My account → My designs → Open: the product page, those choices, its customiser
+    if (detWait(window.mtoOpenDesign, this, arguments)) return;
     if (!r || !PRODS[r.sku]) return toast('This design is not on the store now'); try { openProduct(r.sku); } catch (e) { return; }
     var n = 0; (function w() { if (!S || S.id !== r.sku || !S.pdp) { if (n++ < 80) return setTimeout(w, 100); return; } dsApply(r); draw(); window.mtoCustomise(true); })();
   };
@@ -5324,6 +5330,7 @@
     var me = isPg(S.id) ? 'pergola' : PRODS[S.id].cz.unit === 'cabin' ? 'cabin' : ''; return its.filter(function (o) { return o && o.cat !== me; });
   }
   window.mtoOpenProposal = function (id, cfg, pin, row) {   // 246: row = one of my saved designs (its proposal updates that design)   // My account → Proposals → Open: the product page with those choices, then the proposal
+    if (detWait(window.mtoOpenProposal, this, arguments)) return;
     if (!PRODS[id]) return toast('This design is not on the store now'); try { openProduct(id); } catch (e) { return; }
     var n = 0; (function w() { if (!S || S.id !== id || !S.pdp) { if (n++ < 80) return setTimeout(w, 100); return; }
       if (row && row.id) { dsApply(row); S.proj = 'same'; draw(); return window.mtoProposal(true); }
@@ -5355,6 +5362,7 @@
     document.head.appendChild(st);
   }
   window.mtoProposal = function (on) {
+    if (on && detWait(window.mtoProposal, this, arguments)) return;
     if (on && cbParkStop()) return;   /* 398 */
     var ov = document.getElementById('mtoProp'), bar = document.getElementById('ppBar');
     if (on === false) { if (ov && ov.classList.contains('open')) { ov.classList.remove('open'); if (bar) bar.classList.remove('open'); document.body.classList.remove('pp-on'); if (S) { S.prop = false; try { draw(); } catch (e) {} } } return; }
@@ -5839,7 +5847,7 @@
     h += '<section class="pp-s pp-faq"><h2>Questions</h2>' + faqs.map(function (f) { return '<details><summary>' + esc(f.q) + '</summary><p>' + esc(f.a) + '</p></details>'; }).join('') + '</section>';
     return h + propSite(x, m, o) + '</div></div>';
   }
-  window.mtoCustomise = function (skip) { if (!S || !PRODS[S.id]) return; if (skip !== true) return dsGate(function () { window.mtoCustomise(true); }); if (!window.__mtoCzBusy) { window.__mtoCzBusy = 1; return window.outrrBusyRun(['Opening the design studio…', 'Building the 3D model…'], function () { try { window.mtoCustomise(true); } finally { window.__mtoCzBusy = 0; } return new Promise(function (ok) { setTimeout(ok, 900); }); }); }   /* 428: the studio's 3D takes a moment to load */ if (isPg(S.id)) return window.pg3Open(true); if (PRODS[S.id].cz.unit === 'cabin') return window.cbStudio(true); if (isProp(S.id)) return window.cuOpen(true); };
+  window.mtoCustomise = function (skip) { if (detWait(window.mtoCustomise, this, arguments)) return; if (!S || !PRODS[S.id]) return; if (skip !== true) return dsGate(function () { window.mtoCustomise(true); }); if (!window.__mtoCzBusy) { window.__mtoCzBusy = 1; return window.outrrBusyRun(['Opening the design studio…', 'Building the 3D model…'], function () { try { window.mtoCustomise(true); } finally { window.__mtoCzBusy = 0; } return new Promise(function (ok) { setTimeout(ok, 900); }); }); }   /* 428: the studio's 3D takes a moment to load */ if (isPg(S.id)) return window.pg3Open(true); if (PRODS[S.id].cz.unit === 'cabin') return window.cbStudio(true); if (isProp(S.id)) return window.cuOpen(true); };
   // which space is it for? (16) — the plan open in this browser and the plans saved in the account; or a new space
   function projLoad() {
     var lp = null; try { lp = JSON.parse(localStorage.getItem('outrr_plan') || 'null'); } catch (e) {}
