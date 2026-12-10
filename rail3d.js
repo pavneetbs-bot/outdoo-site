@@ -119,14 +119,15 @@ export function railStudio(sp) {
   if (sp.cap && d.top === 'none') d.top = 'slot';
   const nc = Math.min(2, sp.corners || 0), ret = nc ? Math.max(3, Math.min(8, sp.L * 0.25)) : 0, F = Math.max(4, sp.L - ret * nc), h = sp.h, dep = Math.max(8, ret + 3);
   const slab = mt('slab', { color: 0xCFCBC3, roughness: 0.92 });
-  bx(S, F + 0.4, 0.6, dep, 0, -0.3, -dep / 2 + (sp.side ? 0 : 0.35), slab);                                     // the slab + its edge
-  const n0 = S.children.length; studioFloor(S, -F / 2 - 0.2, -dep + (sp.side ? 0 : 0.35), F + 0.4, dep - 0.05); S.children.slice(n0).forEach(c => { if (!c.userData.studio) S.remove(c); });   // tiles only — the ground is far below
+  const B0 = sp.bare;   // 546: bare = the railing alone (AR)
+  if (!B0) bx(S, F + 0.4, 0.6, dep, 0, -0.3, -dep / 2 + (sp.side ? 0 : 0.35), slab);                                     // the slab + its edge
+  const n0 = S.children.length; if (!B0) studioFloor(S, -F / 2 - 0.2, -dep + (sp.side ? 0 : 0.35), F + 0.4, dep - 0.05); S.children.slice(n0).forEach(c => { if (!c.userData.studio) S.remove(c); });   // tiles only — the ground is far below
   const front = new THREE.Group(); front.position.set(-F / 2, 0, sp.side ? 0.05 : 0); S.add(front); run(front, F, h, d, fm, sp.side);
   for (let i = 0; i < nc; i++) { const s = i ? 1 : -1, r = new THREE.Group(); r.rotation.y = s * Math.PI / 2; r.position.set(s * (F / 2 - IN(1)), 0, s < 0 ? -ret : 0); S.add(r);
     if (s > 0) { r.rotation.y = Math.PI / 2; r.position.set(F / 2 - IN(1), 0, 0); } else { r.rotation.y = -Math.PI / 2; r.position.set(-F / 2 + IN(1), 0, -ret); }
     run(r, ret, h, d, fm, false);
-    bx(S, 0.4, 0.6, ret, s * (F / 2 - 0.2), -0.3, -ret / 2, slab); }
-  const far = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), mt('void', { color: 0xDCE3E6, roughness: 1 })); far.rotation.x = -Math.PI / 2; far.position.y = -14; S.add(far);
-  person(S, F / 2 - 1.6 - (nc > 1 ? 0.6 : 0), -4, -0.4);
+    if (!B0) bx(S, 0.4, 0.6, ret, s * (F / 2 - 0.2), -0.3, -ret / 2, slab); }
+  const far = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), mt('void', { color: 0xDCE3E6, roughness: 1 })); far.rotation.x = -Math.PI / 2; far.position.y = -14; if (!B0) S.add(far);
+  if (!B0) person(S, F / 2 - 1.6 - (nc > 1 ? 0.6 : 0), -4, -0.4);
   return { g: S, L: F, D: dep, H: h, span: Math.max(F + 4, 12) };
 }

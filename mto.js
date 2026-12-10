@@ -1541,14 +1541,14 @@
     if (C3.st === 2) { try { if (!C3.ev) { C3.ev = 1; window.Cabin3D.onEvent(on3d); }
       arr(S.o.layout.places).forEach(function (p) { if (/part$/.test(p.key)) cbJoin(PRODS[S.id].cz.cabin, S.o.layout, p); });   /* 399: corners flush before every draw (old plans too) */
       if (h3) { var ih = S.o.layout.inside || {}; window.Cabin3D.show(el, PRODS[S.id].cz.cabin, S.o.layout, S.hostV3 || 'cut', { furn: (ih.furn && ih.furn.on) || ih.staff || (ih.wfit && ih.wfit.on) ? 'custom' : 'none', mvGate: true, mv: false, night: false, site: null, studio: false, look: null }); try { window.Cabin3D.resize(); } catch (e3) {} return; }
-      var tk3 = (PRODS[S.id].cz.cabin || {}).theme; if (tk3 && !TH3.m) { if (!TH3.st) { TH3.st = 1; new Function('u', 'return import(u)')('/space3d.js?v=398').then(function (mm) { TH3.m = mm; mount3d(); }, function () { TH3.st = -1; }); } if (TH3.st === 1) return; }   /* 542: a theme cabin design — its 3D dressed in that theme (space3d) */
+      var tk3 = (PRODS[S.id].cz.cabin || {}).theme; if (tk3 && !TH3.m) { if (!TH3.st) { TH3.st = 1; new Function('u', 'return import(u)')('/space3d.js?v=400').then(function (mm) { TH3.m = mm; mount3d(); }, function () { TH3.st = -1; }); } if (TH3.st === 1) return; }   /* 542: a theme cabin design — its 3D dressed in that theme (space3d) */
       window.Cabin3D.show(el, PRODS[S.id].cz.cabin, S.o.layout, S.view3, { dress: tk3 && TH3.m ? function (g) { TH3.m.cabTheme(g, tk3, S.o.layout); } : null, dressK: tk3 && TH3.m ? tk3 : '', sel: S.sel3 ? { bay: S.sel3 } : S.psel != null ? { pl: S.psel } : null, furn: DS_SOLO && S.studio ? (S.o.layout.inside && ((S.o.layout.inside.furn && S.o.layout.inside.furn.on) || S.o.layout.inside.staff) ? 'custom' : 'none') : S.furn || 'none', mvGate: !!(DS_SOLO && S.studio), mv: !!S.mv3c, night: S.night || false, site: S.studio ? tsOpts() : null, studio: !!(DS_SOLO && S.studio && !S.site), look: DS_SOLO && S.studio && !S.site && lookArr().length ? lookNow() : null }); cbMissPaint(); } catch (er) { C3.st = -1; if (window.console) console.warn(er); } return; }
     if (C3.st !== 0) return;
     try { var cv = document.createElement('canvas'); if (!(cv.getContext('webgl2') || cv.getContext('webgl'))) { C3.st = -1; return; } } catch (er) { C3.st = -1; return; }
     C3.st = 1;
     var ready = function () { C3.st = window.Cabin3D ? 2 : -1; if (S && S.pdp && document.getElementById('cbStage')) cbStage(); mount3d(); };   // 3D ready: show its views, furniture and edit bar
-    try { new Function('u', 'return import(u)')('/cabin3d.js?v=387').then(ready, function () { C3.st = -1; }); }   // dynamic import: not touched by the page's <head> changes
-    catch (er) { var sc = document.createElement('script'); sc.type = 'module'; sc.src = '/cabin3d.js?v=387'; sc.onload = ready; sc.onerror = function () { C3.st = -1; }; document.body.appendChild(sc); }
+    try { new Function('u', 'return import(u)')('/cabin3d.js?v=389').then(ready, function () { C3.st = -1; }); }   // dynamic import: not touched by the page's <head> changes
+    catch (er) { var sc = document.createElement('script'); sc.type = 'module'; sc.src = '/cabin3d.js?v=389'; sc.onload = ready; sc.onerror = function () { C3.st = -1; }; document.body.appendChild(sc); }
   }
   function wzIso(c, lay, small) {   // a 3D-looking sketch of the layout (front + right side), like the drawings
     var L = num(lay.L), W = num(lay.W), H = cbH(lay), bay = num(c.bay) || 4, C = 0.866, Sn = 0.5;
@@ -3230,7 +3230,7 @@
   };
   // 193j: things around the cabin / pergola in the designers — the planner's own things and rules (planner.js api) on a plan { site, items }; the design itself is the item marked _me
   var AR = { m: null, st: 0 };
-  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=617').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
+  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=619').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
   function arRe() { try { if (S && isPg(S.id)) p3Draw(); else mount3d(); } catch (e) {} }
   function arOn() { return !!(S && S.site && S.site.kind === 'terrace' && S.o && (isPg(S.id) || (S.studio && PRODS[S.id] && PRODS[S.id].cz.unit === 'cabin'))); }
   function arPlan() {
@@ -5141,7 +5141,7 @@
       window.Pergola3D.show(document.getElementById('pg3St'), S.id, q, { night: P3.night, site: tsOpts(), deck: S.o.deck ? deckSize() : false, studio: DS_SOLO && !S.site, look: DS_SOLO && !S.site && lookArr().length ? lookNow() : null, furn: DS_SOLO || (S.site && S.site.kind === 'terrace') ? '' : S.o.furn === 'lounge' ? 'sofa' : S.o.furn || '' }); window.Pergola3D.resize(); } catch (e) { if (window.console) console.warn(e); } lk2Sync(); return; }
     if (P3.st !== 0) return; P3.st = 1;
     var ready = function () { P3.st = window.Pergola3D ? 2 : -1; p3Draw(); };
-    try { new Function('u', 'return import(u)')('/pergola3d.js?v=356').then(ready, function () { P3.st = -1; }); } catch (e) { P3.st = -1; }
+    try { new Function('u', 'return import(u)')('/pergola3d.js?v=358').then(ready, function () { P3.st = -1; }); } catch (e) { P3.st = -1; }
   }
   window.pg3Open = function (on) {
     if (!S || !isPg(S.id)) return; p3Css(); pgOrdSet(); var ov = document.getElementById('pg3');
@@ -5160,18 +5160,18 @@
     try { if (window.otrack) otrack('customise_start', { sku: S.id, ref: '3d' }); } catch (e) {}
   };
   /* 542 (owner): "See it in my space" asks — 📷 in the camera (AR Quick Look, this design with the customer's own size / options) or 🗺 put it in my plan */
-  function spaceAsk(opts, toPlan) {
+  function spaceAsk(opts, toPlan, X) {   // 546: X = { txt, can, prep } for the other customisers (their own element)
     var id = S.id, d = document.getElementById('spAsk'); if (d) d.remove();
     if (!document.getElementById('spAskCss')) { var st = document.createElement('style'); st.id = 'spAskCss'; st.textContent = '#spAsk{position:fixed;inset:0;z-index:100050;background:rgba(20,18,16,.45);display:flex;align-items:flex-end;justify-content:center}#spAsk .sa{background:#fff;width:100%;max-width:440px;border-radius:16px 16px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom));font-family:inherit}@media(min-width:700px){#spAsk{align-items:center}#spAsk .sa{border-radius:16px}}#spAsk h4{margin:0 0 4px;font-size:17px}#spAsk p{margin:0 0 14px;color:#6b6560;font-size:13px}#spAsk button.so{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:1px solid #e4ded6;background:#fff;border-radius:12px;padding:12px 14px;margin:0 0 10px;font:inherit;cursor:pointer}#spAsk button.so b{display:block;font-size:15px}#spAsk button.so small{color:#7a736c;font-size:12px}#spAsk button.so i{font-style:normal;font-size:22px}#spAsk button.so[disabled]{opacity:.55;cursor:default}#spAsk .sx{display:block;margin:4px auto 0;border:0;background:none;color:#7a736c;font:inherit;padding:8px}'; document.head.appendChild(st); }
-    var can = !!(window.outrrARCan && window.outrrARCan(id)), key = null;
+    var can = X ? !!X.can : !!(window.outrrARCan && window.outrrARCan(id)), key = null;
     d = document.createElement('div'); d.id = 'spAsk';
-    d.innerHTML = '<div class="sa"><h4>See it in your space</h4><p>' + esc(short(PRODS[id].n)) + ' · ' + esc(fLW(opts.l, opts.w)) + '</p>'
+    d.innerHTML = '<div class="sa"><h4>See it in your space</h4><p>' + esc(short(PRODS[id].n)) + ' · ' + esc(X ? X.txt : fLW(opts.l, opts.w)) + '</p>'
       + '<button type="button" class="so" data-sa="cam"' + (can ? ' disabled' : ' disabled') + '><i>📷</i><span><b>See it through the camera</b><small id="spAskT">' + (can ? 'Getting it ready…' : 'Opens on an iPhone or iPad') + '</small></span></button>'
       + '<button type="button" class="so" data-sa="plan"><i>🗺</i><span><b>Put it in my plan</b><small>Place it on your terrace or lawn plan</small></span></button>'
       + '<button type="button" class="sx" data-sa="x">Cancel</button></div>';
     document.body.appendChild(d);
     var cam = d.querySelector('[data-sa=cam]'), tx = d.querySelector('#spAskT');
-    if (can) window.outrrARPrep(id, opts).then(function (k) { key = k; if (!d.isConnected) return; cam.disabled = false; tx.textContent = 'Real size, on your floor — come back here to change it'; }, function () { if (tx) tx.textContent = 'Could not make the 3D view — try again'; });
+    if (can) (X ? X.prep() : window.outrrARPrep(id, opts)).then(function (k) { key = k; if (!d.isConnected) return; cam.disabled = false; tx.textContent = 'Real size, on your floor — come back here to change it'; }, function () { if (tx) tx.textContent = 'Could not make the 3D view — try again'; });
     d.onclick = function (e) { var b = e.target.closest('[data-sa]'); if (e.target === d) return d.remove(); if (!b) return; var k = b.getAttribute('data-sa');
       if (k === 'x') return d.remove();
       if (k === 'plan') { d.remove(); return toPlan(); }
@@ -5637,7 +5637,7 @@
     var sd = t.getAttribute('data-cuside'); if (sd) { CU.side = CU.side === 'back' ? 'front' : 'back'; t.textContent = CU.side === 'back' ? 'Front side' : 'Back side'; t.classList.toggle('on', CU.side === 'back'); var st4 = document.querySelector('#cuOv .cu-st'); if (st4) st4.classList.remove('photo'); return cu3dDraw(); }   // 295
     var vw = t.getAttribute('data-cuv'); if (vw) { var st3 = document.querySelector('#cuOv .cu-st'); if (st3) st3.classList.toggle('photo', vw === 'photo'); document.querySelectorAll('#cuOv [data-cuv]').forEach(function (b) { b.classList.toggle('on', b === t); }); if (vw === '3d') cu3dDraw(); return; }
     var pp = t.getAttribute('data-cupcs'); if (pp) { o.pcs = Math.max(1, Math.min(num(m.pcs && m.pcs.max) || 1, (num(o.pcs) || 1) + (+pp))); return draw(); }   // 199
-    if (a === 'space') return cuSpace();
+    if (a === 'space') return spaceAsk(null, cuSpace, cuAr());   /* 546 (owner): camera (AR) or my plan, every customiser */
     var c = t.getAttribute('data-cuc'); if (c) { o.colour = c; colPic(c); return draw(); }
     var g = t.getAttribute('data-cug'); if (g) { o.groups = Object.assign({}, o.groups); o.groups[g] = t.getAttribute('data-v'); return draw(); }
     var ad = t.getAttribute('data-cua'); if (ad) { o.addons = arr(o.addons).filter(function (z) { return z !== ad; }); if (!t.classList.contains('on')) o.addons.push(ad); return draw(); }
@@ -5668,6 +5668,10 @@
     for (var i = 0; i < n; i++) items.push(JSON.parse(JSON.stringify(it)));
     window.cuOpen(false); try { if (window.otrack) otrack('customise_start', { sku: S.id, ref: 'space' }); } catch (e) {}
     return cuSpaceGo(cat, items); }
+  function cuAr() {   // 546: this design's own element, as built in its 3D right now → the camera
+    var x = PRODS[S.id], m = x.cz, o = S.o, M3 = CU3.m, ok = !!(M3 && M3.pvPiece && window.outrrARCanAny && window.outrrARCanAny() && !isCp(S.id));
+    var g = null; if (ok) { try { g = M3.pvPiece(); } catch (e) { g = null; } ok = !!g; }
+    return { txt: sizeTxt(m, o) || short(x.n), can: ok, prep: function () { return window.outrrARPrepG(S.id, M3.pvPieceKey(), function (ar) { return ar.arUsdzGroup(g); }); } }; }
   function cuItem() {   // 416: this customiser's design as a planner item (See it in my space, back to the plan)
     var x = PRODS[S.id], m = x.cz, o = S.o, cat = cuCat(x, S.id);
     var n = num(o.pcs) || 1, cfg = JSON.parse(JSON.stringify(o)); delete cfg.pcs; delete cfg.pin; delete cfg.zone; delete cfg.install;
@@ -5734,7 +5738,7 @@
   function cu3dDraw0() {   // 199b: the design in 3D at the customer's size, finish colour, pieces and light (space3d preview)
     var el = document.getElementById('cu3d'); if (!el || !S) return; var x = PRODS[S.id], m = x.cz, o = S.o, cp = document.getElementById('cuCap');
     if (cp) cp.textContent = [sizeTxt(m, o), o.colour, o.material && arr(m.materials).length > 1 ? o.material : ''].filter(Boolean).join(' · ') || short(x.n);   // the caption follows typing too
-    if (!CU3.m) { if (!CU3.st) { CU3.st = 1; new Function('u', 'return import(u)')('/space3d.js?v=398').then(function (mm) { CU3.m = mm; cu3dDraw(); }, function () { CU3.st = -1; var st3 = document.querySelector('#cuOv .cu-st'); if (st3) st3.classList.add('photo'); }); } return; }
+    if (!CU3.m) { if (!CU3.st) { CU3.st = 1; new Function('u', 'return import(u)')('/space3d.js?v=400').then(function (mm) { CU3.m = mm; cu3dDraw(); }, function () { CU3.st = -1; var st3 = document.querySelector('#cuOv .cu-st'); if (st3) st3.classList.add('photo'); }); } return; }
     if (CU3.m.pvTod) CU3.m.pvTod(CU.night || false);   // 421
     if (isFs(S.id)) { try { CU3.m.preview(el, [{ sku: S.id, m: m, o: o }], { studio: 'fs', look: lookNow() }); } catch (e) { if (window.console) console.warn(e); } cuFootSeen(); return; }   // 417
     if (isBn(S.id)) { try { CU3.m.preview(el, [{ code: S.id.slice(7), n: num(o.n) || seatLo(m) || 3 }], { studio: 'bench', look: lookNow() }); } catch (e) { if (window.console) console.warn(e); } cuFootSeen(); return; }   // 307
@@ -6043,7 +6047,7 @@
       return t;
     };
     var tw3d = function () { var el = d.querySelector('#tw3d'); if (!el) return; var go = function (mm) { try { if (!st.site) st.site = twSite(); var first = el.dataset.on !== '1'; el.dataset.on = '1'; mm.show(el, { site: st.site, items: [], measure: !!st.meas }, { view: st.meas ? 'top' : '3d', place: false, on: twEv }); setTimeout(function () { try { mm.resize(); if (first) mm.home(); } catch (e) {} }, 60); } catch (e) {} };
-      if (d._s3) return go(d._s3); new Function('u', 'return import(u)')('/space3d.js?v=398').then(function (mm) { d._s3 = mm; go(mm); }, function () {}); };
+      if (d._s3) return go(d._s3); new Function('u', 'return import(u)')('/space3d.js?v=400').then(function (mm) { d._s3 = mm; go(mm); }, function () {}); };
     var twSum = function () {   // 222: every answer under the 3D, each with Change
       var a = st.a, S0 = st.site, tc = function (ty) { if (!S0) return ty === 'lift' ? (a.lift ? a.lw + ' × ' + a.ld + ' ft' : '') : ty === 'room' ? (a.room ? (a.rn || 1) + ' × (' + a.rw + ' × ' + a.rd + ' ft)' : '') : (a.shaft ? (a.sn || 1) + ' × (' + a.sw + ' × ' + a.sd + ' ft)' : '');
         return S0.blocks.filter(function (o) { return o.type === ty; }).map(function (o) { return o.w + ' × ' + o.d + ' ft'; }).join(', '); };

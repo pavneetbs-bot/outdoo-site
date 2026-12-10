@@ -5,22 +5,22 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline, inDress, IN_OF, sharedMat } from './cabin3d.js?v=387';
-import { pergolaModel } from './pergola3d.js?v=356';
+import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline, inDress, IN_OF, sharedMat } from './cabin3d.js?v=389';
+import { pergolaModel } from './pergola3d.js?v=358';
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick, snappy, panOne, eveOn, eveOff, eveSky as eveSky3, EVE_SUN } from './real3d.js?v=5';
 import { outline, sofaLayout } from './plan2d.js?v=74';
 import { plantModel, SWAY } from './plants3d.js?v=5';
 import { layCanvas, layPeriod, layRot, SPECS as LSPEC } from './floorlay.js?v=13';
 import { studioFloor, wall as sWall, person as sPerson } from './studio3d.js?v=10';   // 294: the design studio setting (planters)
-import { railStudio, railSpec } from './rail3d.js?v=4';   // 309
+import { railStudio, railSpec } from './rail3d.js?v=6';   // 309
 import { copingStudio, copingSpec } from './coping3d.js?v=2';   // 400: aluminium parapet coping
-import { gateStudio, gateSpec } from './gate3d.js?v=4';   // 309
-import { acStudio, acSpec } from './ac3d.js?v=4';   // 309
-import { scStudio, scSpec } from './sculpt3d.js?v=4';   // 309b
-import { furnStudio, furnSpec } from './furn3d.js?v=6';   // 310
-import { graffitiStudio, graffitiSpec, vgStudio, vgSpec, deckStudio, deckSpec } from './misc3d.js?v=4';   // 309
-import { barStudio, barSpec } from './bar3d.js?v=17';   // 295: the bar studio
-import { fwStudio } from './fw3d.js?v=7';
+import { gateStudio, gateSpec } from './gate3d.js?v=6';   // 309
+import { acStudio, acSpec } from './ac3d.js?v=6';   // 309
+import { scStudio, scSpec, scModel } from './sculpt3d.js?v=4';   // 309b
+import { furnStudio, furnSpec, furnModel } from './furn3d.js?v=6';   // 310
+import { graffitiStudio, graffitiSpec, vgStudio, vgSpec, deckStudio, deckSpec } from './misc3d.js?v=6';   // 309
+import { barStudio, barSpec, barModel } from './bar3d.js?v=19';   // 295: the bar studio
+import { fwStudio, fwModel, fwPicks } from './fw3d.js?v=7';
 import { rtsHas, rtsModel, lampShade } from './rts3d.js?v=3';   // 311: fire pits / BBQ / cane lights
 import { benchStudio, benchModel, benchCode } from './bench3d.js?v=4';
 import { fseatStudio, fseatModel, fseatSpec } from './fseat3d.js?v=5';   // 417: built-in fixed seating (MTO-BN-FS)   // 307: the bench studio + bench models for Complete the look   // 296: the feature wall studio   // 295: the bar studio
@@ -2625,7 +2625,28 @@ function cornerStudio(items, first, look) {
   if (first || PV.span !== Math.round(span * 2)) { PV.span = Math.round(span * 2); PV.controls.target.set(cx, 2.2, cz); PV.cam.position.set(cx + span * 0.45, span * 0.55 + 3, cz + span * 1.25); PV.controls.update(); }
 }
 let PVTOD = false; export function pvTod(v) { PVTOD = v; }   // 421: the customiser's Day / Evening / Night for every studio that doesn't pass its own
-export function preview(el, items, opts) { opts = Object.assign({}, opts || {}); if (opts.night == null) opts.night = PVTOD; const md = opts.night === 'eve' ? 'eve' : !!opts.night;   // 420: the customisers' evening (sunset sky, the lights on) on top of the night look
+let PVLAST = null;   // 546: the customiser's last preview call — its element alone goes to the camera (AR)
+export function pvPiece() {
+  if (!PVLAST) return null; const items = PVLAST.items || [], o = PVLAST.opts || {}, k = o.studio, it0 = items[0] || {}, sp = (f, x) => Object.assign(f(it0.sku, it0.m || {}, it0.o || {}, x), { bare: true });
+  if (k === 'bar') return barModel(it0.m ? barSpec(it0.sku, it0.m, it0.o || {}) : it0).g;
+  if (k === 'fw') return fwModel(it0.code, Math.max(2, +it0.W || 8), Math.max(2, +it0.H || 9), fwPicks(it0.groups), (it0.place || 'terrace') === 'garden');
+  if (k === 'wtr') { const geys = /^TG-/.test(wCode(it0)), wo = it0.wo || {}; return generic('water', Math.max(2, +it0.w || 8), Math.max(1, +it0.d || 2), geys ? 2 : Math.max(3, Math.min(14, +wo.H || 7.5)), it0); }
+  if (k === 'scr') return generic(it0.cat || 'privacy', Math.max(1, +it0.w || 8), 0.5, Math.max(0.8, +it0.h || 4), it0);
+  if (k === 'fn') return furnModel(furnSpec(it0.sku, it0.m || {}, it0.o || {})).g;
+  if (k === 'fs') return fseatModel(fseatSpec(it0.sku, it0.m || {}, it0.o || {})).g;
+  if (k === 'bench') return benchModel(it0.code, it0.n).g;
+  if (k === 'sc') return scModel(scSpec(it0.sku, it0.m || {}, it0.o || {})).g;
+  if (k === 'gf') return graffitiStudio(Object.assign(graffitiSpec(it0.sku, it0.m || {}, it0.o || {}, it0.img), { bare: true })).g;
+  if (k === 'vg') return vgStudio(sp(vgSpec)).g;
+  if (k === 'dk') return deckStudio(sp(deckSpec)).g;
+  if (k === 'ac') return acStudio(sp(acSpec)).g;
+  if (k === 'gate') return gateStudio(sp(gateSpec)).g;
+  if (k === 'rail') return railStudio(sp(railSpec)).g;
+  if (k === 'cp') return null;
+  if (!items.length) return null; const g = new THREE.Group(); g.add(generic(it0.cat, +it0.w || 2, +it0.d || 2, +it0.h || 2, it0)); return g;   // planters (one piece), other plain designs
+}
+export function pvPieceKey() { return PVLAST ? JSON.stringify([PVLAST.items, PVLAST.opts && PVLAST.opts.studio, PVLAST.opts && PVLAST.opts.place]) : ''; }
+export function preview(el, items, opts) { PVLAST = { items: JSON.parse(JSON.stringify(items || [])), opts: Object.assign({}, opts || {}) }; opts = Object.assign({}, opts || {}); if (opts.night == null) opts.night = PVTOD; const md = opts.night === 'eve' ? 'eve' : !!opts.night;   // 420: the customisers' evening (sunset sky, the lights on) on top of the night look
   if (PV && PV.md !== md) { PV.isNight = null; PV.force = true; }
   const r = preview0(el, items, opts); if (!PV) return r; if (!PV.sunDay) PV.sunDay = PV.sun.position.clone(); PV.md = md;
   if (md === 'eve') { const t = PV.controls.target; eveOn(PV, { x: t.x, y: 0, z: t.z }, -0.85, 'auto', true); } else { eveOff(PV); PV.scene.fog = null; PV.sun.position.copy(PV.sunDay); }

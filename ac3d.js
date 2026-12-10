@@ -100,8 +100,9 @@ export function acStudio(sp) {
   const frm = mt('acfr' + (wood ? 'b' : col), { color: new THREE.Color(wood ? '#2A2A2B' : col), roughness: 0.5, metalness: 0.3 });
   const wz = -Dp / 2 - 0.4, y0 = wallK ? 3.3 : 0.25, g = new THREE.Group(); g.position.y = y0; S.add(g);
   // the wall + copper pipes
-  sWall(S, -L / 2 - 5, wz - 0.4, L / 2 + 5, wz - 0.4, 9, 0.75);
-  const cu = mt('copper', { color: 0xB36A3C, metalness: 0.7, roughness: 0.35 }); for (const px of [L / 2 + 0.6, L / 2 + 0.75]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 9, 8), cu); p.position.set(px, 4.5, wz + 0.05); S.add(p); }
+  const B0 = sp.bare;   // 546: bare = the cover (+ the AC inside) without wall, pipes, floor, person (AR)
+  if (!B0) sWall(S, -L / 2 - 5, wz - 0.4, L / 2 + 5, wz - 0.4, 9, 0.75);
+  const cu = mt('copper', { color: 0xB36A3C, metalness: 0.7, roughness: 0.35 }); for (const px of [L / 2 + 0.6, L / 2 + 0.75]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 9, 8), cu); p.position.set(px, 4.5, wz + 0.05); if (!B0) S.add(p); }
   // AC units inside
   const uw = (run ? L / n : L) - 0.9, uh = H - 0.7, ud = Dp - 0.8; for (let i = 0; i < n; i++) acUnit(g, Math.min(uw, 2.8), Math.min(uh, 2.1), Math.min(ud, 1.1), -L / 2 + (L / n) * (i + 0.5), wallK ? 0.15 : 0.05, -0.1);
   // frame: 4 posts + top ring + legs / brackets
@@ -123,7 +124,7 @@ export function acStudio(sp) {
   else { bx(g, L + 0.12, 0.08, Dp + 0.12, 0, H + 0.04, 0, kind === 'run' && wood ? fm : (wood ? fm : lidM));
     const pots = [[-L * 0.2, 'ZZ'], [L * 0.05, 'SYNGONIUM']]; pots.forEach(([px, k], i) => { const pm = mt('pot' + i, { color: i ? 0xEDEAE3 : 0xCFC6B8, roughness: 0.8 }), pot = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.22, 0.5, 18), pm); pot.position.set(px, H + 0.33, 0); pot.castShadow = true; g.add(pot);
       try { const p = plantModel(THREE, k, 1, { seed: i + 5 }); p.position.set(px, H + 0.55, 0); p.scale.setScalar(0.5); g.add(p); } catch (e) {} }); }
-  studioFloor(S, -L / 2 - 5, wz - 0.05, L + 10, 12);
-  person(S, L / 2 + 2.3, 1.6, -0.5);
+  if (!B0) { studioFloor(S, -L / 2 - 5, wz - 0.05, L + 10, 12);
+  person(S, L / 2 + 2.3, 1.6, -0.5); }
   return { g: S, L, D: Dp, H: H + y0, cy: y0 + H / 2 + 0.4, span: Math.max(L + 5, 9) };
 }

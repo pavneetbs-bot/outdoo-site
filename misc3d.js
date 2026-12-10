@@ -20,14 +20,15 @@ const GF_BOX = { AS: [0.07, 0.17, 0.95, 0.72], DH: [0.13, 0.14, 0.92, 0.74], FI:
   LH: [0.1, 0.18, 0.89, 0.76], MJ: [0.12, 0.15, 0.88, 0.81], MS: [0.08, 0.13, 0.92, 0.77], PS: [0.13, 0.14, 0.87, 0.81], RB: [0.27, 0.14, 0.83, 0.67] };
 export function graffitiStudio(sp, onReady) {
   const S = new THREE.Group(), W = sp.W, H = sp.H, wz = -0.375;
-  sWall(S, -W / 2 - 1, wz - 0.375, W / 2 + 1, wz - 0.375, H + 0.5, 0.75);
+  if (sp.bare) bx(S, W + 0.3, H + 0.4, 0.1, 0, (H + 0.4) / 2, wz - 0.05, mt('gfbd', { color: 0xE9E5DE, roughness: 0.92 }));   // 546: bare (AR) = the mural on a thin board
+  else sWall(S, -W / 2 - 1, wz - 0.375, W / 2 + 1, wz - 0.375, H + 0.5, 0.75);
   const mm = new THREE.MeshStandardMaterial({ color: 0xE9E5DE, roughness: 0.92 }), p = new THREE.Mesh(new THREE.PlaneGeometry(W, H), mm); p.position.set(0, H / 2 + 0.1, wz + 0.01); p.receiveShadow = true; S.add(p);
   const key = sp.code + '|' + sp.img;
   const apply = t => { mm.map = t; mm.color.set(0xFFFFFF); mm.needsUpdate = true; onReady && onReady(); };
   if (T[key]) apply(T[key]); else if (sp.img) { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { const b = GF_BOX[sp.code] || [0, 0, 1, 1], sx = b[0] * im.width, sy = b[1] * im.height, sw = (b[2] - b[0]) * im.width, sh = (b[3] - b[1]) * im.height;
       const c = cv(1024, Math.round(1024 * sh / sw)); c.getContext('2d').drawImage(im, sx, sy, sw, sh, 0, 0, c.width, c.height); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; T[key] = t; apply(t); }; im.src = sp.img; }
-  studioFloor(S, -W / 2 - 4, wz - 0.05, W + 8, 14);
-  person(S, W / 2 + 2, 2.5, -0.4);
+  if (!sp.bare) { studioFloor(S, -W / 2 - 4, wz - 0.05, W + 8, 14);
+  person(S, W / 2 + 2, 2.5, -0.4); }
   return { g: S, L: W, D: 1, H, span: Math.max(W * 1.1, H * 1.6, 10) };
 }
 export function graffitiSpec(sku, m, o, img) { return { code: String(sku || '').replace(/^MTO-GF-/, ''), W: Math.max(4, +o.w || 12), H: Math.max(4, +o.h || 9), img }; }
@@ -49,7 +50,7 @@ export function vgSpec(sku, m, o) {
 }
 export function vgStudio(sp) {
   const S = new THREE.Group(), W = sp.W, H = sp.H, stand = sp.stand, y0 = stand ? 0.5 : 0.6, zf = stand ? 0 : -0.3, frm = mt('vgf', { color: 0x262626, roughness: 0.5, metalness: 0.3 });
-  if (!stand) sWall(S, -W / 2 - 3, -1.05, W / 2 + 3, -1.05, Math.max(9, H + 1.5), 0.75);
+  if (!stand && !sp.bare) sWall(S, -W / 2 - 3, -1.05, W / 2 + 3, -1.05, Math.max(9, H + 1.5), 0.75);
   const g = new THREE.Group(); g.position.set(0, y0, zf); S.add(g);
   if (stand) { [-1, 1].forEach(s => { bx(S, 0.25, H + y0 + 0.3, 0.25, s * (W / 2 + 0.15), (H + y0 + 0.3) / 2, zf, frm); bx(S, 0.4, 0.08, 2.4, s * (W / 2 + 0.15), 0.04, zf, frm); }); bx(g, W + 0.55, 0.15, 0.15, 0, H + 0.2, 0, frm); }
   const tm = mt('vgt' + sp.hex + sp.kind, sp.kind === 'wood' ? { color: sp.hex, roughness: 0.6 } : sp.kind === 'hpl' ? { color: sp.hex, roughness: 0.5 } : { color: 0x2B2B2B, roughness: 0.9 });
@@ -64,8 +65,8 @@ export function vgStudio(sp) {
       if (sp.plants > 1) for (let x = -W / 2 + 0.6; x < W / 2 - 0.3; x += 1.4) { try { const p = plantModel(THREE, ['SYNGONIUM', 'MONEYPLANT', 'CHLOROPHYTUM', 'ZZ'][(i + Math.round(x)) & 3], 1, { seed: i * 7 + Math.round(x * 3) }); p.position.set(x, y + rh * 0.4, 0.15); p.scale.setScalar(0.55); g.add(p); } catch (e) {} } } }
   if (sp.drip) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, W, 8), mt('drip', { color: 0x111111 })); p.rotation.z = Math.PI / 2; p.position.set(0, H + 0.05, 0.05); g.add(p); }
   if (sp.drain) bx(S, W + 0.3, 0.25, 1, 0, 0.12, zf + 0.1, mt('drain', { color: 0x4A4A48, metalness: 0.5, roughness: 0.4 }));
-  studioFloor(S, -W / 2 - 5, -1.4, W + 10, 13);
-  person(S, W / 2 + 1.8, 2.2, -0.5);
+  if (!sp.bare) { studioFloor(S, -W / 2 - 5, -1.4, W + 10, 13);
+  person(S, W / 2 + 1.8, 2.2, -0.5); }
   return { g: S, L: W, D: 1, H: H + y0, span: Math.max(W * 1.15, (H + y0) * 1.6, 10) };
 }
 
@@ -99,8 +100,8 @@ export function deckStudio(sp) {
   if (sp.led) { const s = new THREE.Mesh(new THREE.BoxGeometry(L - 0.2, 0.03, 0.03), mt('dkled', { color: 0xFFD9A0, emissive: 0xFFC27A, emissiveIntensity: 1.5 })); s.position.set(0, Math.max(0.05, h - 0.08), W / 2 + 0.02); S.add(s); }
   if (sp.step && h > 0.3) { const fm = mt('dkf' + sp.col, { color: new THREE.Color(sp.col), roughness: 0.6 }); bx(S, 4, h / 2, 1.1, 0, h / 4, W / 2 + 0.55, fm); }
   if (sp.tile) { bx(S, L + 0.4, 0.03, W + 0.4, 0, 0.015, 0, mt('dkedge', { color: 0x5A5048 })); }
-  studioFloor(S, -L / 2 - 6, -W / 2 - 6, L + 12, W + 12);
+  if (!sp.bare) { studioFloor(S, -L / 2 - 6, -W / 2 - 6, L + 12, W + 12);
   sWall(S, -L / 2 - 6, -W / 2 - 1.2, L / 2 + 6, -W / 2 - 1.2, 3, 0.75);
-  person(S, L / 2 - 1.5, W / 2 - 1.5, -0.4, h);
+  person(S, L / 2 - 1.5, W / 2 - 1.5, -0.4, h); }
   return { g: S, L, D: W, H: h, span: Math.max(L, W) * 1.25 + 6 };
 }

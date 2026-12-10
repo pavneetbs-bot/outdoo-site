@@ -3,9 +3,9 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { USDZExporter } from './vendor/three/USDZExporter.js';
 import { rtsHas, rtsModel, isLamp, DIM } from './rts3d.js?v=3';
-import { pergolaModel, PERGOLA_SKUS, pgTheme, pgThemed } from './pergola3d.js?v=356';
+import { pergolaModel, PERGOLA_SKUS, pgTheme, pgThemed } from './pergola3d.js?v=358';
 import { furnSpec, furnModel } from './furn3d.js?v=6';
-import { cabinModel } from './cabin3d.js?v=387';
+import { cabinModel } from './cabin3d.js?v=389';
 
 const FT = 0.3048;
 const PG = new Set(PERGOLA_SKUS), PG_O = { l: 12, w: 10, height: '9', colour: 'Black' };   // pergola: a usual 12 x 10 ft, 9 ft clear — for size and shape before customising
@@ -64,7 +64,7 @@ function bake(g) {
     o.parent.remove(o); });
 }
 let S3 = null;
-export async function arLoad(sku) { if (isCb(sku) && !S3) S3 = await import('./space3d.js?v=398'); if (isPl(sku) && !S3) S3 = await import('./space3d.js?v=398'); if (isPg(sku) && pgThemed(sku)) await pgTheme(); }
+export async function arLoad(sku) { if (isCb(sku) && !S3) S3 = await import('./space3d.js?v=400'); if (isPl(sku) && !S3) S3 = await import('./space3d.js?v=400'); if (isPg(sku) && pgThemed(sku)) await pgTheme(); }
 function plItem(sku, m) { m = m || {}; const n = v => +v || 0, l = n(m.l && m.l.min) || 2, w = m.round ? l : n(m.w && m.w.min) || 1.5, mt = (m.materials || [])[0] || {}, c0 = (mt.colours || [])[0];
   return { cat: 'planter', cfgId: sku, pick: sku, cfg: { l, w, material: mt.name, colour: c0 && (c0.name || c0) }, w: l, d: w, h: n(m.ht) || 2, x: 0, z: 0, rot: 0 }; }
 export function arModel(sku, o, pm) {
@@ -76,7 +76,12 @@ export function arModel(sku, o, pm) {
   else if (isPl(sku)) { if (!S3) return null; m = S3.itemsGroup([Object.assign(plItem(sku, pm), o || {})], { site: {}, kind: 'terrace' }).g; bake(m); }
   else m = rtsModel(sku);
   if (!m) return null;
-  clean(m);
+  return arRoot(m);
+}
+// 546: any customiser's element (space3d pvPiece) — cleaned, stood on the floor, in metres
+export function arRoot(m) {
+  if (!m) return null;
+  bake(m); clean(m);
   const root = new THREE.Group(); root.add(m);
   // stand it on the floor, centred
   root.updateMatrixWorld(true);
@@ -98,4 +103,12 @@ export function arStats(sku, o, pm) {
   root.traverse(o => { if (o.isMesh) { n++; const g = o.geometry; tri += (g.index ? g.index.count : g.attributes.position.count) / 3; } });
   const b = new THREE.Box3().setFromObject(root), s = b.getSize(new THREE.Vector3());
   return { meshes: n, tris: Math.round(tri), m: [s.x, s.y, s.z].map(v => +v.toFixed(3)) };
+}
+
+// 546: a customiser's own element, as the customer set it (space3d pvPiece) → USDZ
+export async function arUsdzGroup(m) {
+  if (m) { m = m.clone(true); thin(m, 120); } const root = arRoot(m); if (!root) throw new Error('No 3D model for this design yet');
+  const scene = new THREE.Scene(); scene.add(root); scene.updateMatrixWorld(true);
+  const buf = await new USDZExporter().parseAsync(scene, { quickLookCompatible: true, maxTextureSize: 1024, ar: { anchoring: { type: 'plane' }, planeAnchoring: { alignment: 'horizontal' } } });
+  return new Blob([buf], { type: 'model/vnd.usdz+zip' });
 }

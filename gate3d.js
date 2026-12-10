@@ -152,28 +152,28 @@ export function gateStudio(sp) {
   const S = new THREE.Group(), code = sp.code || 'MS04', W = sp.W, H = sp.H, fam = sp.fam;
   const nl = SWING.test(code) ? (code === 'WD05' ? 2 : 2) : 1, lw = code === 'WD05' ? [W * 0.62, W * 0.38] : nl === 2 ? [W / 2, W / 2] : [W];
   let x = -W / 2; lw.forEach((w, i) => { const L = leaf(code, w - 0.04, H - (fam === 'MS' || fam === 'WD' ? 0.25 : 0.05), i, sp.met); L.position.set(x + 0.02, fam === 'MS' || fam === 'WD' ? 0.2 : 0.02, 0); S.add(L); x += w; });
-  let span, wallH, ex = 0;
+  let span, wallH, ex = 0; const B0 = sp.bare, bw = (...a) => { if (!B0) bx(...a); };   // 546: bare = the gate (+ its pillars / frame) without walls, floor, person (AR)
   if (fam === 'GL' || (fam === 'MM' && code !== 'MM01')) {   // a doorway in a stairs-room / terrace wall
     wallH = Math.max(H + 2, 9); const side = 3.5;
-    bx(S, side, wallH, 0.75, -W / 2 - side / 2 - 0.15, wallH / 2, -0.3, WALL()); bx(S, side, wallH, 0.75, W / 2 + side / 2 + 0.15, wallH / 2, -0.3, WALL()); bx(S, W + 0.3, wallH - H - 0.15, 0.75, 0, H + 0.15 + (wallH - H - 0.15) / 2, -0.3, WALL());
+    bw(S, side, wallH, 0.75, -W / 2 - side / 2 - 0.15, wallH / 2, -0.3, WALL()); bw(S, side, wallH, 0.75, W / 2 + side / 2 + 0.15, wallH / 2, -0.3, WALL()); bw(S, W + 0.3, wallH - H - 0.15, 0.75, 0, H + 0.15 + (wallH - H - 0.15) / 2, -0.3, WALL());
     const fr = mt('dfr' + sp.met, { color: new THREE.Color(MET[sp.met]), roughness: 0.5, metalness: 0.3 }); bx(S, 0.15, H + 0.15, 0.3, -W / 2 - 0.075, (H + 0.15) / 2, -0.05, fr); bx(S, 0.15, H + 0.15, 0.3, W / 2 + 0.075, (H + 0.15) / 2, -0.05, fr); bx(S, W + 0.3, 0.15, 0.3, 0, H + 0.075, -0.05, fr);
-    span = W + 2 * side; studioFloor(S, -span / 2 - 2, -0.68, span + 4, 12);
+    span = W + 2 * side; if (!B0) studioFloor(S, -span / 2 - 2, -0.68, span + 4, 12);
   } else if (code === 'MM01') {   // a low gate in a terrace parapet
-    wallH = 3.5; const side = 6; bx(S, side, wallH, 0.75, -W / 2 - side / 2 - 0.3, wallH / 2, -0.06, WALL()); bx(S, side, wallH, 0.75, W / 2 + side / 2 + 0.3, wallH / 2, -0.06, WALL());
-    [-1, 1].forEach(s => bx(S, 0.6, H + 0.3, 0.9, s * (W / 2 + 0.3), (H + 0.3) / 2, -0.06, PIL())); span = W + 2 * side; studioFloor(S, -span / 2 - 1, -8, span + 2, 16);
+    wallH = 3.5; const side = 6; bw(S, side, wallH, 0.75, -W / 2 - side / 2 - 0.3, wallH / 2, -0.06, WALL()); bw(S, side, wallH, 0.75, W / 2 + side / 2 + 0.3, wallH / 2, -0.06, WALL());
+    [-1, 1].forEach(s => bx(S, 0.6, H + 0.3, 0.9, s * (W / 2 + 0.3), (H + 0.3) / 2, -0.06, PIL())); span = W + 2 * side; if (!B0) studioFloor(S, -span / 2 - 1, -8, span + 2, 16);
   } else {   // a main gate: pillars, boundary walls, a driveway
     wallH = Math.min(H, 6); const pw = 1.5, side = 7, wk = sp.wicket ? 3.5 : 0;
     const pil = (px, h2) => { bx(S, pw, h2, pw, px, h2 / 2, -0.1, PIL()); bx(S, pw + 0.2, 0.2, pw + 0.2, px, h2 + 0.1, -0.1, CAP()); };
     pil(-W / 2 - pw / 2 - 0.05, H + 1); pil(W / 2 + pw / 2 + 0.05, H + 1);
     if (wk) { const L = leaf(code, wk - 0.04, H - 0.25, 0, sp.met); L.position.set(W / 2 + pw + 0.07, 0.2, 0); S.add(L); pil(W / 2 + pw + wk + pw / 2 + 0.09, H + 1); ex = wk + pw; }
-    bx(S, side, wallH, 0.75, -W / 2 - pw - side / 2, wallH / 2, -0.1, WALL()); bx(S, side, wallH, 0.75, W / 2 + pw + ex + side / 2, wallH / 2, -0.1, WALL());
+    bw(S, side, wallH, 0.75, -W / 2 - pw - side / 2, wallH / 2, -0.1, WALL()); bw(S, side, wallH, 0.75, W / 2 + pw + ex + side / 2, wallH / 2, -0.1, WALL());
     if (sp.portal) { const pm = mt('ptl' + sp.met, { color: new THREE.Color(MET[sp.met]), roughness: 0.5, metalness: 0.3 }), pt = 0.5, x0 = -W / 2 - pw - 0.6, x1 = W / 2 + pw + ex + 0.6, ph = H + 2.2;
       bx(S, pt, ph, pt, x0, ph / 2, 0.9, pm); bx(S, pt, ph, pt, x1, ph / 2, 0.9, pm); bx(S, x1 - x0 + 0.8, 0.7, 3, (x0 + x1) / 2, ph + 0.35, -0.2, pm); }
     span = W + 2 * pw + ex + 2 * side;
-    studioFloor(S, -span / 2 - 1, -10, span + 2 + ex, 20);
-    const road = new THREE.Mesh(new THREE.PlaneGeometry(W, 9), mt('drive', { color: 0x9B9790, roughness: 0.95 })); road.rotation.x = -Math.PI / 2; road.position.set(0, 0.012, 4.6); road.receiveShadow = true; S.add(road);
+    if (!B0) studioFloor(S, -span / 2 - 1, -10, span + 2 + ex, 20);
+    const road = new THREE.Mesh(new THREE.PlaneGeometry(W, 9), mt('drive', { color: 0x9B9790, roughness: 0.95 })); road.rotation.x = -Math.PI / 2; road.position.set(0, 0.012, 4.6); road.receiveShadow = true; if (!B0) S.add(road);
   }
-  if (code === 'MM01') person(S, W / 2 + 2.5, -2.5, -0.4); else person(S, W / 2 + (fam === 'GL' || fam === 'MM' ? 2.6 : 2.5) + ex, 2.2, -0.5);
+  if (B0) {} else if (code === 'MM01') person(S, W / 2 + 2.5, -2.5, -0.4); else person(S, W / 2 + (fam === 'GL' || fam === 'MM' ? 2.6 : 2.5) + ex, 2.2, -0.5);
   S.position.x = -ex / 2;
   return { g: S, W: W + ex, H, span: Math.max(span || W, H * 1.6) };
 }
