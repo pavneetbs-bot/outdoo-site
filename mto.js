@@ -5157,10 +5157,28 @@
     ov.classList.add('open'); document.body.classList.add('pg3-on'); P3.open = true; DS_PAN = false; try { if (window.Pergola3D && window.Pergola3D.panMode) window.Pergola3D.panMode(false); } catch (e) {} draw(); p3Draw();
     try { if (window.otrack) otrack('customise_start', { sku: S.id, ref: '3d' }); } catch (e) {}
   };
+  /* 542 (owner): "See it in my space" asks — 📷 in the camera (AR Quick Look, this design with the customer's own size / options) or 🗺 put it in my plan */
+  function spaceAsk(opts, toPlan) {
+    var id = S.id, d = document.getElementById('spAsk'); if (d) d.remove();
+    if (!document.getElementById('spAskCss')) { var st = document.createElement('style'); st.id = 'spAskCss'; st.textContent = '#spAsk{position:fixed;inset:0;z-index:100050;background:rgba(20,18,16,.45);display:flex;align-items:flex-end;justify-content:center}#spAsk .sa{background:#fff;width:100%;max-width:440px;border-radius:16px 16px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom));font-family:inherit}@media(min-width:700px){#spAsk{align-items:center}#spAsk .sa{border-radius:16px}}#spAsk h4{margin:0 0 4px;font-size:17px}#spAsk p{margin:0 0 14px;color:#6b6560;font-size:13px}#spAsk button.so{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:1px solid #e4ded6;background:#fff;border-radius:12px;padding:12px 14px;margin:0 0 10px;font:inherit;cursor:pointer}#spAsk button.so b{display:block;font-size:15px}#spAsk button.so small{color:#7a736c;font-size:12px}#spAsk button.so i{font-style:normal;font-size:22px}#spAsk button.so[disabled]{opacity:.55;cursor:default}#spAsk .sx{display:block;margin:4px auto 0;border:0;background:none;color:#7a736c;font:inherit;padding:8px}'; document.head.appendChild(st); }
+    var can = !!(window.outrrARCan && window.outrrARCan(id)), key = null;
+    d = document.createElement('div'); d.id = 'spAsk';
+    d.innerHTML = '<div class="sa"><h4>See it in your space</h4><p>' + esc(short(PRODS[id].n)) + ' · ' + esc(fLW(opts.l, opts.w)) + '</p>'
+      + '<button type="button" class="so" data-sa="cam"' + (can ? ' disabled' : ' disabled') + '><i>📷</i><span><b>See it through the camera</b><small id="spAskT">' + (can ? 'Getting it ready…' : 'Opens on an iPhone or iPad') + '</small></span></button>'
+      + '<button type="button" class="so" data-sa="plan"><i>🗺</i><span><b>Put it in my plan</b><small>Place it on your terrace or lawn plan</small></span></button>'
+      + '<button type="button" class="sx" data-sa="x">Cancel</button></div>';
+    document.body.appendChild(d);
+    var cam = d.querySelector('[data-sa=cam]'), tx = d.querySelector('#spAskT');
+    if (can) window.outrrARPrep(id, opts).then(function (k) { key = k; if (!d.isConnected) return; cam.disabled = false; tx.textContent = 'Real size, on your floor — come back here to change it'; }, function () { if (tx) tx.textContent = 'Could not make the 3D view — try again'; });
+    d.onclick = function (e) { var b = e.target.closest('[data-sa]'); if (e.target === d) return d.remove(); if (!b) return; var k = b.getAttribute('data-sa');
+      if (k === 'x') return d.remove();
+      if (k === 'plan') { d.remove(); return toPlan(); }
+      if (k === 'cam' && key) { window.outrrARGo(id, key); setTimeout(function () { if (d.isConnected) d.remove(); }, 400); } };
+  }
   function p3Click(e) {
     var t = e.target.closest('button'); if (!t || !S) return; var o = S.o, m = PRODS[S.id].cz, a = t.getAttribute('data-p3');
     if (a === 'close') { if (S.fromPlan != null) { S.fromPlan = null; window.pg3Open(false); return window.outrrPlan && window.outrrPlan({ reload: true }); } S.spaceDone = false; S.pgS = 'size'; S.pgW = false; return window.pg3Open(false); }   // opened again → which space? asked again
-    if (a === 'space') { window.pg3Open(false); return window.cbSpace(); }   /* 378 (owner): See it in my space in every designer */
+    if (a === 'space') return spaceAsk(pgOpts(), function () { window.pg3Open(false); window.cbSpace(); });   /* 542 (owner): camera (AR) or my plan */
     if (a === 'night') { return window.outrrTodPick(document.getElementById('pg3Night') || t, P3.night, function (v) { P3.night = v; p3Draw(); }); }
     if (a === 'unlock') return window.mtoUnlock(function () { draw(); p3Draw(); });   // 390
     if (t.hasAttribute('data-p3acc')) { var ak = t.getAttribute('data-p3acc'); S.p3acc = S.p3acc === ak ? null : ak; return p3Draw(); }   /* 487 */
