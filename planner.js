@@ -4,11 +4,11 @@
 // Rules: nothing goes over the parapet / boundary, nothing sits on another thing or on a block (decking is a floor: things
 // stand on it); railings / gates snap to the edge, wall-type things to the parapet or a block when near. Blocks on the roof
 // move only in step 1. Undo / redo. Saved in this browser (localStorage outrr_plan). Phase 2: pick the real design per item + cart.
-import * as S3 from './space3d.js?v=397';
+import * as S3 from './space3d.js?v=398';
 import { layUrl } from './floorlay.js?v=13';
 import * as P2 from './plan2d.js?v=74';
 import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=5';
-import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=386';
+import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=387';
 import * as TM from './terrace-match.js?v=5';
 import PCL from './vendor/pclip.js?v=1';
 
@@ -2130,7 +2130,7 @@ function propPlan() { const t = S.site, f = t.floor || {}, k = (S.su || {}).thm,
   return { site: t, items: S.items, su: S.su, name: (S.pname || '') + voNm(), pname: S.pname || '', themeName: (THEMES6.find(z => z[0] === k) || [0, ''])[1], layoutName: flMat(k)[1] + (pathOff(S.su || {}) ? '' : f.layout === 'curve' ? ', curved path' : ', straight path'), floorDesc: rows, who: (window.ACC && window.ACC.name) || '', ref: S.pid ? 'OP-' + String(S.pid).replace(/-/g, '').slice(0, 6).toUpperCase() : '' }; }
 async function propPaint() { const el = document.getElementById('ppRoot'); if (!el) return;
   if (!S._ppOk && !S.lnkp && !signedIn() && window.acRequire && !window.ASSIST && !window.outrrPropTest && (window.OUTRR_SUPA || {}).url) { el.innerHTML = '<div style="padding:24px"><p class="pl-sub">Sign in to see your proposal — prices, every line and booking.</p><button type="button" class="pl-go" data-pl="unlock">Sign in to see it</button></div>'; el.onclick = e => { if (e.target.closest('[data-pl="unlock"]')) { e.stopPropagation(); unlock(); } }; return; }   /* 496: the sign-in sheet opened under the planner (stuck on 'Working out…'); a ?p= link (lnkp) needs none */
-  S._ppOk = 1; PPM = PPM || await import('./proposal.js?v=67'); const R = await propRates(), plan = propPlan(), E = PPM.estimate(plan, R, S._side); S._E = E; propTot(E);   /* 530: total kept for the save (save used an undefined E — 'E is not defined') */
+  S._ppOk = 1; PPM = PPM || await import('./proposal.js?v=69'); const R = await propRates(), plan = propPlan(), E = PPM.estimate(plan, R, S._side); S._E = E; propTot(E);   /* 530: total kept for the save (save used an undefined E — 'E is not defined') */
   const su = S.su || (S.su = {}), PS = su.prop || (su.prop = { t: {}, s: {} }); PS.t = PS.t || {}; PS.s = PS.s || {}; S.padd = S.padd || PS.padd || {}; PS.padd = S.padd;   /* 312: add-ons are kept with the plan (the team sees the customer's picks) */   // 411 (owner): mix & match, client scope, removed — kept with the plan
   const snapSvg = sn => { try { return sn ? P2.svg(Object.assign({}, S.site, { blocks: sn.blocks, floor: null, railsOff: sn.railsOff, parOff: sn.parOff || [] }), { items: sn.items, road: ['front'] }) : ''; } catch (e) { return ''; } }, bef = snapSvg(liveSnap(false)), bas = rmAny() ? snapSvg(liveSnap(true)) : '';   // 284 (owner): before → base → after
   const hiT = S.phi ? PPM.things(plan).find(x => x.n === S.phi) : null, hiIdx = hiT ? hiT.idx : null;
@@ -4689,7 +4689,7 @@ async function cmShots() { const out = [], small = u => new Promise(res => { con
   try { const a = S3.snapshot(); if (a) out.push(await small(a)); } catch (e) {}
   try { if (S3.topView) { S3.topView(true); const b = S3.snapshot(); S3.topView(false); if (b) out.push(await small(b)); } } catch (e) {}
   return out.filter(Boolean); }
-async function cmTotal() { try { if (S.vwTheme) return null; PPM = PPM || await import('./proposal.js?v=67'); const R = await propRates(), E = PPM.estimate(propPlan(), R, S._side); return E && E.p0t > 0 ? Math.round(E.p0t) : null; } catch (e) { return null; } }
+async function cmTotal() { try { if (S.vwTheme) return null; PPM = PPM || await import('./proposal.js?v=69'); const R = await propRates(), E = PPM.estimate(propPlan(), R, S._side); return E && E.p0t > 0 ? Math.round(E.p0t) : null; } catch (e) { return null; } }
 function cmReq() { const cm = S.cm, r = cm && cm.req; if (!r || r.at) return; let d = document.getElementById('cmReq'); if (d) d.remove(); d = document.createElement('div'); d.id = 'cmReq'; d.className = 'pl-exit';
   const paint = () => { const st = d._st; d.innerHTML = `<div>${st === 'ok' ? `<b>Proposal requested ✓</b><p>Your proposal will be sent on your mail${r.mail ? ' (' + esc(r.mail) + ')' : ''} shortly. Check your mail in some time.</p><div><button type="button" class="pl-go" data-x="0">OK</button></div>` :
     `<b>Request your proposal</b><p>We'll make the proposal for this design — every element, Premium and Luxury prices, and how we build it — and send it on your mail.</p>` +
