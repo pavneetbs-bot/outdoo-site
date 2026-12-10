@@ -3,9 +3,9 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { USDZExporter } from './vendor/three/USDZExporter.js';
 import { rtsHas, rtsModel, isLamp, DIM } from './rts3d.js?v=3';
-import { pergolaModel, PERGOLA_SKUS, pgTheme, pgThemed } from './pergola3d.js?v=359';
+import { pergolaModel, PERGOLA_SKUS, pgTheme, pgThemed } from './pergola3d.js?v=360';
 import { furnSpec, furnModel } from './furn3d.js?v=6';
-import { cabinModel } from './cabin3d.js?v=390';
+import { cabinModel } from './cabin3d.js?v=391';
 
 const FT = 0.3048;
 const PG = new Set(PERGOLA_SKUS), PG_O = { l: 12, w: 10, height: '9', colour: 'Black' };   // pergola: a usual 12 x 10 ft, 9 ft clear — for size and shape before customising
@@ -16,7 +16,18 @@ export function arHas(sku) { return isCb(sku) || isPg(sku) || isFn(sku) || isPl(
 export function arSize(sku) { if (isPg(sku)) return { w: PG_O.l, d: PG_O.w, h: +PG_O.height }; const d = DIM[sku]; return d ? { w: d[0], d: d[1], h: d[2] } : null; }
 
 // only what an AR file can carry: plain solid meshes (no glow sprites, flames, night-only washes)
+function split(g) {   /* 547: a box with one material per face (cabin walls: outside / inside) → one mesh per face group, else AR dropped the walls */
+  const L = []; g.traverse(o => { if (o.isMesh && Array.isArray(o.material) && o.geometry && o.geometry.groups && o.geometry.groups.length) L.push(o); });
+  L.forEach(o => { const g0 = o.geometry.index ? o.geometry : null; const geo = g0 || o.geometry;
+    o.geometry.groups.forEach(gr => { const m = o.material[gr.materialIndex]; if (!m) return;
+      const ng = new THREE.BufferGeometry(); for (const k in geo.attributes) ng.setAttribute(k, geo.attributes[k]);
+      if (geo.index) ng.setIndex(Array.from(geo.index.array.slice(gr.start, gr.start + gr.count)));
+      else { const a = []; for (let i = gr.start; i < gr.start + gr.count; i++) a.push(i); ng.setIndex(a); }
+      const k = new THREE.Mesh(ng, m); k.position.copy(o.position); k.quaternion.copy(o.quaternion); k.scale.copy(o.scale); k.visible = o.visible; k.userData = o.userData; o.parent.add(k); });
+    o.parent.remove(o); });
+}
 function clean(g) {
+  split(g);
   const out = [];
   g.traverse(o => {
     if (o === g) return;
@@ -64,7 +75,7 @@ function bake(g) {
     o.parent.remove(o); });
 }
 let S3 = null;
-export async function arLoad(sku) { if (isCb(sku) && !S3) S3 = await import('./space3d.js?v=401'); if (isPl(sku) && !S3) S3 = await import('./space3d.js?v=401'); if (isPg(sku) && pgThemed(sku)) await pgTheme(); }
+export async function arLoad(sku) { if (isCb(sku) && !S3) S3 = await import('./space3d.js?v=402'); if (isPl(sku) && !S3) S3 = await import('./space3d.js?v=402'); if (isPg(sku) && pgThemed(sku)) await pgTheme(); }
 function plItem(sku, m) { m = m || {}; const n = v => +v || 0, l = n(m.l && m.l.min) || 2, w = m.round ? l : n(m.w && m.w.min) || 1.5, mt = (m.materials || [])[0] || {}, c0 = (mt.colours || [])[0];
   return { cat: 'planter', cfgId: sku, pick: sku, cfg: { l, w, material: mt.name, colour: c0 && (c0.name || c0) }, w: l, d: w, h: n(m.ht) || 2, x: 0, z: 0, rot: 0 }; }
 export function arModel(sku, o, pm) {
