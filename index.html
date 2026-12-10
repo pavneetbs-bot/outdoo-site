@@ -16,7 +16,7 @@ html.odl #cgrid>*,html.odl #mcircles>*{background:linear-gradient(90deg,#F3EDE3 
 <script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');window.__outrrPixel='2307680780051131';fbq('init','2307680780051131');fbq('track','PageView');</script>
 <!-- End Meta Pixel -->
 <script>/* product photos from Supabase storage: served resized (900 px, ~100–150 KB) instead of the 1600–1920 px original */
-window.slimImg=function(u,w){u=String(u||'');if(/\/img\/pg-tech\/[a-z]+\.jpg(\?v=\d+)?$/.test(u)||/\/img\/plants\/lp-[a-z]+-(hero|life)\.jpg$/.test(u))return (w||900)<=900?u.replace(/\.jpg(\?|$)/,'-sm.jpg$1'):u;   /* 221: Landscape Plants photos live on the site — small copy for cards */var m=u.match(/^(https:\/\/[a-z0-9]+\.supabase\.co)\/storage\/v1\/object\/public\/([^?]+)(?:\?(.*))?$/);if(!m||!/\.(jpe?g|png|webp)$/i.test(m[2]))return u;return m[1]+'/storage/v1/render/image/public/'+m[2]+'?width='+(w||900)+'&resize=contain&quality=75'+(m[3]?'&'+m[3]:'');};
+window.slimImg=function(u,w){u=String(u||'');if(/\/img\/(pg|cb)-tech\/[a-z]+\.jpg(\?v=\d+)?$/.test(u)||/\/img\/plants\/lp-[a-z]+-(hero|life)\.jpg$/.test(u))return (w||900)<=900?u.replace(/\.jpg(\?|$)/,'-sm.jpg$1'):u;   /* 221: Landscape Plants photos live on the site — small copy for cards */var m=u.match(/^(https:\/\/[a-z0-9]+\.supabase\.co)\/storage\/v1\/object\/public\/([^?]+)(?:\?(.*))?$/);if(!m||!/\.(jpe?g|png|webp)$/i.test(m[2]))return u;return m[1]+'/storage/v1/render/image/public/'+m[2]+'?width='+(w||900)+'&resize=contain&quality=75'+(m[3]?'&'+m[3]:'');};
 window.bigImg=function(u,w){u=String(u||'');var o=u.replace('/render/image/public/','/object/public/').replace(/([?&])width=\d+&(?:resize=contain&)?quality=\d+&?/,'$1').replace(/[?&]$/,'');return w?slimImg(o,w):o};   // product page 1600 px, full screen = original (sharp on retina and when zoomed)
 /* if a resized photo fails (busy resizer), fall back to the original once */
 document.addEventListener('error',function(e){var t=e.target;if(t&&t.tagName==='IMG'&&/\/storage\/v1\/render\/image\/public\//.test(t.src)&&!t.dataset.orig){t.dataset.orig=1;t.src=t.src.replace('/render/image/public/','/object/public/').replace(/([?&])width=\d+&(?:resize=contain&)?quality=\d+&?/,'$1').replace(/[?&]$/,'');}},true);</script>
@@ -3050,13 +3050,14 @@ function vGal(id){ const x=PRODS[id]; if(!x||!x.vg||(GAL[id]||[]).length>=4) ret
   const out=[], put=u=>{ if(u&&out.length<8&&!out.includes(u)&&u!==IMGS[x.img]) out.push(u); }; sib.forEach(i=>[IMGS[PRODS[i].img], ...(GAL[i]||[])].forEach(put));
   if(out.length<3) vSibs(id).filter(i=>i!==id&&PRODS[i]&&(PRODS[i].vc||'')!==(x.vc||'')).forEach(i=>(GAL[i]||[]).filter(u=>!(GALC[i]||[]).some(g=>g[0]===u)).forEach(put));   // other colours: only their extra photos (not their front photo, not photos tagged with a colour)
   return out; }
+const CB_TECH=['base','wall','roof','ceil','door','proj','tiles','info'].map(k=>'/img/cb-tech/'+k+'.jpg?v=1');
 const PG_TECH=['finish','led','footing','fasteners','joint','info'].map(k=>'/img/pg-tech/'+k+'.jpg?v=2');
 function pdThumbs(id){
   const x=PRODS[id]; if(!x) return; const cl=pdColList(id); let list=(cl||[bigImg(IMGS[x.img],1600), ...(GAL[id]||[]), ...vGal(id)]).filter(Boolean).filter((u,i,a)=>a.indexOf(u)===i);
   { const ph=list.filter(u=>!isDrawImg(u)); if(ph.length&&ph.length<list.length){ const moved=list[0]!==ph[0]; list=ph.concat(list.filter(isDrawImg)); if(moved){ const im=document.getElementById('pdImg'); if(im) im.src=bigImg(list[0],1600); } } }   // drawings / exploded views never in front: photos first, drawings last
   if(/^MTO-PG-/.test(id)) list.push(...PG_TECH, '/img/trust/pg-assurance.jpg?v=2');   /* 546 (owner): the same close-ups on every pergola — finish, LED, footing, fasteners, joint, what it is built with */
   if(lpOf(x)) list.push('/img/trust/lp-assurance.jpg');   // 218/222: local nursery, delivered upright, 7-day replacement
-  if(/^MTO-CB-/.test(id)) list.push('/img/trust/cb-assurance.jpg');   // cabins: factory-made, kit, 2–5 day assembly, 10-year warranty
+  if(/^MTO-CB-/.test(id)) list.push(...CB_TECH, '/img/trust/cb-assurance.jpg');   /* 546f: cabin build close-ups with labels */   // cabins: factory-made, kit, 2–5 day assembly, 10-year warranty
   if(x.cz&&!['furniture','vertical-gardens'].includes(x.col)&&!/^MTO-PL-\d/.test(id)) list.push(MTO_CTA);   // last photo of Made to Order designs: "Customise & order now" (tapping it opens the customiser)
   window.PDG={id,list,i:0};
   const box=document.querySelector('#pdp .thumbs')||document.querySelector('.thumbs'); if(!box) return;
