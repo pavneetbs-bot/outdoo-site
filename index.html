@@ -3467,7 +3467,7 @@ function mtoPics(id){const x=PRODS[id]; if(!x||!x.cz) return null; const all=[..
 var DRAWU=new Set();   // 240: urls the database marks as drawings (product_images.drawing)
 function isDrawImg(u){u=String(u||''); return DRAWU.has(u)||DRAWU.has(u.split('?')[0])||/measure|exploded|draw|_iso|plan[_.]|working|boq|dimension/i.test(u);}
 function frontImg(id){const m=IMGS[PRODS[id].img]; if(!isDrawImg(m)) return m; const ph=((window.GAL&&GAL[id])||[]).find(u=>!isDrawImg(u)); return ph?bigImg(ph,640):m;}   // a design whose main image is a drawing shows its first real photo on cards
-function cardIm(id,alt){const p=mtoPics(id); if(!p) return `<div class="im"><img loading="lazy" src="${frontImg(id)}" alt="${alt||''}"></div>`;
+function cardIm(id,alt){const p=mtoPics(id); if(!p) return `<div class="im"><img loading="lazy" src="${bigImg(frontImg(id),640)}" alt="${alt||''}"></div>`;   /* 552: card-size copy (was 900 px) */
   return `<div class="im im-sw"><img loading="lazy" src="${bigImg(p[0],640)}" alt="${alt||''}"><img loading="lazy" class="im2" src="${bigImg(p[1],640)}" alt="" decoding="async" onload="this.classList.add('ok')"></div>`;}   // card-size copies (the originals are big PNGs that drew in top to bottom on hover); the 2nd shows only once loaded
 // 497: big Made to Order cards = every photo of the design, swipe on phones, arrows on desktop
 function cardPics(id){const x=PRODS[id]; const all=[...new Set([frontImg(id)].concat((window.GAL&&GAL[id])||[]).filter(Boolean))];
