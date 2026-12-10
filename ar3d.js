@@ -3,7 +3,7 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { USDZExporter } from './vendor/three/USDZExporter.js';
 import { rtsHas, rtsModel, isLamp, DIM } from './rts3d.js?v=3';
-import { pergolaModel, PERGOLA_SKUS } from './pergola3d.js?v=350';
+import { pergolaModel, PERGOLA_SKUS } from './pergola3d.js?v=351';
 import { furnSpec, furnModel } from './furn3d.js?v=6';
 
 const FT = 0.3048;
@@ -60,7 +60,7 @@ function bake(g) {
     o.parent.remove(o); });
 }
 let S3 = null;
-export async function arLoad(sku) { if (isPl(sku) && !S3) S3 = await import('./space3d.js?v=392'); }
+export async function arLoad(sku) { if (isPl(sku) && !S3) S3 = await import('./space3d.js?v=393'); }
 function plItem(sku, m) { m = m || {}; const n = v => +v || 0, l = n(m.l && m.l.min) || 2, w = m.round ? l : n(m.w && m.w.min) || 1.5, mt = (m.materials || [])[0] || {}, c0 = (mt.colours || [])[0];
   return { cat: 'planter', cfgId: sku, pick: sku, cfg: { l, w, material: mt.name, colour: c0 && (c0.name || c0) }, w: l, d: w, h: n(m.ht) || 2, x: 0, z: 0, rot: 0 }; }
 export function arModel(sku, o, pm) {
