@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+<base href="/"><!-- 552: relative img/… stays /img/… after the address changes to /p/… or /c/… -->
 <script>/* 435: two projects in two tabs of one browser mixed (a cabin added in one showed in the other; a design / quote saved into the other tab's design). The working plan / design keys are now per tab: written to both storages, read from this tab's sessionStorage first (a new tab starts from the last one saved). */
 (function(){try{var P=Storage.prototype,g=P.getItem,st=P.setItem,rm=P.removeItem,ss=window.sessionStorage,ls=window.localStorage;function k(x){x=String(x);return x==='outrr_plan'||x==='outrr_site'||x.indexOf('outrr_cz_')===0||x.indexOf('outrr_ctl_')===0;}
 P.getItem=function(x){if(this===ls&&k(x)){var v=g.call(ss,x);if(v!=null)return v;}return g.call(this,x);};
@@ -16,7 +17,8 @@ html.odl #cgrid>*,html.odl #mcircles>*{background:linear-gradient(90deg,#F3EDE3 
 <script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');window.__outrrPixel='2307680780051131';fbq('init','2307680780051131');fbq('track','PageView');</script>
 <!-- End Meta Pixel -->
 <script>/* product photos from Supabase storage: served resized (900 px, ~100–150 KB) instead of the 1600–1920 px original */
-window.slimImg=function(u,w){u=String(u||'');if(/\/img\/(pg|cb)-tech\/[a-z]+\.jpg(\?v=\d+)?$/.test(u)||/\/img\/plants\/lp-[a-z]+-(hero|life)\.jpg$/.test(u))return (w||900)<=900?u.replace(/\.jpg(\?|$)/,'-sm.jpg$1'):u;   /* 221: Landscape Plants photos live on the site — small copy for cards */var m=u.match(/^(https:\/\/[a-z0-9]+\.supabase\.co)\/storage\/v1\/object\/public\/([^?]+)(?:\?(.*))?$/);if(!m||!/\.(jpe?g|png|webp)$/i.test(m[2]))return u;return m[1]+'/storage/v1/render/image/public/'+m[2]+'?width='+(w||900)+'&resize=contain&quality=75'+(m[3]?'&'+m[3]:'');};
+window.slimImg=function(u,w){u=String(u||'');if(/\/img\/(pg|cb)-tech\/[a-z]+\.jpg(\?v=\d+)?$/.test(u)||/\/img\/plants\/lp-[a-z]+-(hero|life)\.jpg$/.test(u))return (w||900)<=900?u.replace(/\.jpg(\?|$)/,'-sm.jpg$1'):u;if(/\/img\/banners\/[a-z0-9-]+\.jpg$/.test(u))return (w||900)<=300?u.replace('/img/banners/','/img/banners/xs/'):(w||900)<=480?u.replace('/img/banners/','/img/banners/sm/'):u;   /* 552: small copies (600 px) for category circles / menu / grid */   /* 221: Landscape Plants photos live on the site — small copy for cards */var m=u.match(/^(https:\/\/[a-z0-9]+\.supabase\.co)\/storage\/v1\/object\/public\/([^?]+)(?:\?(.*))?$/);if(!m||!/\.(jpe?g|png|webp)$/i.test(m[2]))return u;return m[1]+'/storage/v1/render/image/public/'+m[2]+'?width='+(w||900)+'&resize=contain&quality=75'+(m[3]?'&'+m[3]:'');};
+window.PDW=function(){return (window.innerWidth||1200)<700?1200:1600};   /* 552: product photo width — 1200 px on phones (enough for 3× screens), 1600 on desktop */
 window.bigImg=function(u,w){u=String(u||'');var o=u.replace('/render/image/public/','/object/public/').replace(/([?&])width=\d+&(?:resize=contain&)?quality=\d+&?/,'$1').replace(/[?&]$/,'');return w?slimImg(o,w):o};   // product page 1600 px, full screen = original (sharp on retina and when zoomed)
 /* if a resized photo fails (busy resizer), fall back to the original once */
 document.addEventListener('error',function(e){var t=e.target;if(t&&t.tagName==='IMG'&&/\/storage\/v1\/render\/image\/public\//.test(t.src)&&!t.dataset.orig){t.dataset.orig=1;t.src=t.src.replace('/render/image/public/','/object/public/').replace(/([?&])width=\d+&(?:resize=contain&)?quality=\d+&?/,'$1').replace(/[?&]$/,'');}},true);</script>
@@ -1866,6 +1868,8 @@ header{position:static!important}
 </style>
 </head>
 <body>
+<script>/* 552: banner photos on phones — a 600 px copy where the photo is shown small (tiles, cards), the full one where it is full width */(function(){var R=/(^|\/)img\/banners\/([a-z0-9-]+)\.jpg$/;function fix(i){if(i.srcset||i.dataset.bn||i.getAttribute('loading')!=='lazy'||i.getAttribute('fetchpriority')==='high')return;var s=i.getAttribute('src')||'',m=s.match(R);if(!m)return;i.dataset.bn=1;var full=i.classList.contains('w2')||i.classList.contains('bg')||!!i.closest('.ad-w,.ad-half,.lwban');i.sizes=full?'(max-width:760px) 100vw, 1400px':'(max-width:760px) 50vw, 800px';i.srcset='/img/banners/sm/'+m[2]+'.jpg 600w, /img/banners/'+m[2]+'.jpg 1400w'}function scan(n){if(n.tagName==='IMG')fix(n);else if(n.querySelectorAll)n.querySelectorAll('img[src*="banners/"]').forEach(fix)}try{new MutationObserver(function(l){l.forEach(function(r){r.addedNodes.forEach(scan);if(r.type==='attributes'&&r.target.tagName==='IMG'){r.target.removeAttribute('srcset');delete r.target.dataset.bn;fix(r.target)}})}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['src']})}catch(e){}})();</script>
+<script>/* 552: a category / product link never loads the home page photos first */try{var _q=new URLSearchParams(location.search);if(_q.get("c")||_q.get("p")){document.body.classList.add("routing");window.__qroute=1;setTimeout(function(){document.body.classList.remove("routing")},12000)}}catch(e){}</script>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
@@ -3053,8 +3057,8 @@ function vGal(id){ const x=PRODS[id]; if(!x||!x.vg||(GAL[id]||[]).length>=4) ret
 const CB_TECH=['base','wall','roof','ceil','door','proj','tiles','info'].map(k=>'/img/cb-tech/'+k+'.jpg?v=1');
 const PG_TECH=['finish','led','footing','fasteners','joint','info'].map(k=>'/img/pg-tech/'+k+'.jpg?v=2');
 function pdThumbs(id){
-  const x=PRODS[id]; if(!x) return; const cl=pdColList(id); let list=(cl||[bigImg(IMGS[x.img],1600), ...(GAL[id]||[]), ...vGal(id)]).filter(Boolean).filter((u,i,a)=>a.indexOf(u)===i);
-  { const ph=list.filter(u=>!isDrawImg(u)); if(ph.length&&ph.length<list.length){ const moved=list[0]!==ph[0]; list=ph.concat(list.filter(isDrawImg)); if(moved){ const im=document.getElementById('pdImg'); if(im) im.src=bigImg(list[0],1600); } } }   // drawings / exploded views never in front: photos first, drawings last
+  const x=PRODS[id]; if(!x) return; const cl=pdColList(id); let list=(cl||[bigImg(IMGS[x.img],PDW()), ...(GAL[id]||[]), ...vGal(id)]).filter(Boolean).filter((u,i,a)=>a.indexOf(u)===i);
+  { const ph=list.filter(u=>!isDrawImg(u)); if(ph.length&&ph.length<list.length){ const moved=list[0]!==ph[0]; list=ph.concat(list.filter(isDrawImg)); if(moved){ const im=document.getElementById('pdImg'); if(im) im.src=bigImg(list[0],PDW()); } } }   // drawings / exploded views never in front: photos first, drawings last
   if(/^MTO-PG-/.test(id)) list.push(...PG_TECH, '/img/trust/pg-assurance.jpg?v=2');   /* 546 (owner): the same close-ups on every pergola — finish, LED, footing, fasteners, joint, what it is built with */
   if(lpOf(x)) list.push('/img/trust/lp-assurance.jpg');   // 218/222: local nursery, delivered upright, 7-day replacement
   if(/^MTO-CB-/.test(id)) list.push(...CB_TECH, '/img/trust/cb-assurance.jpg');   /* 546f: cabin build close-ups with labels */   // cabins: factory-made, kit, 2–5 day assembly, 10-year warranty
@@ -3077,7 +3081,7 @@ function swapImg(im, lo, hi){ if(!im) return; const tok=(im._tok=(im._tok||0)+1)
   if(lo&&lo!==hi){ const pre=new Image(); pre.onload=()=>{ if(im._tok===tok) im.src=hi; }; pre.src=hi; } }
 function preImg(u){ if(u){ const p=new Image(); p.src=u; } }
 function pdGo(i){ const g=window.PDG; if(!g||!g.list.length) return; g.i=(i+g.list.length)%g.list.length;
-  const im=document.getElementById('pdImg'); swapImg(im, bigImg(g.list[g.i],240), bigImg(g.list[g.i],1600));   // 1600 px, never the 2–4 MB original; the 240 px thumb shows at once
+  const im=document.getElementById('pdImg'); swapImg(im, bigImg(g.list[g.i],240), bigImg(g.list[g.i],PDW()));   // 1600 px, never the 2–4 MB original; the 240 px thumb shows at once
   if(g.list.length>1){ preImg(bigImg(g.list[(g.i+1)%g.list.length],1600)); }
   document.querySelectorAll('#pdp .thumbs .th').forEach((t,k)=>t.classList.toggle('on',k===g.i));
   const th=document.querySelectorAll('#pdp .thumbs .th')[g.i]; if(th&&th.scrollIntoView) try{th.scrollIntoView({block:'nearest',inline:'nearest'})}catch(e){}
@@ -3107,7 +3111,7 @@ function lbxOpen(){ const g0=window.PDG; if(g0&&g0.list[g0.i]===MTO_CTA&&mtoCtaG
 function lbxClose(){ const b=document.getElementById('lbx'); if(b&&b.classList.contains('open')){ b.classList.remove('open'); document.body.classList.remove('flt-open'); } if(window.PDG0){ window.PDG=window.PDG0; window.PDG0=null; } }
 window.lbxOne=function(url){ if(!window.PDG0) window.PDG0=window.PDG; window.PDG={id:null,list:[url],i:0}; lbxOpen(); };   // 176: one photo (a part) in the viewer
 function lbxShow(){ const b=document.getElementById('lbx'), g=window.PDG; if(!b||!g) return; LZ={s:1,x:0,y:0};
-  const im=b.querySelector('.lstage img'), u0=g.list[g.i]; swapImg(im, /render\/image/.test(u0)?u0:bigImg(u0,1600), bigImg(u0,2000));   // full screen: what is already on the page at once, then 2000 px (webp, ~0.2 MB) — never the 2–6 MB original
+  const im=b.querySelector('.lstage img'), u0=g.list[g.i]; swapImg(im, /render\/image/.test(u0)?u0:bigImg(u0,PDW()), bigImg(u0,2000));   // full screen: what is already on the page at once, then 2000 px (webp, ~0.2 MB) — never the 2–6 MB original
   if(g.list.length>1){ preImg(bigImg(g.list[(g.i+1)%g.list.length],2000)); preImg(bigImg(g.list[(g.i-1+g.list.length)%g.list.length],2000)); } lbxApply(); b.querySelector('.lc').textContent=(g.i+1)+' / '+g.list.length+(matchMedia('(min-width:900px) and (hover:hover)').matches?' · move the mouse to zoom':'');
   let th=b.querySelector('.lthumbs'); if(!th){ th=document.createElement('div'); th.className='lthumbs'; b.appendChild(th); th.addEventListener('click',e=>{ const t=e.target.closest('[data-li]'); if(t) pdGo(+t.getAttribute('data-li')); }); }
   th.innerHTML=g.list.length>1?g.list.map((u,i)=>`<img loading="lazy" src="${bigImg(u,300)}" data-li="${i}" class="${i===g.i?'on':''}" alt="">`).join(''):''; const on=th.querySelector('.on'); if(on) th.scrollLeft=Math.max(0,on.offsetLeft-th.clientWidth/2+28);
@@ -3174,7 +3178,7 @@ function openProduct(id){ window.PDID=id; try{ recentDraw(id); recentPush(id); }
   document.getElementById('pdShip').textContent=x.ship; document.getElementById('pdMto').hidden=!x.mto;
   pdDarPaint(x);
   document.getElementById('pdDesc').textContent=x.ds||COLDESC[x.col]||'';   // the product's own description first
-  document.getElementById('pdImg').src=bigImg(IMGS[x.img],1600); document.getElementById('pdImg').alt=x.alt||x.n;
+  document.getElementById('pdImg').src=bigImg(IMGS[x.img],PDW()); document.getElementById('pdImg').alt=x.alt||x.n;
   try{ document.title=x.n+' | outrr'; const md=document.querySelector('meta[name=description]'); if(md&&x.md) md.setAttribute('content',x.md); }catch(e){}
   pdThumbs(id);
   crumbSet('crumbPath',[['Home','/'],[c.t,'/c/'+x.col+'/',x.col],...(subOf(id)&&subOf(id)!=='More'&&subOf(id)!=='All'?[[subOf(id),'/c/'+x.col+'/',x.col,subOf(id)]]:[]),[x.n]]);
@@ -3821,16 +3825,16 @@ function mHome(){
   const ch = document.getElementById('mchips');
   ch.innerHTML = [['', 'All'], ...cols.map(c => [c, COLS[c].t])].map(([k, l]) => `<button role="tab" aria-selected="${k === MCHIP}" class="${k === MCHIP ? 'on' : ''}" onclick="MCHIP='${k}';mHome()">${l}</button>`).join('');
   const esc = v => String(v).replace(/'/g, "\\'");
-  const circ = (label, img, act, url) => `<div class="mcir" role="link" tabindex="0" onclick="${act}"><div class="im"><img src="${url || IMGS[img] || ''}" alt="" loading="lazy"></div><span>${label}</span></div>`;
+  const circ = (label, img, act, url) => `<div class="mcir" role="link" tabindex="0" onclick="${act}"><div class="im"><img src="${bigImg(url || IMGS[img] || '',240)}" alt="" loading="lazy"></div><span>${label}</span></div>`;
   const list = !MCHIP ? cols.map(c => circ(COLS[c].t, '', `openCol('${c}')`, cimg(c)))
     : tiles.filter(t => t[1] === MCHIP).map(t => circ(t[0], t[2], t[3] ? `openSub('${t[1]}','${esc(t[3])}')` : `openCol('${t[1]}')`));
   document.getElementById('mcircles').innerHTML = list.join('');
   const mc = document.getElementById('mmCats');
-  if(mc) mc.innerHTML = colsAll.map(c => `<a onclick="mMenu(false);openCol('${c}')"><img src="${cimg(c)}" alt="" loading="lazy">${COLS[c].t}</a>`).join('');
+  if(mc) mc.innerHTML = colsAll.map(c => `<a onclick="mMenu(false);openCol('${c}')"><img data-src="${bigImg(cimg(c),160)}" alt="" loading="lazy">${COLS[c].t}</a>`).join('');   // 552: loaded only when the menu opens
   const ms = document.getElementById('mmSpaces');
   if(ms) ms.innerHTML = Object.keys(COLS).filter(c => /^sp-/.test(c)).map(c => `<a onclick="mMenu(false);openCol('${c}')">${COLS[c].t}</a>`).join('');
 }
-function mMenu(on){ const m = document.getElementById('mmenu'); if(!m) return; m.classList.toggle('open', !!on); m.setAttribute('aria-hidden', on ? 'false' : 'true'); document.body.style.overflow = on ? 'hidden' : ''; }
+function mMenu(on){ const m = document.getElementById('mmenu'); if(!m) return; if(on) m.querySelectorAll('img[data-src]').forEach(i => { i.src = i.dataset.src; i.removeAttribute('data-src'); }); m.classList.toggle('open', !!on); m.setAttribute('aria-hidden', on ? 'false' : 'true'); document.body.style.overflow = on ? 'hidden' : ''; }
 document.addEventListener('DOMContentLoaded', () => { try{ mHome(); }catch(e){} });
 
 // "Top categories" tiles: the biggest sub-category of each category in catScore order, then the next ones (12 in all)
@@ -4180,7 +4184,7 @@ function catList(){
   _CATS={l,r:!!MENU.rank,h:HOMECATS.join()}; _CATS_N=ids.length; return l;
 }
 function fillCatGrid(){const el=document.getElementById('cgrid'); if(!el) return;
-  el.innerHTML=catList().filter(c=>!HOME_NO_COL.includes(c.k)).map(c=>`<div class="cg" data-col="${c.k}" role="link" tabindex="0"><div class="im"><img loading="lazy" src="${c.img}" alt="${_esc(c.t)}"></div><b>${_esc(c.t)}</b><small>${c.from?'From '+inr(c.from):'Explore →'}</small></div>`).join('');}
+  el.innerHTML=catList().filter(c=>!HOME_NO_COL.includes(c.k)).map(c=>`<div class="cg" data-col="${c.k}" role="link" tabindex="0"><div class="im"><img loading="lazy" src="${bigImg(c.img,480)}" alt="${_esc(c.t)}"></div><b>${_esc(c.t)}</b><small>${c.from?'From '+inr(c.from):'Explore →'}</small></div>`).join('');}
 function _catGo(e){const t=e.target.closest('[data-col]'); if(!t) return; e.preventDefault(); e.stopPropagation();
   const k=t.dataset.col,sb=t.dataset.sub; navPick(); sb?openSub(k,sb):openCol(k);}
 document.addEventListener('DOMContentLoaded',()=>{
@@ -4788,6 +4792,7 @@ window.OUTRR_SUPA = { url: "https://ewgpvclqbnaeucvjnuch.supabase.co", anon: "ey
     if(_pp && typeof openProduct === 'function' && document.getElementById('pdp')){
       if(PRODS[_pp]) try{ openProduct(_pp); }catch(e){}
     }
+    if(window.__qroute){ window.__qroute=0; document.body.classList.remove('routing'); }
     // 127: bundles (a seller's products at one price) — live ones only, every product in it live
     try{ const bj = await _supaRpc('bundles_public', {});
       (bj || []).forEach(b => { if(!b.items.every(i => PRODS[i.sku])) return; const k = 'B-' + b.id;

@@ -180,7 +180,7 @@ const shell = ({ title, desc, path, image, body, jsonld = [], keywords = [], rou
   h = h.replace(/<h1>The best room([\s\S]*?)<\/h1>/, '<div class="h1">The best room$1</div>')
   if (h1) h = h.replace('<div class="h1" id="pdT"></div>', `<h1 id="pdT">${esc(h1)}</h1>`)
   const set = (re, rep) => { h = h.replace(re, () => rep) }
-  set(/<title>[\s\S]*?<\/title>/, `<base href="/"><title>${esc(title)}</title>`)
+  set(/<title>[\s\S]*?<\/title>/, `<title>${esc(title)}</title>`)   // 552: index.html has <base href="/"> itself
   set(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${esc(desc)}">${keywords.length ? `<meta name="keywords" content="${esc(keywords.join(', '))}">` : ''}`)
   set(/<link rel="canonical" href="[^"]*">/, `<link rel="canonical" href="${SITE}${path}">`)
   set(/<meta property="og:title" content="[^"]*">/, `<meta property="og:title" content="${esc(title)}">`)
