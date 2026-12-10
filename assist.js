@@ -10,6 +10,8 @@
   /* 469 (owner: "naye tab mei team mode nahi"): the last TEAM edit pass is kept on this browser till it ends — a new tab / copied
      link / bookmark opens in team mode too. Sales mode (orders for a customer) and view-only passes stay in their own tab. */
   if (!tok) { try { var lp = JSON.parse(localStorage.getItem(LK) || 'null'); if (lp && lp.t && lp.exp > Date.now()) { tok = lp.t; carried = true; sessionStorage.setItem(KEY, tok); } else if (lp) localStorage.removeItem(LK); } catch (e) {} }
+  /* 549 (owner: customer link opened in team mode): a customer link (?p=…) always opens exactly as the customer sees it — no team pass on that page */
+  try { if (!q && new URLSearchParams(location.search).get('p')) return; } catch (e) {}
   if (!tok) return;
   window.ASSIST = { token: tok };
   var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
