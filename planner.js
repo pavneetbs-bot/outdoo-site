@@ -4,11 +4,11 @@
 // Rules: nothing goes over the parapet / boundary, nothing sits on another thing or on a block (decking is a floor: things
 // stand on it); railings / gates snap to the edge, wall-type things to the parapet or a block when near. Blocks on the roof
 // move only in step 1. Undo / redo. Saved in this browser (localStorage outrr_plan). Phase 2: pick the real design per item + cart.
-import * as S3 from './space3d.js?v=408';
+import * as S3 from './space3d.js?v=409';
 import { layUrl } from './floorlay.js?v=13';
 import * as P2 from './plan2d.js?v=74';
 import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=5';
-import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=397';
+import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=398';
 import * as TM from './terrace-match.js?v=5';
 import PCL from './vendor/pclip.js?v=1';
 
@@ -2134,7 +2134,7 @@ function propPlan() { const t = S.site, f = t.floor || {}, k = (S.su || {}).thm,
   return { site: t, items: S.items, su: S.su, name: (S.pname || '') + voNm(), pname: S.pname || '', themeName: (THEMES6.find(z => z[0] === k) || [0, ''])[1], layoutName: flMat(k)[1] + (pathOff(S.su || {}) ? '' : f.layout === 'curve' ? ', curved path' : ', straight path'), floorDesc: rows, who: (window.ACC && window.ACC.name) || '', ref: S.pid ? 'OP-' + String(S.pid).replace(/-/g, '').slice(0, 6).toUpperCase() : '' }; }
 async function propPaint() { const el = document.getElementById('ppRoot'); if (!el) return;
   if (!S._ppOk && !S.lnkp && !signedIn() && window.acRequire && !window.ASSIST && !window.outrrPropTest && (window.OUTRR_SUPA || {}).url) { el.innerHTML = '<div style="padding:24px"><p class="pl-sub">Sign in to see your proposal — prices, every line and booking.</p><button type="button" class="pl-go" data-pl="unlock">Sign in to see it</button></div>'; el.onclick = e => { if (e.target.closest('[data-pl="unlock"]')) { e.stopPropagation(); unlock(); } }; return; }   /* 496: the sign-in sheet opened under the planner (stuck on 'Working out…'); a ?p= link (lnkp) needs none */
-  S._ppOk = 1; PPM = PPM || await import('./proposal.js?v=75'); const R = await propRates(), plan = propPlan(), E = PPM.estimate(plan, R, S._side); S._E = E; propTot(E);   /* 530: total kept for the save (save used an undefined E — 'E is not defined') */
+  S._ppOk = 1; PPM = PPM || await import('./proposal.js?v=76'); const R = await propRates(), plan = propPlan(), E = PPM.estimate(plan, R, S._side); S._E = E; propTot(E);   /* 530: total kept for the save (save used an undefined E — 'E is not defined') */
   const su = S.su || (S.su = {}), PS = su.prop || (su.prop = { t: {}, s: {} }); PS.t = PS.t || {}; PS.s = PS.s || {}; S.padd = S.padd || PS.padd || {}; PS.padd = S.padd;   /* 312: add-ons are kept with the plan (the team sees the customer's picks) */   // 411 (owner): mix & match, client scope, removed — kept with the plan
   const snapSvg = sn => { try { return sn ? P2.svg(Object.assign({}, S.site, { blocks: sn.blocks, floor: null, railsOff: sn.railsOff, parOff: sn.parOff || [] }), { items: sn.items, road: ['front'] }) : ''; } catch (e) { return ''; } }, bef = snapSvg(liveSnap(false)), bas = rmAny() ? snapSvg(liveSnap(true)) : '';   // 284 (owner): before → base → after
   const hiT = S.phi ? PPM.things(plan).find(x => x.n === S.phi) : null, hiIdx = hiT ? hiT.idx : null;
@@ -2221,21 +2221,100 @@ const PFRONT = new Set(['swing', 'sofa', 'chair', 'bench', 'fbench', 'bar', 'cou
 function propPimg(plan) { const o = {}, P = PR(); try { PPM.things(plan).filter(z => z.n).forEach(x => { const it = x.it || {}; const cabK = it.cat === 'cabin' || /^(wroom|staffr|sroom|proom)$/.test(it.cat) || it.pod, podK = cabK && (it.pod || /^(wroom|staffr|sroom|proom)$/.test(it.cat) || /^(wash|store|staff|pantry)$/.test(((it.layout || {}).use) || '') || /wash|toilet|store|storage|staff|pantry|utility/i.test(it.nm || ''));   /* 540 (owner): pods / store / staff rooms show the solid porta cabin, every other cabin the glass one */
       let k = it.cat === 'pergola' ? pgSkuOf(it) : cabK ? (podK ? 'MTO-CB-PORTA' : 'MTO-CB-HYBRID') : null; if (k && !P[k]) k = null; if (!k) for (const c of [it.sku, it.cfgId, it.pick, it.wsku]) if (c && P[c]) { k = c; break; } if (!k) k = czSku(it); if (!k && (it.cat === 'cabin' || it.pod) && P['MTO-CB-HYBRID']) k = 'MTO-CB-HYBRID'; if (!k || !P[k] || typeof window.frontImg !== 'function') return; let u = window.frontImg(k); if (u && window.slimImg) u = window.slimImg(u, 560); if (u) o[x.n] = u; }); } catch (e) {} return o; }   /* 537 (owner): What you get shows the real product photo (Runway) of each element, not a 3D close-up */
 /* 324: Runway renders made for this design (plan_render_urls / the link's renders) — shown instead of the 3D pictures */
-function rrZr() { const R = S && S._rr; if (window.__rshot || !R || !Array.isArray(R.list) || !R.list.length) return null; const sl = u => window.slimImg ? window.slimImg(u, 1600) : u, sm = u => window.slimImg ? window.slimImg(u, 700) : u, z = { b: '', a: {}, l: [], rw: 1 };
-  R.list.forEach(x => { if (!x.u) return; if (x.a < 0) { if (!z.b) z.b = sl(x.u); } else { z.a[x.a] = sm(x.u); z.l.push({ u: sl(x.u), nm: x.nm }); } }); if (!z.b) { const f = R.list.find(x => x.u); if (f) z.b = sl(f.u); } return z.b ? z : null; }
+function rrZr() { const R = S && S._rr; if (window.__rshot || !R || !Array.isArray(R.list) || !R.list.length) return null; const sl = u => window.slimImg ? window.slimImg(u, 1600) : u, sm = u => window.slimImg ? window.slimImg(u, 700) : u, z = { b: '', a: {}, l: [], rw: 1, sv: {} };
+  R.list.forEach(x => { if (!x.u) return; if (x.a < 0) { if (!z.b) z.b = sl(x.u); return; } if (z.a[x.a] == null && (!x.k || x.k === 'ext' || x.k === 'all')) z.a[x.a] = sm(x.u); z.l.push({ u: sl(x.u), nm: x.nm, i: x.a });
+    if (x.k === 'all') z.sv.f = z.sv.pl = sm(x.u); if (/^in/.test(x.k || '') && !z.sv.fu) z.sv.fu = sm(x.u); });   /* 326: cards = the outside view of their area; service cards from the others */
+  R.list.forEach(x => { if (x.u && x.a >= 0 && z.a[x.a] == null) z.a[x.a] = sm(x.u); });
+  if (!z.b) { const f = R.list.find(x => x.u); if (f) z.b = sl(f.u); } if (z.b) { z.sv.li = z.sv.c = z.b; if (!z.sv.fu) z.sv.fu = z.b; } return z.b ? z : null; }
 async function rrLoad() { if (!S || S.cm || window.__rshot || !S.pid || S._rrPid === S.pid + '|' + S._pthKey) return; const k = S.pid + '|' + S._pthKey; S._rrPid = k;
   try { const r = await anonRpc('plan_render_urls', { p_id: S.pid }); if (S._rrPid !== k) return; S._rr = r || null; const z = rrZr(); if (z) { if (S._ppArgs) S._ppArgs.opt.zr = z; zrPut(z); } } catch (e) {} }
 /* 324: open the hidden shooting page for a render job (customer's request) — the renders are made on our side after it */
 function rshotRun(tok) { return new Promise(res => { const f = document.createElement('iframe'); let done = false; const end = (st, m) => { if (done) return; done = true; removeEventListener('message', on); setTimeout(() => f.remove(), 500); res({ st, m }); };
   const on = e => { const d = e.data || {}; if (e.source === f.contentWindow && d.outrr_rshot) end(d.outrr_rshot, d.msg); }; addEventListener('message', on);
   f.src = '/?p=' + tok + '&rshot=1'; f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1; f.style.cssText = 'position:fixed;left:0;top:0;width:1600px;height:1000px;border:0;opacity:0.01;pointer-events:none;z-index:-1'; document.body.appendChild(f); setTimeout(() => end('error', 'timeout'), 170000); }); }
-async function rshotPost(zr, err) { if (window.__rshotSent) return; window.__rshotSent = 1; const tok = window.__rshot, C = window.OUTRR_SUPA || {}, say = (st, m) => { try { parent.postMessage({ outrr_rshot: st, msg: m || '' }, '*'); } catch (e) {} };
-  if (err || !zr || !zr.b) return say('error', err || 'No 3D pictures');
-  const shots = [{ a: -1, nm: "Bird's-eye view", img: zr.b, night: !!zr.bn }].concat(zr.l.filter(x => x.u).slice(0, 7).map(x => ({ a: x.i, nm: x.nm, img: x.u })));
+async function rshotPost(sh, err) { if (window.__rshotSent) return; window.__rshotSent = 1; const tok = window.__rshot, C = window.OUTRR_SUPA || {}, say = (st, m) => { try { parent.postMessage({ outrr_rshot: st, msg: m || '' }, '*'); } catch (e) {} };
+  if (err || !sh || !sh.length) return say('error', err || 'No 3D pictures');
+  const shots = sh.slice(0, 12).map(x => ({ a: x.a, k: x.k, nm: x.nm, desc: x.desc, img: x.img }));   /* 326 */
   try { const r = await fetch(C.url + '/functions/v1/renders', { method: 'POST', headers: { apikey: C.anon, Authorization: 'Bearer ' + C.anon, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'shots', token: tok, shots }) }), j = await r.json().catch(() => null);
     if (!r.ok) return say('error', (j && j.error) || 'Could not send the pictures'); say('done', String((j && j.n) || shots.length)); } catch (e) { say('error', String(e && e.message || e)); } }
 function zrPut(zr) { const r = document.getElementById('ppRoot'); if (!r || !PPM) return; const vw = r.querySelector('.pq-vw'); if (vw && (S.pvw || 'ph') === 'ph' && vw.querySelector('#ppv')) { const o = vw.querySelector('.pq-ss'); if (o) o.remove(); vw.insertAdjacentHTML('afterbegin', PPM.ssHtml(zr)); }   /* 544 */
-  r.querySelectorAll('img[data-pqz]').forEach(im => { const i = +im.getAttribute('data-pqz'), ac = im.closest('[data-pp^="ar:"]'), u = zr.a[i] || (im.hasAttribute('data-pqzb') ? zr.b : ''); void ac; if (u) im.src = u; }); }
+  r.querySelectorAll('img[data-pqz]').forEach(im => { const i = +im.getAttribute('data-pqz'), sv = im.getAttribute('data-pqzs'), u = zr.a[i] || (sv && zr.sv && zr.sv[sv]) || (im.hasAttribute('data-pqzb') ? zr.b : ''); if (u) im.src = u; }); }
+/* 326 (owner, 10 Dec): the render shots — every view in the evening (lights on), camera level at eye height (walls stand straight), normal lens.
+   Bird's-eye (cabin roofs off) · each cabin from outside + inside from 2 corners · pergola from outside + from under it · the whole terrace from a corner.
+   Each shot carries what it shows (k) and the materials in it (desc) for the Runway prompt. Max 12. */
+const RS_FL = { stone: 'natural stone tiles', sand: 'sandstone paving', flag: 'grey flagstone', kota: 'kota stone', terra: 'terracotta tiles', trav: 'travertine', brick: 'brick pavers', porc: 'large porcelain tiles', field: 'porcelain tiles', bw: 'basket-weave brick', plain: 'smooth tiles', warm: 'warm grey porcelain' };
+function rsDesc(idx, extra, nofl) { const su = S.su || {}, th = THEMES6.find(t => t[0] === (su.thm || su.theme)), st = S.site || {}, fl = st.floor || {}, out = [];
+  if (th) out.push(th[1] + ' theme (' + th[2] + ')');
+  const lay = String(fl.lay || fl.tile || ''), fk = Object.keys(RS_FL).find(k => lay.indexOf(k) >= 0); if (!nofl && (fk || fl.keep)) out.push('floor: ' + (fl.keep ? 'the existing floor' : RS_FL[fk]) + (fl.grass || (fl.zones || []).some(z => z.s === 'turf') ? ' with real lawn grass' : ''));
+  const seen = new Set(); (idx || []).forEach(k => { const it = S.items[k]; if (!it || (it.att && it.cat !== 'pergola' && !isCab(it))) return; let t = String(it.label || it.nm || it.cat || '').replace(/^Existing /, 'existing ').slice(0, 60); if (it.cat === 'plant' || it.cat === 'planter') t = it.cat === 'plant' ? 'plants (' + t + ')' : 'planters'; if (it.cat === 'deck') t = 'WPC wooden deck'; if (t && !seen.has(t)) { seen.add(t); out.push(t); } });
+  if (extra) out.push(extra); return out.slice(0, 14).join('; '); }
+async function rshotTake(plan, small, gone) { const W = ms => new Promise(r => setTimeout(r, ms)), st = S.site || {}, pw = +st.pw || 30, pd = +st.pd || 30, MX = Math.max(pw, pd), shots = [];
+  /* the cabins' furniture needs the catalogue: wait for it, then draw again */
+  for (let n = 0; n < 100; n++) { const c = PR()['MTO-CB-HYBRID']; if (c && c.cz) break; await W(250); }
+  const vv = document.getElementById('ppv'); try { S3.show(vv, ppShowOpt(), { view: '3d', on: () => {} }); } catch (e) {} await W(1800);
+  try { S3.shotSize(1600, 900); } catch (e) {} const fv0 = S3.setFov ? S3.setFov(50) : null;
+  const evn = () => { try { S3.nightMode(true); } catch (e) {} }; evn(); await W(500); evn(); await W(200);
+  const snap = async (nm, a, k, desc) => { await W(120); const u = S3.snapshot(); if (!u) return; shots.push({ a, k, nm, desc, img: await small(u, 1400) }); console.info('[rshot] shot', nm, k); };
+  const RY = (o, ds, f, g) => (S3.rays ? S3.rays(o, ds, f, g) : null) || ds.map(() => f || 60), HV = fv => 2 * Math.atan(Math.tan(fv * Math.PI / 360) * 16 / 9);
+  /* a spot where a person can stand: nothing within 0.8 ft around at knee and eye height, the floor (or a deck) under it */
+  const free = (x, z, y, m) => { const ds = []; for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; ds.push([Math.cos(a), 0, Math.sin(a)]); } const e = RY([x, y, z], ds, 3, 1), kn = RY([x, 2, z], ds, 3, 1), dn = RY([x, y, z], [[0, -1, 0]], y + 2)[0];
+    return Math.min(...e) > (m || 0.8) && Math.min(...kn) > (m || 0.8) && dn > y - 0.7; };
+  /* how a heading looks from a spot: the depth of the view (eye + table height) and how much is right in front of the lens */
+  const fan = (x, z, y, hd, fv, n, g) => { const H = HV(fv), ds = []; for (let i = 0; i < n; i++) { const a = hd - H / 2 + H * (i + 0.5) / n; ds.push([Math.cos(a), 0, Math.sin(a)]); ds.push([Math.cos(a), -0.22, Math.sin(a)]); } return RY([x, y, z], ds, 40, g); };
+  const ang = (x, z, tx, tz) => Math.atan2(tz - z, tx - x);
+  /* 1. bird's-eye, roofs off — framed on the terrace */
+  try { if (S3.roofOff) S3.roofOff(true); } catch (e) {} await W(400); try { if (S3.roofOff) S3.roofOff(true); } catch (e) {} await W(150);
+  { const v = [0.5, 0.78, 0.62], L = Math.hypot(...v), D = Math.hypot(pw, pd) * 0.95 + 6; S3.setFov && S3.setFov(40); S3.look([pw / 2 + v[0] / L * D, v[1] / L * D, pd / 2 + v[2] / L * D], [pw / 2, 0, pd / 2]); }
+  await snap("Bird's-eye view", -1, 'bird', rsDesc((S.items || []).map((x, k) => k)));
+  try { if (S3.roofOff) S3.roofOff(false); } catch (e) {} await W(400);
+  if (gone()) return null;
+  const Z = PPM.zoneList(plan, S._E, (S.su || {}).prop, S.padd), rect = it => rectI(it), hgt = it => +it.h || (isCab(it) || it.cat === 'pergola' ? 9.5 : 3);
+  const solids = (S.items || []).filter(it => !it.att && !/^(deck|turf|pathway)$/.test(it.cat)).map(rect).concat((st.blocks || []).map(b => ({ x: +b.x || 0, z: +b.z || 0, w: +b.w || 0, d: +b.d || 0 })));
+  const inS = (x, z, m) => solids.some(r => x > r.x - m && x < r.x + r.w + m && z > r.z - m && z < r.z + r.d + m);
+  /* outside view of a subject: candidate spots on the floor at a good distance, checked with rays — free to stand, sees the subject's corners, nothing right in front */
+  const outside = (C, pts, o) => { const fv = 42, H = HV(fv), cand = []; for (let x = 1.4; x <= pw - 1.4; x += 1.5) for (let z = 1.4; z <= pd - 1.4; z += 1.5) { if (inS(x, z, 0.7)) continue; const d = Math.hypot(x - C[0], z - C[1]); if (d < o.dmin) continue; cand.push([x, z, Math.abs(d - o.ideal)]); }
+    cand.sort((p, q) => p[2] - q[2]); let best = null, bs = -1e9;
+    let nf = 0; for (const [x, z] of cand) { if (nf >= 36) break; if (!free(x, z, 5.25)) continue; nf++; const hd = ang(x, z, C[0], C[1]);
+      const inF = pts.filter(([px, pz]) => { let a = ang(x, z, px, pz) - hd; a = Math.atan2(Math.sin(a), Math.cos(a)); return Math.abs(a) < H / 2 - 0.04; });
+      const ds = inF.map(([px, py, pz]) => [px - x, py - 5.25, pz - z]), hit = RY([x, 5.25, z], ds, 80), seen = inF.filter((q, i) => hit[i] >= Math.hypot(ds[i][0], ds[i][1], ds[i][2]) - 1.6).length;
+      const fn = fan(x, z, 5.25, hd, fv, 11, 1), near = fn.filter(v => v < 3.5).length, dep = fn.reduce((a, v) => a + Math.min(v, 40), 0) / fn.length;
+      if (!pts.length) return null; let sc = seen / pts.length * 10 + inF.length / pts.length * 5 - near * 1.5 + dep / MX * (o.dw || 2) - Math.abs(Math.hypot(x - C[0], z - C[1]) - o.ideal) * 0.12;
+      if (o.front) sc += ((x - C[0]) * o.front[0] + (z - C[1]) * o.front[1]) / Math.max(1, Math.hypot(x - C[0], z - C[1])) * 2;
+      if (sc > bs) { bs = sc; best = { p: [x, z], t: [C[0], C[1]], fv: Math.hypot(x - C[0], z - C[1]) < o.ideal * 0.7 ? 56 : 46 }; } }
+    console.info('[rshot] out', JSON.stringify({ C, cand: cand.length, nf, bs: +bs.toFixed(2), best })); return best; };
+  const ptsOf = idx => { const P = []; idx.forEach(k => { const it = S.items[k]; if (!it || (it.att && it.cat !== 'pergola' && !isCab(it))) return; const r = rect(it), h = Math.min(hgt(it), 9) * 0.75; [[r.x, r.z], [r.x + r.w, r.z], [r.x, r.z + r.d], [r.x + r.w, r.z + r.d], [r.x + r.w / 2, r.z + r.d / 2]].forEach(([a, b]) => { P.push([a, 1.5, b]); P.push([a, Math.max(1.6, h), b]); }); }); return P; };
+  const eyeShot = async (b, y, fov, nm, a, k, desc) => { if (!b) return; S3.setFov && S3.setFov(b.fv || fov); S3.look([b.p[0], y, b.p[1]], [b.t[0], y, b.t[1]]); await snap(nm, a, k, desc); };
+  /* inside a cabin: spots on a 1.5 ft grid, 16 headings; in1 = sees the room and its furniture, in2 = looks out through the glass (other side) */
+  const inside = (r) => { const fv = 56, out = []; for (let x = r.x + 1.3; x <= r.x + r.w - 1.3; x += 1.5) for (let z = r.z + 1.3; z <= r.z + r.d - 1.3; z += 1.5) { if (!free(x, z, 5.0, 0.6)) continue;
+      for (let h = 0; h < 16; h++) { const hd = h * Math.PI / 8, fn = fan(x, z, 5.0, hd, fv, 9), fg = fan(x, z, 5.0, hd, fv, 9, 1), eye = fn.filter((v, i) => !(i % 2)), low = fn.filter((v, i) => i % 2), diag = Math.hypot(r.w, r.d);
+        const near = fg.filter(v => v < 3).length, outF = eye.filter(v => v > diag + 2).length / eye.length, furn = low.filter(v => v > 3 && v < diag * 0.8).length / low.length, depth = eye.reduce((a, v) => a + Math.min(v, diag), 0) / eye.length / diag;
+        out.push({ x, z, hd, near, outF, furn, depth }); } }
+    const s1 = c => c.depth * 6 + c.furn * 6 - c.near * 1.5 - Math.max(0, c.outF - 0.35) * 8, s2 = c => c.outF * 8 + c.depth * 3 + c.furn * 2 - c.near * 1.5;
+    const b1 = out.slice().sort((p, q) => s1(q) - s1(p))[0]; if (!b1) return []; const b2 = out.filter(c => Math.abs(Math.atan2(Math.sin(c.hd - b1.hd), Math.cos(c.hd - b1.hd))) > 1.2 && Math.hypot(c.x - b1.x, c.z - b1.z) > 2).sort((p, q) => s2(q) - s2(p))[0];
+    return [b1, b2].filter(Boolean).map(c => ({ p: [c.x, c.z], t: [c.x + Math.cos(c.hd) * 20, c.z + Math.sin(c.hd) * 20] })); };
+  /* under a pergola: spots under it, the heading that looks out deepest */
+  const under = (r) => { let best = null, bs = -1e9; for (let x = r.x + 1; x <= r.x + r.w - 1; x += 1) for (let z = r.z + 1; z <= r.z + r.d - 1; z += 1) { if (!free(x, z, 5.0, 0.6)) continue;
+      for (let h = 0; h < 16; h++) { const hd = h * Math.PI / 8, fn = fan(x, z, 5.0, hd, 50, 9), dep = fn.reduce((a, v) => a + Math.min(v, 30), 0) / fn.length, near = fan(x, z, 5.0, hd, 50, 9, 1).filter(v => v < 3).length, sc = dep - near * 3; if (sc > bs) { bs = sc; best = { p: [x, z], t: [x + Math.cos(hd) * 20, z + Math.sin(hd) * 20] }; } } }
+    return best; };
+  const ext = [], late = [];
+  Z.forEach((z, i) => { if (!z.idx.length) return; const its = z.idx.map(k => S.items[k]).filter(Boolean), cab = its.filter(isCab).sort((p, q) => rect(q).w * rect(q).d - rect(p).w * rect(p).d)[0], pg = its.find(it => it.cat === 'pergola'), AR = /^Around/.test(z.nm || '');
+    if (AR) { const all = (S.items || []).map((x, k) => k); ext.push(async () => { let best = null, bs = -1e9; for (const [cx0, cz0] of [[0, 0], [pw, 0], [0, pd], [pw, pd]]) { const ox = pw - cx0, oz = pd - cz0;   /* the whole terrace from a corner, looking across its diagonal */
+        for (let u = 1.4; u <= 9; u += 1) for (let v = 1.4; v <= 9; v += 1) { const x = cx0 ? pw - u : u, z = cz0 ? pd - v : v; if (inS(x, z, 0.6) || !free(x, z, 5.25)) continue; const hd = ang(x, z, (ox + pw / 2) / 2, (oz + pd / 2) / 2), fg = fan(x, z, 5.25, hd, 50, 11, 1), dep = fg.reduce((a, q) => a + Math.min(q, 60), 0) / fg.length, near = fg.filter(q => q < 4).length, sc = dep - near * 4;
+          if (sc > bs) { bs = sc; best = { p: [x, z], t: [x + Math.cos(hd) * 30, z + Math.sin(hd) * 30], fv: 50 }; } } }
+      console.info('[rshot] around', JSON.stringify({ bs, best })); await eyeShot(best, 5.25, 50, z.nm, i, 'all', rsDesc(all)); }); return; }
+    if (cab) { const r = cabBodyR(cab), C = [r.x + r.w / 2, r.z + r.d / 2], rr = (+cab.rot || 0) * Math.PI / 180, sp = Math.max(r.w, r.d), ci = S.items.indexOf(cab);
+      ext.push(async () => eyeShot(outside(C, ptsOf([ci]), { dmin: Math.min(r.w, r.d) / 2 + 4, ideal: sp * 0.9 + 4, front: [-Math.sin(rr), Math.cos(rr)] }), 5.25, 42, z.nm, i, 'ext', rsDesc(z.idx, 'glass walls and sliding doors, the furnished room inside lit warm')));
+      if (cab.cat === 'cabin' && !cab.pod && r.w > 7 && r.d > 7) { const indesc = rsDesc([], 'inside of a modern cabin: wood-look vinyl plank floor, white walls and ceiling with warm lights, its furniture (bed / sofa / TV unit / wardrobe / tables), curtains, glass walls looking out to the terrace', true);
+        late.push(async () => { const v = inside(r); if (v[0]) await eyeShot(v[0], 5.0, 56, z.nm + ' · inside', i, 'in1', indesc); if (v[1]) await eyeShot(v[1], 5.0, 56, z.nm + ' · inside, looking out', i, 'in2', indesc); }); } return; }
+    if (pg) { const r = rect(pg), C = [r.x + r.w / 2, r.z + r.d / 2], pi = S.items.indexOf(pg);
+      ext.push(async () => eyeShot(outside(C, ptsOf([pi]), { dmin: Math.max(r.w, r.d) / 2 + 3, ideal: Math.max(r.w, r.d) * 1.1 + 4 }) || outside(C, ptsOf([pi]), { dmin: Math.min(r.w, r.d) / 2 + 1, ideal: Math.max(r.w, r.d) }), 5.25, 50, z.nm, i, 'ext', rsDesc(z.idx, 'pergola frame and roof, the seating and deck under it')));
+      late.unshift(async () => eyeShot(under(r), 5.0, 50, z.nm + ' · under the pergola', i, 'under', rsDesc(z.idx, 'standing under the pergola, its frame overhead, lights on'))); return; }
+    { let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; its.forEach(it => { const r = rect(it); x0 = Math.min(x0, r.x); z0 = Math.min(z0, r.z); x1 = Math.max(x1, r.x + r.w); z1 = Math.max(z1, r.z + r.d); });
+      ext.push(async () => eyeShot(outside([(x0 + x1) / 2, (z0 + z1) / 2], ptsOf(z.idx), { dmin: 5, ideal: Math.max(x1 - x0, z1 - z0) + 5 }), 5.25, 42, z.nm, i, 'ext', rsDesc(z.idx))); }
+  });
+  for (const f of ext.concat(late)) { if (shots.length >= 12) break; if (gone()) return null; await W(16); try { await f(); } catch (e) { console.warn('[rshot]', e); } }
+  if (fv0) S3.setFov(fv0); try { S3.nightMode(S.night || false); } catch (e) {}
+  return shots; }
 function propThumbs(plan) { const key = JSON.stringify([S.items, (S.su || {}).theme, (S.su || {}).fmix, (S.site || {}).floor, S.padd]); if (S._pthKey === key || S._pthBusy) return; S._pthBusy = 1; setTimeout(rrLoad, 0);
   setTimeout(async () => { const th = {}, bg = {}, small = (src, w) => new Promise(res => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'), k = w / im.width; c.width = w; c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', 0.8)); }; im.onerror = () => res(''); im.src = src; });
     const vv = document.getElementById('ppv'), cov = vv && vv.parentNode ? document.createElement('div') : null; if (cov) { cov.className = 'pp-cov'; cov.style.cssText = 'position:absolute;inset:0;z-index:5;background:#EFEBE4;display:flex;align-items:center;justify-content:center;font:500 13px Inter,system-ui,sans-serif;color:#6B6459;border-radius:inherit'; cov.textContent = 'Preparing the renders of your design…'; if (getComputedStyle(vv.parentNode).position === 'static') vv.parentNode.style.position = 'relative'; vv.parentNode.appendChild(cov); }   /* 451 (MS NIKKI): the close-ups were being taken on the visible 3D — it looked zoomed into a screen */
@@ -2246,6 +2325,7 @@ function propThumbs(plan) { const key = JSON.stringify([S.items, (S.su || {}).th
         const D = Math.max(span * 1.08, h * 1.5) + 2.5, px = fz, pz = -fx;
         S3.look([cx + fx * D + px * D * 0.28, h * 0.55 + D * 0.22, cz + fz * D + pz * D * 0.28], [cx, h * 0.42, cz]); const u = S3.snapshot(); if (!u) continue; th[x.n] = await small(u, 220); bg[x.n] = await small(u, 900); } } catch (e) {}
     /* 544 (owner): renders zone by zone — bird's-eye first, then each area of What you get (same order), for the slideshow and the cards */
+    if (window.__rshot && !cut) { let sh = null; try { sh = await rshotTake(plan, small, gone); } catch (e) { console.warn('[rshot]', e); } try { if (S3.shotSize) S3.shotSize(); } catch (e) {} if (cov) cov.remove(); S._pthBusy = 0; return rshotPost(sh && sh.length ? sh : null, sh ? '' : 'The page closed'); }
     let zr = null; if (!cut) try { const Z = PPM.zoneList(plan, S._E, (S.su || {}).prop, S.padd), st = S.site || {}, pw = +st.pw || 30, pd = +st.pd || 30, MX = Math.max(pw, pd); zr = { b: '', a: {}, l: [] };
       /* 325b (owner): bird's-eye at night with every light on, every area at eye level */
       if (window.__rshot) console.info('[rshot] bird'); try { if (S3.shotSize) S3.shotSize(1600, 900); } catch (e) {} await new Promise(r => setTimeout(r, 200)); const nt0 = S.night, nOn = () => { try { S3.nightMode(true); if (S3.roofOff) S3.roofOff(true); } catch (e) {} }; nOn(); await new Promise(r => setTimeout(r, 500)); nOn(); await new Promise(r => setTimeout(r, 120));   /* owner: cabin roofs off in the bird's-eye */
@@ -2310,7 +2390,8 @@ async function propBook(plan, E) { if (S._bking || (S._bk && S._bk.status === 'p
 function bkLinkBox(v) { const u = location.origin + '/#paybook=' + v.id, old = document.getElementById('plExit'); if (old) old.remove();
   const d = document.createElement('div'); d.id = 'plExit'; d.className = 'pl-exit'; const msg = `Your outrr booking ${v.booking_no}: pay the booking amount of Rs ${Math.round(v.amount).toLocaleString('en-IN')} here — ${u}`;
   d.innerHTML = `<div><b>Booking payment link · ${v.booking_no}</b><p>Send this to the customer. It opens a secure Razorpay payment of ₹${Math.round(v.amount).toLocaleString('en-IN')}. Once paid, the plan moves to Design and the CRM lead to Won.</p><input readonly value="${u}" style="width:100%;box-sizing:border-box;padding:8px;border:1px solid #D9CDBB;border-radius:8px;font:13px Inter,sans-serif"><div style="flex-wrap:wrap"><button type="button" class="pl-go" data-x="copy">Copy link</button><button type="button" data-x="wa">WhatsApp</button><button type="button" data-x="0">Close</button></div></div>`;
-  d.addEventListener('click', async e => { const b = e.target.closest('[data-x]'); if (e.target !== d && !b) return; const x = b && b.dataset.x;
+  d.addEventListener('click', async e => { const tb = e.target.closest('[data-th]'); if (tb && d._st === 'th') { const th = tb.dataset.th; d._th = th; paint(); if (th !== cur()) { vwRedo(() => { if (th === S.vwOwnTh) { S.vwTheme = null; vwFetch(true); return; } S.vwTheme = th; try { themeApply(th, true); } catch (er) {} draw(false); }); } return; }   /* 334: see the space in that theme behind the box */
+    const b = e.target.closest('[data-x]'); if (e.target !== d && !b) return; const x = b && b.dataset.x;
     if (x === 'copy') { try { await navigator.clipboard.writeText(u); if (window.toast) window.toast('Link copied'); } catch (e2) { window.prompt('Copy this link', u); } return; }
     if (x === 'wa') { window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank'); return; } d.remove(); });
   document.body.appendChild(d); }
@@ -4703,7 +4784,8 @@ function shareAsk() {   /* 413 (owner): Share works at every step — with an ou
   const own = !S.sh && !assistTok() && !!window.acShare, old = document.getElementById('plExit'); if (old) old.remove();
   const d = document.createElement('div'); d.id = 'plExit'; d.className = 'pl-exit';
   d.innerHTML = `<div><b>Share this plan</b><p>${own ? 'Share it with someone\'s outrr account — they can view or edit it, at the step it is on now. Or copy a link that opens a copy of it.' : 'Copy a link that opens a copy of this plan.'}</p><div style="flex-wrap:wrap">${own ? '<button type="button" class="pl-go" data-x="acc">Share with an account</button>' : ''}<button type="button"${own ? '' : ' class="pl-go"'} data-x="link">Copy a link</button><button type="button" data-x="0">Cancel</button></div></div>`;
-  d.addEventListener('click', async e => { const b = e.target.closest('[data-x]'); if (e.target !== d && !b) return; d.remove(); const x = b && b.dataset.x;
+  d.addEventListener('click', async e => { const tb = e.target.closest('[data-th]'); if (tb && d._st === 'th') { const th = tb.dataset.th; d._th = th; paint(); if (th !== cur()) { vwRedo(() => { if (th === S.vwOwnTh) { S.vwTheme = null; vwFetch(true); return; } S.vwTheme = th; try { themeApply(th, true); } catch (er) {} draw(false); }); } return; }   /* 334: see the space in that theme behind the box */
+    const b = e.target.closest('[data-x]'); if (e.target !== d && !b) return; d.remove(); const x = b && b.dataset.x;
     if (x === 'link') return share();
     if (x === 'acc') { try { await saveFirst(); try { if (window.otrack) otrack('plan_share', { n: S.items.length, to: 'account' }); } catch (e2) {} window.acShare('plan', S.pid); } catch (e2) { if (window.toast) window.toast(e2.message || 'Could not share'); else alert(e2.message || 'Could not share'); } } });
   document.body.appendChild(d);
@@ -4741,7 +4823,8 @@ function cmOpen(t, v) {
     lnk: true, lnkp: !dsg, sh: dsg ? { id: 'cm', role: 'view', owner: cm.d.name || 'LifeWall', lnk: t } : null }));
   open({ reload: true }); S.cm = cm; S._side = cm.side; S._bk = v.booking || null; S._cmUpd = v.updated_at; S._rr = v.renders || null; S._rrPid = 'cm';
   if (dsg) { Object.assign(S, { vwUpd: v.updated_at, vwTill: v.until, vwEnd: null, vwOwnTh: undefined, vwTheme: null, vw2: false, vwMs: false, vwPts: [], vwEye: null, vwIn: null, sel: null, view: '3d' }); try { eyeOff3(); } catch (e) {} draw(false); }
-  else { let n3 = 0; const t3 = () => { try { if (S.su && EL && EL.style.display !== 'none' && SUEL) { S.su.done = true; S.su.on = true; S.su.q = SUQ.indexOf('prop'); S.urMin = true; suPaint(); return; } } catch (e) {} if (++n3 < 30) setTimeout(t3, 300); }; setTimeout(t3, 200); }
+  else { let n3 = 0; const t3 = () => { try { if (S.su && EL && EL.style.display !== 'none' && SUEL) { if (v.theme && (S.su.thm || S.su.theme) !== v.theme) { try { themeApply(v.theme, true); } catch (e) {} }   /* 334: the theme the customer asked the proposal in */
+      S.su.done = true; S.su.on = true; S.su.q = SUQ.indexOf('prop'); S.urMin = true; suPaint(); return; } } catch (e) {} if (++n3 < 30) setTimeout(t3, 300); }; setTimeout(t3, 200); }
   if (window.__rshot) { cmCss(); setTimeout(() => { if (!window.__rshotSent) rshotPost(null, 'The proposal did not open'); }, window.__rshotT || 150000); return; }
   cmPing('open'); clearInterval(CMT); CMT = setInterval(() => { if (!S || !S.cm || !EL || EL.style.display === 'none') { clearInterval(CMT); CMT = null; return; } if (!dsg) cmPing(); }, 20000);
   ev('plan_link_open', { what: cm.what }); cmCss();
@@ -4755,25 +4838,29 @@ function cmProp(note) { if (!S || !S.cm || S.cm.what !== 'proposal') return; con
 /* 319 (owner): "Design is broadly fine — request proposal" on the customer's design link → plan_link_request (pictures of this screen go in the mail) */
 function cmReqHtml() { const cm = S.cm, r = cm && cm.what === 'design' && cm.req; if (!r || !r.can) return '';
   if (r.at) return `<div class="cm-req done"><b>✓ Proposal requested</b><span>Your proposal will be sent on your mail${r.mail ? ' (' + esc(r.mail) + ')' : ''} shortly — check your mail in some time.</span></div>`;
-  return `<div class="cm-req"><b>Happy with the design?</b><span>Ask for the proposal — every element with Premium and Luxury prices, on your mail.</span><button type="button" data-pl="vw:req">Design is broadly fine, request proposal</button></div>`; }
+  return `<div class="cm-req"><b>Happy with the design?</b><span>Ask for the proposal — photo-real renders of your space and every element with Premium and Luxury prices, on your mail.</span><button type="button" data-pl="vw:req">Request proposal with renders</button></div>`; }
 async function cmShots() { const out = [], small = u => new Promise(res => { const im = new Image(); im.onload = () => { const w = Math.min(900, im.width), c = document.createElement('canvas'); c.width = w; c.height = Math.round(im.height * w / im.width); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', 0.72)); }; im.onerror = () => res(null); im.src = u; });
   try { const a = S3.snapshot(); if (a) out.push(await small(a)); } catch (e) {}
   try { if (S3.topView) { S3.topView(true); const b = S3.snapshot(); S3.topView(false); if (b) out.push(await small(b)); } } catch (e) {}
   return out.filter(Boolean); }
-async function cmTotal() { try { if (S.vwTheme) return null; PPM = PPM || await import('./proposal.js?v=75'); const R = await propRates(), E = PPM.estimate(propPlan(), R, S._side); return E && E.p0t > 0 ? Math.round(E.p0t) : null; } catch (e) { return null; } }
+async function cmTotal() { try { PPM = PPM || await import('./proposal.js?v=76'); const R = await propRates(), E = PPM.estimate(propPlan(), R, S._side); return E && E.p0t > 0 ? Math.round(E.p0t) : null; } catch (e) { return null; } }
 function cmReq() { const cm = S.cm, r = cm && cm.req; if (!r || r.at) return; let d = document.getElementById('cmReq'); if (d) d.remove(); d = document.createElement('div'); d.id = 'cmReq'; d.className = 'pl-exit';
-  const paint = () => { const st = d._st; d.innerHTML = `<div>${st === 'shoot' ? `<b>Preparing your proposal…</b><p>We are making the pictures of your design for the proposal. Please keep this page open for a minute.</p><div class="cm-rq-bar" style="height:4px;border-radius:2px;background:#EADCC8;overflow:hidden;margin:10px 0 2px"><i style="display:block;height:100%;width:40%;background:#C26445;animation:cmRq 1.4s ease-in-out infinite"></i></div><style>@keyframes cmRq{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}</style>` : st === 'ok' ? `<b>Proposal requested ✓</b><p>Your proposal is being prepared and will reach your mail${r.mail ? ' (' + esc(r.mail) + ')' : ''} in a few minutes.</p><div><button type="button" class="pl-go" data-x="0">OK</button></div>` :
-    `<b>Request your proposal</b><p>We'll make the proposal for this design — every element, Premium and Luxury prices, and how we build it — and send it on your mail.</p>` +
+  const cur = () => (S.su && (S.su.thm || S.su.theme)) || S.vwOwnTh || 'fusion'; if (!d._st) { d._st = 'th'; d._th = cur(); }
+  const thHtml = () => `<b>Have you tried our themes?</b><p>Your proposal — the renders and the costing — will be made in the theme you pick. Tap one to see your space in it.</p><div class="cm-ths">${THEMES6.map(([k, n, ds, c]) => `<button type="button" data-th="${k}" class="${d._th === k ? 'on' : ''}"><i>${c.map(x => `<em style="background:${x}"></em>`).join('')}</i><b>${n}${k === S.vwOwnTh ? ' <small>★ your designer\'s pick</small>' : ''}</b><span>${esc(ds)}</span></button>`).join('')}</div><div><button type="button" data-x="0">Cancel</button><button type="button" class="pl-go" data-x="th">Next: ${esc((THEMES6.find(t => t[0] === d._th) || [, ''])[1])} theme →</button></div><style>.cm-ths{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 12px;max-height:52vh;overflow:auto}.cm-ths button{text-align:left;border:1.5px solid #E4DED3;border-radius:12px;padding:9px 10px;background:#fff;font:12px Inter,system-ui,sans-serif;color:#2E2E2E;display:flex;flex-direction:column;gap:3px;cursor:pointer}.cm-ths button.on{border-color:#C26445;background:#FBF3EF}.cm-ths i{display:flex;gap:3px}.cm-ths em{width:14px;height:14px;border-radius:50%;border:1px solid #0001}.cm-ths b{font-size:13px}.cm-ths small{color:#C26445;font-weight:500}.cm-ths span{color:#6B6459;font-size:11px;line-height:1.3}</style>`;
+  const paint = () => { const st = d._st; d.innerHTML = `<div>${st === 'th' ? thHtml() : st === 'shoot' ? `<b>Preparing your proposal…</b><p>We are making the pictures of your design for the proposal. Please keep this page open for a minute.</p><div class="cm-rq-bar" style="height:4px;border-radius:2px;background:#EADCC8;overflow:hidden;margin:10px 0 2px"><i style="display:block;height:100%;width:40%;background:#C26445;animation:cmRq 1.4s ease-in-out infinite"></i></div><style>@keyframes cmRq{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}</style>` : st === 'ok' ? `<b>Proposal requested ✓</b><p>Your proposal is being prepared and will reach your mail${r.mail ? ' (' + esc(r.mail) + ')' : ''} in a few minutes.</p><div><button type="button" class="pl-go" data-x="0">OK</button></div>` :
+    `<b>Request your proposal</b><p>We'll make the proposal for this design in the <b>${esc((THEMES6.find(t => t[0] === d._th) || [, ''])[1])}</b> theme · <a href="#" data-x="bt" style="color:#C26445">change</a> — photo-real renders, every element with Premium and Luxury prices, and how we build it — and send it on your mail.</p>` +
     (r.mail && !d._em ? `<p style="margin:6px 0 0">We'll send it to <b>${esc(r.mail)}</b> · <a href="#" data-x="em" style="color:#C26445">use another email</a></p>` : `<input type="email" id="cmReqEm" placeholder="Your email" autocomplete="email" style="width:100%;box-sizing:border-box;margin:8px 0 0;padding:10px 12px;border:1px solid #d6d2c7;border-radius:10px;font:14px Inter,system-ui,sans-serif">`) +
-    `<p class="cm-rq-msg" style="color:#B3261E;min-height:1em;margin:6px 0 0">${d._msg ? esc(d._msg) : ''}</p><div><button type="button" data-x="0">Cancel</button><button type="button" class="pl-go" data-x="1"${st === 'busy' ? ' disabled' : ''}>${st === 'busy' ? 'Sending…' : 'Request proposal'}</button></div>`}</div>`; };
+    `<p class="cm-rq-msg" style="color:#B3261E;min-height:1em;margin:6px 0 0">${d._msg ? esc(d._msg) : ''}</p><div><button type="button" data-x="0">Cancel</button><button type="button" class="pl-go" data-x="1"${st === 'busy' ? ' disabled' : ''}>${st === 'busy' ? 'Sending…' : 'Request proposal with renders'}</button></div>`}</div>`; };
   paint(); document.body.appendChild(d);
-  d.addEventListener('click', async e => { const b = e.target.closest('[data-x]'); if (e.target === d && d._st !== 'busy' && d._st !== 'shoot') { d.remove(); return; } if (!b) return; e.preventDefault(); const x = b.dataset.x;
+  d.addEventListener('click', async e => { const tb = e.target.closest('[data-th]'); if (tb && d._st === 'th') { const th = tb.dataset.th; d._th = th; paint(); if (th !== cur()) { vwRedo(() => { if (th === S.vwOwnTh) { S.vwTheme = null; vwFetch(true); return; } S.vwTheme = th; try { themeApply(th, true); } catch (er) {} draw(false); }); } return; }   /* 334: see the space in that theme behind the box */
+    const b = e.target.closest('[data-x]'); if (e.target === d && d._st !== 'busy' && d._st !== 'shoot') { d.remove(); return; } if (!b) return; e.preventDefault(); const x = b.dataset.x;
     if (x === '0') { d.remove(); if (d._st === 'ok') draw(false); return; } if (x === 'em') { d._em = 1; paint(); return; }
+    if (x === 'th') { d._st = ''; paint(); return; } if (x === 'bt') { d._st = 'th'; paint(); return; }
     if (x !== '1' || d._st === 'busy') return; const inp = d.querySelector('#cmReqEm'), em = inp ? String(inp.value || '').trim() : '';
     if (inp && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { d._msg = 'Enter your email'; paint(); return; }
-    d._st = 'busy'; d._msg = ''; paint();
+    d._st = 'busy'; d._msg = ''; paint(); await new Promise(r => setTimeout(r, 700));
     try { const [imgs, total] = await Promise.all([cmShots(), cmTotal()]);
-      const v = await anonRpc('plan_link_request', { p_token: cm.tok, p: { email: em || null, total, imgs } });
+      const v = await anonRpc('plan_link_request', { p_token: cm.tok, p: { email: em || null, total, imgs, theme: d._th } }); ev('plan_req_theme', { th: d._th });
       if (v && v.mail) r.mail = v.mail;
       if (v && v.rjob) { d._st = 'shoot'; paint(); const rr = await rshotRun(v.rjob); ev('plan_render_shots', { st: rr.st }); }   /* 324: the renders are made from this screen's 3D first, then the mail goes */
       r.at = new Date().toISOString(); d._st = 'ok'; paint(); ev('plan_link_request', {}); const pn = document.querySelector('.cm-req'); if (pn) pn.outerHTML = cmReqHtml();
