@@ -3215,7 +3215,7 @@ function openProduct(id){ window.PDID=id; try{ recentDraw(id); recentPush(id); }
   function has(id){ return /^S9-|^MTO-PG-|^MTO-CB-|^MTO-PL-[A-Z]{2}$|^S7-WP[CS]-/.test(id||''); }
   function lab(t){ var e=document.getElementById('pdArT'); if(e) e.textContent=t; }
   function prep(id,o,key){ key=key||id; if(AR.url[key]) return Promise.resolve(AR.url[key]); if(AR.busy[key]) return AR.busy[key];
-    return AR.busy[key]=import('/ar3d.js?v=27'+V).then(function(m){ if(!m.arHas(id)) throw new Error('no model'); return m.arUsdz(id,o||null,(PRODS[id]||{}).cz); }).then(function(bl){ AR.url[key]=URL.createObjectURL(bl); delete AR.busy[key]; return AR.url[key]; },function(e){ delete AR.busy[key]; throw e; }); }
+    return AR.busy[key]=import('/ar3d.js?v=28'+V).then(function(m){ if(!m.arHas(id)) throw new Error('no model'); return m.arUsdz(id,o||null,(PRODS[id]||{}).cz); }).then(function(bl){ AR.url[key]=URL.createObjectURL(bl); delete AR.busy[key]; return AR.url[key]; },function(e){ delete AR.busy[key]; throw e; }); }
   function go(id,key){ key=key||id; var a=document.createElement('a'); a.setAttribute('rel','ar'); a.setAttribute('download',id+'.usdz'); a.appendChild(document.createElement('img')); a.href=AR.url[key]+'#allowsContentScaling=0'; a.click(); try{ track('ar_view',{sku:id,ref:key===id?'pdp':'custom'}); }catch(e){} }
   /* 542: the customiser's "See it in my space" → camera with the customer's own size / options (key = sku + options) */
   window.outrrARCan=function(id){ return has(id)&&can(); };
@@ -3223,7 +3223,7 @@ function openProduct(id){ window.PDID=id; try{ recentDraw(id); recentPush(id); }
   /* 546: any customiser — its own element as built in its 3D (mk(ar3d) → USDZ blob), key = what the customer set */
   window.outrrARCanAny=function(){ return can(); };
   window.outrrARPrepG=function(id,key,mk){ key=id+'|g|'+key; if(AR.url[key]) return Promise.resolve(key); if(AR.busy[key]) return AR.busy[key];
-    return AR.busy[key]=import('/ar3d.js?v=27'+V).then(function(m){ return mk(m); }).then(function(bl){ AR.url[key]=URL.createObjectURL(bl); delete AR.busy[key]; return key; },function(e){ delete AR.busy[key]; throw e; }); };
+    return AR.busy[key]=import('/ar3d.js?v=28'+V).then(function(m){ return mk(m); }).then(function(bl){ AR.url[key]=URL.createObjectURL(bl); delete AR.busy[key]; return key; },function(e){ delete AR.busy[key]; throw e; }); };
   window.outrrARGo=function(id,key){ if(AR.url[key]) go(id,key); };
   window.outrrAR=function(){ var id=window.PDID, b=document.getElementById('pdAr'); if(!id||!b) return;
     if(AR.url[id]){ go(id); return; }

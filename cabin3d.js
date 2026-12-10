@@ -449,7 +449,7 @@ function build(c, lay, opts) {
       if (k === 'open' || k === 'cutx' || e - a < 0.05) { prevSolid = false; prevGl = false; i += sp; continue; }   /* 360: open into the wing / 361: cut off — no wall */
       const post = (u) => piece(wg, sf, u - 0.06, u + 0.06, S0, H, FM, T + 0.04);
       { const bw = BWR.filter(q => q[0] < e - 0.05 && q[1] > a + 0.05); if (bw.length) { const AE = M.aero || (M.aero = new THREE.MeshStandardMaterial({ color: 0xD3CFC6, roughness: 0.92 })); AE.userData.keep = 1;
-          for (const [p0, p1] of uMinus(a, e, bw)) if (p1 - p0 > 0.04) piece(wg, sf, p0, p1, 0, H, WM, T);
+          for (const [p0, p1] of uMinus(a, e, bw)) if (p1 - p0 > 0.04) wallCut(p0, p1, 0, H);   /* 553 (owner: "2D mei three track glass, 3D mei wall"): the rest of a bay beside an existing wall is cut for glass / doors / windows too */
           for (const q of bw) { const p0 = Math.max(a, q[0]), p1 = Math.min(e, q[1]), of = q[3]; if (p1 - p0 <= 0.04) continue;   /* 521 (owner: "aerocon existing wall se flush aage badhe, overlap na kare; andar cabin ki wall jaisi"): the Aerocon stands on the existing wall, its face in line with that wall's face — and inside, that face is finished like a cabin wall (paint / wallpaper / the wall's own 2D) */
             if (q[2] < H - 0.05) { const m = piece(wg, sf0, p0, p1, Math.max(0, q[2]), H, AE, T, of + T / 2); m.userData.keep = 1; m.userData.par = 1; m.name = 'aerocon'; }
             const sk = of + T >= 0.04 ? piece(wg, sf0, p0, p1, 0, H, WM, of + T, (of - T) / 2) : piece(wg, sf0, p0, p1, 0, H, WM, 0.04, of - 0.02); sk.userData.bwIn = 1; sk.userData.par = 1; }   /* 528 (owner: "aerocon wall alag se bahar nikli, ek wall jaisi nahi"): the lining fills from the existing wall's face to the cabin's own inner wall line — one flat wall with the rest of that side */
@@ -929,7 +929,7 @@ function drawPlot(tg, t) {
 // 193j: things around the cabin (sofa, planters, a pergola…) drawn by space3d's own models, loaded the first time they're needed
 let AROUND = null, AROUND_LOADING = false;
 function aroundOn(tg, t, y) {
-  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=410').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
+  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=411').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
   try { const r = AROUND(t.around, { sel: t.asel != null ? t.asel : null, labels: !t.nolab }); r.g.position.y = y; tg.add(r.g); } catch (e) { if (window.console) console.warn(e); }
 }
 function itemAt(hits) { const h = hits[0]; if (!h) return null; let o = h.object, hd = null; while (o) { if (hd == null && o.userData && o.userData.it != null) hd = o; if (o.name === 'planitems') return hd; o = o.parent; } return null; }
