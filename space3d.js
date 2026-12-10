@@ -5,8 +5,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline, inDress, IN_OF, sharedMat } from './cabin3d.js?v=382';
-import { pergolaModel } from './pergola3d.js?v=351';
+import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline, inDress, IN_OF, sharedMat } from './cabin3d.js?v=383';
+import { pergolaModel } from './pergola3d.js?v=352';
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick, snappy, panOne, eveOn, eveOff, eveSky as eveSky3, EVE_SUN } from './real3d.js?v=5';
 import { outline, sofaLayout } from './plan2d.js?v=74';
 import { plantModel, SWAY } from './plants3d.js?v=5';
@@ -19,7 +19,7 @@ import { acStudio, acSpec } from './ac3d.js?v=4';   // 309
 import { scStudio, scSpec } from './sculpt3d.js?v=4';   // 309b
 import { furnStudio, furnSpec } from './furn3d.js?v=6';   // 310
 import { graffitiStudio, graffitiSpec, vgStudio, vgSpec, deckStudio, deckSpec } from './misc3d.js?v=4';   // 309
-import { barStudio, barSpec } from './bar3d.js?v=13';   // 295: the bar studio
+import { barStudio, barSpec } from './bar3d.js?v=14';   // 295: the bar studio
 import { fwStudio } from './fw3d.js?v=7';
 import { rtsHas, rtsModel, lampShade } from './rts3d.js?v=3';   // 311: fire pits / BBQ / cane lights
 import { benchStudio, benchModel, benchCode } from './bench3d.js?v=4';
@@ -2431,6 +2431,7 @@ function camHome(t, view) {
 let SELL = [];
 function selTag(o, i, P) { o.userData.selOf = i; o.visible = P.sel === i; SELL.push(o); return o; }
 function selShow(sel) { for (const o of SELL) o.visible = o.userData.selOf === sel; }
+export function themePergola(th, w, d, h) { const T0 = THEME; THEME = th; try { const it = { cat: 'pergola', x: 0, z: 0, w: +w || 12, d: +d || 10, h: +h || 9, rot: 0 }; return model0(it, { site: {}, items: [it] }); } finally { THEME = T0; } }   // 543: the planner's theme pergolas as store designs (pergola3d / AR) — footprint 0..w × 0..d
 export function show(el, P, opts) {
   opts = opts || {}; ensure(el); R.dirty = true; R.P = P; if (P.roofOff != null) R.roofOff = !!P.roofOff; R.place = !!opts.place; R.on = opts.on || null; THEME = P.theme || 'natural'; setPalette(THEME === 'modern' ? (P.mpal || (P.site || {}).mpal) : 'charcoal'); night(P.night === 'eve' ? 'eve' : !!P.night);   // 223: a screen may take the 3D's events for itself (the terrace wizard)
   const t = P.site || {}, key = JSON.stringify([t, P.items, P.bad, P.labels, P.measure, P.theme, P.fmix, P.ptags, !!P.creepers, !!P.vwHint]), dims = [t.kind, t.pw, t.pd].join('x');

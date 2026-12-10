@@ -4,7 +4,7 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { plotModel } from './cabin3d.js?v=382';
+import { plotModel } from './cabin3d.js?v=383';
 import { studioFloor, person } from './studio3d.js?v=10';
 import { LT, skyEnv, fxInit, fxRender, fxSize, fxNight, nightTone, nightLights, dressTick, snappy, panOne, eveOn, eveOff, LITE } from './real3d.js?v=5';   // 375: the planner's realism in the pergola studio too   // 283: the design studio setting (shared with every designer)
 
@@ -64,6 +64,8 @@ function rod(g, a, b, w, d, m) {   // a square member from point a to point b
 }
 
 function build(sku, o, bare) {   // 192: bare = the pergola alone (space planner)
+  const th = THPG[sku]; if (th && !TP) pgTheme(); if (th && TP) { const g = new THREE.Group(), X0 = S(), L = Math.max(6, +o.l || 12), W = Math.max(6, +o.w || 10), H = Math.max(7, parseFloat(o.height) || 9);   /* 543: theme pergolas = the planner's simple pergola in that theme */
+    if (!bare) { box(g, L + 16, 0.1, W + 16, L / 2, -0.05, W / 2, X0.ground); box(g, L + 4, 0.12, W + 4, L / 2, 0.01, W / 2, X0.deck); } const m = TP(th, L, W, H); m.traverse(q => { if (q.isMesh) { q.castShadow = true; q.receiveShadow = true; } }); g.add(m); return { g, L, W, H, top: H + 2, ins: 0 }; }
   const r = D[sku] || {}, F = finish(o), X = S(), g = new THREE.Group();
   const L = Math.max(6, +o.l || 12), W = Math.max(6, +o.w || 10), H = Math.max(7, parseFloat(o.height) || 8);
   const F4 = /4\s*(″|"|in|inch)/i.test(String(o.frame || '')) ? 4 / 3 : 1;   /* 400: 4″ frame upgrade = posts + main beams a third heavier */
@@ -288,7 +290,7 @@ export function show(el, sku, o, opts) {
   const t = opts.site && opts.site.kind === 'terrace' ? opts.site : null;
   const wantAr = t && Array.isArray(t.around) && t.around.some(Boolean);   // 193j: the plan's other things around it
   const LK = !t && opts.studio && opts.look && (opts.look.items.length || opts.look.pend) ? opts.look : null;   // 296: Complete the look
-  if ((opts.furn || wantAr || (LK && (LK.items.length || LK.ps))) && !FURN && !FURN_LOADING) { FURN_LOADING = true; import('./space3d.js?v=393').then(m => { FURN = m.generic; ITEMS = m.itemsGroup; LAMP = m.lampShade; R.key = ''; show.apply(null, LAST); }).catch(() => {}); }
+  if ((opts.furn || wantAr || (LK && (LK.items.length || LK.ps))) && !FURN && !FURN_LOADING) { FURN_LOADING = true; import('./space3d.js?v=394').then(m => { FURN = m.generic; ITEMS = m.itemsGroup; LAMP = m.lampShade; R.key = ''; show.apply(null, LAST); }).catch(() => {}); }
   const key = sku + '|' + JSON.stringify(o) + '|' + JSON.stringify(t) + '|' + (opts.deck ? 'd' + JSON.stringify(opts.deck) : '') + (opts.furn || '') + (FURN ? 'F' : '') + (LK ? JSON.stringify(LK) : '');
   if (key !== R.key) {
     const L0 = Math.max(6, +o.l || 12), W0 = Math.max(6, +o.w || 10), mode = t ? (t.place ? 'place' : 'site') : 'lawn';
@@ -358,5 +360,8 @@ function ptr() {
 }
 export function resize() { size(); }
 window.Pergola3D = { show, resize, onEvent, view, _r: () => R };
+const THPG = { 'MTO-PG-TRO': 'tropical', 'MTO-PG-TUR': 'turkish', 'MTO-PG-SAN': 'santorini', 'MTO-PG-MOD': 'modern', 'MTO-PG-IBZ': 'boho', 'MTO-PG-FUS': 'fusion' };   // 543
+let TP = null, TPL = null; export function pgTheme() { if (!TPL) TPL = import('./space3d.js?v=394').then(m => { TP = m.themePergola; if (R && LAST) { R.key = ''; show.apply(null, LAST); } }).catch(() => {}); return TPL; }
+export function pgThemed(sku) { return !!THPG[sku]; }
 export function pergolaModel(sku, o) { return build(sku, o, true); }   // 192: x 0..L, z 0..W, ground at y 0
-export const PERGOLA_SKUS = Object.keys(D);
+export const PERGOLA_SKUS = Object.keys(D).concat(Object.keys(THPG));
