@@ -3,14 +3,16 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { USDZExporter } from './vendor/three/USDZExporter.js';
 import { rtsHas, rtsModel, isLamp, DIM } from './rts3d.js?v=3';
-import { pergolaModel, PERGOLA_SKUS, pgTheme, pgThemed } from './pergola3d.js?v=354';
+import { pergolaModel, PERGOLA_SKUS, pgTheme, pgThemed } from './pergola3d.js?v=355';
 import { furnSpec, furnModel } from './furn3d.js?v=6';
+import { cabinModel } from './cabin3d.js?v=386';
 
 const FT = 0.3048;
 const PG = new Set(PERGOLA_SKUS), PG_O = { l: 12, w: 10, height: '9', colour: 'Black' };   // pergola: a usual 12 x 10 ft, 9 ft clear — for size and shape before customising
 const isPg = sku => PG.has(sku);
+const isCb = sku => /^MTO-CB-/.test(sku || '');   // 542: cabin designs (cabin3d, theme cabins dressed by space3d)
 const isFn = sku => /^S7-WP[CS]-/.test(sku || ''), isPl = sku => /^MTO-PL-[A-Z]{2}$/.test(sku || '');   // Made to Order furniture (furn3d), outrr planters (space3d)
-export function arHas(sku) { return isPg(sku) || isFn(sku) || isPl(sku) || (rtsHas(sku) && !isLamp(sku)); }
+export function arHas(sku) { return isCb(sku) || isPg(sku) || isFn(sku) || isPl(sku) || (rtsHas(sku) && !isLamp(sku)); }
 export function arSize(sku) { if (isPg(sku)) return { w: PG_O.l, d: PG_O.w, h: +PG_O.height }; const d = DIM[sku]; return d ? { w: d[0], d: d[1], h: d[2] } : null; }
 
 // only what an AR file can carry: plain solid meshes (no glow sprites, flames, night-only washes)
@@ -44,6 +46,8 @@ function flip(g0) {
   const nm = g.attributes.normal; if (nm) { const a = nm.array; for (let i = 0; i < a.length; i++) a[i] = -a[i]; nm.needsUpdate = true; }
   return g;
 }
+// a theme cabin's creepers / plants carry thousands of leaves — keep an even share of them so the AR file stays light on a phone
+function thin(g, cap) { g.traverse(o => { if (!o.isInstancedMesh) return; const gp = o.geometry.parameters; if (o.geometry.type === 'IcosahedronGeometry' && gp && gp.detail > 0) o.geometry = new THREE.IcosahedronGeometry(gp.radius, 0); if (o.count <= cap) return; const st = o.count / cap, M = new THREE.Matrix4(), c = new THREE.Color(); for (let i = 0; i < cap; i++) { const j = Math.floor(i * st); o.getMatrixAt(j, M); o.setMatrixAt(i, M); if (o.instanceColor) { o.getColorAt(j, c); o.setColorAt(i, c); } } o.count = cap; }); }
 // InstancedMesh (plants' leaves) → one plain mesh, so the AR file carries every leaf
 function bake(g) {
   const L = []; g.traverse(o => { if (o.isInstancedMesh) L.push(o); });
@@ -60,13 +64,14 @@ function bake(g) {
     o.parent.remove(o); });
 }
 let S3 = null;
-export async function arLoad(sku) { if (isPl(sku) && !S3) S3 = await import('./space3d.js?v=396'); if (isPg(sku) && pgThemed(sku)) await pgTheme(); }
+export async function arLoad(sku) { if (isCb(sku) && !S3) S3 = await import('./space3d.js?v=397'); if (isPl(sku) && !S3) S3 = await import('./space3d.js?v=397'); if (isPg(sku) && pgThemed(sku)) await pgTheme(); }
 function plItem(sku, m) { m = m || {}; const n = v => +v || 0, l = n(m.l && m.l.min) || 2, w = m.round ? l : n(m.w && m.w.min) || 1.5, mt = (m.materials || [])[0] || {}, c0 = (mt.colours || [])[0];
   return { cat: 'planter', cfgId: sku, pick: sku, cfg: { l, w, material: mt.name, colour: c0 && (c0.name || c0) }, w: l, d: w, h: n(m.ht) || 2, x: 0, z: 0, rot: 0 }; }
 export function arModel(sku, o, pm) {
   if (!arHas(sku)) return null;
   let m;
   if (isPg(sku)) m = pergolaModel(sku, Object.assign({}, PG_O, o || {})).g;
+  else if (isCb(sku)) { const c = pm && pm.cabin; if (!c || !c.layout) return null; const lay = (o && o.layout) || c.layout; m = cabinModel(c, lay).g; ['labels', 'hits'].forEach(n => { const x = m.getObjectByName(n); if (x && x.parent) x.parent.remove(x); }); if (c.theme && S3 && S3.cabTheme) S3.cabTheme(m, c.theme, lay); thin(m, 70); bake(m); }
   else if (isFn(sku)) m = furnModel(furnSpec(sku, pm || {}, o || {})).g;
   else if (isPl(sku)) { if (!S3) return null; m = S3.itemsGroup([Object.assign(plItem(sku, pm), o || {})], { site: {}, kind: 'terrace' }).g; bake(m); }
   else m = rtsModel(sku);
