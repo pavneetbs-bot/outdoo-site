@@ -5,8 +5,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline, inDress, IN_OF, sharedMat } from './cabin3d.js?v=381';
-import { pergolaModel } from './pergola3d.js?v=350';
+import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline, inDress, IN_OF, sharedMat } from './cabin3d.js?v=382';
+import { pergolaModel } from './pergola3d.js?v=351';
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick, snappy, panOne, eveOn, eveOff, eveSky as eveSky3, EVE_SUN } from './real3d.js?v=5';
 import { outline, sofaLayout } from './plan2d.js?v=74';
 import { plantModel, SWAY } from './plants3d.js?v=5';
@@ -1157,6 +1157,7 @@ let COVT = null; function coveStrip(g, bw, bd, x, z, y) { if (!R) return;   // 2
   [[1, 1, -Math.PI / 2], [1, -1, 0], [-1, -1, Math.PI / 2], [-1, 1, Math.PI]].forEach(([sx, sz, t0]) => { const m = new THREE.Mesh(new THREE.CircleGeometry(W0, 12, t0, Math.PI / 2), COVT.c); m.rotation.x = -Math.PI / 2; m.position.set(x + sx * bw / 2, (y || 0.03) - 0.001, z + sz * bd / 2); m.visible = !!R.night; m.userData.nightOnly = 1; g.add(m); R.nl.push(m); }); }   // 302 (owner): the glow turns round each corner instead of stopping square
 export { lampShade };
 const ROUNDC = new Set(['counter', 'bar', 'fbench', 'dining', 'table', 'bench']);/* 375: eased edges on tops / seats */
+export function cabTheme(g, tk, lay) { if (lay) g.userData.lay = lay; const fn = { tropical: tropCabin, turkish: turCabin, santorini: santCabin, modern: modCabin, boho: bohoCabin, fusion: fusCabin }[tk]; if (!fn) return; const T0 = THEME; THEME = tk; if (tk === 'modern') setPalette('charcoal'); try { themeOut(g, fn); try { inDress(g, IN_OF[tk]); } catch (e) {} } finally { THEME = T0; } }   /* 542: theme cabin designs — the cabin studio's own 3D dressed like the planner's theme cabin */
 export function generic(cat, w, d, h, it) { if (cat === 'partition') cat = 'privacy';   /* 469: free-standing partition = the theme's partition screen */
   if (cat === 'counter' && it && (it.shape === 'L' || it.shape === 'U')) return counterLU(w, d, h, it);
   const g = generic0(cat, w, d, h, it); if (ROUNDC.has(cat)) roundSlabs(g); try { econLook(g, cat, w, d, h, it); } catch (e) {} return g; }

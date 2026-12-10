@@ -678,6 +678,7 @@ function build(c, lay, opts) {
     const wl = Object.assign({}, lay, { L: +wg.L || (hz ? u1 - u0 : wd), W: +wg.W || (hz ? wd : u1 - u0), walls: wg.walls, places: [], proj: null, gutter: null, deck_lights: [], sill: {}, wide: [], open: {}, onPar: null, touch: null, wing: null, winsz: mp(lay.winsz, 'w_'), leaves: mp(lay.leaves, 'w_'), fdir: mp(lay.fdir, 'w_'), items: Object.assign({}, lay.items, { exhaust: 0 }) });
     const r2 = build(c, wl, { bare: true, sub: true }); r2.g.position.set(x, 0, z); r2.g.name = 'wing'; g.add(r2.g);
   }
+  if (opts && opts.dress && !opts.sub) { const set = [...PRE]; set.forEach(o => g.remove(o)); try { opts.dress(g); } catch (e) { console.warn('[cabin3d] dress', e); } set.forEach(o => g.add(o)); }   /* 542: a theme cabin design (Bali villa, Santorini…) dressed by space3d — the setting is left alone */
   return { g, L, W, H };
 }
 
@@ -927,7 +928,7 @@ function drawPlot(tg, t) {
 // 193j: things around the cabin (sofa, planters, a pergola…) drawn by space3d's own models, loaded the first time they're needed
 let AROUND = null, AROUND_LOADING = false;
 function aroundOn(tg, t, y) {
-  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=392').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
+  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=393').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
   try { const r = AROUND(t.around, { sel: t.asel != null ? t.asel : null, labels: !t.nolab }); r.g.position.y = y; tg.add(r.g); } catch (e) { if (window.console) console.warn(e); }
 }
 function itemAt(hits) { const h = hits[0]; if (!h) return null; let o = h.object, hd = null; while (o) { if (hd == null && o.userData && o.userData.it != null) hd = o; if (o.name === 'planitems') return hd; o = o.parent; } return null; }
@@ -1804,7 +1805,7 @@ function startSpot(c, lay, L, W) {   // where "Inside" starts: 2½ ft in from th
 export function show(el, c, lay, view, opts) {
   opts = opts || {}; ensure(el); R.dirty = true; R.last = [el, c, lay, view, opts]; R.studio = !!opts.studio;
   const ts = opts.site && opts.site.kind === 'terrace' ? opts.site : null;
-  const key = JSON.stringify(lay) + '|' + (opts.furn || 'none') + '|' + JSON.stringify(ts) + (opts.studio ? '|S' + JSON.stringify(opts.look || '') : ''), dimKey = [lay.L, lay.W, lay.height, ts ? 't' + (ts.place || ts.whole ? 'W' : 'c') : 'g'].join('x');
+  const key = JSON.stringify(lay) + '|' + (opts.furn || 'none') + '|' + JSON.stringify(ts) + (opts.studio ? '|S' + JSON.stringify(opts.look || '') : '') + (opts.dressK ? '|D' + opts.dressK : ''), dimKey = [lay.L, lay.W, lay.height, ts ? 't' + (ts.place || ts.whole ? 'W' : 'c') : 'g'].join('x');
   let reset = view !== (R.vreq || R.view);
   if (key !== R.key) {
     if (R.group) { R.scene.remove(R.group); R.group.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
