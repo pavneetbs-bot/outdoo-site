@@ -5,8 +5,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline, inDress, IN_OF, sharedMat } from './cabin3d.js?v=396';
-import { pergolaModel } from './pergola3d.js?v=365';
+import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline, inDress, IN_OF, sharedMat } from './cabin3d.js?v=397';
+import { pergolaModel } from './pergola3d.js?v=366';
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick, snappy, panOne, eveOn, eveOff, eveSky as eveSky3, EVE_SUN } from './real3d.js?v=5';
 import { outline, sofaLayout } from './plan2d.js?v=74';
 import { plantModel, SWAY } from './plants3d.js?v=5';
@@ -19,7 +19,7 @@ import { acStudio, acSpec } from './ac3d.js?v=6';   // 309
 import { scStudio, scSpec, scModel } from './sculpt3d.js?v=4';   // 309b
 import { furnStudio, furnSpec, furnModel } from './furn3d.js?v=6';   // 310
 import { graffitiStudio, graffitiSpec, vgStudio, vgSpec, deckStudio, deckSpec } from './misc3d.js?v=6';   // 309
-import { barStudio, barSpec, barModel } from './bar3d.js?v=24';   // 295: the bar studio
+import { barStudio, barSpec, barModel } from './bar3d.js?v=25';   // 295: the bar studio
 import { fwStudio, fwModel, fwPicks } from './fw3d.js?v=7';
 import { rtsHas, rtsModel, lampShade } from './rts3d.js?v=3';   // 311: fire pits / BBQ / cane lights
 import { benchStudio, benchModel, benchCode } from './bench3d.js?v=4';
@@ -2485,6 +2485,8 @@ function tourApply(sec) { const T = R.tourS; if (!T) return; if (R.lblSt && R.lb
 const LBL_MINOR = new Set(['plant', 'planter', 'privacy', 'partition', 'shaftcover', 'works', 'mstair', 'stool', 'lights']);
 export function labelsShow(on, k) { if (!R || !R.group) return; R.lblSt = [!!on, k]; R.lblG = R.group; R.group.traverse(o => { if (!o.userData || !o.userData.lbl) return; let p = o.parent, cat = null; while (p && cat == null) { const ii = p.userData && p.userData.it; if (ii != null) { const it = ((R.P && R.P.items) || [])[ii]; cat = it ? it.cat : ''; } p = p.parent; } o.visible = o.userData.lbl === 'v' ? !k : !!on && !(k && (LBL_MINOR.has(cat) || o.userData.lbl !== 'n'));   /* owner: in the walkthrough only the dark cabin names — the video's own captions say the rest */ if (o.userData.s0 == null) o.userData.s0 = [o.scale.x, o.scale.y]; const f = on && k ? (o.userData.lbl === 'n' ? k : k * 1.6) : 1; o.scale.set(o.userData.s0[0] * f, o.userData.s0[1] * f, 1); }); R.dirty = true; }   /* 527: the walkthrough's zoning view shows the main names big (not plants / screens), the rest of it none */   /* 527: the walkthrough's zoning view shows the names big, the rest of it none */
 export function camFov() { return R && R.cam ? R.cam.fov : 50; }
+export function shotSize(w, h) { if (!R) return; if (!w) { size(); return; } R.dirty = true; R.renderer.setSize(w, h, false); if (R.fx) R.fx.comp.setSize(w, h); R.cam.aspect = w / h; R.cam.updateProjectionMatrix(); }   // 325d: the render shots are 16:9 whatever the box is
+export function setFov(f) { if (!R || !R.cam) return 50; const o = R.cam.fov; R.cam.fov = f; R.cam.updateProjectionMatrix(); R.dirty = true; return o; }   // 325d: wide lens for the eye-level render shots
 export function tour(K, on) { if (!R || !K || K.length < 2) return 0; tourStop(true); const C = R.controls; R.tourS = { K, c: tourCurve(K), pl: tourPlan(K), on, last: -1, aft: -1, t0: null, C: { en: C.enabled, min: C.minDistance, pol: C.maxPolarAngle } }; C.enabled = false; C.minDistance = 0.01; C.maxPolarAngle = Math.PI * 0.98; R.liveKeep = true; if (!R.liveOn) liveSet(true); tourApply(0); return R.tourS.pl.len; }
 export function tourAt(sec) { if (!R || !R.tourS) return null; R.tourS.t0 = false; const o = tourApply(sec); liveTick(sec * 1000); return o; }   // frame by frame (sample videos)
 export function tourFrame(sec, q) { if (!R || !R.tourS) return null; tourAt(sec); if (R.fx) R.fx.ao.enabled = false; rend(); const c = R.renderer.domElement; return window.outrrWMShot ? window.outrrWMShot(c, 'image/jpeg', q || 0.88) : c.toDataURL('image/jpeg', q || 0.88); }   // a sample video frame: as the moving view looks (no AO)

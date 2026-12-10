@@ -4,11 +4,11 @@
 // Rules: nothing goes over the parapet / boundary, nothing sits on another thing or on a block (decking is a floor: things
 // stand on it); railings / gates snap to the edge, wall-type things to the parapet or a block when near. Blocks on the roof
 // move only in step 1. Undo / redo. Saved in this browser (localStorage outrr_plan). Phase 2: pick the real design per item + cart.
-import * as S3 from './space3d.js?v=407';
+import * as S3 from './space3d.js?v=408';
 import { layUrl } from './floorlay.js?v=13';
 import * as P2 from './plan2d.js?v=74';
 import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=5';
-import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=396';
+import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom } from './cabin3d.js?v=397';
 import * as TM from './terrace-match.js?v=5';
 import PCL from './vendor/pclip.js?v=1';
 
@@ -2133,7 +2133,7 @@ function propPlan() { const t = S.site, f = t.floor || {}, k = (S.su || {}).thm,
   return { site: t, items: S.items, su: S.su, name: (S.pname || '') + voNm(), pname: S.pname || '', themeName: (THEMES6.find(z => z[0] === k) || [0, ''])[1], layoutName: flMat(k)[1] + (pathOff(S.su || {}) ? '' : f.layout === 'curve' ? ', curved path' : ', straight path'), floorDesc: rows, who: (window.ACC && window.ACC.name) || '', ref: S.pid ? 'OP-' + String(S.pid).replace(/-/g, '').slice(0, 6).toUpperCase() : '' }; }
 async function propPaint() { const el = document.getElementById('ppRoot'); if (!el) return;
   if (!S._ppOk && !S.lnkp && !signedIn() && window.acRequire && !window.ASSIST && !window.outrrPropTest && (window.OUTRR_SUPA || {}).url) { el.innerHTML = '<div style="padding:24px"><p class="pl-sub">Sign in to see your proposal — prices, every line and booking.</p><button type="button" class="pl-go" data-pl="unlock">Sign in to see it</button></div>'; el.onclick = e => { if (e.target.closest('[data-pl="unlock"]')) { e.stopPropagation(); unlock(); } }; return; }   /* 496: the sign-in sheet opened under the planner (stuck on 'Working out…'); a ?p= link (lnkp) needs none */
-  S._ppOk = 1; PPM = PPM || await import('./proposal.js?v=74'); const R = await propRates(), plan = propPlan(), E = PPM.estimate(plan, R, S._side); S._E = E; propTot(E);   /* 530: total kept for the save (save used an undefined E — 'E is not defined') */
+  S._ppOk = 1; PPM = PPM || await import('./proposal.js?v=75'); const R = await propRates(), plan = propPlan(), E = PPM.estimate(plan, R, S._side); S._E = E; propTot(E);   /* 530: total kept for the save (save used an undefined E — 'E is not defined') */
   const su = S.su || (S.su = {}), PS = su.prop || (su.prop = { t: {}, s: {} }); PS.t = PS.t || {}; PS.s = PS.s || {}; S.padd = S.padd || PS.padd || {}; PS.padd = S.padd;   /* 312: add-ons are kept with the plan (the team sees the customer's picks) */   // 411 (owner): mix & match, client scope, removed — kept with the plan
   const snapSvg = sn => { try { return sn ? P2.svg(Object.assign({}, S.site, { blocks: sn.blocks, floor: null, railsOff: sn.railsOff, parOff: sn.parOff || [] }), { items: sn.items, road: ['front'] }) : ''; } catch (e) { return ''; } }, bef = snapSvg(liveSnap(false)), bas = rmAny() ? snapSvg(liveSnap(true)) : '';   // 284 (owner): before → base → after
   const hiT = S.phi ? PPM.things(plan).find(x => x.n === S.phi) : null, hiIdx = hiT ? hiT.idx : null;
@@ -2247,7 +2247,7 @@ function propThumbs(plan) { const key = JSON.stringify([S.items, (S.su || {}).th
     /* 544 (owner): renders zone by zone — bird's-eye first, then each area of What you get (same order), for the slideshow and the cards */
     let zr = null; if (!cut) try { const Z = PPM.zoneList(plan, S._E, (S.su || {}).prop, S.padd), st = S.site || {}, pw = +st.pw || 30, pd = +st.pd || 30, MX = Math.max(pw, pd); zr = { b: '', a: {}, l: [] };
       /* 325b (owner): bird's-eye at night with every light on, every area at eye level */
-      if (window.__rshot) console.info('[rshot] bird'); const nt0 = S.night; try { S3.nightMode(true); if (S3.roofOff) S3.roofOff(true); } catch (e) {} await new Promise(r => setTimeout(r, 400));   /* owner: cabin roofs off in the bird's-eye */
+      if (window.__rshot) console.info('[rshot] bird'); try { if (S3.shotSize) S3.shotSize(1600, 900); } catch (e) {} await new Promise(r => setTimeout(r, 200)); const nt0 = S.night, nOn = () => { try { S3.nightMode(true); if (S3.roofOff) S3.roofOff(true); } catch (e) {} }; nOn(); await new Promise(r => setTimeout(r, 500)); nOn(); await new Promise(r => setTimeout(r, 120));   /* owner: cabin roofs off in the bird's-eye */
       S3.look([pw / 2 + MX * 0.38, MX * 0.8 + 10, pd + MX * 0.55], [pw / 2, 0, pd / 2]); let u = S3.snapshot(); if (u) zr.b = await small(u, 1400);
       try { S3.nightMode(nt0 || false); if (S3.roofOff) S3.roofOff(false); } catch (e) {} await new Promise(r => setTimeout(r, 300)); zr.bn = 1;
       for (let i = 0; i < Z.length; i++) { const z = Z[i]; if (!z.idx.length) continue; await new Promise(r => setTimeout(r, matchMedia('(pointer:coarse)').matches ? 120 : 16)); if (gone()) { cut = true; break; }
@@ -2261,17 +2261,27 @@ function propThumbs(plan) { const key = JSON.stringify([S.items, (S.su || {}).th
         /* 325c eye level: the free spot on the floor (1 ft grid) that sees most of the area's things, nothing tall in between, at a good distance */
         const inT = (qx, qz, m) => tall.some(([a1, b1, w1, d1]) => qx > a1 - m && qx < a1 + w1 + m && qz > b1 - m && qz < b1 + d1 + m), mid = z.idx.map(k => { const it = S.items[k] || {}, r = (+it.rot || 0) % 180, w = r ? +it.d || 2 : +it.w || 2, d = r ? +it.w || 2 : +it.d || 2; return [(+it.x || 0) + w / 2, (+it.z || 0) + d / 2]; });
         const soft = (S.items || []).filter((it, k) => !mine.has(k) && /^(plant|planter|tree|sculpture|umbrella|swing|lights)$/.test(it.cat)).map(it => { const r = (+it.rot || 0) % 180, w = r ? +it.d || 2 : +it.w || 2, d = r ? +it.w || 2 : +it.d || 2; return [(+it.x || 0) + w / 2, (+it.z || 0) + d / 2, Math.max(w, d) / 2 + 1.3]; });
-        const ideal = Math.max(9, sp * 0.8 + 5), HF = 0.58; let bp = null, bs = -1e9;
-        for (let qx = 1.2; qx <= pw - 1.2; qx += 1) for (let qz = 1.2; qz <= pd - 1.2; qz += 1) { if (inT(qx, qz, 0.6) || (qx > x0 - 1 && qx < x1 + 1 && qz > z0 - 1 && qz < z1 + 1 && sp < 12)) continue;
+        /* 325d: points to see = corners + edge middles of every thing in the area (its own walls hide its far side); "Around the terrace" = the whole terrace from a corner. Wide lens (62°), landscape. */
+        const AR = /^Around/.test(z.nm || ''), src = AR ? (S.items || []).map((it, k) => k) : z.idx, rect = it => { const r = (+it.rot || 0) % 180, w = r ? +it.d || 2 : +it.w || 2, d = r ? +it.w || 2 : +it.d || 2; return [+it.x || 0, +it.z || 0, w, d]; };
+        const pts = []; src.forEach(k => { const it = S.items[k]; if (!it || it.att) return; const [X, Z, w, d] = rect(it); pts.push([X + w / 2, Z + d / 2], [X, Z], [X + w, Z], [X, Z + d], [X + w, Z + d], [X + w / 2, Z], [X + w / 2, Z + d], [X, Z + d / 2], [X + w, Z + d / 2]); });
+        if (AR) pts.push([pw * 0.25, pd * 0.25], [pw * 0.75, pd * 0.25], [pw * 0.25, pd * 0.75], [pw * 0.75, pd * 0.75], [pw / 2, pd / 2]);
+        const own = AR ? [] : z.idx.map(k => S.items[k] || {}).filter(it => (+it.h || 3) > 2.2 && !/^(deck|turf|pathway|plant|planter)$/.test(it.cat)).map(rect);
+        const losOk = (qx, qz, px, pz) => { const L = Math.hypot(px - qx, pz - qz); for (let t = 1; t < L - 0.7; t += 0.5) { const ux = qx + (px - qx) * t / L, uz = qz + (pz - qz) * t / L; if (inT(ux, uz, 0)) return false; if (own.some(([a1, b1, w1, d1]) => ux > a1 + 0.3 && ux < a1 + w1 - 0.3 && uz > b1 + 0.3 && uz < b1 + d1 - 0.3)) return false; if (soft.some(([sx, sz, sr]) => Math.hypot(sx - ux, sz - uz) < sr - 0.9)) return false; } return true; };
+        let vx0 = 0, vz0 = 0; pts.forEach(([mx, mz]) => { vx0 += mx; vz0 += mz; }); vx0 /= pts.length || 1; vz0 /= pts.length || 1;
+        const ideal = AR ? Math.max(pw, pd) * 0.7 : Math.max(8, Math.min(sp * 0.6 + 4, 22)), HF = 0.8; let bp = null, bs = -1e9, bt = null;
+        for (let qx = 1.2; qx <= pw - 1.2; qx += 1) for (let qz = 1.2; qz <= pd - 1.2; qz += 1) { if (inT(qx, qz, 0.6) || own.some(([a1, b1, w1, d1]) => qx > a1 - 0.6 && qx < a1 + w1 + 0.6 && qz > b1 - 0.6 && qz < b1 + d1 + 0.6)) continue;
           if (soft.some(([sx, sz, sr]) => Math.hypot(sx - qx, sz - qz) < sr)) continue;
-          const dd = Math.hypot(cx - qx, cz - qz); if (dd < 5) continue; const ax = (cx - qx) / dd, az = (cz - qz) / dd; let see = 0;
-          const near = soft.filter(([sx, sz, sr]) => { const vx = sx - qx, vz = sz - qz, L = Math.hypot(vx, vz); return L < sr + 3 && (vx * ax + vz * az) / Math.max(L, 0.01) > 0.6; }).length;
-          mid.forEach(([mx, mz]) => { const vx = mx - qx, vz = mz - qz, L = Math.hypot(vx, vz); if (L < 3) return; if ((vx * ax + vz * az) / L > Math.cos(HF)) see++; });
-          let blk = 0; for (let t = 1; t < dd - 1; t += 0.5) { const px = qx + ax * t, pz = qz + az * t; if (px > x0 && px < x1 && pz > z0 && pz < z1) break; if (inT(px, pz, 0)) { blk++; } }
-          const sc = see / Math.max(1, mid.length) * 10 - Math.min(blk, 6) * 1.6 - Math.abs(dd - ideal) * 0.35 - near * 6; if (sc > bs) { bs = sc; bp = [qx, qz]; } }
+          /* look at the middle of what this spot can see */
+          const vis = pts.filter(([mx, mz]) => Math.hypot(mx - qx, mz - qz) > 2.5 && losOk(qx, qz, mx, mz)); if (!vis.length) continue;
+          let tx = 0, tz = 0; vis.forEach(([mx, mz]) => { tx += mx; tz += mz; }); tx /= vis.length; tz /= vis.length;
+          const dd = Math.hypot(tx - qx, tz - qz); if (dd < 4) continue; const ax = (tx - qx) / dd, az = (tz - qz) / dd;
+          const see = vis.filter(([mx, mz]) => { const vx = mx - qx, vz = mz - qz; return (vx * ax + vz * az) / Math.hypot(vx, vz) > Math.cos(HF); }).length;
+          const near = soft.filter(([sx, sz, sr]) => { const vx = sx - qx, vz = sz - qz, L = Math.hypot(vx, vz); return L < sr + 5 && (vx * ax + vz * az) / Math.max(L, 0.01) > 0.5; }).length;
+          const sc = see / Math.max(1, pts.length) * 12 - Math.abs(dd - ideal) * 0.25 - near * 6; if (sc > bs) { bs = sc; bp = [qx, qz]; bt = [tx, tz]; } }
+        if (bt) { vx0 = bt[0]; vz0 = bt[1]; }
         if (!bp) bp = [cx + fx * (Math.abs(fx) * (x1 - x0) / 2 + Math.abs(fz) * (z1 - z0) / 2 + 3), cz + fz * (Math.abs(fx) * (x1 - x0) / 2 + Math.abs(fz) * (z1 - z0) / 2 + 3)];
-        S3.look([bp[0], 5.2, bp[1]], [cx, Math.min(4, Math.max(2.5, h * 0.42)), cz]); u = S3.snapshot(); if (!u) continue; zr.a[i] = await small(u, 640); zr.l.push({ u: await small(u, 1400), nm: z.nm, i }); } } catch (e) { console.warn('[zones]', e); }
-    if (window.__rshot) { console.info('[rshot] zones', zr && zr.l.length, cut); if (cov) cov.remove(); S._pthBusy = 0; return rshotPost(cut ? null : zr, cut ? 'The page closed' : ''); }
+        if (window.__rshot) console.info('[rshot] cam', z.nm, JSON.stringify({bb: [x0, z0, x1, z1].map(v => +v.toFixed(1)), bp, t: [+vx0.toFixed(1), +vz0.toFixed(1)], bs: +bs.toFixed(2), pw, pd, tall: tall.map(r => r.map(v => +(+v).toFixed(1))), soft: soft.map(r => r.map(v => +v.toFixed(1)))})); const fv0 = S3.setFov ? S3.setFov(62) : null; S3.look([bp[0], 5.2, bp[1]], [vx0, 3.6, vz0]); u = S3.snapshot(); if (fv0) S3.setFov(fv0); if (!u) continue; zr.a[i] = await small(u, 640); zr.l.push({ u: await small(u, 1400), nm: z.nm, i }); } } catch (e) { console.warn('[zones]', e); }
+    try { if (S3.shotSize) S3.shotSize(); } catch (e) {} if (window.__rshot) { console.info('[rshot] zones', zr && zr.l.length, cut, vv && vv.clientWidth, vv && vv.clientHeight, vv && vv.parentNode.className); if (cov) cov.remove(); S._pthBusy = 0; return rshotPost(cut ? null : zr, cut ? 'The page closed' : ''); }
     try { if (S3.ptagsShow) S3.ptagsShow(true); if (!cut) S3.home(); } catch (e) {} if (cov) cov.remove(); S._pthBusy = 0; if (cut) return; S._pth = th; S._pbig = bg; S._pthKey = key; if (zr && zr.b) { S._pzr = zr; const z2 = rrZr() || zr; if (S._ppArgs) S._ppArgs.opt.zr = z2; zrPut(z2); }
     document.querySelectorAll('#ppRoot [data-pqn]').forEach(b => { const n = +b.getAttribute('data-pqn'), i = b.querySelector('img,.pq-nimg'); if (n && th[n] && i) i.outerHTML = `<img src="${th[n]}" alt="">`; });
     document.querySelectorAll('#ppRoot .px-th').forEach(b => { const n = +((b.querySelector('span') || {}).textContent || 0); if (n && th[n]) { const i = b.querySelector('img,i'); if (i) i.outerHTML = `<img src="${th[n]}" alt="">`; } });
@@ -4741,7 +4751,7 @@ async function cmShots() { const out = [], small = u => new Promise(res => { con
   try { const a = S3.snapshot(); if (a) out.push(await small(a)); } catch (e) {}
   try { if (S3.topView) { S3.topView(true); const b = S3.snapshot(); S3.topView(false); if (b) out.push(await small(b)); } } catch (e) {}
   return out.filter(Boolean); }
-async function cmTotal() { try { if (S.vwTheme) return null; PPM = PPM || await import('./proposal.js?v=74'); const R = await propRates(), E = PPM.estimate(propPlan(), R, S._side); return E && E.p0t > 0 ? Math.round(E.p0t) : null; } catch (e) { return null; } }
+async function cmTotal() { try { if (S.vwTheme) return null; PPM = PPM || await import('./proposal.js?v=75'); const R = await propRates(), E = PPM.estimate(propPlan(), R, S._side); return E && E.p0t > 0 ? Math.round(E.p0t) : null; } catch (e) { return null; } }
 function cmReq() { const cm = S.cm, r = cm && cm.req; if (!r || r.at) return; let d = document.getElementById('cmReq'); if (d) d.remove(); d = document.createElement('div'); d.id = 'cmReq'; d.className = 'pl-exit';
   const paint = () => { const st = d._st; d.innerHTML = `<div>${st === 'shoot' ? `<b>Preparing your proposal…</b><p>We are making the pictures of your design for the proposal. Please keep this page open for a minute.</p><div class="cm-rq-bar" style="height:4px;border-radius:2px;background:#EADCC8;overflow:hidden;margin:10px 0 2px"><i style="display:block;height:100%;width:40%;background:#C26445;animation:cmRq 1.4s ease-in-out infinite"></i></div><style>@keyframes cmRq{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}</style>` : st === 'ok' ? `<b>Proposal requested ✓</b><p>Your proposal is being prepared and will reach your mail${r.mail ? ' (' + esc(r.mail) + ')' : ''} in a few minutes.</p><div><button type="button" class="pl-go" data-x="0">OK</button></div>` :
     `<b>Request your proposal</b><p>We'll make the proposal for this design — every element, Premium and Luxury prices, and how we build it — and send it on your mail.</p>` +
