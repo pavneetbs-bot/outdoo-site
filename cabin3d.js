@@ -929,7 +929,7 @@ function drawPlot(tg, t) {
 // 193j: things around the cabin (sofa, planters, a pergola…) drawn by space3d's own models, loaded the first time they're needed
 let AROUND = null, AROUND_LOADING = false;
 function aroundOn(tg, t, y) {
-  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=404').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
+  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=405').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
   try { const r = AROUND(t.around, { sel: t.asel != null ? t.asel : null, labels: !t.nolab }); r.g.position.y = y; tg.add(r.g); } catch (e) { if (window.console) console.warn(e); }
 }
 function itemAt(hits) { const h = hits[0]; if (!h) return null; let o = h.object, hd = null; while (o) { if (hd == null && o.userData && o.userData.it != null) hd = o; if (o.name === 'planitems') return hd; o = o.parent; } return null; }
@@ -1087,7 +1087,7 @@ const ZTH = { fluted: 0.06, slats: 0.08, stone: 0.08, mirror: 0.025, wallpaper: 
 function rsub(R, C) { let out = [R]; for (const c of C) { const nx = []; for (const r of out) { if (c[0] >= r[1] || c[1] <= r[0] || c[2] >= r[3] || c[3] <= r[2]) { nx.push(r); continue; }
       if (c[0] > r[0]) nx.push([r[0], c[0], r[2], r[3]]); if (c[1] < r[1]) nx.push([c[1], r[1], r[2], r[3]]); const a = Math.max(r[0], c[0]), b = Math.min(r[1], c[1]); if (c[2] > r[2]) nx.push([a, b, r[2], c[2]]); if (c[3] < r[3]) nx.push([a, b, c[3], r[3]]); } out = nx; } return out.filter(r => r[1] - r[0] > 0.02 && r[3] - r[2] > 0.02); }
 /* 548 (owner): a mirror wall is a real mirror — the room shows in it (planar reflection), tinted by the theme, in slim metal-framed panels */
-const MIR_T = { def: 0xE4EAEE, con: 0xBFC4C8, nat: 0xE6CFAE, tur: 0xEED7A2 }, MIR_F = { def: 0x1E1E1E, con: 0x161616, nat: 0x8A6440, tur: 0xB08A4A };
+const MIR_T = { def: 0xE4EAEE, con: 0xBFC4C8, nat: 0xE6CFAE, trp: 0xE6CFAE, san: 0xD9E6F2, tur: 0xEED7A2 }, MIR_F = { def: 0x1E1E1E, con: 0x161616, nat: 0x8A6440, trp: 0x4A3020, san: 0xF2F0EA, tur: 0xB08A4A };
 const MIR_SH = { name: 'outrrMirror', uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null } }, vertexShader: Reflector.ReflectorShader.vertexShader,
   fragmentShader: `uniform vec3 color; uniform sampler2D tDiffuse; varying vec4 vUv;
 #include <logdepthbuf_pars_fragment>
@@ -1895,11 +1895,15 @@ export function mumtyCols(t, bk) {   /* 349e (owner): a projection over 4 ft sta
    Natural (Tropical / Boho / Santorini) = light oak, linen, cane, terracotta, sage; Turkish = dark walnut, sand, kilim colours, antique brass, Iznik tiles.
    Only colours / patterns change (same materials, same price). Floor, furniture, fittings, art, curtains, washroom / pantry tiles, wall finishes and the false ceiling. */
 const ART_ST = { nat: [['#B86E4E', '#8F9C7A', '#EFE6D6', '#3E3A33', '#D6B98C'], ['#6F7F5E', '#E3C9A8', '#F4EEE3', '#A3573D', '#C9B48E'], ['#C08552', '#A3B18A', '#F2EADB', '#5E4B3C', '#E6CFA7']],
+  san: [['#1F4FA8', '#F4F2EC', '#8FB3D9', '#C23B7A', '#D8C7AA'], ['#2C5AA0', '#E9EEF4', '#F2D8A7', '#1E2B48', '#7FA6CF'], ['#3B66A8', '#FBF8F2', '#C23B7A', '#9DB9D6', '#E3D3B5']],
+  trp: [['#3F6B4A', '#B4643E', '#EDE5D3', '#2A2620', '#8FA36E'], ['#5E7F4B', '#D9B78A', '#F2EADB', '#6A4630', '#3F6B4A'], ['#2F5D45', '#C98A55', '#EFE6D3', '#7A8F5A', '#4A3626']],
   tur: [['#1F4E8C', '#B23A2C', '#F3E9D6', '#C9A14A', '#1F5E66'], ['#973A24', '#2D6B8A', '#EFE2C8', '#B8924F', '#2B2B33'], ['#1F5E66', '#C25A3A', '#F4EADA', '#2A3F7A', '#D4AF5A']] };
 const IN_T = { con: { wood: 0x6E4A32, wk: 0.5, tk: 0.7, light: [30, 0.08], fab: [0xB9B2A8, 0x4A4846], dark: 0x1F1F1F, stone: [30, 0.05], acc: null, metal: null },
   nat: { wood: 0xC39A6E, wk: 0.5, tk: 0.9, light: [38, 0.3], fab: [0xE9E1D0, 0xC9B79A], dark: 0x2E2A26, stone: [34, 0.16], acc: [0x8A9A74, 0xB86E4E], metal: 0xB8924F },
+  san: { wood: 0xD8C7AA, wk: 0.35, tk: 0.5, light: [215, 0.05], fab: [0xF4F2EC, 0x3B66A8], dark: 0x1E2B48, stone: [210, 0.07], acc: [0x1F4FA8, 0xC23B7A], metal: 0x2A2A2E },   /* 550 (owner): Santorini inside — white lime, Aegean blue, whitewashed oak, linen */
+  trp: { wood: 0x6A4630, wk: 0.5, tk: 0.7, light: [40, 0.22], fab: [0xE8E0CE, 0x6E7F5C], dark: 0x2A2620, stone: [32, 0.12], acc: [0x3F6B4A, 0xB4643E], metal: 0x2E2A26 },   /* 550: Tropical inside — dark teak, leaf green, linen */
   tur: { wood: 0x4F3020, wk: 0.45, tk: 0.55, light: [34, 0.36], fab: [0x9A4630, 0x7E3424], dark: 0x33231A, stone: [32, 0.26], acc: [0x2A5A5E, 0x8E3A26], metal: 0x8E6B35 } };
-export const IN_OF = { tropical: 'nat', boho: 'nat', santorini: 'nat', turkish: 'tur', modern: 'con', fusion: 'con' };
+export const IN_OF = { tropical: 'trp', boho: 'nat', santorini: 'san', turkish: 'tur', modern: 'con', fusion: 'con' };
 const _hs = {}, _c9 = new THREE.Color();
 function inCol(hex, st, metal, tx, fab) { const T = IN_T[st]; _c9.setHex(hex); _c9.getHSL(_hs, THREE.SRGBColorSpace); const H = _hs.h * 360, S = _hs.s, Lg = _hs.l;
   if (metal) return T.metal && ((S > 0.25 && H > 25 && H < 60) || S < 0.15) ? T.metal : hex;
@@ -1943,7 +1947,13 @@ Object.assign(IN_DRAW, { fl_vinyl: { con: plk9(['#8A6346', '#7E5A3E', '#94694A',
 IN_DRAW.fl_wood = IN_DRAW.fl_vinyl;
 const flu9 = (hex) => () => cv9(128, 8, (x) => { const c = new THREE.Color(hex), rgb = f => `rgb(${Math.min(255, Math.round(c.r * 255 * f))},${Math.min(255, Math.round(c.g * 255 * f))},${Math.min(255, Math.round(c.b * 255 * f))})`, gr = x.createLinearGradient(0, 0, 128, 0); gr.addColorStop(0, rgb(0.62)); gr.addColorStop(0.12, rgb(0.92)); gr.addColorStop(0.5, rgb(1.08)); gr.addColorStop(0.88, rgb(0.92)); gr.addColorStop(1, rgb(0.62)); x.fillStyle = gr; x.fillRect(0, 0, 128, 8); });
 IN_DRAW.flgw = { nat: flu9(0xD2B48A), tur: flu9(0x5E3A26) };
-const IN_CEIL = { nat: () => cv9(128, 128, (x, w, h) => { x.fillStyle = '#7A5A3A'; x.fillRect(0, 0, w, h); for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) { const X = i * 16, Y = j * 16, hz = (i + j) % 2; x.fillStyle = hz ? '#D7BC8E' : '#CDAF80'; if (hz) x.fillRect(X + 1, Y + 4, 14, 8); else x.fillRect(X + 4, Y + 1, 8, 14); } x.strokeStyle = '#B79568'; x.lineWidth = 3; x.strokeRect(1, 1, w - 2, h - 2); }),
+IN_DRAW.fl_vinyl.san = plk9(['#E2D6C1', '#D9CCB5', '#E8DDCA', '#DCD0BA'], 'rgba(90,80,60,.08)'); IN_DRAW.fl_vinyl.trp = plk9(['#6E4A32', '#64422C', '#785238', '#6A4730'], 'rgba(30,15,6,.12)');   /* 550 */
+IN_DRAW.in_chev.san = () => cv9(256, 256, (x, w, h) => { const s = 64; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const X = i * s, Y = j * s; x.fillStyle = '#F4F2EC'; x.fillRect(X, Y, s, s); x.fillStyle = '#1F4FA8'; x.beginPath(); x.moveTo(X + s / 2, Y + 6); x.lineTo(X + s - 6, Y + s / 2); x.lineTo(X + s / 2, Y + s - 6); x.lineTo(X + 6, Y + s / 2); x.closePath(); x.fill(); x.fillStyle = '#F4F2EC'; x.beginPath(); x.arc(X + s / 2, Y + s / 2, 10, 0, 7); x.fill(); x.fillStyle = '#8FB3D9'; x.beginPath(); x.arc(X + s / 2, Y + s / 2, 5, 0, 7); x.fill(); x.strokeStyle = '#D9DEE6'; x.lineWidth = 2; x.strokeRect(X + 1, Y + 1, s - 2, s - 2); } });
+IN_DRAW.in_wp2.san = () => cv9(256, 256, (x, w, h) => { x.fillStyle = '#F6F4EF'; x.fillRect(0, 0, w, h); x.strokeStyle = '#3B66A8'; x.lineWidth = 2.5; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const cx = i * 64 + (j % 2) * 32, cy = j * 64 + 32; x.beginPath(); x.arc(cx, cy, 14, Math.PI, 0); x.lineTo(cx + 14, cy + 14); x.lineTo(cx - 14, cy + 14); x.closePath(); x.stroke(); } });
+IN_DRAW.flgw.san = flu9(0xEDE8DE); IN_DRAW.flgw.trp = flu9(0x6A4630);
+const IN_CEIL = { san: () => cv9(128, 128, (x, w, h) => { x.fillStyle = '#F4F2EC'; x.fillRect(0, 0, w, h); for (let i = 0; i < 8; i++) { x.fillStyle = 'rgba(30,43,72,.10)'; x.fillRect(i * 16, 0, 1.5, h); } x.fillStyle = '#D8C7AA'; x.fillRect(0, 56, w, 16); }),
+  nat: () => cv9(128, 128, (x, w, h) => { x.fillStyle = '#7A5A3A'; x.fillRect(0, 0, w, h); for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) { const X = i * 16, Y = j * 16, hz = (i + j) % 2; x.fillStyle = hz ? '#D7BC8E' : '#CDAF80'; if (hz) x.fillRect(X + 1, Y + 4, 14, 8); else x.fillRect(X + 4, Y + 1, 8, 14); } x.strokeStyle = '#B79568'; x.lineWidth = 3; x.strokeRect(1, 1, w - 2, h - 2); }),
+  trp: () => IN_CEIL.nat(),
   tur: () => cv9(256, 256, (x, w, h) => { x.fillStyle = '#4F3020'; x.fillRect(0, 0, w, h); x.fillStyle = '#6A4430'; x.fillRect(14, 14, w - 28, h - 28); x.strokeStyle = '#B8924F'; x.lineWidth = 4; const c = w / 2, R = 92; x.beginPath(); for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, rr = i % 2 ? R * 0.62 : R; x.lineTo(c + Math.cos(a) * rr, c + Math.sin(a) * rr); } x.closePath(); x.stroke();
     x.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + Math.PI / 8; x.lineTo(c + Math.cos(a) * R * 0.45, c + Math.sin(a) * R * 0.45); } x.closePath(); x.fillStyle = '#1F5E66'; x.fill(); x.stroke(); x.strokeStyle = '#8E6B35'; x.lineWidth = 3; x.strokeRect(14, 14, w - 28, h - 28); }) };
 export function inDress(g, st) { if (!g || !IN_T[st]) return; const CAN = new Map(); for (const k in M) { if (k.startsWith('__')) continue; const v = M[k]; if (typeof HTMLCanvasElement !== 'undefined' && v instanceof HTMLCanvasElement) CAN.set(v, k); else if (v && v.map && v.map.image && !CAN.has(v.map.image)) CAN.set(v.map.image, k); }
@@ -1963,4 +1973,4 @@ export function inDress(g, st) { if (!g || !IN_T[st]) return; const CAN = new Ma
   const cg = st !== 'con' && g.getObjectByName('ceiling'); if (cg) { let best = null, ba = 0; cg.children.forEach(o => { const p = o.geometry && o.geometry.parameters; if (!o.isMesh || !p || !p.width) return; const a = p.width * p.depth; if (a > ba && !(o.material.emissive && o.material.emissive.getHex() > 0)) { ba = a; best = o; } });
     if (best) { const p = best.geometry.parameters, ck = '__ceil' + st; const base = M[ck] || (M[ck] = (() => { const t = new THREE.CanvasTexture(IN_CEIL[st]()); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; })());
       const m = new THREE.MeshStandardMaterial({ map: base.clone(), roughness: 0.7 }); m.map.needsUpdate = true; m.map.repeat.set(p.width / (st === 'tur' ? 3 : 2), p.depth / (st === 'tur' ? 3 : 2)); m.userData.inSt = st; best.material = m; } } }
-export const _b508 = () => ({ wardF, credF, tvF, brackK, barIn, finMat });   /* test hook: the furniture builders */
+export const _b508 = () => ({ wardF, credF, tvF, brackK, barIn, finMat, build });   /* test hook: the furniture builders */
