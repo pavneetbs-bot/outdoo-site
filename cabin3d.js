@@ -268,7 +268,7 @@ function onParapet(lay, x, z) { const O = lay && lay.olp; if (!Array.isArray(O) 
 const XSC = new Map();
 export function extSides(lay, L, W) { const runs = extRuns(lay, L, W); if (!runs.length) return [];
   let key = ''; try { key = JSON.stringify([lay.ext, lay.blk, lay.olp, lay.panel, L, W]); } catch (e) {} if (key && XSC.has(key)) return XSC.get(key);
-  const T = /75/.test(String(lay.panel || '')) ? 0.246 : 0.164, { polys, IN } = shapeIn(lay, L, W, runs), BK = Array.isArray(lay.blk) ? lay.blk : [], R0 = [];
+  const T = 0.246 /* 546 (owner): Aerocon 75 mm everywhere */, { polys, IN } = shapeIn(lay, L, W, runs), BK = Array.isArray(lay.blk) ? lay.blk : [], R0 = [];
   for (const P of polys) for (let k = 0; k < P.length; k++) { const a = P[k], b = P[(k + 1) % P.length], dx = b[0] - a[0], dz = b[1] - a[1], ln = Math.hypot(dx, dz); if (ln < 0.05) continue;
     const ex = dx / ln, ez = dz / ln, nx = ez, nz = -ex, n = Math.max(1, Math.ceil(ln / 0.5)); let cur = null; const fin = () => { if (cur) R0.push(cur); cur = null; };
     for (let s = 0; s < n; s++) { const t0 = s / n * ln, t1 = (s + 1) / n * ln, mx = a[0] + ex * (t0 + t1) / 2, mz = a[1] + ez * (t0 + t1) / 2, i1 = IN(mx + nx * 0.12, mz + nz * 0.12), i2 = IN(mx - nx * 0.12, mz - nz * 0.12); if (i1 === i2) { fin(); continue; }
@@ -410,7 +410,7 @@ function bayOf(c, k) { return (c.bays || []).find(b => b.key === k) || null; }
 function spanOf(c, k) { const b = bayOf(c, k); return b ? Math.max(Math.trunc(+b.span || 1), 1) : 1; }
 
 function build(c, lay, opts) {
-  const g = new THREE.Group(), L = +lay.L, W = +lay.W, H = Math.min(+lay.hclear > 6 ? +lay.hclear : /^10/.test(lay.height || '') ? 10 : 8.5 /* 355 */, +lay.hcap > 6 ? +lay.hcap : 99) /* 351: lowered to fit under a chajja */, bay = +(c.bay || 4), FM = frameMat(lay), T = /75/.test(String(lay.panel || '')) ? 0.246 : 0.164, TI = lay.ip75 || +((lay.items || {}).ipanel75) > 0 ? 0.246 : 0.164, DH = lay.full_doors ? H : Math.min(8, H - 0.2);   // 327 (owner): PUF walls 50 mm (75 mm upgrade) inside the outer line; inside walls TI
+  const g = new THREE.Group(), L = +lay.L, W = +lay.W, H = Math.min(+lay.hclear > 6 ? +lay.hclear : /^10/.test(lay.height || '') ? 10 : 8.5 /* 355 */, +lay.hcap > 6 ? +lay.hcap : 99) /* 351: lowered to fit under a chajja */, bay = +(c.bay || 4), FM = frameMat(lay), T = 0.246 /* 546 (owner): Aerocon 75 mm everywhere */, TI = 0.246, DH = lay.full_doors ? H : Math.min(8, H - 0.2);   // 327 (owner): PUF walls 50 mm (75 mm upgrade) inside the outer line; inside walls TI
   const tracks = Math.max(2, parseInt(lay.tracks || '2', 10) || 2);
   if (opts && opts.bare) {} else if (opts && opts.site && opts.site.kind === 'terrace') terrace(g, L, W, opts.site); else if (opts && opts.studio) { studio(g, L, W, lay, c); if (opts.look && opts.look.items && opts.look.items.length) { const lg = new THREE.Group(); lg.position.y = -0.6; g.add(lg); aroundOn(lg, { around: opts.look.items, nolab: true }, 0); } } else site(g, L, W);   // 299: Complete the look round the cabin   // 192: bare = the cabin alone (space planner)
   const PRE = new Set(g.children);   /* 361: the setting (terrace / studio) is never cut */
@@ -928,7 +928,7 @@ function drawPlot(tg, t) {
 // 193j: things around the cabin (sofa, planters, a pergola…) drawn by space3d's own models, loaded the first time they're needed
 let AROUND = null, AROUND_LOADING = false;
 function aroundOn(tg, t, y) {
-  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=400').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
+  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=401').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
   try { const r = AROUND(t.around, { sel: t.asel != null ? t.asel : null, labels: !t.nolab }); r.g.position.y = y; tg.add(r.g); } catch (e) { if (window.console) console.warn(e); }
 }
 function itemAt(hits) { const h = hits[0]; if (!h) return null; let o = h.object, hd = null; while (o) { if (hd == null && o.userData && o.userData.it != null) hd = o; if (o.name === 'planitems') return hd; o = o.parent; } return null; }
@@ -1120,7 +1120,7 @@ function acUnits(g, c, lay, L, W, H, T) {   /* 370 (owner): split AC indoor unit
 /* 380 (owner): the rooms the partition walls make (same grid as mto.js cbRooms) — the main room keeps the main furniture, each other room what it is for */
 function roomsOf(c, lay, L, W) {
   const XR = extRuns(lay, L, W), OX = XR.length ? Math.min(81, Math.ceil(1 + Math.max(4, ...XR.map(r => { const len = r.side === 'front' || r.side === 'back' ? L : W; return Math.max(-r.u0, r.u1 - len, ...r.P.map(q => q[1])); })))) : 0, OZ = OX;   /* 514 (Ashutosh: WC wouldn't go into the room in the joined area): the grid takes in the whole joined area — it stopped 4 ft out, so rooms deeper in it were cut off */   /* 418: with a joined gap the grid runs 4 ft past the cabin box — the gap's floor is part of the rooms */
-  const G = 0.25, nx = Math.max(1, Math.round((L + 2 * OX) / G)), nz = Math.max(1, Math.round((W + 2 * OZ) / G)), bl = new Uint8Array(nx * nz), T = /75/.test(String(lay.panel || '')) ? 0.246 : 0.164, TI = lay.ip75 || +((lay.items || {}).ipanel75) > 0 ? 0.246 : 0.164;
+  const G = 0.25, nx = Math.max(1, Math.round((L + 2 * OX) / G)), nz = Math.max(1, Math.round((W + 2 * OZ) / G)), bl = new Uint8Array(nx * nz), T = 0.246 /* 546 (owner): Aerocon 75 mm everywhere */, TI = 0.246;
   const FT = { toilet: [4, 6], wc: [4, 4], store: [5, 5] };
   const mk = (x0, z0, x1, z1) => { for (let i = Math.max(0, Math.floor((x0 + OX) / G)); i < Math.min(nx, Math.ceil((x1 + OX) / G)); i++) for (let j = Math.max(0, Math.floor((z0 + OZ) / G)); j < Math.min(nz, Math.ceil((z1 + OZ) / G)); j++) bl[j * nx + i] = 1; };
   mk(0, 0, L, T); mk(0, W - T, L, W); mk(0, 0, T, W); mk(L - T, 0, L, W);
@@ -1150,7 +1150,7 @@ function custT(T, A) { if (!T || !T.length) return T; const out = [], fb = [];
     if (!A || ti === 0) fb.push([reanchor(t[0], sx, sz, ad + 0.04, 0.02, sy), aw + 0.04, ad + 0.04, t[3] === 'c' ? 'c' : t[3]]); });
   return fb; }   /* 432 (owner: "circulation space ka logic hata do"): every piece is placed by its own body only — no walking space round it (only door openings stay clear) */
 /* 420 (owner: "cabin ke andar har element chipak jae"): every solid wall inside the cabin as polygons (outer walls less openings / open / cut bays, the slanted wall, the joined gaps' outer walls, partitions, washroom / WC / storage rooms) — and how far a ray goes before it meets one */
-function wallPolys(c, lay, L, W) { const T = /75/.test(String(lay.panel || '')) ? 0.246 : 0.164, TI = lay.ip75 || +((lay.items || {}).ipanel75) > 0 ? 0.246 : 0.164, bay = +(c.bay || 4), CG = cutGeo(c, lay), out = [];
+function wallPolys(c, lay, L, W) { const T = 0.246 /* 546 (owner): Aerocon 75 mm everywhere */, TI = 0.246, bay = +(c.bay || 4), CG = cutGeo(c, lay), out = [];
   const quad = (p, q, nx, nz, t) => out.push([p, q, [q[0] + nx * t, q[1] + nz * t], [p[0] + nx * t, p[1] + nz * t]]);
   for (const sd of SIDES) { const sf = sideFrame(sd, L, W), ln = sd === 'front' || sd === 'back' ? L : W, ks = (lay.walls || {})[sd] || [], OP = ((lay.open || {})[sd] || []).map(q => [+q[0], +q[1]]);
     for (let i = 0; i < ks.length;) { const sp = spanOf(c, ks[i]); if (ks[i] === 'open' || ks[i] === 'cutx') OP.push([i * bay, Math.min(ln, (i + sp) * bay)]); i += sp; }

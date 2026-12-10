@@ -166,7 +166,7 @@ const PR = () => (typeof window !== 'undefined' && window.PRODS) || (typeof PROD
 function storePrice(it) { const id = it.sku || it.cfgId || it.pick; const p = id && PR()[id]; if (!p || p.cz) return null; const v = typeof window !== 'undefined' && window.baseP ? window.baseP(id) : p.p; return +v > 0 ? +v : null; }
 // 380 (owner): Luxury = the same cabin with upgraded parts — walls 75 mm, double glass (DGU), wooden planks instead of vinyl, PVC wooden instead of PVC grid ceiling, WPC 32 mm solid doors (never a downgrade)
 function cabLux(c, l0) { const l = JSON.parse(JSON.stringify(l0 || {})), A = a => Array.isArray(a) ? a : [], nm = (a, re) => (A(a).find(x => re.test(x.name)) || {}).name, up = [];
-  const p75 = nm(c.panels, /75/); if (p75 && !/75/.test(l.panel || '')) { l.panel = p75; up.push('walls 75 mm'); }
+  const r60 = nm(c.roofs, /puf.*60|60.*puf/i); if (r60 && /puf/i.test(l.roof || 'puf') && l.roof !== r60) { l.roof = r60; up.push('PUF roof 60 mm'); }   /* 546: walls are 75 mm as standard now */
   const g = l.glass || (A(c.glasses)[0] || {}).name || ''; if (!/dgu|double|frost/i.test(g)) { const d = /secur|lamin/i.test(g) ? nm(c.glasses, /dgu.*secur|dgu.*lamin/i) : nm(c.glasses, /dgu|double/i); if (d) { l.glass = d; up.push('double glass'); } }
   const fl = l.floor || (A(c.floors)[0] || {}).name || ''; if (/vinyl/i.test(fl)) { const w = nm(c.floors, /plank|laminate|wood/i); if (w) { l.floor = w; up.push('wooden planks floor'); } }
   if (l.proj && A(l.proj.sides).length) { const pf = l.proj.floor || ''; if (/vinyl/i.test(pf)) { const w = nm(c.floors, /plank|laminate|wood/i); if (w) { l.proj.floor = w; up.push('wooden planks on the projection deck'); } } }   /* 428 */
@@ -192,7 +192,7 @@ function cabPrice(it, T) { try { const p = it.sku && PR()[it.sku], c = p && p.cz
     const parts = (q.lines || []).filter(l => +l.amount && !/^Spec/.test(l.name)); let amt = q.total;
     if (T === 'l') { const g = cabGlassArea(c, x.l), ex = [];   /* 271 (owner): Luxury = Vitco premium aluminium doors / windows +₹250 / sq ft, 8 mm toughened +₹60 / sq ft where the glass stays single */
       if (g.all > 0) ex.push({ name: 'Vitco premium aluminium doors & windows · ' + Math.ceil(g.all) + ' sq ft at ₹250', amount: Math.round(g.all * 250) });
-      if (g.glass > 0 && !/dgu|double/i.test(x.l.glass || (c.glasses || [])[0]?.name || '')) ex.push({ name: '8 mm toughened glass · ' + Math.ceil(g.glass) + ' sq ft at ₹60', amount: Math.round(g.glass * 60) });
+      if (false && g.glass > 0) ex.push({ name: '8 mm toughened glass · ' + Math.ceil(g.glass) + ' sq ft at ₹60', amount: Math.round(g.glass * 60) });
       ex.forEach(e => { parts.push(e); amt += e.amount; }); if (g.all > 0) x.up.push('Vitco doors & windows'); if (ex.length > 1) x.up.push('8 mm glass'); }
     return { amt, spec: x.up.length ? 'Upgraded: ' + x.up.join(', ') : 'As designed', parts }; } catch (e) { return null; } }
 // lights counted from the plan (Flow rates per fitting)
@@ -471,8 +471,8 @@ export function econ(plan, R, E, sel, add) { sel = sel || {}; add = add || {}; c
       if (/4/.test(String(g.Frame || ''))) sug('mat', 'pgf' + x.idx, `${nm(x)}: standard 3″ frame`, 'The 3″ frame carries a poly or glass roof comfortably on usual spans.', { t: 'grp', i: x.idx, g: 'Frame', v: '3″ standard' });
       if (!it.nolv && (/louvre/i.test(String(g.Ceiling || '')) || FAB_FEAT[th])) sug('mat', 'pgl' + x.idx, `${nm(x)}: no louvre ceiling`, 'The roof still gives shade; the louvres under it are a finish, not needed.', { t: 'grp', i: x.idx, g: 'Ceiling', v: 'No ceiling', f: 'nolv' }); }
     if (/^(cabin|wroom|staffr|sroom|proom)$/.test(k) && it.layout) { const c = cabC(it), L = it.layout; if (!c) return; const A = a => Array.isArray(a) ? a : [], by = (a, re) => (A(a).find(o => re.test(o.name)) || {}).name;
-      const g0 = (A(c.glasses)[0] || {}).name; if (g0 && L.glass && L.glass !== g0) sug('mat', 'cg' + x.idx, `${nm(x)}: standard 6 mm toughened glass`, `Instead of ${L.glass}. Clear, safe glass — fine for most terraces.`, { t: 'cab', i: x.idx, lp: { glass: g0 } });
-      const p0 = (A(c.panels)[0] || {}).name; if (p0 && /75/.test(L.panel || '')) sug('mat', 'cp' + x.idx, `${nm(x)}: 50 mm wall panels`, 'The standard Aerocon wall — strong and insulated; 75 mm is an upgrade.', { t: 'cab', i: x.idx, lp: { panel: p0 } });
+      const g0 = (A(c.glasses)[0] || {}).name; if (g0 && L.glass && L.glass !== g0) sug('mat', 'cg' + x.idx, `${nm(x)}: standard 8 mm toughened glass`, `Instead of ${L.glass}. Clear, safe glass — fine for most terraces.`, { t: 'cab', i: x.idx, lp: { glass: g0 } });
+      const p0 = (A(c.panels)[0] || {}).name; if (false && p0) sug('mat', 'cp' + x.idx, `${nm(x)}: 50 mm wall panels`, 'The standard Aerocon wall — strong and insulated; 75 mm is an upgrade.', { t: 'cab', i: x.idx, lp: { panel: p0 } });
       const fl = by(c.sdoors, /flush/i); if (fl && L.sdoor && L.sdoor !== fl) sug('mat', 'cd' + x.idx, `${nm(x)}: flush doors`, `Instead of ${L.sdoor}.`, { t: 'cab', i: x.idx, lp: { sdoor: fl } });
       const fls = A(c.floors).filter(o => +o.rate > 0).sort((a, b) => a.rate - b.rate)[0]; if (fls && L.floor && L.floor !== fls.name && (A(c.floors).find(o => o.name === L.floor) || {}).rate > fls.rate) sug('mat', 'cf' + x.idx, `${nm(x)}: ${fls.name.toLowerCase()}`, `Instead of ${L.floor} — looks good, wipes clean.`, { t: 'cab', i: x.idx, lp: { floor: fls.name } });
       const ce = A(c.ceilings).slice().sort((a, b) => a.rate - b.rate)[0]; if (ce && L.ceiling_type && L.ceiling_type !== ce.name && num0(L, 'ceiling') > 0) sug('mat', 'cc' + x.idx, `${nm(x)}: ${ce.name} false ceiling`, `Instead of ${L.ceiling_type}.`, { t: 'cab', i: x.idx, lp: { ceiling_type: ce.name } });
