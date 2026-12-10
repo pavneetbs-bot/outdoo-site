@@ -3,6 +3,7 @@
 // Furniture (for ideas only) and day / evening lighting for the inside and 360 views.
 // One renderer is kept and moved into the builder each time it redraws; the scene is rebuilt only when the layout changes.
 import * as THREE from './vendor/three/three.module.min.js';
+import { Reflector } from './vendor/three/Reflector.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
 import { studioFloor, wall as sWall, person } from './studio3d.js?v=10';
@@ -181,7 +182,7 @@ function curtains(wg, sf, runs, lay, H, T) {   /* 365 (owner): curtains / blinds
 function inWalls(g, lay, sides) {   /* 364: inside face of every solid wall panel — paint / wallpaper, and one feature wall */
   const s0 = lay.inside && lay.inside.walls; if (!s0 || !s0.on) return; const ft = s0.feat && s0.feat !== 'none' ? s0.feat : null;
   const fs = !ft ? null : s0.on2 === 'bed' ? (sides.bed || 'back') : s0.on2 === 'tv' ? (sides.tv || 'left') : s0.on2 === 'gym' ? (sides.gym || 'back') : s0.on2;
-  const WDS = (lay.inside && lay.inside.wdes) || {}; for (const sd of SIDES) { const wg = g.getObjectByName('wall-' + sd); if (!wg) continue; const m = sd === fs && !WDS[sd] ? finMat(ft === 'wallpaper' ? 'fwp' : ft) : finMat(s0.fin);
+  const WDS = (lay.inside && lay.inside.wdes) || {}; for (const sd of SIDES) { const wg = g.getObjectByName('wall-' + sd); if (!wg) continue; const m = sd === fs && !WDS[sd] && !(ft === 'mirror' && !lay.use) ? finMat(ft === 'wallpaper' ? 'fwp' : ft) : finMat(s0.fin);
     wg.children.forEach(o => { if (!o.isMesh || o.userData.inF == null) return; const f = o.userData.inF; if (Array.isArray(o.material)) { o.material = o.material.slice(); o.material[f] = m; } else { const out = o.material; o.material = [0, 1, 2, 3, 4, 5].map(i => i === f ? m : out); } }); } }
 function dfrMat() { return M.dfr || (M.dfr = new THREE.MeshPhysicalMaterial({ color: 0xEDF2F3, roughness: 0.75, transparent: true, opacity: 0.9, side: THREE.DoubleSide })); }
 function pdoor3(g, p, w, d, DH, dep) {   /* 380 (owner): every kind of door in a partition */
@@ -928,7 +929,7 @@ function drawPlot(tg, t) {
 // 193j: things around the cabin (sofa, planters, a pergola…) drawn by space3d's own models, loaded the first time they're needed
 let AROUND = null, AROUND_LOADING = false;
 function aroundOn(tg, t, y) {
-  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=402').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
+  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=403').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
   try { const r = AROUND(t.around, { sel: t.asel != null ? t.asel : null, labels: !t.nolab }); r.g.position.y = y; tg.add(r.g); } catch (e) { if (window.console) console.warn(e); }
 }
 function itemAt(hits) { const h = hits[0]; if (!h) return null; let o = h.object, hd = null; while (o) { if (hd == null && o.userData && o.userData.it != null) hd = o; if (o.name === 'planitems') return hd; o = o.parent; } return null; }
@@ -1039,7 +1040,7 @@ function artWalls(g, c, lay, L, W, H, T) {
       for (const a of ACS) if (a.side === side) rec.acs.push([a.u - 1.4, a.u + 1.4, H - 1.73, H - 0.77]);
       const FB = FURN.filter(f => f.body).map(f => ({ key: f.key, p: bU(f.body) }));
       for (const q of near) { if (q[1] - q[0] < 0.2) continue; let kk = ''; for (const f of FB) { const ov = Math.min(q[1], f.p[1]) - Math.max(q[0], f.p[0]); if (ov > 0.5 * Math.min(q[1] - q[0], f.p[1] - f.p[0])) { kk = f.key; break; } } rec.near.push([Math.max(0, q[0]), Math.min(len, q[1]), q[2], kk]); } }
-    if (WD) { wallZones(zg, WD, side, sf, len, H, T, rec.cut, BWS); }
+    if (WD) { wallZones(zg, WD, side, sf, len, H, T, rec.cut, BWS); } else if (!lay.use && side === fsS && ft === 'mirror') wallZones(zg, { z: [{ k: 'mirror', u0: 0.15, u1: len - 0.15, y0: 0.35, y1: H - 0.3 }] }, side, sf, len, H, T, rec.cut, BWS);   /* 548: the old 'mirror wall' feature = the same real mirror */
     const zTh = (u0, u1, y0, y1) => { let m = 0; if (WD && Array.isArray(WD.z)) for (const z of WD.z) if (z && +z.u0 < u1 && +z.u1 > u0 && +z.y0 < y1 && +z.y1 > y0) m = Math.max(m, ZTH[z.k] || 0.01); return m; };
     if (WD && (Array.isArray(WD.art) || Array.isArray(WD.sh))) { let n = 0;   /* 514: paintings / shelves put by hand on the wall's 2D */
       for (const a of (Array.isArray(WD.art) ? WD.art : [])) { if (!a) continue; const fw = Math.max(0.6, +a.w || 2), h = Math.max(0.6, +a.h || 2.6), u = +a.u || len / 2, yc = +a.y || 5.2, pal = a.pal != null ? (+a.pal) % ART_PAL.length : (Math.round(+a.p || seed) * 3 + side.length) % ART_PAL.length, [x, z] = sf.at(u, -(inDep(BWS, T, u - fw / 2, u + fw / 2) + 0.05 + zTh(u - fw / 2, u + fw / 2, yc - h / 2, yc + h / 2))), fr = 0.07;
@@ -1052,6 +1053,7 @@ function artWalls(g, c, lay, L, W, H, T) {
       rec.n = n; rec.arts = ART.filter(a => a.side === side).map(a => ({ u: a.u, y: a.y, w: a.w, h: a.h, p: a.p, pal: a.pal })); if (!n) rec.why = 'hand'; if (Array.isArray(WD.art)) continue; }
     if (side === fsS) { rec.why = 'feature'; continue; }
     const tall = near.filter(q => q[2] >= Math.min(5.8, H - 1.6)); SUB.push(...tall);
+    if (WD && Array.isArray(WD.z)) for (const z of WD.z) if (z && z.k === 'mirror') SUB.push([+z.u0 || 0, +z.u1 || 0]); if (!WD && side === fsS && ft === 'mirror') SUB.push([0, len]);   /* 548: no painting on a mirror */
     let runs = []; for (const f of free) runs = runs.concat(uMinus(f[0], f[1], SUB.map(q => [q[0] - 0.25, q[1] + 0.25])));
     // merge touching solid stretches (bay joints)
     runs.sort((a, b) => a[0] - b[0]); const RU = []; for (const r of runs) { const l = RU[RU.length - 1]; if (l && r[0] - l[1] < 0.02) l[1] = r[1]; else RU.push(r.slice()); }
@@ -1084,10 +1086,33 @@ function artWalls(g, c, lay, L, W, H, T) {
 const ZTH = { fluted: 0.06, slats: 0.08, stone: 0.08, mirror: 0.025, wallpaper: 0.012, fwp: 0.012, paint: 0.012 };
 function rsub(R, C) { let out = [R]; for (const c of C) { const nx = []; for (const r of out) { if (c[0] >= r[1] || c[1] <= r[0] || c[2] >= r[3] || c[3] <= r[2]) { nx.push(r); continue; }
       if (c[0] > r[0]) nx.push([r[0], c[0], r[2], r[3]]); if (c[1] < r[1]) nx.push([c[1], r[1], r[2], r[3]]); const a = Math.max(r[0], c[0]), b = Math.min(r[1], c[1]); if (c[2] > r[2]) nx.push([a, b, r[2], c[2]]); if (c[3] < r[3]) nx.push([a, b, c[3], r[3]]); } out = nx; } return out.filter(r => r[1] - r[0] > 0.02 && r[3] - r[2] > 0.02); }
+/* 548 (owner): a mirror wall is a real mirror — the room shows in it (planar reflection), tinted by the theme, in slim metal-framed panels */
+const MIR_T = { def: 0xE4EAEE, con: 0xBFC4C8, nat: 0xE6CFAE, tur: 0xEED7A2 }, MIR_F = { def: 0x1E1E1E, con: 0x161616, nat: 0x8A6440, tur: 0xB08A4A };
+const MIR_SH = { name: 'outrrMirror', uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null } }, vertexShader: Reflector.ReflectorShader.vertexShader,
+  fragmentShader: `uniform vec3 color; uniform sampler2D tDiffuse; varying vec4 vUv;
+#include <logdepthbuf_pars_fragment>
+void main() {
+#include <logdepthbuf_fragment>
+  vec4 base = texture2DProj(tDiffuse, vUv); vec3 c = base.rgb * color * 0.9 + color * 0.035; gl_FragColor = vec4(c, 1.0);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+}` };
+function mirPanel(zg, sf, u0, u1, y0, y1, dep) { const w = u1 - u0, h = y1 - y0; if (w < 0.3 || h < 0.3) return;
+  const [x, z] = sf.at((u0 + u1) / 2, -dep), [x2, z2] = sf.at((u0 + u1) / 2, -dep - 1), th = Math.atan2(x2 - x, z2 - z), ph = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
+  const mg = new THREE.Group(); mg.position.set(x, (y0 + y1) / 2, z); mg.rotation.y = th; mg.userData.wz = 1; zg.add(mg);
+  const tw = Math.round(Math.min(ph ? 512 : 1024, Math.max(256, 160 * w))), r = new Reflector(new THREE.PlaneGeometry(w, h), { textureWidth: tw, textureHeight: Math.round(tw * h / w), multisample: ph ? 0 : 4, shader: MIR_SH, color: MIR_T.def, clipBias: 0.003 });
+  r.position.z = 0.004; r.userData = { mirT: 1, keep: 1, pbrNo: 1 }; mg.add(r);
+  const fm = new THREE.MeshStandardMaterial({ color: MIR_F.def, roughness: 0.32, metalness: 0.75 }); fm.userData = { keep: 1, pbrNo: 1, inSt: 'mir', mirF: 1 };
+  const bx = (bw, bh, cx, cy, d) => { const m = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, d || 0.05), fm); m.position.set(cx, cy, (d || 0.05) / 2); m.userData = { mirF: 1, keep: 1 }; mg.add(m); };
+  const F = 0.09; bx(w, F, 0, h / 2 - F / 2, 0.07); bx(w, F, 0, -h / 2 + F / 2, 0.07); bx(F, h, -w / 2 + F / 2, 0, 0.07); bx(F, h, w / 2 - F / 2, 0, 0.07);   // frame
+  const n = Math.max(1, Math.round(w / 1.9)), pw = w / n; for (let i = 1; i < n; i++) bx(0.035, h - 2 * F, -w / 2 + i * pw, 0, 0.03);   // slim strips between the panels
+  if (h > 5) { const yb = -h / 2 + Math.min(2.6, h * 0.3); bx(w - 2 * F, 0.035, 0, yb, 0.03); }   // a band low down, like a panelled mirror
+}
 function wallZones(zg, WD, side, sf, len, H, T, cut, BWS) { const Z = Array.isArray(WD.z) ? WD.z : [], BX = []; for (const q of (BWS || [])) BX.push(q[0], q[1]);
   Z.forEach((z, zi) => { if (!z || !z.k) return; const r = [Math.max(0, +z.u0 || 0), Math.min(len, +z.u1 || 0), Math.max(0, +z.y0 || 0), Math.min(H, +z.y1 || 0)]; if (r[1] - r[0] < 0.05 || r[3] - r[2] < 0.05) return;
     const th = ZTH[z.k] || 0.012, bm = finMat(z.k);
     const P0 = rsub(r, cut.map(q => [q[0], q[1], q[2], q[3]])), PS = []; for (const p of P0) { let a = p[0]; for (const b of BX.filter(v => v > p[0] + 0.02 && v < p[1] - 0.02).sort((m, n) => m - n).concat([p[1]])) { PS.push([a, b, p[2], p[3]]); a = b; } }   /* 521: split where the wall becomes an existing wall (another depth) */
+    if (z.k === 'mirror') { for (const p of PS) mirPanel(zg, sf, p[0], p[1], p[2], p[3], inDep(BWS || [], T, p[0], p[1]) + 0.012 + zi * 0.002); return; }
     for (const p of PS) { const w = p[1] - p[0], h = p[3] - p[2], m = bm.clone(); if (bm.map) { m.map = bm.map.clone(); m.map.needsUpdate = true; m.map.repeat.set(bm.map.repeat.x * w / 4, bm.map.repeat.y * h / 8.5); } m.userData = { keep: 1, pbrNo: 1 };
       const [x, zz] = sf.at((p[0] + p[1]) / 2, -(inDep(BWS || [], T, p[0], p[1]) + th / 2 + 0.004 + zi * 0.002)), ax = sf.along === 'x'; const mm = sf.along === 'd' ? box(zg, w, h, th, x, (p[2] + p[3]) / 2, zz, m, false) : box(zg, ax ? w : th, h, ax ? th : w, x, (p[2] + p[3]) / 2, zz, m, false); if (mm && sf.along === 'd') mm.rotation.y = -sf.ang; if (mm) mm.userData.wz = 1; } }); }
 function shelf3(g, x, y, z, side, w) { const sg = new THREE.Group(); sg.position.set(x, y, z); sg.rotation.y = typeof side === 'number' ? side : side === 'front' ? Math.PI : side === 'back' ? 0 : side === 'left' ? Math.PI / 2 : -Math.PI / 2; g.add(sg);   /* 514: a floating oak shelf with a few things on it */
@@ -1923,8 +1948,9 @@ const IN_CEIL = { nat: () => cv9(128, 128, (x, w, h) => { x.fillStyle = '#7A5A3A
     x.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + Math.PI / 8; x.lineTo(c + Math.cos(a) * R * 0.45, c + Math.sin(a) * R * 0.45); } x.closePath(); x.fillStyle = '#1F5E66'; x.fill(); x.stroke(); x.strokeStyle = '#8E6B35'; x.lineWidth = 3; x.strokeRect(14, 14, w - 28, h - 28); }) };
 export function inDress(g, st) { if (!g || !IN_T[st]) return; const CAN = new Map(); for (const k in M) { if (k.startsWith('__')) continue; const v = M[k]; if (typeof HTMLCanvasElement !== 'undefined' && v instanceof HTMLCanvasElement) CAN.set(v, k); else if (v && v.map && v.map.image && !CAN.has(v.map.image)) CAN.set(v.map.image, k); }
   const IN = new Set(); g.traverse(o => { if (['places', 'furn', 'rfurn', 'art', 'wzone', 'ceiling', 'lights'].includes(o.name)) o.traverse(q => IN.add(q)); });
+  g.traverse(o => { if (o.userData.mirT && o.material.uniforms) o.material.uniforms.color.value.setHex(MIR_T[st] || MIR_T.def); else if (o.userData.mirF && o.material.color) o.material.color.setHex(MIR_F[st] || MIR_F.def); });   /* 548 */
   const SKIP = new Set([M.acW, M.acK, M.mir, M.in_mir]);
-  const sw = (m, curt) => { if (!m || SKIP.has(m) || m.userData.inSt) return m; if (m.emissive && m.emissiveIntensity > 0 && m.emissive.getHex() > 0) return m; if (m.transparent && !curt && !m.map) return m; if (m.clearcoat > 0.5 && !m.map) return m;
+  const sw = (m, curt) => { if (!m || SKIP.has(m) || m.isShaderMaterial || m.userData.inSt) return m; if (m.emissive && m.emissiveIntensity > 0 && m.emissive.getHex() > 0) return m; if (m.transparent && !curt && !m.map) return m; if (m.clearcoat > 0.5 && !m.map) return m;
     const ck = '__in' + st + m.uuid; if (M[ck]) return M[ck]; const n = m.clone(); n.userData = Object.assign({}, m.userData, { inSt: st, inKey: m.map && m.map.image ? (CAN.get(m.map.image) || '?') : '' });
     if (m.map && m.map.image) { const img = m.map.image, key = CAN.get(img) || '', art = m.userData && m.userData.art; let c2 = null;
       if (art) { const a = artTex(art[0], art[1], st); n.map = a.map; }
