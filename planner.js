@@ -4,11 +4,11 @@
 // Rules: nothing goes over the parapet / boundary, nothing sits on another thing or on a block (decking is a floor: things
 // stand on it); railings / gates snap to the edge, wall-type things to the parapet or a block when near. Blocks on the roof
 // move only in step 1. Undo / redo. Saved in this browser (localStorage outrr_plan). Phase 2: pick the real design per item + cart.
-import * as S3 from './space3d.js?v=412';
+import * as S3 from './space3d.js?v=413';
 import { layUrl } from './floorlay.js?v=13';
-import * as P2 from './plan2d.js?v=74';
+import * as P2 from './plan2d.js?v=75';
 import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=5';
-import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom, ADDS as CB_ADDS } from './cabin3d.js?v=401';
+import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom, ADDS as CB_ADDS } from './cabin3d.js?v=402';
 import * as TM from './terrace-match.js?v=5';
 import PCL from './vendor/pclip.js?v=1';
 
@@ -2163,7 +2163,7 @@ function propPlan() { const t = S.site, f = t.floor || {}, k = (S.su || {}).thm,
   return { site: t, items: S.items, su: S.su, name: (S.pname || '') + voNm(), pname: S.pname || '', themeName: (THEMES6.find(z => z[0] === k) || [0, ''])[1], layoutName: flMat(k)[1] + (pathOff(S.su || {}) ? '' : f.layout === 'curve' ? ', curved path' : ', straight path'), floorDesc: rows, who: (window.ACC && window.ACC.name) || '', ref: S.pid ? 'OP-' + String(S.pid).replace(/-/g, '').slice(0, 6).toUpperCase() : '' }; }
 async function propPaint() { const el = document.getElementById('ppRoot'); if (!el) return;
   if (!S._ppOk && !S.lnkp && !signedIn() && window.acRequire && !window.ASSIST && !window.outrrPropTest && (window.OUTRR_SUPA || {}).url) { el.innerHTML = '<div style="padding:24px"><p class="pl-sub">Sign in to see your proposal — prices, every line and booking.</p><button type="button" class="pl-go" data-pl="unlock">Sign in to see it</button></div>'; el.onclick = e => { if (e.target.closest('[data-pl="unlock"]')) { e.stopPropagation(); unlock(); } }; return; }   /* 496: the sign-in sheet opened under the planner (stuck on 'Working out…'); a ?p= link (lnkp) needs none */
-  S._ppOk = 1; PPM = PPM || await import('./proposal.js?v=80'); const R = await propRates(), plan = propPlan(), E = PPM.estimate(plan, R, S._side); S._E = E; propTot(E);   /* 530: total kept for the save (save used an undefined E — 'E is not defined') */
+  S._ppOk = 1; PPM = PPM || await import('./proposal.js?v=83'); const R = await propRates(), plan = propPlan(), E = PPM.estimate(plan, R, S._side); S._E = E; propTot(E);   /* 530: total kept for the save (save used an undefined E — 'E is not defined') */
   const su = S.su || (S.su = {}), PS = su.prop || (su.prop = { t: {}, s: {} }); PS.t = PS.t || {}; PS.s = PS.s || {}; S.padd = S.padd || PS.padd || {}; PS.padd = S.padd;   /* 312: add-ons are kept with the plan (the team sees the customer's picks) */   // 411 (owner): mix & match, client scope, removed — kept with the plan
   const snapSvg = sn => { try { return sn ? P2.svg(Object.assign({}, S.site, { blocks: sn.blocks, floor: null, railsOff: sn.railsOff, parOff: sn.parOff || [] }), { items: sn.items, road: ['front'] }) : ''; } catch (e) { return ''; } }, bef = snapSvg(liveSnap(false)), bas = rmAny() ? snapSvg(liveSnap(true)) : '';   // 284 (owner): before → base → after
   const hiT = S.phi ? PPM.things(plan).find(x => x.n === S.phi) : null, hiIdx = hiT ? hiT.idx : null;
@@ -2242,7 +2242,27 @@ function propAr(i, again) { let o = document.getElementById('ppAr'); const r = d
   o.onclick = ev => { if (ev.target === o) return propAr(null); const r2 = document.getElementById('ppRoot'); if (r2 && r2.onclick) r2.onclick(ev); };
   o.innerHTML = t.innerHTML; const h = o.querySelector('[data-arh]'), cd = r.querySelector(`[data-pp="ar:${i}"] .pq-ai`); if (h) { if (cd) h.innerHTML = cd.innerHTML.replace(/<span class="pq-cn">[^<]*<\/span>/, ''); else h.parentNode.remove(); }
   o.querySelectorAll('[data-pqn]').forEach(b => { const n = +b.getAttribute('data-pqn'), u = (S._pbig || {})[n] || (S._pth || {})[n], im = b.querySelector('img,.pq-nimg'); if (u && im) im.outerHTML = `<img src="${u}" alt="">`; });
+  zoneCad(o.querySelector('.pq-arh[data-zi]'));
   o.classList.add('on'); if (sc) o.querySelector('.pq-arp').scrollTop = sc; }
+/* 561 (owner): the area page's top = render, swipe → that zone's 2D with sizes (CAD look) */
+function zoneCad(h) { if (!h) return; let cad = ''; try { const ix = new Set(h.dataset.zi.split(',').map(Number)), b = h.dataset.zb.split(',').map(Number), m = 3.5;
+    const c0 = S.items[[...ix][0]] || {};
+    if (ix.size === 1 && c0.layout && (c0.cat === 'cabin' || c0.pod || /^(wroom|staffr|sroom|proom)$/.test(c0.cat)) && window.mtoCabPlan) cad = (window.mtoCabPlan(c0.sku || 'MTO-CB-HYBRID', c0.layout, true) || '').replace(/ style="[^"]*"/, '');   /* a cabin: its own inside layout with every size */
+    if (!cad) { const zw = b[2] - b[0], zd = b[3] - b[1], sz = Math.max(zw, zd), mm = Math.max(m, sz * 0.22);
+      const sv = P2.svg(Object.assign({}, S.site, { floor: null }), { items: S.items.map((o, k) => ix.has(k) ? o : null), measure: true, road: [], s: Math.max(0.45, sz / 42) });
+      cad = sv.replace(/viewBox="[^"]*"/, `viewBox="${b[0] - mm} ${b[1] - mm} ${zw + 2 * mm} ${zd + 2 * mm}"`); } } catch (e) { return; }
+  if (!cad) return; const ai = h.querySelector('.pq-ai'), nm = ((h.parentNode.querySelector('.pq-arb h2') || {}).textContent || '').toUpperCase();
+  const cadD = `<div class="pq-cad">${cad}<span class="pq-ctb">${nm.replace(/[<>&]/g, '')} · 2D WITH SIZES</span><span class="pq-cz">⤢ Tap to zoom</span></div>`, x = h.querySelector('.px-x');
+  if (!ai) { h.insertAdjacentHTML('afterbegin', cadD); h.querySelector('.pq-cad').addEventListener('click', ev => { ev.stopPropagation(); cadZoom(ev.currentTarget.querySelector('svg').outerHTML); }, true); return; }
+  ai.remove(); h.insertAdjacentHTML('afterbegin', `<div class="pq-zs"><div class="pq-zt"><div class="pq-ai">${ai.innerHTML}</div>${cadD}</div><div class="pq-zp"><button type="button" class="on" data-zs="0">Render</button><button type="button" data-zs="1">2D plan</button></div><button type="button" class="pq-za" style="left:8px" data-zs="0" aria-label="Render">‹</button><button type="button" class="pq-za" style="right:8px" data-zs="1" aria-label="2D plan">›</button><div class="pq-zd"><i class="on"></i><i></i></div></div>`);
+  const zs = h.querySelector('.pq-zs'), go = n => { zs.querySelector('.pq-zt').style.transform = `translateX(${-100 * n}%)`; zs.querySelectorAll('.pq-zp button').forEach((q, k) => q.classList.toggle('on', k === n)); zs.querySelectorAll('.pq-zd i').forEach((q, k) => q.classList.toggle('on', k === n)); };
+  zs.addEventListener('click', ev => { const cz = ev.target.closest('.pq-cad'); if (cz && !ev.target.closest('[data-zs]')) { ev.stopPropagation(); return cadZoom(cz.querySelector('svg').outerHTML); } const q = ev.target.closest('[data-zs]'); if (q) { ev.stopPropagation(); go(+q.dataset.zs); } }, true);
+  let px = null; zs.addEventListener('pointerdown', ev => { px = ev.clientX; }); zs.addEventListener('pointerup', ev => { if (px == null) return; const dx = ev.clientX - px; px = null; if (Math.abs(dx) > 40) go(dx < 0 ? 1 : 0); });
+  if (x) h.appendChild(x); }
+function cadZoom(svg) { let o = document.getElementById('pqCadZ'); if (!o) { o = document.createElement('div'); o.id = 'pqCadZ'; document.body.appendChild(o); }
+  let z = 1; o.innerHTML = `<div class="pq-czb">${svg}</div><div class="pq-czt"><button type="button" data-cz="-">−</button><button type="button" data-cz="+">+</button><button type="button" data-cz="x" aria-label="Close">✕</button></div>`;
+  const b = o.querySelector('.pq-czb'), sv = b.querySelector('svg'), set = () => { sv.style.width = (100 * z) + '%'; sv.style.height = (100 * z) + '%'; };
+  o.onclick = ev => { const q = ev.target.closest('[data-cz]'); if (!q) return; ev.stopPropagation(); if (q.dataset.cz === 'x') { o.remove(); return; } z = Math.min(5, Math.max(1, z * (q.dataset.cz === '+' ? 1.5 : 1 / 1.5))); set(); }; set(); }
 function propPv(id) { let o = document.getElementById('ppPv'); S.ppv = id || null; if (!o) { if (!id) return; o = document.createElement('div'); o.id = 'ppPv'; o.className = 'px-ov'; document.body.appendChild(o); }   /* on the body: inside the planner's view it sat under the phone sheet */
   o.onclick = ev => { if (ev.target === o) return propPv(null); const r = document.getElementById('ppRoot'); if (r && r.onclick) r.onclick(ev); }; if (!id || !S._ppArgs) { o.classList.remove('on'); o.innerHTML = ''; return; }
   const A = S._ppArgs; o.innerHTML = PPM.preview(A.plan, A.R, A.E, (S.su || {}).prop, id, Object.assign({}, A.opt, { thumbs: S._pth || {}, big: S._pbig || {} })); o.classList.add('on'); }
@@ -4893,7 +4913,7 @@ async function cmShots() { const out = [], small = u => new Promise(res => { con
   try { const a = S3.snapshot(); if (a) out.push(await small(a)); } catch (e) {}
   try { if (S3.topView) { S3.topView(true); const b = S3.snapshot(); S3.topView(false); if (b) out.push(await small(b)); } } catch (e) {}
   return out.filter(Boolean); }
-async function cmTotal() { try { PPM = PPM || await import('./proposal.js?v=80'); const R = await propRates(), E = PPM.estimate(propPlan(), R, S._side); return E && E.p0t > 0 ? Math.round(E.p0t) : null; } catch (e) { return null; } }
+async function cmTotal() { try { PPM = PPM || await import('./proposal.js?v=83'); const R = await propRates(), E = PPM.estimate(propPlan(), R, S._side); return E && E.p0t > 0 ? Math.round(E.p0t) : null; } catch (e) { return null; } }
 function cmReq() { const cm = S.cm, r = cm && cm.req; if (!r || r.at) return; let d = document.getElementById('cmReq'); if (d) d.remove(); d = document.createElement('div'); d.id = 'cmReq'; d.className = 'pl-exit';
   const cur = () => (S.su && (S.su.thm || S.su.theme)) || S.vwOwnTh || 'fusion'; if (!d._st) { d._st = 'th'; d._th = cur(); }
   const thHtml = () => `<b>Have you tried our themes?</b><p>Your proposal — the renders and the costing — will be made in the theme you pick. Tap one to see your space in it.</p><div class="cm-ths">${THEMES6.map(([k, n, ds, c]) => `<button type="button" data-th="${k}" class="${d._th === k ? 'on' : ''}"><i>${c.map(x => `<em style="background:${x}"></em>`).join('')}</i><b>${n}${k === S.vwOwnTh ? ' <small>★ your designer\'s pick</small>' : ''}</b><span>${esc(ds)}</span></button>`).join('')}</div><div><button type="button" data-x="0">Cancel</button><button type="button" class="pl-go" data-x="th">Next: ${esc((THEMES6.find(t => t[0] === d._th) || [, ''])[1])} theme →</button></div><style>.cm-ths{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 12px;max-height:52vh;overflow:auto}.cm-ths button{text-align:left;border:1.5px solid #E4DED3;border-radius:12px;padding:9px 10px;background:#fff;font:12px Inter,system-ui,sans-serif;color:#2E2E2E;display:flex;flex-direction:column;gap:3px;cursor:pointer}.cm-ths button.on{border-color:#C26445;background:#FBF3EF}.cm-ths i{display:flex;gap:3px}.cm-ths em{width:14px;height:14px;border-radius:50%;border:1px solid #0001}.cm-ths b{font-size:13px}.cm-ths small{color:#C26445;font-weight:500}.cm-ths span{color:#6B6459;font-size:11px;line-height:1.3}</style>`;
