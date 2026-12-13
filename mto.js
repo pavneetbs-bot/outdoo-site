@@ -5431,7 +5431,7 @@
     el.innerHTML = '<button type="button" class="mto-go" data-pp="book"' + (off && !paid ? ' disabled' : '') + '>' + esc(lab) + '</button><button type="button" class="pp-more" data-pp="plan">+ Add more elements to your space</button>' +
       '<p class="pp-mail">' + (paid ? 'Booking <b>' + esc(B.booking_no) + '</b> is paid — our team calls you for the site visit.' : 'Booking amount ' + (q && q.ok ? rs(bk) + ' (' + (q.total >= 1000000 ? '10%, at least ₹2,00,000' : '10%') + ')' : '') + ' — you can pay more on the booking page. ') + (S.propNo ? ' <b>Proposal ' + esc(S.propNo) + '</b> stays saved in <b>My account → Proposals</b>.' : '') + '</p>';
     if (!noSave && q && q.ok) propSave();
-    if (bar) bar.innerHTML = '<div class="in"><div class="t">' + (q && q.ok ? 'Total incl. GST<b>' + rs(q.total) + '</b>' : 'Your design') + '</div><button type="button" data-pp="' + (paid ? 'book' : off ? 'site' : 'book') + '"' + (closed && !paid ? ' disabled' : '') + '>' + (paid ? '✓ Booked' : closed ? 'Orders open soon' : off ? 'Delivery & installation ↓' : 'Book now · ' + rs(bk)) + '</button></div>';
+    if (bar) bar.innerHTML = '<div class="in"><div class="t">' + (q && q.ok ? 'Total incl. GST<b>' + rs(q.total) + '</b>' : 'Your design') + '</div><button type="button" data-pp="' + (paid ? 'book' : off ? 'site' : 'book') + '">' + (paid ? '✓ Booked' : off ? 'Delivery & installation ↓' : 'Book now · ' + rs(bk)) + '</button></div>';
   }
   function bkAmt(t) { t = Math.round(+t || 0); return t >= 1000000 ? Math.min(t, Math.max(Math.ceil(t * 0.10), 200000)) : Math.ceil(t * 0.10); }
   // the proposal's payment terms + steps = the booking (10 / 40 / 40 / 10, like the plan proposal)
