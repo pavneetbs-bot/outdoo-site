@@ -5502,7 +5502,6 @@
     if (onIt) { var u = (S.upList || []).filter(function (z) { return z.k === k; })[0]; if (!u) return; Object.keys(S.upOn).forEach(function (k2) { if (S.upOn[k2].path.join('.') === u.path.join('.')) { upSet(S.o, S.upOn[k2].path, S.upOn[k2].prev); delete S.upOn[k2]; } });
       u.prev = upGet(S.o, u.path); if (u.path[0] === 'layout' && u.path[1] === 'height') u.hc = (S.o.layout || {}).hclear; upSet(S.o, u.path, u.val); S.upOn[k] = u; }
     else { var w = S.upOn[k]; if (!w) return; upSet(S.o, w.path, w.path[0] === 'addons' ? false : w.prev); if (w.hc != null) S.o.layout.hclear = w.hc; delete S.upOn[k]; }
-    if (PRODS[S.id].cz.unit === 'cabin' && S.o.layout) { try { cbSync(PRODS[S.id].cz.cabin, S.o.layout); } catch (e) {} }
     paint(); try { czSave(); } catch (e) {}
   }
   function propClick(e) {
