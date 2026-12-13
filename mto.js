@@ -5352,13 +5352,14 @@
       '.pp-steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;counter-reset:s}.pp-steps div{border:1px solid #EFE7DA;border-radius:12px;padding:10px;font-size:12.5px;color:#5d574e}.pp-steps b{display:block;font-size:13px;color:#2E2E2E}.pp-steps b:before{counter-increment:s;content:counter(s);display:inline-flex;width:20px;height:20px;border-radius:50%;background:#C26445;color:#fff;font-size:11px;align-items:center;justify-content:center;margin-right:6px}' +
       '.pp-faq details{border-bottom:1px solid #F0EAE1;padding:10px 0}.pp-faq summary{cursor:pointer;font-weight:600;font-size:14px}.pp-faq p{font-size:13px;color:#5d574e;margin:6px 0 0}' +
       '.pp-inst{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 10px}.pp-inst button{border:1.5px solid #E2D6C4;background:#fff;border-radius:12px;padding:12px;text-align:left;font:inherit;cursor:pointer;color:#2E2E2E}.pp-inst button.on{border-color:#C26445;background:#FFF8F2}.pp-inst b{display:block;font-size:14px}.pp-inst small{display:block;font-size:12px;color:#6A6258;margin-top:3px}' +
+      '.pp-up{margin-top:14px}.up-yd{border:2px solid #2E2E2E;border-radius:14px;padding:10px 14px;margin-bottom:12px}.up-yd div{display:flex;justify-content:space-between;gap:10px;padding:5px 0;font-size:14px}.up-yd .tt{border-top:1px solid #E7DFD3;margin-top:4px;padding-top:8px;font-size:16px}.up-h{font-size:17px;margin:14px 0 2px}.up-sub{font-size:13px;color:#6A6258;margin:0 0 10px}.up-r{display:flex;gap:12px;align-items:center;border:1px solid #E7DFD3;border-radius:12px;padding:11px 13px;margin-bottom:8px;background:#FBF8F3;cursor:pointer}.up-r input{width:22px;height:22px;accent-color:#C26445;flex:none;margin:0}.up-r span{flex:1;min-width:0}.up-r b{display:block;font-size:14px}.up-r small{color:#6A6258;font-size:12px}.up-r em{font-style:normal;font-weight:700;white-space:nowrap}.up-r.on{border-color:#C26445;background:#FBEEE8}.up-bk{background:#2E2E2E;color:#fff;border-radius:12px;padding:12px 14px;margin-top:12px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 10px}.up-bk b{font-size:22px}.up-bk small{flex-basis:100%;color:#CFC8BD;font-size:12px}.pp-t4{grid-template-columns:repeat(4,minmax(0,1fr))}' +
       '.pp-cta{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.pp-cta .mto-go{flex:1 1 220px;margin:0}.pp-more{flex:1 1 220px;border:1.5px solid #C26445;background:#FFF8F2;color:#8a3a1f;border-radius:12px;padding:13px;font:700 14px inherit;font-family:inherit;cursor:pointer}.pp-mail{flex-basis:100%;font-size:12.5px;color:#6A6258;margin:2px 0 0}' +
       '.pp-bar{position:fixed;left:0;right:0;bottom:0;z-index:321;background:#fff;border-top:1px solid #E7DFD3;padding:10px 16px;display:none}.pp-ov.open~.pp-bar,.pp-bar.open{display:block}.pp-bar .in{max-width:1080px;margin:0 auto;display:flex;gap:12px;align-items:center}.pp-bar .t{flex:1;font-size:12.5px;color:#6A6258}.pp-bar .t b{display:block;font-size:19px;color:#2E2E2E}.pp-bar button{border:0;border-radius:10px;background:#C26445;color:#fff;padding:12px 20px;font:700 14px inherit;font-family:inherit;cursor:pointer}.pp-bar button:disabled{opacity:.5}' +
       '.pg-rate{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin:2px 0 10px}.pg-rate span{font-size:12.5px;color:#7A7268}.pg-rate b{font-size:22px}.pg-rate small{font-size:13px;font-weight:600;color:#7A7268}.pg-rate em{flex-basis:100%;font-style:normal;font-size:12px;color:#8A8278}' +
       '.pg-next{margin:0;padding:0 0 0 18px;font-size:13px;color:#5d574e;line-height:1.7}.pg-next b{color:#2E2E2E}.pg-again{margin-top:10px;width:100%;border:1.5px solid #C26445;background:#FFF8F2;color:#8a3a1f;border-radius:10px;padding:10px;font:700 13px inherit;font-family:inherit;cursor:pointer}' +
       '.pp-ask{border:2px solid #C26445;border-radius:14px;padding:14px;background:#FFF8F2;margin:4px 0 10px}.pp-ask b{font-size:15px}.pp-ask p{font-size:12.5px;color:#6A6258;margin:6px 0 10px}.pp-ask button{display:block;width:100%;text-align:left;border:1px solid #E2D6C4;background:#fff;border-radius:10px;padding:10px 12px;margin:0 0 8px;font:700 13.5px inherit;font-family:inherit;cursor:pointer;color:#2E2E2E}.pp-ask small{display:block;font-weight:500;font-size:12px;color:#7A7268}' +
       '.pp-pics.one{grid-template-columns:1fr}.pp-dws.one{grid-template-columns:minmax(0,680px)}.cu-st img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}.tr-noimg .tr-c div{padding:14px}.pdp-mto .mto-desc .trustrow{flex-wrap:wrap;overflow:visible}.pdp-mto .mto-desc .chips{flex-wrap:wrap}' +
-      '@media(max-width:760px){.pp-pics,.pp-dws,.pp-spec,.pp-parts,.pp-terms,.pp-inst{grid-template-columns:1fr}.pp-steps{grid-template-columns:1fr 1fr}.pp-top h1{font-size:21px}.pp-s{padding:14px}.pp-bd{padding:12px 10px 120px}}';
+      '@media(max-width:760px){.pp-pics,.pp-dws,.pp-spec,.pp-parts,.pp-terms,.pp-inst{grid-template-columns:1fr}.pp-t4{grid-template-columns:1fr 1fr}.pp-steps{grid-template-columns:1fr 1fr}.pp-top h1{font-size:21px}.pp-s{padding:14px}.pp-bd{padding:12px 10px 120px}}';
     document.head.appendChild(st);
   }
   window.mtoProposal = function (on) {
@@ -5368,10 +5369,10 @@
     if (on === false) { if (ov && ov.classList.contains('open')) { ov.classList.remove('open'); if (bar) bar.classList.remove('open'); document.body.classList.remove('pp-on'); if (S) { S.prop = false; try { draw(); } catch (e) {} } } return; }
     if (!S || !PRODS[S.id] || !isProp(S.id)) return; propCss(); if (PRODS[S.id].cz.unit === 'cabin') { try { var sn = window.Cabin3D && window.Cabin3D.snapshot(); if (sn) S.snap = sn; } catch (e) {} } try { window.cuOpen(false); } catch (e) {} try { if (S.studio) window.cbStudio(null); } catch (e) {}
     if (!ov) { ov = document.createElement('div'); ov.id = 'mtoProp'; ov.className = 'pp-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); document.body.appendChild(ov);
-      ov.addEventListener('input', onInput); ov.addEventListener('change', onChange); ov.addEventListener('click', propClick);
+      ov.addEventListener('input', onInput); ov.addEventListener('change', function (e) { var u = e.target.closest && e.target.closest('[data-up]'); if (u) return upToggle(u.getAttribute('data-up'), u.checked); onChange(e); }); ov.addEventListener('click', propClick);
       bar = document.createElement('div'); bar.id = 'ppBar'; bar.className = 'pp-bar'; document.body.appendChild(bar); bar.addEventListener('click', propClick); }
     S.prop = true; S.prop0 = true; S.propAdded = false; var x = PRODS[S.id];
-    ov.setAttribute('aria-label', 'Your proposal — ' + x.n); ov.innerHTML = propHTML();
+    ov.setAttribute('aria-label', 'Your proposal — ' + x.n); S.upOn = {}; S.bk = null; ov.innerHTML = bkFix(propHTML()); bkLoad();
     ov.classList.add('open'); bar.classList.add('open'); document.body.classList.add('pp-on'); var bd = ov.querySelector('.pp-bd'); if (bd) bd.scrollTop = 0;
     paint(); propSave();
     try { if (window.otrack) otrack('view_proposal', { sku: S.id }); } catch (e) {}
@@ -5395,7 +5396,7 @@
       others.map(function (g) { return row(g.name, grpVal(g)); }).join('') + row('Add-ons', arr(o.addons).length ? o.addons.join(', ') : 'None') +
       '<h3>Build &amp; service</h3>' + row('Structure', specOf(/structure/i)) + row('Lighting', specOf(/light/i)) + row('Fixing', specOf(/fixing/i)) + row('Made in', (daysTxt(m.make_days) || '15–25 days') + ' after you approve the drawing') + row('Warranty', '10 years on the steel frame') + row('Installation', 'Your choice below — outrr installer or install yourself') + '</div></section>';
     // 4. price
-    h += '<section class="pp-s pp-price"><h2>Price</h2><p class="sub">Incl. GST · delivery and installation for your pincode (enter it below)</p><div class="mto-sum lt" id="mtoSum"></div></section>' + lookProp();
+    h += '<section class="pp-s pp-price"><h2>Price</h2><p class="sub">Incl. GST · delivery and installation for your pincode (enter it below)</p><div class="mto-sum lt" id="mtoSum"></div><div class="pp-up" id="ppUp"></div></section>' + lookProp();
     // 5. what goes into it + 6. technical specifications
     var parts = pgParts(S.id, q, m, sp);
     h += '<section class="pp-s"><h2>What goes into it</h2><p class="sub">Every part of your ' + esc(nm.toLowerCase()) + ', for this size</p><div class="pp-parts">' + parts.map(function (p) { return '<div class="pp-part">' + (p.img ? '<img src="' + esc(p.img) + '" alt="" loading="lazy">' : '<i>' + esc(p.name.charAt(0)) + '</i>') + '<div><b>' + esc(p.name) + (p.num ? ' <em>' + esc(p.num) + '</em>' : '') + '</b><small>' + esc(p.spec) + '</small></div></div>'; }).join('') + '</div></section>';
@@ -5420,15 +5421,88 @@
       '<div class="pp-cta" id="ppCta"></div></section>';
     return h + '</div></div>';
   }
-  function propCta(q, noSave) {
+  function propCta(q, noSave) {   /* 568 (owner): a design's proposal is booked like a plan proposal — booking page, no cart */
     var el = document.getElementById('ppCta'), bar = document.getElementById('ppBar'); if (!el || !S) return; var x = PRODS[S.id], o = S.o;
     var cab = x.cz.unit === 'cabin', closed = x.oo === false, needPin = q && q.ok && (cab ? !(q.install && q.install.available) : q.delivery && q.delivery.fee == null), noInst = q && q.ok && o.install && q.install && !q.install.available && /^\d{6}$/.test(o.pin || ''), needOk = !o.drawing && !o.size_ok && x.cz.drawing !== 'always';
-    var off = !(q && q.ok) || closed || needPin || noInst || needOk || (o.install && !/^\d{6}$/.test(o.pin || ''));
-    var lab = S.propAdded ? '✓ In your cart — view cart' : closed ? 'Orders open soon' : !(q && q.ok) ? (q && q.error) || 'Choose your size' : needPin || (o.install && !/^\d{6}$/.test(o.pin || '')) ? 'Enter your pincode' : noInst ? 'Installation not available here — pick “Install it yourself”' : needOk ? 'Confirm your size above' : (S.editK ? 'Update cart' : 'Add to cart') + ' · pay ' + rs(q.pay_now) + ' now';
-    el.innerHTML = '<button type="button" class="mto-go" data-pp="cart"' + (off && !S.propAdded ? ' disabled' : '') + '>' + esc(lab) + '</button><button type="button" class="pp-more" data-pp="plan">+ Add more elements to your space</button>' +
-      '<p class="pp-mail">' + (S.propNo ? '<b>Proposal ' + esc(S.propNo) + '</b> — ' : '') + 'We email you this proposal, and it stays saved in <b>My account → Proposals</b>' + (S.propMail ? ' (sent to ' + esc(S.propMail) + ')' : '') + '.</p>';
+    var off = !(q && q.ok) || closed || needPin || noInst || needOk || (o.install && !/^\d{6}$/.test(o.pin || '')) || !!window.__cmLink;
+    upPaint(q);
+    var B = S.bk, paid = B && B.status === 'paid', bk = q && q.ok ? bkAmt(q.total) : 0;
+    var lab = paid ? '✓ Booked · ' + B.booking_no : window.__cmLink ? 'Talk to your designer to book' : closed ? 'Orders open soon' : !(q && q.ok) ? (q && q.error) || 'Choose your size' : needPin || (o.install && !/^\d{6}$/.test(o.pin || '')) ? 'Enter your pincode' : noInst ? 'Installation not available here — pick “Install it yourself”' : needOk ? 'Confirm your size above' : 'Book now · pay ' + rs(bk);
+    el.innerHTML = '<button type="button" class="mto-go" data-pp="book"' + (off && !paid ? ' disabled' : '') + '>' + esc(lab) + '</button><button type="button" class="pp-more" data-pp="plan">+ Add more elements to your space</button>' +
+      '<p class="pp-mail">' + (paid ? 'Booking <b>' + esc(B.booking_no) + '</b> is paid — our team calls you for the site visit.' : 'Booking amount ' + (q && q.ok ? rs(bk) + ' (' + (q.total >= 1000000 ? '10%, at least ₹2,00,000' : '10%') + ')' : '') + ' — you can pay more on the booking page. ') + (S.propNo ? ' <b>Proposal ' + esc(S.propNo) + '</b> stays saved in <b>My account → Proposals</b>.' : '') + '</p>';
     if (!noSave && q && q.ok) propSave();
-    if (bar) bar.innerHTML = '<div class="in"><div class="t">' + (q && q.ok ? 'Total incl. GST<b>' + rs(q.total) + '</b>' : 'Your pergola') + '</div><button type="button" data-pp="' + (S.propAdded ? 'cart' : off ? 'site' : 'cart') + '"' + (closed && !S.propAdded ? ' disabled' : '') + '>' + (S.propAdded ? 'View cart' : closed ? 'Orders open soon' : off ? 'Delivery & installation ↓' : 'Add to cart') + '</button></div>';
+    if (bar) bar.innerHTML = '<div class="in"><div class="t">' + (q && q.ok ? 'Total incl. GST<b>' + rs(q.total) + '</b>' : 'Your design') + '</div><button type="button" data-pp="' + (paid ? 'book' : off ? 'site' : 'book') + '"' + (closed && !paid ? ' disabled' : '') + '>' + (paid ? '✓ Booked' : closed ? 'Orders open soon' : off ? 'Delivery & installation ↓' : 'Book now · ' + rs(bk)) + '</button></div>';
+  }
+  function bkAmt(t) { t = Math.round(+t || 0); return t >= 1000000 ? Math.min(t, Math.max(Math.ceil(t * 0.10), 200000)) : Math.ceil(t * 0.10); }
+  // the proposal's payment terms + steps = the booking (10 / 40 / 40 / 10, like the plan proposal)
+  function bkFix(h) {
+    var T = '<section class="pp-s"><h2>Payment terms</h2><p class="sub">Book with the booking amount; the rest as your project moves</p><div class="pp-terms pp-t4"><div><b>10%</b><small>Booking — your project is booked (₹2,00,000 at least on ₹10 lakh+)</small></div><div><b>40%</b><small>Drawings approved</small></div><div><b>40%</b><small>Before dispatch</small></div><div><b>10%</b><small>Handover</small></div></div><p class="pp-note">Online (UPI, cards, netbanking) or bank transfer / UPI / cheque to our team. Price fixed for 7 days; the site visit after booking confirms the measurements.</p></section>';
+    h = h.replace(/<section class="pp-s"><h2>Payment terms<\/h2>[\s\S]*?<\/section>/, T);
+    return h.replace(/<div><b>Order<\/b>[\s\S]*?<\/div>/, '<div><b>Booking</b>Pay the booking amount — choices locked</div>');
+  }
+  async function bkLoad() { if (!S || !S.did || window.__cmLink) return; var id = S.id; try { var r = await authRpc('my_design_booking', { p_design: S.did }); if (S && S.id === id && r && r.id) { S.bk = r; paint(); } } catch (e) {} }
+  async function bkGo() {
+    if (!S || window.__cmLink) return; if (S.bk && S.bk.status === 'paid') { location.href = '/book/?b=' + S.bk.id; return; }
+    var x = PRODS[S.id], q = priceR(S.id, x.cz, S.o, PCT); if (!q || !q.ok) return;
+    if (!window.ASSIST && !(window.acToken && await window.acToken())) { if (window.acRequire) window.acRequire(function () { bkGo(); }, 'Sign in to book your project'); return; }
+    var btn = document.querySelector('#ppCta [data-pp="book"]'); if (btn) { btn.disabled = true; btn.textContent = 'Opening the booking page…'; }
+    try {
+      var b = propBody(); delete b._q;
+      if (!S.did) { var b0 = Object.assign({}, b); delete b0.pin; var r0 = await authRpc('design_save', { p_id: null, p: b0 }); if (r0 && r0.id) { S.did = r0.id; S.dname = r0.name; } }
+      if (!S.did) throw new Error('Could not save your design — please try again');
+      b.design_id = S.did; await authRpc('proposal_save', { p: b });
+      var ups = Object.keys(S.upOn || {}).map(function (k) { return S.upOn[k].lb; });
+      var r = await authRpc('design_book', { p_design: S.did, p: { total: Math.round(q.total), amount: bkAmt(q.total), brand: q.total >= 1000000 ? 'lifewall' : 'outrr', snap: { sku: S.id, cfg: cfgOf(S.o), upgrades: ups, total: Math.round(q.total), pin: S.o.pin || '' } } });
+      if (!r || !r.id) throw new Error('Could not start the booking — please try again');
+      try { if (window.otrack) otrack('design_book', { sku: S.id, total: Math.round(q.total) }); } catch (e) {}
+      location.href = '/book/?b=' + r.id;
+    } catch (e) { if (window.toast) toast(e.message || 'Could not start the booking'); paint(); }
+  }
+  // 568: "Your design" + upgrades — every pricier choice of this design, ticked = added (worked out with the local price engine)
+  var UPK = { glass: 'glasses', roof: 'roofs', height: 'heights', floor: 'floors', tracks: 'tracks', sdoor: 'sdoors' };
+  var UPL = { glass: 'Glass', roof: 'Roof', height: 'Height', floor: 'Floor', tracks: 'Sliding doors', sdoor: 'Solid doors' };
+  function upCands() {
+    var x = PRODS[S.id], m = x.cz, o = S.o, t0 = (price(m, o, PCT) || {}).total, out = [];
+    if (!(t0 > 0)) return out;
+    var tryIt = function (key, lb, sub, path, val) { var o2 = JSON.parse(JSON.stringify(o)); upSet(o2, path, val); var q2 = price(m, o2, PCT); if (q2 && q2.ok && q2.total - t0 > 50) out.push({ k: key, lb: lb, sub: sub, path: path, val: val, d: Math.round(q2.total - t0) }); };
+    if (m.unit === 'cabin') {
+      var c = m.cabin || {}, L = o.layout || {};
+      Object.keys(UPK).forEach(function (k) { var cur = L[k]; arr(c[UPK[k]]).forEach(function (op) { if (!op.name || op.name === cur || /no finish|client scope/i.test(op.name)) return; tryIt('l.' + k + '.' + op.name, UPL[k] + ': ' + op.name, '', ['layout', k], op.name); }); });
+      arr(c.items).forEach(function (it) { if (['zinc', 'ceiling'].indexOf(it.key) < 0 || num((L.items || {})[it.key]) > 0) return; tryIt('i.' + it.key, it.name.replace(/ \(.*\)$/, ''), '', ['layout', 'items', it.key], 1); });
+    } else {
+      arr(m.groups).forEach(function (g) { if (!g.name || /layout|mount|where|place|shape|seat depth|size|pieces/i.test(g.name)) return; var cur = (o.groups || {})[g.name] || (arr(g.options)[0] || {}).name;
+        arr(g.options).forEach(function (op) { if (!op.name || op.name === cur) return; tryIt('g.' + g.name + '.' + op.name, String(g.name).replace(/^(Finish|Extra) · /, '') + ': ' + String(op.name).split(' (')[0], '', ['groups', g.name], op.name); }); });
+      arr(m.addons).forEach(function (a) { var n = a.name || a; if (!n || arr(o.addons).indexOf(n) >= 0) return; tryIt('a.' + n, String(n).split(' (')[0], 'Add-on', ['addons', n], true); });
+      arr(m.materials).forEach(function (mt) { if (!mt.name || mt.name === o.material) return; tryIt('m.' + mt.name, ((m.labels && m.labels.material) || 'Material') + ': ' + mt.name, '', ['material'], mt.name); });
+    }
+    // per choice the two cheapest steps up; the whole list sorted by price
+    var seen = {}; out.sort(function (a, b) { return a.d - b.d; });
+    return out.filter(function (u) { var g = u.path.join('.'); seen[g] = (seen[g] || 0) + 1; return seen[g] <= 2; }).slice(0, 12);
+  }
+  function upGet(o, path) { var v = o; for (var i = 0; i < path.length - 1; i++) v = (v || {})[path[i]]; if (path[0] === 'addons') return arr(o.addons).indexOf(path[1]) >= 0; return (v || {})[path[path.length - 1]]; }
+  function upSet(o, path, val) {
+    if (path[0] === 'addons') { o.addons = arr(o.addons).filter(function (a) { return a !== path[1]; }); if (val) o.addons.push(path[1]); return; }
+    var v = o; for (var i = 0; i < path.length - 1; i++) { v[path[i]] = Object.assign({}, v[path[i]] || {}); v = v[path[i]]; }
+    if (val === undefined) delete v[path[path.length - 1]]; else v[path[path.length - 1]] = val;
+    if (path[0] === 'layout' && path[1] === 'height') delete o.layout.hclear;
+  }
+  function upPaint(q) {
+    var el = document.getElementById('ppUp'); if (!el || !S) return;
+    if (!(q && q.ok)) { el.innerHTML = ''; return; }
+    var key = S.id + JSON.stringify(cfgOf(S.o)) + JSON.stringify(Object.keys(S.upOn || {}));
+    if (S.upKey !== key) { S.upKey = key; S.upList = upCands(); }
+    var on = S.upOn || {}, ks = Object.keys(on), add = ks.reduce(function (a, k) { return a + (on[k].d || 0); }, 0), list = ks.map(function (k) { return on[k]; }).concat(S.upList.filter(function (u) { return !on[u.k] && !ks.some(function (k) { return on[k].path.join('.') === u.path.join('.'); }); }));
+    el.innerHTML = '<div class="up-yd"><div><span>Your design</span><b>' + rs(q.total - add) + '</b></div><div><span>Upgrades (' + ks.length + ')</span><b>' + (add ? '+ ' + rs(add) : '—') + '</b></div><div class="tt"><span>Total incl. GST</span><b>' + rs(q.total) + '</b></div></div>' +
+      (list.length ? '<h3 class="up-h">Upgrades for this design</h3><p class="up-sub">Tick one to add it to your design — the price above changes at once.</p>' + list.map(function (u) { var o2 = !!on[u.k]; return '<label class="up-r' + (o2 ? ' on' : '') + '"><input type="checkbox" data-up="' + esc(u.k) + '"' + (o2 ? ' checked' : '') + '><span><b>' + esc(u.lb) + '</b>' + (u.sub ? '<small>' + esc(u.sub) + '</small>' : '') + '</span><em>+ ' + rs(u.d) + '</em></label>'; }).join('') : '') +
+      '<div class="up-bk"><span>Booking amount</span><b>' + rs(bkAmt(q.total)) + '</b><small>' + (q.total >= 1000000 ? '10% of the total, ₹2,00,000 at least' : '10% of the total') + ' — pay more if you like on the booking page</small></div>';
+  }
+  function upToggle(k, onIt) {
+    S.upOn = S.upOn || {};
+    if (onIt) { var u = (S.upList || []).filter(function (z) { return z.k === k; })[0]; if (!u) return; Object.keys(S.upOn).forEach(function (k2) { if (S.upOn[k2].path.join('.') === u.path.join('.')) { upSet(S.o, S.upOn[k2].path, S.upOn[k2].prev); delete S.upOn[k2]; } });
+      u.prev = upGet(S.o, u.path); if (u.path[0] === 'layout' && u.path[1] === 'height') u.hc = (S.o.layout || {}).hclear; upSet(S.o, u.path, u.val); S.upOn[k] = u; }
+    else { var w = S.upOn[k]; if (!w) return; upSet(S.o, w.path, w.path[0] === 'addons' ? false : w.prev); if (w.hc != null) S.o.layout.hclear = w.hc; delete S.upOn[k]; }
+    if (PRODS[S.id].cz.unit === 'cabin' && S.o.layout) { try { cbSync(PRODS[S.id].cz.cabin, S.o.layout); } catch (e) {} }
+    paint(); try { czSave(); } catch (e) {}
   }
   function propClick(e) {
     var t = e.target.closest('[data-pp],[data-pinst]'); if (!t) return onClick(e); var a = t.getAttribute('data-pp');
@@ -5437,6 +5511,7 @@
     if (a === 'back') { window.mtoProposal(false); return isPg(S.id) ? window.pg3Open(true) : PRODS[S.id].cz.unit === 'cabin' ? window.cbStudio(true) : window.cuOpen(true); }
     if (a === 'plan') { window.mtoProposal(false); return window.mtoPlanFrom(); }
     if (a === 'site') { var st = document.getElementById('ppSite'); if (st) st.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    if (a === 'book') { bkGo(); return; }
     if (a === 'cart') { if (S.propAdded) { window.mtoProposal(false); try { openCart(); } catch (er) {} return; }
       var before = MC.length, k0 = S.editK; addM(false); if (MC.length > before || (k0 && !S.editK)) { S.propAdded = true; propSave({ carted: true }); } return paint(); }
   }
@@ -5444,7 +5519,7 @@
   // 283 team mode (admin Design studio / CRM pass): plans + designs save on the lead or in the Team library, never in a login
   var TMR = { design_save: function (a) { return ['sales_design_save', { p_id: a.p_id || null, p: a.p }]; }, my_proposals: function () { return ['sales_designs', {}]; },
     proposal_save: function (a) { return ['sales_design_save', { p_id: (a.p && a.p.design_id) || null, p: Object.assign({}, a.p, { mark: 'proposal' }) }]; },
-    design_log: function (a) { return ['design_log', a]; }, my_plans: function () { return ['sales_plans', {}]; }, plan_get: function (a) { return ['sales_plan_get', { p_id: a.p_id }]; } };
+    design_log: function (a) { return ['design_log', a]; }, design_book: function (a) { return ['design_book', a]; }, my_design_booking: function (a) { return ['my_design_booking', a]; }, my_plans: function () { return ['sales_plans', {}]; }, plan_get: function (a) { return ['sales_plan_get', { p_id: a.p_id }]; } };
   async function authRpc(fn, args) {
     var at = window.ASSIST && window.ASSIST.token, A = window.OUTRR_SUPA || {};
     if (at && TMR[fn]) { var m = TMR[fn](args || {}); m[1].p_token = at;
@@ -5835,7 +5910,7 @@
       arr(m.groups).filter(function (g) { return g.name && arr(g.options).length; }).map(function (g) { return row(g.name, String((o.groups || {})[g.name] || (arr(g.options)[0] || {}).name || '').split(' (')[0]); }).join('') + (arr(m.addons).length ? row('Add-ons', arr(o.addons).length ? o.addons.join(', ') : 'None') : '') +
       Object.keys(grp).map(function (g) { return '<h3>' + esc(g) + '</h3>' + grp[g].map(function (s) { return row(s.label, s.value); }).join(''); }).join('') +
       '<h3>Making &amp; installation</h3>' + row('Made in', (daysTxt(m.make_days) || '15–25 days') + ' after you approve the drawing') + row('Installation', m.install && m.install.offered ? (m.install.required ? 'Included — by your nearest outrr installer' : 'Your choice below — outrr installer or install yourself') : 'By you, with the fixing guide') + '</div></section>';
-    h += '<section class="pp-s pp-price"><h2>Price</h2><p class="sub">Incl. GST · delivery' + (m.install && m.install.offered ? ' and installation' : '') + ' for your pincode (enter it below)</p><div class="mto-sum lt" id="mtoSum"></div></section>' + lookProp();
+    h += '<section class="pp-s pp-price"><h2>Price</h2><p class="sub">Incl. GST · delivery' + (m.install && m.install.offered ? ' and installation' : '') + ' for your pincode (enter it below)</p><div class="mto-sum lt" id="mtoSum"></div><div class="pp-up" id="ppUp"></div></section>' + lookProp();
     if (parts.length) h += '<section class="pp-s"><h2>What goes into it</h2><p class="sub">Every part of your ' + esc(nm.toLowerCase()) + '</p><div class="pp-parts">' + parts.map(function (p) { var im = p.img || partImg(p.name + ' ' + p.spec); return '<div class="pp-part">' + (im ? '<img src="' + esc(im) + '" alt="" loading="lazy">' : '<i>' + esc(String(p.name).charAt(0)) + '</i>') + '<div><b>' + esc(p.name) + '</b>' + (p.brand ? '<small>' + esc(p.brand) + '</small>' : '') + '<small>' + esc(p.spec) + '</small></div></div>'; }).join('') + '</div></section>';
     var tech = rest.filter(function (s) { return /\d/.test(s.value); });
     if (tech.length) h += '<section class="pp-s"><h2>Technical specifications</h2><p class="sub">The numbers for your ' + esc(nm.toLowerCase()) + '</p><table class="pp-tech"><tr><th>Part</th><th>Specification</th><th></th></tr>' + tech.map(function (t) { var im = partImg(t.label + ' ' + t.value); return '<tr><td>' + esc(t.label) + '</td><td>' + esc(t.value) + '</td><td>' + (im ? '<img src="' + esc(im) + '" alt="" loading="lazy" style="width:52px;height:40px;object-fit:cover;border-radius:6px">' : '') + '</td></tr>'; }).join('') + '</table></section>';
