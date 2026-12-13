@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Customiser proposal demo</title>
+<meta name="claude:search" content="A demo of a single-product proposal page for a made-to-order glass cabin. It shows studio pictures, what the price includes, the customer's design with optional upgrades that change the total, a detailed line table and a book-now step with a booking amount. Looks like a branded quotation page in terracotta and charcoal.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--t:#C26445;--s:#EADCC8;--c:#2E2E2E;--o:#55634A;--bg:#FBF8F3;--ln:#E6DFD3;--mu:#6B655D}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--c);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Plus Jakarta Sans",Inter,sans-serif;line-height:1.1;margin:0}
+.w{max-width:1100px;margin:0 auto;padding:0 18px}
+button{font:inherit;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.demo{background:var(--o);color:#fff;font-size:13px;text-align:center;padding:6px 12px}
+.hd{background:var(--c);color:#fff}
+.hd .w{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:14px}
+.logo{font:800 30px "Plus Jakarta Sans";letter-spacing:-.5px}.logo small{display:block;font:600 9px Inter;letter-spacing:3px;opacity:.75;margin-top:-4px}
+.pno{font-size:13px;opacity:.8;text-align:right}
+.nav{position:sticky;top:0;z-index:5;background:var(--c);border-top:1px solid #444}
+.nav .w{display:flex;gap:4px;overflow-x:auto}
+.nav a{color:#ddd;text-decoration:none;padding:11px 14px;font-weight:600;font-size:14px;white-space:nowrap;border-bottom:3px solid transparent}
+.nav a.on{color:#fff;border-color:var(--t)}
+</style>
+<div class="demo">Demo of the new customiser proposal · real cabin design and today's prices, sample customer and pincode</div>
+<header class="hd"><div class="w"><div class="logo">outrr<small>BY LIFEWALL</small></div>
+<div class="pno">Proposal no. OD-24817<br>Valid till 21 Dec 2026</div></div></header>
+<nav class="nav"><div class="w"><a href="#design" class="on">Design</a><a href="#get">What you get</a><a href="#price">Price</a><a href="#details">Details</a><a href="#build">How we build</a></div></nav>
+
+<style>
+.ds{background:var(--c);color:#fff;padding:22px 0 30px}
+.ds h1{font-size:clamp(30px,5vw,48px)}.ds .sub{color:#d8cfc2;margin:8px 0 16px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}.chips span{background:#3d3b38;border-radius:20px;padding:5px 12px;font-size:13px}
+.ss{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;border-radius:16px;gap:0}
+.ss figure{flex:0 0 100%;scroll-snap-align:start;margin:0;position:relative}
+.ss img{width:100%;aspect-ratio:3/2;object-fit:cover;display:block}
+.ss figcaption{position:absolute;left:12px;bottom:12px;background:rgba(0,0,0,.6);padding:4px 10px;border-radius:12px;font-size:13px}
+.ssb{display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:10px}
+.ssb button{background:#3d3b38;color:#fff;border:0;border-radius:22px;width:44px;height:44px;font-size:18px}
+.dots{display:flex;gap:6px}.dots i{width:8px;height:8px;border-radius:50%;background:#666}.dots i.on{background:var(--t)}
+.act{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.act a{color:#fff;border:1px solid #666;border-radius:22px;padding:9px 14px;font-size:14px;text-decoration:none}
+</style>
+<section class="ds" id="design"><div class="w">
+<h1>Terrace Lounge cabin</h1>
+<p class="sub">Glass on the front, sliding doors, insulated roof. Made in our factory and installed in about 4 weeks.</p>
+<div class="chips"><span>28 × 14 ft · 392 sq ft</span><span>8′ 6″ clear height</span><span>Black frame</span><span>Pincode 110020</span></div>
+<div class="ss" id="ss">
+<figure><img src="day.jpg" alt="Cabin in daylight on a terrace"><figcaption>Day · 3D studio</figcaption></figure>
+<figure><img src="eve.jpg" alt="Cabin at sunset"><figcaption>Evening · 3D studio</figcaption></figure>
+<figure><img src="night.jpg" alt="Cabin lit at night"><figcaption>Night · 3D studio</figcaption></figure>
+</div>
+<div class="ssb"><button id="pv" aria-label="Previous picture">‹</button><div class="dots" id="dots"><i class="on"></i><i></i><i></i></div><button id="nx" aria-label="Next picture">›</button></div>
+<div class="act"><a href="#get">📷 See it in your space (camera)</a><a href="#get">🗺 Put it in my terrace plan</a><a href="#get">✎ Change the design</a></div>
+</div></section>
+
+<style>
+section.b{padding:34px 0}section.b h2{font-size:clamp(26px,4vw,36px);margin-bottom:6px}.lead{color:var(--mu);margin:0 0 18px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px}
+.card{background:#fff;border:1px solid var(--ln);border-radius:16px;padding:16px}
+.card .n{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--t);color:#fff;font-weight:700;font-size:13px;margin-bottom:8px}
+.card h3{font-size:18px;margin-bottom:6px}.card p{margin:0 0 10px;color:var(--mu);font-size:14px}
+.card .a{font-weight:700;font-size:18px}
+</style>
+<section class="b" id="get"><div class="w">
+<h2>What you get</h2><p class="lead">Every part of your cabin, with its price. Installation is included in each.</p>
+<div class="cards" id="cards"></div>
+</div></section>
+
+<style>
+.px{background:#fff;border-block:1px solid var(--ln)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:22px}@media(max-width:820px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.ydes{border:2px solid var(--c);border-radius:16px;padding:16px;margin-bottom:16px}
+.row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px dashed var(--ln)}.row:last-child{border:0}
+.up{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--ln);border-radius:14px;padding:12px 14px;margin-bottom:10px;background:var(--bg)}
+.up input{width:22px;height:22px;accent-color:var(--t);margin-top:2px;flex:none}
+.up .t{flex:1}.up b{display:block}.up small{color:var(--mu)}.up .d{font-weight:700;white-space:nowrap}
+.up.on{border-color:var(--t);background:#fbeee8}
+.tot{background:var(--c);color:#fff;border-radius:16px;padding:18px;position:sticky;top:60px}
+.tot .big{font:800 clamp(30px,5vw,40px) "Plus Jakarta Sans";margin:4px 0}
+.tot .l{display:flex;justify-content:space-between;font-size:14px;color:#ddd;padding:4px 0}
+.bk{background:#3d3b38;border-radius:12px;padding:12px;margin:12px 0}
+.btn{display:block;width:100%;background:var(--t);color:#fff;border:0;border-radius:26px;padding:14px;font-weight:700;font-size:16px}
+.note{font-size:13px;color:#bbb;margin-top:8px}
+</style>
+<section class="b px" id="price"><div class="w">
+<h2>Price</h2><p class="lead">Your design as you made it. Tick any upgrade to add it; the total changes at once.</p>
+<div class="grid2"><div>
+<div class="ydes"><h3 style="font-size:19px;margin-bottom:8px">Your design</h3><div id="yd"></div></div>
+<h3 style="font-size:19px;margin:6px 0 10px">Upgrades for this design</h3><div id="ups"></div>
+</div>
+<div><div class="tot" id="tot"></div></div></div>
+</div></section>
+
+<style>
+.tb{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden;font-size:14px}
+.tb th{background:var(--s);text-align:left;padding:9px 10px;font-size:12px;letter-spacing:.3px}
+.tb td{padding:9px 10px;border-top:1px solid var(--ln);vertical-align:top}.tb td.r,.tb th.r{text-align:right;white-space:nowrap}
+.tb tr.sub td{color:var(--mu);font-size:13px}.tb tr.up td{background:#fbeee8}
+.plan{background:#fff;border:1px solid var(--ln);border-radius:16px;padding:12px;margin-bottom:16px}
+</style>
+<section class="b" id="details"><div class="w">
+<h2>Details</h2><p class="lead">Line by line, like our estimates. Included items carry no separate price.</p>
+<div class="plan"><svg viewBox="-2 -3 32 20" width="100%" role="img" aria-label="Floor plan 28 by 14 feet">
+<rect x="0" y="0" width="28" height="14" fill="#F4EEE5" stroke="#2E2E2E" stroke-width=".3"/>
+<g stroke="#5AA6C8" stroke-width=".5"><line x1="0" y1="14" x2="4" y2="14"/><line x1="12" y1="14" x2="16" y2="14"/><line x1="24" y1="14" x2="28" y2="14"/><line x1="28" y1="4" x2="28" y2="12"/></g>
+<g stroke="#C26445" stroke-width=".7"><line x1="4" y1="14" x2="12" y2="14"/><line x1="16" y1="14" x2="24" y2="14"/></g>
+<rect x="0" y="14" width="28" height="1.5" fill="none" stroke="#999" stroke-width=".15" stroke-dasharray=".5 .4"/>
+<g font-size="1.1" fill="#2E2E2E" font-family="Inter"><text x="14" y="-1" text-anchor="middle">28 ft</text><text x="29.4" y="7" text-anchor="middle" transform="rotate(90 29.4 7)">14 ft</text><text x="14" y="7.5" text-anchor="middle" fill="#6B655D">Open room · 392 sq ft</text><text x="8" y="13.2" text-anchor="middle" font-size=".8" fill="#C26445">Sliding door</text><text x="20" y="13.2" text-anchor="middle" font-size=".8" fill="#C26445">Sliding door</text><text x="14" y="16.8" text-anchor="middle" font-size=".75" fill="#6B655D">Projection 1′ 6″ · front</text></g></svg></div>
+<div class="scroll"><table class="tb"><thead><tr><th>No</th><th>Item description</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Amount</th></tr></thead><tbody id="tbd"></tbody></table></div>
+</div></section>
+
+<style>
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px}
+.st{background:#fff;border:1px solid var(--ln);border-radius:14px;padding:14px}.st b{color:var(--t);font-size:13px}
+.st p{margin:4px 0 0;font-size:14px}
+.pay{display:flex;margin-top:16px;border-radius:12px;overflow:hidden;font-size:13px;color:#fff;font-weight:600}
+.pay div{padding:10px;text-align:center}
+.bar{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--ln);z-index:6}
+.bar .w{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-block:10px}
+.bar .btn{width:auto;padding:12px 22px}
+</style>
+<section class="b" id="build"><div class="w">
+<h2>How we build it</h2><p class="lead">From booking to handover, you follow every step on Flow.</p>
+<div class="steps">
+<div class="st"><b>1 · Booking</b><p>Pay the booking amount and accept the terms.</p></div>
+<div class="st"><b>2 · Site visit</b><p>Our team measures your terrace and checks the base.</p></div>
+<div class="st"><b>3 · Drawings</b><p>Final drawings for your OK before we cut steel.</p></div>
+<div class="st"><b>4 · Factory</b><p>Made in our factory, quality photos on Flow.</p></div>
+<div class="st"><b>5 · Install</b><p>Delivered, lifted and fixed in about 4 weeks.</p></div>
+</div>
+<div class="pay"><div style="flex:10;background:var(--t)">10% booking</div><div style="flex:40;background:#a85238">40% before production</div><div style="flex:40;background:var(--o)">40% on dispatch</div><div style="flex:10;background:var(--c)">10% on handover</div></div>
+</div></section>
+
+<div class="bar"><div class="w"><div><small style="color:var(--mu)">Booking amount</small><div style="font:800 22px 'Plus Jakarta Sans'" id="bbk"></div></div><button class="btn" id="bbtn">Book now</button></div></div>
+
+<style>
+.md{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;place-items:center;z-index:20;padding:16px}.md.on{display:grid}
+.mb{background:#fff;border-radius:18px;max-width:440px;width:100%;padding:20px;max-height:90vh;overflow:auto}
+.mb h3{font-size:22px;margin-bottom:4px}.mb ol{padding-left:20px}.mb li{margin:6px 0}
+.mb .x{float:right;border:0;background:var(--s);border-radius:20px;width:36px;height:36px}
+</style>
+<div class="md" id="md"><div class="mb"><button class="x" id="mx" aria-label="Close">✕</button>
+<h3>Booking page</h3><p style="color:var(--mu);margin-top:0">Opens the same booking page as the terrace planner (outrr.in/book).</p>
+<ol><li><b>Payment terms</b> · booking amount <span id="mbk"></span> (10% of the total)</li><li><b>Coupon</b> · if your designer gave you one</li><li><b>Your details</b> · name, address, GST optional</li><li><b>Pay</b> · online (Razorpay) or to our team with a code</li><li><b>Contract</b> · read and accept</li></ol>
+<p style="font-size:14px">After payment: CRM lead won, project made in Flow, site visit booked. Upgrades you ticked go in the booking.</p></div></div>
+
+<script>
+{
+const f=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+const parts=[
+ {n:1,h:'Shell and roof',p:'MS base frame on rubber pads, 18 mm cement board floor, insulated PUF roof.',a:427280},
+ {n:2,h:'Walls, glass and doors',p:'Aerocon 75 mm walls, 5 fixed glass panels, 2 sliding glass doors 8 ft, 8 mm toughened glass.',a:440640},
+ {n:3,h:'Front projection',p:'1′ 6″ roof out on the front, straight rafters, polycarbonate top, lights.',a:29400},
+ {n:4,h:'Floor finish',p:'Vinyl flooring, oak look.',a:23520},
+ {n:5,h:'Delivery and lifting',p:'To pincode 110020, ground to terrace.',a:22071}];
+const base=parts.reduce((s,x)=>s+x.a,0);
+const ups=[
+ {k:'dgu',h:'Double glazed glass (DGU 6+12+6)',s:'Keeps heat and noise out, cooler in summer',a:107100,ln:'DGU 6+12+6 instead of 8 mm toughened · 5 panels + 2 doors'},
+ {k:'h10',h:'10 ft clear height',s:'Feels bigger, room for a false ceiling',a:94995,ln:'Clear height 8′ 6″ → 10 ft (walls, glass, frame)'},
+ {k:'cei',h:'False ceiling with LED',s:'PVC grid with warm LED panels',a:47040,ln:'False ceiling PVC grid · 392 sq ft × ₹120'},
+ {k:'wood',h:'Wooden planks floor',s:'Laminate planks instead of vinyl',a:23520,ln:'Wooden planks (laminate) · 392 sq ft'},
+ {k:'puf',h:'PUF roof 60 mm',s:'Thicker insulation on the roof',a:17640,ln:'PUF roof 60 mm instead of 40 mm · 392 sq ft × ₹45'},
+ {k:'zinc',h:'Zinc primer under the powder coat',s:'Extra rust protection for the steel frame',a:15680,ln:'Zinc primer (MS frame) · 392 sq ft × ₹40'},
+ {k:'t3',h:'3-track sliding doors',s:'Opens two-thirds of the doorway',a:14000,ln:'Sliding doors 2-track → 3-track · 2 nos'},
+ {k:'gut',h:'Rain gutter',s:'Along the front, with downpipe',a:12600,ln:'Rain gutter · 28 rft × ₹450'}];
+const on=new Set();
+document.getElementById('cards').innerHTML=parts.map(x=>`<div class="card"><div class="n">${x.n}</div><h3>${x.h}</h3><p>${x.p}</p><div class="a">${f(x.a)}</div></div>`).join('');
+document.getElementById('yd').innerHTML=parts.map(x=>`<div class="row"><span>${x.n} · ${x.h}</span><b>${f(x.a)}</b></div>`).join('');
+document.getElementById('ups').innerHTML=ups.map(u=>`<label class="up" id="u-${u.k}"><input type="checkbox" data-k="${u.k}"><span class="t"><b>${u.h}</b><small>${u.s}</small></span><span class="d">+ ${f(u.a)}</span></label>`).join('');
+const L=[['Hybrid shell 28 × 14 ft · PUF roof (insulated) 40 mm','392','sq ft','1,090',427280,1],['MS base frame 50 × 50 × 2.5 mm, powder coated','392','sq ft','',0],['18 mm cement fibre board floor','392','sq ft','',0],['Walls · 22 bays: wall × 13, fixed glass × 5, sliding glass door 8 ft × 2','22','bays','',440640,1],['Aerocon 75 mm wall panels','13','bays','',0],['8 mm toughened clear glass, black aluminium frame','7','panels','',0],['Pergola projection 1′ 6″ · front · polycarbonate top · lights','28','rft','1,050',29400,1],['Floor finish · vinyl flooring','392','sq ft','60',23520,1],['Delivery and lifting · pincode 110020','1','lot','',22071,1],['Installation','1','lot','',0]];
+const draw=()=>{
+ let i=0,j=0,html='';
+ for(const r of L){ if(r[5]){i++;j=0;html+=`<tr><td>${i}</td><td><b>${r[0]}</b></td><td class="r">${r[1]} ${r[2]}</td><td class="r">${r[3]?'₹'+r[3]:''}</td><td class="r">${f(r[4])}</td></tr>`}else{j++;html+=`<tr class="sub"><td>${i}.${j}</td><td>${r[0]}</td><td class="r">${r[1]} ${r[2]}</td><td class="r"></td><td class="r">Included</td></tr>`}}
+ for(const u of ups) if(on.has(u.k)){i++;html+=`<tr class="up"><td>${i}</td><td><b>Upgrade · ${u.ln}</b></td><td class="r">1 lot</td><td class="r"></td><td class="r">${f(u.a)}</td></tr>`}
+ const ua=ups.filter(u=>on.has(u.k)).reduce((s,u)=>s+u.a,0),tot=base+ua,bk=Math.ceil(tot*.1);
+ html+=`<tr><td></td><td><b>Total</b> <small style="color:var(--mu)">+ GST as applicable</small></td><td></td><td></td><td class="r"><b>${f(tot)}</b></td></tr>`;
+ document.getElementById('tbd').innerHTML=html;
+ document.getElementById('tot').innerHTML=`<div style="font-size:14px;color:#ddd">Total for your cabin</div><div class="big">${f(tot)}</div><div class="l"><span>Your design</span><span>${f(base)}</span></div><div class="l"><span>Upgrades (${on.size})</span><span>${ua?'+ '+f(ua):'—'}</span></div><div class="l"><span>GST</span><span>as applicable</span></div><div class="bk"><div style="font-size:13px;color:#ccc">Booking amount · 10%</div><div style="font:800 24px 'Plus Jakarta Sans'">${f(bk)}</div></div><button class="btn" data-book>Book now · pay ${f(bk)}</button><div class="note">Price fixed for 7 days. Site visit after booking; the final drawing is made to your terrace.</div>`;
+ document.getElementById('bbk').textContent=f(bk);document.getElementById('mbk').textContent=f(bk);
+ for(const u of ups) document.getElementById('u-'+u.k).classList.toggle('on',on.has(u.k));
+};
+document.getElementById('ups').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;e.target.checked?on.add(k):on.delete(k);draw()});
+const md=document.getElementById('md');
+document.addEventListener('click',e=>{if(e.target.closest('[data-book]')||e.target.id==='bbtn')md.classList.add('on');if(e.target.id==='mx'||e.target===md)md.classList.remove('on')});
+draw();
+const ss=document.getElementById('ss'),dots=[...document.querySelectorAll('#dots i')];
+const go=d=>{const i=Math.round(ss.scrollLeft/ss.clientWidth);ss.scrollTo({left:(Math.max(0,Math.min(2,i+d)))*ss.clientWidth,behavior:'smooth'})};
+document.getElementById('pv').onclick=()=>go(-1);document.getElementById('nx').onclick=()=>go(1);
+ss.addEventListener('scroll',()=>{const i=Math.round(ss.scrollLeft/ss.clientWidth);dots.forEach((d,k)=>d.classList.toggle('on',k===i))});
+const navs=[...document.querySelectorAll('.nav a')],secs=navs.map(a=>document.querySelector(a.getAttribute('href')));
+const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){const i=secs.indexOf(e.target);navs.forEach((a,k)=>a.classList.toggle('on',k===i))}},{rootMargin:'-40% 0px -55% 0px'});
+secs.forEach(s=>io.observe(s));
+}
+</script>
+</body></html>
