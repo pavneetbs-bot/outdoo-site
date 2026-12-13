@@ -671,7 +671,7 @@
     const f = h.match(/^#payfirst=([0-9a-f-]{36})/i)   // 186: payment link for an order placed by our sales team
     if (f && window.outrrPay) setTimeout(() => outrrPay(f[1], () => { history.replaceState(null, '', location.pathname); alert('Thank you! Your payment is received and your order is confirmed.') }, w => alert(w)), 400)
     const k = h.match(/^#paybook=([0-9a-f-]{36})/i)   // 275: booking amount link from our sales team
-    if (k && window.outrrPayBook) setTimeout(() => outrrPayBook(k[1], () => { history.replaceState(null, '', location.pathname); alert('Thank you! Your booking is confirmed — our team will call you to fix the site visit.') }, w => alert(w)), 400)
+    if (k) location.replace('/book/?b=' + k[1])   /* 564: old #paybook links open the booking page */
     const b = h.match(/^#paybal=([0-9a-f-]{36})/i)   // 122: balance link from the email
     if (b && window.outrrPay) setTimeout(() => outrrPay(b[1], () => { history.replaceState(null, '', location.pathname); alert('Thank you! The balance is paid and your order will be dispatched.') }, w => alert(w), 'balance'), 400)
   }
