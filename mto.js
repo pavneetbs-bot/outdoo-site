@@ -5424,10 +5424,10 @@
   function propCta(q, noSave) {   /* 568 (owner): a design's proposal is booked like a plan proposal — booking page, no cart */
     var el = document.getElementById('ppCta'), bar = document.getElementById('ppBar'); if (!el || !S) return; var x = PRODS[S.id], o = S.o;
     var cab = x.cz.unit === 'cabin', closed = x.oo === false, needPin = q && q.ok && (cab ? !(q.install && q.install.available) : q.delivery && q.delivery.fee == null), noInst = q && q.ok && o.install && q.install && !q.install.available && /^\d{6}$/.test(o.pin || ''), needOk = !o.drawing && !o.size_ok && x.cz.drawing !== 'always';
-    var off = !(q && q.ok) || closed || needPin || noInst || needOk || (o.install && !/^\d{6}$/.test(o.pin || '')) || !!window.__cmLink;
+    var off = !(q && q.ok) || needPin || noInst || needOk || (o.install && !/^\d{6}$/.test(o.pin || '')) || !!window.__cmLink;
     upPaint(q);
     var B = S.bk, paid = B && B.status === 'paid', bk = q && q.ok ? bkAmt(q.total) : 0;
-    var lab = paid ? '✓ Booked · ' + B.booking_no : window.__cmLink ? 'Talk to your designer to book' : closed ? 'Orders open soon' : !(q && q.ok) ? (q && q.error) || 'Choose your size' : needPin || (o.install && !/^\d{6}$/.test(o.pin || '')) ? 'Enter your pincode' : noInst ? 'Installation not available here — pick “Install it yourself”' : needOk ? 'Confirm your size above' : 'Book now · pay ' + rs(bk);
+    var lab = paid ? '✓ Booked · ' + B.booking_no : window.__cmLink ? 'Talk to your designer to book' : !(q && q.ok) ? (q && q.error) || 'Choose your size' : needPin || (o.install && !/^\d{6}$/.test(o.pin || '')) ? 'Enter your pincode' : noInst ? 'Installation not available here — pick “Install it yourself”' : needOk ? 'Confirm your size above' : 'Book now · pay ' + rs(bk);
     el.innerHTML = '<button type="button" class="mto-go" data-pp="book"' + (off && !paid ? ' disabled' : '') + '>' + esc(lab) + '</button><button type="button" class="pp-more" data-pp="plan">+ Add more elements to your space</button>' +
       '<p class="pp-mail">' + (paid ? 'Booking <b>' + esc(B.booking_no) + '</b> is paid — our team calls you for the site visit.' : 'Booking amount ' + (q && q.ok ? rs(bk) + ' (' + (q.total >= 1000000 ? '10%, at least ₹2,00,000' : '10%') + ')' : '') + ' — you can pay more on the booking page. ') + (S.propNo ? ' <b>Proposal ' + esc(S.propNo) + '</b> stays saved in <b>My account → Proposals</b>.' : '') + '</p>';
     if (!noSave && q && q.ok) propSave();
@@ -5460,6 +5460,7 @@
   }
   // 568: "Your design" + upgrades — every pricier choice of this design, ticked = added (worked out with the local price engine)
   var UPK = { glass: 'glasses', roof: 'roofs', height: 'heights', floor: 'floors', tracks: 'tracks', sdoor: 'sdoors' };
+  var UPOK = { glass: /DGU|security|laminated/i, roof: /60 mm|glass/i, height: /10 ft/i, floor: /wood|plank/i, tracks: /./, sdoor: /./ };
   var UPL = { glass: 'Glass', roof: 'Roof', height: 'Height', floor: 'Floor', tracks: 'Sliding doors', sdoor: 'Solid doors' };
   function upCands() {
     var x = PRODS[S.id], m = x.cz, o = S.o, t0 = (price(m, o, PCT) || {}).total, out = [];
@@ -5467,7 +5468,7 @@
     var tryIt = function (key, lb, sub, path, val) { var o2 = JSON.parse(JSON.stringify(o)); upSet(o2, path, val); var q2 = price(m, o2, PCT); if (q2 && q2.ok && q2.total - t0 > 50) out.push({ k: key, lb: lb, sub: sub, path: path, val: val, d: Math.round(q2.total - t0) }); };
     if (m.unit === 'cabin') {
       var c = m.cabin || {}, L = o.layout || {};
-      Object.keys(UPK).forEach(function (k) { var cur = L[k]; arr(c[UPK[k]]).forEach(function (op) { if (!op.name || op.name === cur || /no finish|client scope/i.test(op.name)) return; tryIt('l.' + k + '.' + op.name, UPL[k] + ': ' + op.name, '', ['layout', k], op.name); }); });
+      Object.keys(UPK).forEach(function (k) { var cur = L[k]; arr(c[UPK[k]]).forEach(function (op) { if (!op.name || op.name === cur || !UPOK[k].test(op.name)) return; tryIt('l.' + k + '.' + op.name, UPL[k] + ': ' + op.name, '', ['layout', k], op.name); }); });
       arr(c.items).forEach(function (it) { if (['zinc', 'ceiling'].indexOf(it.key) < 0 || num((L.items || {})[it.key]) > 0) return; tryIt('i.' + it.key, it.name.replace(/ \(.*\)$/, ''), '', ['layout', 'items', it.key], 1); });
     } else {
       arr(m.groups).forEach(function (g) { if (!g.name || /layout|mount|where|place|shape|seat depth|size|pieces/i.test(g.name)) return; var cur = (o.groups || {})[g.name] || (arr(g.options)[0] || {}).name;
