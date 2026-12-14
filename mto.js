@@ -2529,6 +2529,18 @@
     [/corten|patina|rust/i, 'corten'], [/stone|cladding|marble/i, 'stone'], [/frp|fibreglass|fiberglass/i, 'frp'], [/pump|nozzle/i, 'pump'], [/bamboo/i, 'bamboo']];
   var NOT_PART = /open area|shown|^heights?$|^widths?$|^sizes?$|detail|options|weight|clear height/i;
   var PART_GROUPS = /^(construction|build|structure|finish|mounting|fittings|pots|design|materials?|frame|roof|walls?|doors?|what's included)$/i, PART_LABEL = /^(walls?|roof|floor|frame|lighting|lights|electrical|doors?|windows?|glass|pergola projection|posts|panels?|panel frame|top|body|cladding|hardware|base|deck|cushions?|fabric|materials?|structure)$/i;
+  /* 573: a cabin's parts = its own price lines (what the customer picked); spec rows about a feature it doesn't have are left out */
+  var CAB_FEAT = [/glass|glazing|dgu|laminated/i, /window/i, /door/i, /projection|chajja/i, /gutter/i, /false ceiling/i, /solar/i, /\bdeck\b/i, /mesh/i, /washroom|toilet|\bwc\b|shower|sanitary/i, /pantry|kitchen|chimney/i, /partition/i, /curtain|blind/i, /wallpaper/i, /wardrobe|cabinet|bookshelf|tv unit/i, /wing|cut corner/i];
+  function cabSel(m, o) { var r = null; try { r = cabin(m.cabin, o.layout); } catch (e) {} if (!r || !r.ok) return null;
+    var parts = [], txt = [], gl = arr(r.lines).some(function (l) { return !/^Spec: /.test(l.name) && /glass|slid|fold|window/i.test(l.name); });
+    arr(r.lines).forEach(function (l) { var nm = String(l.name || ''); if (/^Spec: /.test(nm)) { nm.slice(6).split(', ').forEach(function (t) { if (t && (gl || !/toughened|glass|dgu|laminated|glaz|frame/i.test(t))) { parts.push({ name: t, spec: 'Specification' }); txt.push(t); } }); return; }
+      txt.push(nm);
+      if (!(+l.amount > 0)) return; var p = nm.split(' · '), n0 = p[0].replace(/ × \d+$/, ''), sp = p.slice(1).join(' · '), mq = sp.match(/^([\d.]+) sq ft( at .*)$/), same = mq && parts.filter(function (x) { return x.name === n0 && x._q != null && x._r === mq[2]; })[0];
+      if (same) { same._q += +mq[1]; same.spec = (Math.round(same._q * 10) / 10) + ' sq ft' + mq[2]; return; }   /* the same opening type on several walls = one part */
+      parts.push(mq ? { name: n0, spec: sp, _q: +mq[1], _r: mq[2] } : { name: n0, spec: sp }); });
+    return { parts: parts, txt: txt.join(' | ') };
+  }
+  function cabHas(txt, row) { for (var i = 0; i < CAB_FEAT.length; i++) if (CAB_FEAT[i].test(row) && !CAB_FEAT[i].test(txt)) return false; return true; }
   function isPart(sp) { return (PART_GROUPS.test(String(sp.group || '').trim()) || PART_LABEL.test(String(sp.label || '').trim())) && !NOT_PART.test(sp.label); }
   function partImg(t) { for (var i = 0; i < PART_RE.length; i++) if (PART_RE[i][0].test(t) && PART_IMG[PART_RE[i][1]]) return PART_IMG[PART_RE[i][1]]; return ''; }
   // 177: thin line icons for the order steps, picked from each step's title
@@ -3239,7 +3251,7 @@
   };
   // 193j: things around the cabin / pergola in the designers — the planner's own things and rules (planner.js api) on a plan { site, items }; the design itself is the item marked _me
   var AR = { m: null, st: 0 };
-  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=656').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
+  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=657').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
   function arRe() { try { if (S && isPg(S.id)) p3Draw(); else mount3d(); } catch (e) {} }
   function arOn() { return !!(S && S.site && S.site.kind === 'terrace' && S.o && (isPg(S.id) || (S.studio && PRODS[S.id] && PRODS[S.id].cz.unit === 'cabin'))); }
   function arPlan() {
@@ -5322,7 +5334,8 @@
     add('Finish', wood ? 'Zinc primer + powder coat, wood-look finish' : 'Zinc primer + oven-baked powder coat · ' + (o.colour || 'black'), 'powder coat');
     add('Base plates & anchors', 'MS base plates with chemical anchors (terrace) or RCC footings (lawn)', 'anchor', sp.posts + ' sets');
     add('Bolts & fixings', 'SS / GI bolts, washers and brackets — every part pre-drilled and numbered', 'ss bolt');
-    arr(m.specs).filter(function (s) { return /light/i.test(s.label); }).forEach(function (s) { add('Lighting', s.value, 'led strip light'); });
+    var lit = arr(o.addons).concat(Object.keys(o.groups || {}).map(function (k) { return k + ' ' + o.groups[k]; })).some(function (a) { return /light|led/i.test(a) && !/no light/i.test(a); });   /* 573: lighting only when the customer picked it */
+    if (lit) arr(m.specs).filter(function (s) { return /light/i.test(s.label); }).forEach(function (s) { add('Lighting', s.value, 'led strip light'); });
     arr(o.addons).forEach(function (a) { add(a, 'Add-on', a); });
     return out;
   }
@@ -5439,7 +5452,7 @@
   function brKeys(id, x, o) { var k = (isCab(id) ? 'cabin' : isPg(id) ? 'pergola' : BRCOL[x.col] || 'bench').split(' '), tx = JSON.stringify(cfgOf(o || {}) || {}).toLowerCase() + ' ' + String(x.n || '').toLowerCase();
     if (/\bled\b|light|lamp|glow/.test(tx)) k.push('lt_'); if (isCab(id) && /wash|toilet|wc\b|shower/.test(JSON.stringify((o && o.layout) || (x.cz && x.cz.cabin && x.cz.cabin.layout) || {}).toLowerCase())) k.push('wroom'); return k; }
   function brFill() { var el = document.getElementById('ppBrands'); if (!el || !S) return; var id = S.id, x = PRODS[id]; if (!x) return;
-    new Function('u', 'return import(u)')('/proposal.js?v=92').then(function (m) { var el2 = document.getElementById('ppBrands'); if (!el2 || !S || S.id !== id || !m.brandGroups) return;
+    new Function('u', 'return import(u)')('/proposal.js?v=93').then(function (m) { var el2 = document.getElementById('ppBrands'); if (!el2 || !S || S.id !== id || !m.brandGroups) return;
       var g = m.brandGroups(brKeys(id, x, S.o)), tx = JSON.stringify(cfgOf(S.o) || {}).toLowerCase(); if (/glass/.test(tx) && !/no glass/.test(tx)) g.add('glass'); if (/alumin/.test(tx)) g.add('alu');
       var h = m.brandsHtml(m.brandList(g), '', true); if (!h) return;
       if (!document.getElementById('brCss')) { var st = document.createElement('style'); st.id = 'brCss'; st.textContent = m.BRAND_CSS + '#ppBrands .pq-sbt{font-size:12px;color:#8A7F73;margin:6px 0 0}'; document.head.appendChild(st); }
@@ -5910,6 +5923,7 @@
     var mats = arr(m.materials).filter(function (y) { return y.name; }), mat = mats.filter(function (y) { return y.name === o.material; })[0] || mats[0], szT = sizeTxt(m, o);
     var row = function (a, b) { return b ? '<div><span>' + esc(a) + '</span><b>' + esc(b) + '</b></div>' : ''; };
     var specs = arr(m.specs).filter(function (s) { return s && s.label && s.value && !/^installation$/i.test(s.label); }), parts = arr(m.parts).length ? arr(m.parts) : specs.filter(isPart).map(function (s) { return { name: s.label, spec: s.value }; }), rest = arr(m.parts).length ? specs : specs.filter(function (s) { return !isPart(s); });
+    if (cab) { var cs = cabSel(m, o); if (cs) { parts = cs.parts; specs = specs.filter(function (s) { return cabHas(cs.txt, s.label + ' ' + s.value); }); rest = specs.filter(function (s) { return !isPart(s); }); } }   /* 573 (owner): only what this customer picked — no glass doors / windows / projection they didn't choose */
     var h = '<div class="pp-hd"><button type="button" data-pp="back">← Change ' + (cab ? 'in 3D' : 'choices') + '</button><b>' + (window.__cmLink && window.__cmLink.what === 'design' ? 'Your design · ' : 'Your proposal · ') + esc(nm) + '</b><button type="button" data-pp="close" aria-label="Close">✕</button></div><div class="pp-bd"><div class="pp-w">';
     h += '<section class="pp-s pp-top"><h1>' + esc(nm) + '</h1><div class="meta">' + esc([szT, o.colour, mat && mats.length > 1 ? mat.name : ''].filter(Boolean).join(' · ')) + ' · ' + esc(today) + ' · SKU ' + esc(S.id) + ' · outrr in-house design</div>' +
       '<div class="pp-pics' + (S.snap && cab ? '' : ' one') + '">' + (S.snap && cab ? '<figure><img src="' + S.snap + '" alt="Your design in 3D"><figcaption>Your design (3D)</figcaption></figure>' : '') + '<figure><img src="' + esc(refPhoto(x)) + '" alt="' + esc(x.alt || nm) + '"><figcaption>' + esc(nm) + ' (reference photo' + (cab ? ', for the look' : ' — made to your size and finish') + ')</figcaption></figure></div></section>';
@@ -5917,7 +5931,7 @@
     if (dw) h += '<section class="pp-s"><h2>' + (cab ? 'Plan &amp; views' : 'Drawing') + '</h2><p class="sub">Your size, in feet. The maker sends the full working drawing for your approval before making starts.</p><div class="pp-dws' + (cab ? '' : ' one') + '">' + dw + '</div><p class="pp-note">Indicative drawing — confirmed on the approval drawing after a site check.</p></section>';
     var grp = {}; rest.forEach(function (s) { var g = s.group || 'Details'; (grp[g] = grp[g] || []).push(s); });
     h += '<section class="pp-s"><h2>Specifications</h2><p class="sub">Everything you chose, in one place</p><div class="pp-spec"><h3>Design</h3>' + row('Design', nm) + row('SKU', S.id) + row('Designed by', 'outrr (in-house design)') + row('Made by', 'A verified outrr factory partner') +
-      '<h3>Your choices</h3>' + row('Size', szT) + (cab ? (function () { var q0 = null; try { q0 = price(m, o, PCT); } catch (e) {} return q0 && q0.ok ? arr(q0.addons).filter(function (a) { return a.name && a.name !== 'Layout'; }).map(function (a) { return row('Includes', a.name); }).join('') : ''; })() : row((m.labels && m.labels.material) || 'Finish', mat && mat.name)) + row((m.labels && m.labels.colour) || 'Colour', o.colour) +
+      '<h3>Your choices</h3>' + row('Size', szT) + (cab ? (function () { var q0 = null; try { q0 = price(m, o, PCT); } catch (e) {} return q0 && q0.ok ? arr(q0.addons).filter(function (a) { return a.name && a.name !== 'Layout' && !/^(Wall left out|Existing wall used)/.test(a.name); }).map(function (a) { return row('Includes', a.name); }).join('') : ''; })() : row((m.labels && m.labels.material) || 'Finish', mat && mat.name)) + row((m.labels && m.labels.colour) || 'Colour', o.colour) +
       arr(m.groups).filter(function (g) { return g.name && arr(g.options).length; }).map(function (g) { return row(g.name, String((o.groups || {})[g.name] || (arr(g.options)[0] || {}).name || '').split(' (')[0]); }).join('') + (arr(m.addons).length ? row('Add-ons', arr(o.addons).length ? o.addons.join(', ') : 'None') : '') +
       Object.keys(grp).map(function (g) { return '<h3>' + esc(g) + '</h3>' + grp[g].map(function (s) { return row(s.label, s.value); }).join(''); }).join('') +
       '<h3>Making &amp; installation</h3>' + row('Made in', (daysTxt(m.make_days) || '15–25 days') + ' after you approve the drawing') + row('Installation', m.install && m.install.offered ? (m.install.required ? 'Included — by your nearest outrr installer' : 'Your choice below — outrr installer or install yourself') : 'By you, with the fixing guide') + '</div></section>';
