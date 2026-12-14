@@ -153,7 +153,7 @@
     if (bwA > 0.5) { bwA = Math.round(bwA * 10) / 10; a2 = rnd(bwA * aer9); lines.push({ name: 'Aerocon infill above the existing wall · ' + bwA + ' sq ft at ₹' + Math.round(aer9).toLocaleString('en-IN') + ' / sq ft', amount: a2 }); total += a2; }
     if (wa > 0) { wa = Math.round(wa * 100) / 100; a2 = rnd(wa * wra); lines.push({ name: 'Windows · ' + wa + ' sq ft at ₹' + wra.toLocaleString('en-IN') + ' / sq ft', amount: a2 }); total += a2; }
     if (lay._sub !== '1') { var opC = 0, mA = 0, mK = '', pX = 0; arr(lay.wins).forEach(function (w9) { if (!isObj(w9)) return; var ct9 = cbOpCat(w9), t9 = cbWinType(c, cbOpKey(w9)), q9 = Math.min(Math.max(dv(w9.w, 3), 1), 40) * Math.min(Math.max(ct9 === 'g' ? Hc9 : dv(w9.h, 3.5), 1), 12), a9 = rnd(q9 * num(t9.rate));   /* 295 / 520 (owner): windows, glass and doors anywhere, by type (= _mto_cabin) */
-      if (a9 > 0) { lines.push({ name: t9.name + ' · ' + (Math.round(q9 * 100) / 100) + ' sq ft at ₹' + num(t9.rate).toLocaleString('en-IN') + ' / sq ft', amount: a9 }); total += a9; }
+      if (a9 > 0) { lines.push({ name: t9.name + ' · ' + (Math.round(q9 * 100) / 100) + ' sq ft at ₹' + num(t9.rate).toLocaleString('en-IN') + ' / sq ft', amount: a9, k: 'op', side: w9.side, ct: ct9 }); total += a9; }
       if (ct9 !== 'w') { opC += q9; var np9 = ct9 === 'g' ? cbOpPanels(w9) : w9.t === 'd2' ? 2 : 1; pX += np9 * ((num(frm && frm.extra) || 0) + (ct9 === 'g' || w9.m === 'g' ? num(gls && gls.extra) || 0 : num(sdr && sdr.extra) || 0)); }
       if (w9.mesh === 'pleat' || w9.mesh === 'roll') { mA += q9; mK = mK || w9.mesh; } });
       if (opC > 0) { opC = Math.round(opC * 100) / 100; a2 = -rnd(opC * ((num(pf9 && pf9.price) || 7820) + (num(pnl && pnl.extra) || 0)) / (bay * 8.5) * (1 + (num(hgt && hgt.walls_pct) || 0) / 100)); lines.push({ name: 'Wall left out where the glass / doors are · ' + opC + ' sq ft', amount: a2 }); total += a2; }
@@ -208,7 +208,7 @@
       if (qv == null || qv < 0 || qv !== Math.floor(qv) || qv > (cbBigOn() ? Math.max(dv(it.max, 100) * 4, 1000) : dv(it.max, 100))) return { ok: false, error: 'Check the quantity of ' + String(it.name).toLowerCase() };
       if (qv === 0) continue;
       var ic = it.key === 'ceiling' && ceilT, amt = it.unit === 'floor' ? rnd((ic ? num(ceilT.rate) || 0 : num(it.price) || 0) * fl) : rnd((num(it.price) || 0) * qv);
-      lines.push({ name: (ic ? 'False ceiling — ' + ceilT.name + ' with LED (whole floor)' : it.name) + (it.unit === 'floor' ? '' : it.unit === 'rft' ? ' · ' + qv + ' ft' : it.unit === 'wall_sqft' ? ' · ' + qv + ' sq ft' : ' × ' + qv), amount: amt });
+      lines.push({ name: (ic ? 'False ceiling — ' + ceilT.name + ' with LED (whole floor)' : it.name) + (it.unit === 'floor' ? '' : it.unit === 'rft' ? ' · ' + qv + ' ft' : it.unit === 'wall_sqft' ? ' · ' + qv + ' sq ft' : ' × ' + qv), amount: amt, k: it.key });
       items[it.key] = qv; total += amt;
     }
     // 157: where things sit inside (drag and drop) — kept for the drawing, not priced
@@ -3251,7 +3251,7 @@
   };
   // 193j: things around the cabin / pergola in the designers — the planner's own things and rules (planner.js api) on a plan { site, items }; the design itself is the item marked _me
   var AR = { m: null, st: 0 };
-  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=658').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
+  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=659').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
   function arRe() { try { if (S && isPg(S.id)) p3Draw(); else mount3d(); } catch (e) {} }
   function arOn() { return !!(S && S.site && S.site.kind === 'terrace' && S.o && (isPg(S.id) || (S.studio && PRODS[S.id] && PRODS[S.id].cz.unit === 'cabin'))); }
   function arPlan() {
@@ -5462,7 +5462,7 @@
   function brKeys(id, x, o) { var k = (isCab(id) ? 'cabin' : isPg(id) ? 'pergola' : BRCOL[x.col] || 'bench').split(' '), tx = JSON.stringify(cfgOf(o || {}) || {}).toLowerCase() + ' ' + String(x.n || '').toLowerCase();
     if (/\bled\b|light|lamp|glow/.test(tx)) k.push('lt_'); if (isCab(id) && /wash|toilet|wc\b|shower/.test(JSON.stringify((o && o.layout) || (x.cz && x.cz.cabin && x.cz.cabin.layout) || {}).toLowerCase())) k.push('wroom'); return k; }
   function brFill() { var el = document.getElementById('ppBrands'); if (!el || !S) return; var id = S.id, x = PRODS[id]; if (!x) return;
-    new Function('u', 'return import(u)')('/proposal.js?v=94').then(function (m) { var el2 = document.getElementById('ppBrands'); if (!el2 || !S || S.id !== id || !m.brandGroups) return;
+    new Function('u', 'return import(u)')('/proposal.js?v=95').then(function (m) { var el2 = document.getElementById('ppBrands'); if (!el2 || !S || S.id !== id || !m.brandGroups) return;
       var g = m.brandGroups(brKeys(id, x, S.o)), tx = JSON.stringify(cfgOf(S.o) || {}).toLowerCase(); if (/glass/.test(tx) && !/no glass/.test(tx)) g.add('glass'); if (/alumin/.test(tx)) g.add('alu');
       var h = m.brandsHtml(m.brandList(g), '', true); if (!h) return;
       if (!document.getElementById('brCss')) { var st = document.createElement('style'); st.id = 'brCss'; st.textContent = m.BRAND_CSS + '#ppBrands .pq-sbt{font-size:12px;color:#8A7F73;margin:6px 0 0}'; document.head.appendChild(st); }
