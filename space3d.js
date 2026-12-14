@@ -5,8 +5,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline, inDress, IN_OF, sharedMat } from './cabin3d.js?v=404';
-import { pergolaModel } from './pergola3d.js?v=373';
+import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline, inDress, IN_OF, sharedMat } from './cabin3d.js?v=405';
+import { pergolaModel } from './pergola3d.js?v=374';
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick, snappy, panOne, eveOn, eveOff, eveSky as eveSky3, EVE_SUN } from './real3d.js?v=5';
 import { outline, sofaLayout } from './plan2d.js?v=76';
 import { plantModel, SWAY } from './plants3d.js?v=5';
@@ -19,7 +19,7 @@ import { acStudio, acSpec } from './ac3d.js?v=6';   // 309
 import { scStudio, scSpec, scModel } from './sculpt3d.js?v=4';   // 309b
 import { furnStudio, furnSpec, furnModel } from './furn3d.js?v=6';   // 310
 import { graffitiStudio, graffitiSpec, vgStudio, vgSpec, deckStudio, deckSpec } from './misc3d.js?v=6';   // 309
-import { barStudio, barSpec, barModel } from './bar3d.js?v=32';   // 295: the bar studio
+import { barStudio, barSpec, barModel } from './bar3d.js?v=33';   // 295: the bar studio
 import { fwStudio, fwModel, fwPicks } from './fw3d.js?v=7';
 import { rtsHas, rtsModel, lampShade } from './rts3d.js?v=3';   // 311: fire pits / BBQ / cane lights
 import { benchStudio, benchModel, benchCode } from './bench3d.js?v=4';
@@ -1904,6 +1904,7 @@ function build(P) {
   const items = new THREE.Group(); items.name = 'items'; g.add(items); R.holders = [];
   drawItems(items, R.holders, P);
   if (P.measure && terr) { try { g.add(measures(P)); } catch (e) {} }
+  WDLT = []; if (terr && t.wdes && t.hiOn !== false) try { wallDesign(g, t); } catch (e) { console.warn('wallDesign', e); }   /* 578 */
   if (terr && t.light === 'full') try { wallLights(g, t, P.items || []); } catch (e) {}
   if (terr && t.light && t.light !== 'none') try { mumtyLights(g, t, P.items || []); } catch (e) {}
   if (terr && t.light && t.light !== 'none') try { doorSconces(g, t, P.items || []); } catch (e) { if (window.console) console.warn('doorSconces', e); }
@@ -2010,7 +2011,37 @@ const glow = c => mat('g_' + c.toString(16), c, { emissive: c, emissiveIntensity
 const WARM = 0xFFB86B, LENS = 0xFFDDB0, COVE = 0xFFB86B;/* 370: one light table — LT */   // 268 (owner): warm white (≈ 2700 K), was reading as plain white   // 258 (owner): less yellow (≈ 3000 K)
 /* 424 (owner): up-down wall lights are always 5 ft above the floor, on both sides of every door, never on a low thing (counter / tank / column), never where a wall panel or a cabin covers the wall */
 const FLY = 0.6, LY = 5, lowB = b => (+b.h > 0 && +b.h < 6.5) || /tank|counter|column/i.test(b.name || '');
-function wallBusy(items, x, z, nx, nz) { const hitR = (o, px, pz, m) => { const q = foot(o); return px > +o.x - m && px < +o.x + q[0] + m && pz > +o.z - m && pz < +o.z + q[1] + m; };
+/* 578 (owner): walls designed in the wall designer (site.wdes) — finishes on the face, lights where the customer put them; a wall with its own lights gets no automatic ones */
+let WDLT = [];
+function wdLtAt(x, z) { return WDLT.some(g => { const dx = x - g.A[0], dz = z - g.A[1], u = dx * g.U[0] + dz * g.U[1], n = dx * g.N[0] + dz * g.N[1]; return u > -0.6 && u < g.len + 0.6 && Math.abs(n) < 1.4; }); }
+const WDP = {};
+function wdMat(k, t) { if (k === 'paint') { const c = t.paintC ? +t.paintC : 0xF4EFE7; return mat('c_wdp_' + c, c, { roughness: 0.9 }); } if (WDP[k]) return WDP[k];
+  let base = null, rough = 0.85; if (k === 'stone') base = ledgeMat(); else if (k === 'slats') base = teakSlatMat(); else if (k === 'fluted') base = whiteFluteMat(); else if (k === 'brick') { base = { map: brickTex() }; rough = 0.92; }
+  let tx; if (k === 'tiles') { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#9C958A'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#D7D0C4'; x.fillRect(2, 2, 124, 124); x.fillStyle = 'rgba(255,255,255,.08)'; x.fillRect(2, 2, 124, 30); tx = new THREE.CanvasTexture(c); if ('colorSpace' in tx) tx.colorSpace = THREE.SRGBColorSpace; }
+  else if (base && base.map) { tx = base.map.clone(); tx.needsUpdate = true; }
+  if (!tx) return mat('c_wdp_x', 0xD6CCBC, { roughness: 0.9 }); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(1, 1); return (WDP[k] = new THREE.MeshStandardMaterial({ map: tx, roughness: base && base.roughness != null ? base.roughness : rough })); }
+const WD_PER = { stone: [1.6, 1.6], slats: [1.5, 1.5], fluted: [3, 3], brick: [1.5, 1], tiles: [2, 2], paint: [1, 1] };
+function rectMinus(r, cuts) { let out = [r]; cuts.forEach(c => { const nx = []; out.forEach(q => { if (c[0] >= q[1] || c[1] <= q[0] || c[2] >= q[3] || c[3] <= q[2]) { nx.push(q); return; }
+    if (c[0] > q[0]) nx.push([q[0], c[0], q[2], q[3]]); if (c[1] < q[1]) nx.push([c[1], q[1], q[2], q[3]]); const a = Math.max(q[0], c[0]), b = Math.min(q[1], c[1]); if (c[2] > q[2]) nx.push([a, b, q[2], c[2]]); if (c[3] < q[3]) nx.push([a, b, c[3], q[3]]); }); out = nx.filter(q => q[1] - q[0] > 0.04 && q[3] - q[2] > 0.04); }); return out; }
+function wallDesign(g, t) { WDLT = []; const W = t.wdes || {}; Object.keys(W).forEach(id => { const D = W[id], G = D && D.g; if (!G || !G.A || !G.U || !G.N) return; if (Array.isArray(D.lt)) WDLT.push(G);
+    const ry = Math.atan2(G.N[0], G.N[1]), at = (u, off) => [G.A[0] + G.U[0] * u + G.N[0] * off, G.A[1] + G.U[1] * u + G.N[1] * off], cuts = (G.cut || []);
+    (D.z || []).forEach((z, zi) => { if (!z) return; const u0 = Math.max(0, +z.u0 || 0), u1 = Math.min(G.len, +z.u1 || 0), y0 = Math.max(0, +z.y0 || 0), y1 = Math.min(G.H, +z.y1 || 0); if (u1 - u0 < 0.05 || y1 - y0 < 0.05) return;
+      const m = wdMat(z.k, t), per = WD_PER[z.k] || [2, 2], th = z.k === 'paint' ? 0.01 : z.k === 'stone' || z.k === 'brick' ? 0.06 : 0.04;
+      rectMinus([u0, u1, y0, y1], cuts).forEach(q => { const w = q[1] - q[0], h = q[3] - q[2], ge = new THREE.PlaneGeometry(w, h), uv = ge.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, (q[0] + uv.getX(i) * w) / per[0], (q[2] + uv.getY(i) * h) / per[1]); uv.needsUpdate = true;
+        const me = new THREE.Mesh(ge, m), c = at((q[0] + q[1]) / 2, 0.02 + th + zi * 0.002); me.position.set(c[0], FLY + (q[2] + q[3]) / 2, c[1]); me.rotation.y = ry; me.receiveShadow = true; me.userData.wdz = 1; g.add(me);
+        if (th > 0.02) { const ed = new THREE.Mesh(new THREE.BoxGeometry(w, h, th), m); const c2 = at((q[0] + q[1]) / 2, 0.02 + th / 2); ed.position.set(c2[0], FLY + (q[2] + q[3]) / 2, c2[1]); ed.rotation.y = ry; ed.castShadow = false; ed.receiveShadow = true; g.add(ed); } }); });
+    const blk = mat('lt_blk', 0x1E1E1E, { roughness: 0.45, metalness: 0.4 }), gm = glow(LENS);
+    (Array.isArray(D.lt) ? D.lt : []).forEach(L => { if (!L) return; const u = +L.u || 0, y = FLY + (+L.y || 0), c = at(u, 0), nx = G.N[0], nz = G.N[1];
+      if (L.k === 'updown') { sconce(g, c[0], y, c[1], nx, nz); return; }
+      if (L.k === 'wash') { const w = Math.max(0.5, +L.w || 4), up = (+L.y || 0) < G.H / 2, st = new THREE.Mesh(new THREE.BoxGeometry(w, 0.06, 0.08), blk), c1 = at(u, 0.05); st.position.set(c1[0], y, c1[1]); st.rotation.y = ry; g.add(st);
+        const ln = new THREE.Mesh(new THREE.BoxGeometry(w - 0.06, 0.025, 0.02), gm), c2 = at(u, 0.1); ln.position.set(c2[0], y + (up ? 0.03 : -0.03), c2[1]); ln.rotation.y = ry; g.add(ln);
+        const wh = Math.max(0.6, Math.min(3, up ? G.H - (+L.y || 0) : (+L.y || 0))), ws = new THREE.Mesh(new THREE.PlaneGeometry(w + 1.2, wh), washMat()), c3 = at(u, 0.04); ws.position.set(c3[0], y + (up ? wh / 2 : -wh / 2), c3[1]); ws.rotation.y = ry; if (up) ws.rotation.z = Math.PI; nightOnly(ws, g);
+        for (let k = 0; k < Math.max(1, Math.round(w / 6)); k++) { const cc = at(u - w / 2 + (k + 0.5) * w / Math.max(1, Math.round(w / 6)), 0.6); lampLight(g, cc[0], y + (up ? 0.6 : -0.6), cc[1], curK(), 0.8, 6); } return; }
+      if (L.k === 'spot') { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.18, 14), blk), c1 = at(u, 0.35); b.position.set(c1[0], FLY + 0.09, c1[1]); g.add(b); const ln = new THREE.Mesh(new THREE.CircleGeometry(0.09, 14), gm); ln.rotation.x = -Math.PI / 2; ln.position.set(c1[0], FLY + 0.185, c1[1]); g.add(ln);
+        const wh = Math.min(4.5, Math.max(1.5, G.H)), ws = new THREE.Mesh(new THREE.PlaneGeometry(2.2, wh), washMat()), c3 = at(u, 0.04); ws.position.set(c3[0], FLY + wh / 2, c3[1]); ws.rotation.y = ry; ws.rotation.z = Math.PI; nightOnly(ws, g); lampLight(g, c1[0], FLY + 1, c1[1], curK(), 0.8, 6); return; }
+      const b = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.22, 0.08), blk), c1 = at(u, 0.04); b.position.set(c1[0], y, c1[1]); b.rotation.y = ry; g.add(b); const ln = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.05, 0.02), gm), c2 = at(u, 0.09); ln.position.set(c2[0], y - 0.06, c2[1]); ln.rotation.y = ry; g.add(ln);
+      const wh = Math.max(0.4, y - 0.1 - FLY), ws = new THREE.Mesh(new THREE.PlaneGeometry(2.2, wh), washMat()), c3 = at(u, 0.03); ws.position.set(c3[0], y - 0.1 - wh / 2, c3[1]); ws.rotation.y = ry; nightOnly(ws, g); const lc = at(u, 0.6); lampLight(g, lc[0], y - 0.6, lc[1], curK(), 0.9, 5); }); }); }
+function wallBusy(items, x, z, nx, nz) { if (WDLT.length && wdLtAt(x, z)) return true; const hitR = (o, px, pz, m) => { const q = foot(o); return px > +o.x - m && px < +o.x + q[0] + m && pz > +o.z - m && pz < +o.z + q[1] + m; };
   return (items || []).some(o => o && !o.later && ((WALLP.has(o.cat) && hitR(o, x + nx * 0.2, z + nz * 0.2, 0.45)) || ((o.cat === 'cabin' || o.pod || o.cat === 'counter' || o.cat === 'bar' || o.cat === 'rack') && hitR(o, x + nx * 0.9, z + nz * 0.9, 0)))); }
 function wallLights(g, t, items) { const W = curK(), gm = glow(LENS), blk = mat('lt_blk', 0x1E1E1E, { roughness: 0.45, metalness: 0.4 }), E = 0.75;
   const step = (x, y, z, nx, nz) => { const b = new THREE.Mesh(new THREE.BoxGeometry(nx ? 0.08 : 0.5, 0.22, nz ? 0.08 : 0.5), blk); b.position.set(x, y, z); g.add(b); const ln = new THREE.Mesh(new THREE.BoxGeometry(nx ? 0.02 : 0.36, 0.05, nz ? 0.02 : 0.36), gm); ln.position.set(x + nx * 0.05, y - 0.06, z + nz * 0.05); g.add(ln);

@@ -16,6 +16,10 @@ export const RATES = { v: 2, design_pct: 10, design_pct_hi: 8, design_hi_from: 2
   mist_lp: { n: 'Misting system (low pressure)', g: 's', u: 'm', p: 1730, l: 1730, ps: 'Low-pressure pump, nozzle line — supply & fixing', ls: 'Same' },
   lt_fairy: { n: 'Fairy (string) lights', g: 'li', u: 'm', p: 300, l: 300, lw: 1, ps: 'Outdoor warm-white string lights over the seating', ls: 'Same' },
   cladtile: { n: 'Tiles on the walls (laying)', g: 'c', u: 'sqft', p: 95, l: 95, lw: 1, ps: 'Tiles laid on the parapet + stairs room with fixing material + grout (tiles by you)', ls: 'Same' },
+  wd_stone: { n: 'Stone cladding on the walls', g: 'c', u: 'sqft', p: 350, l: 350, lw: 1, ps: 'Stone laid on the walls you designed, fixing material included (stone by you) — estimate', ls: 'Same' },
+  wd_fluted: { n: 'Fluted panels on the walls', g: 's', u: 'sqft', p: 450, l: 450, ps: 'Exterior fluted panels on a frame, as designed — estimate', ls: 'Same' },
+  wd_slats: { n: 'Wooden slats on the walls', g: 's', u: 'sqft', p: 550, l: 550, ps: 'WPC / wooden slats on a frame, as designed — estimate', ls: 'Same' },
+  wd_brick: { n: 'Brick tiles on the walls', g: 'c', u: 'sqft', p: 180, l: 180, lw: 1, ps: 'Brick-look tiles laid on the walls you designed (tiles by you) — estimate', ls: 'Same' },
   lifting: { n: 'Material lifting to the terrace', g: 'c', u: 'lot', p: 0, l: 0, a: 1, ps: 'Lifting & shifting of material up to the terrace', ls: 'Same' },
   pg_louvre: { n: 'Louvre ceiling under the pergola', g: 's', u: 'sqft', p: 550, l: 550, ps: 'Aluminium louvres under the roof', ls: 'Aluminium louvres under the roof' },
   deck: { n: 'WPC deck', g: 's', u: 'sqft', p: 700, l: 700, ps: 'WPC boards on a fabricated MS frame', ls: 'WPC boards on a fabricated MS frame' },
@@ -196,7 +200,14 @@ function cabPrice(it, T) { try { const fz = globalThis.__outrrFrz, p = it.sku &&
       ex.forEach(e => { parts.push(e); amt += e.amount; }); if (g.all > 0) x.up.push('Vitco doors & windows'); if (ex.length > 1) x.up.push('8 mm glass'); }
     return { amt, spec: x.up.length ? 'Upgraded: ' + x.up.join(', ') : 'As designed', parts, c, lay: x.l }; } catch (e) { return null; } }
 // lights counted from the plan (Flow rates per fitting)
-function lightCount(plan) { const t = plan.site || {}, lv = t.light || 'soft', full = lv === 'full', o = { lt_spike: 0, lt_strip: 0, lt_oneway: 0, lt_twoway: 0, lt_inflr: 0 }; if (lv === 'none') return o;
+/* 578 (owner): walls designed in the wall designer — each finish's area (less doors / railings / open sky) and the lights put there */
+function wdArea(z, G) { const r0 = [Math.max(0, +z.u0 || 0), Math.min(G.len, +z.u1 || 0), Math.max(0, +z.y0 || 0), Math.min(G.H, +z.y1 || 0)]; if (r0[1] <= r0[0] || r0[3] <= r0[2]) return 0; let out = [r0];
+  (G.cut || []).forEach(c => { const nx = []; out.forEach(q => { if (c[0] >= q[1] || c[1] <= q[0] || c[2] >= q[3] || c[3] <= q[2]) { nx.push(q); return; } if (c[0] > q[0]) nx.push([q[0], c[0], q[2], q[3]]); if (c[1] < q[1]) nx.push([c[1], q[1], q[2], q[3]]); const a = Math.max(q[0], c[0]), b = Math.min(q[1], c[1]); if (c[2] > q[2]) nx.push([a, b, q[2], c[2]]); if (c[3] < q[3]) nx.push([a, b, c[3], q[3]]); }); out = nx; });
+  return out.reduce((a, q) => a + (q[1] - q[0]) * (q[3] - q[2]), 0); }
+function wdTot(t) { const o = { area: {}, lt: { lt_twoway: 0, lt_strip: 0, lt_oneway: 0 }, ltB: new Set() }; Object.keys(t.wdes || {}).forEach(id => { const D = t.wdes[id], G = D && D.g; if (!G) return;
+    (D.z || []).forEach(z => { if (!z || z.k === 'paint') return; const a = wdArea(z, G); o.area[z.k] = (o.area[z.k] || 0) + a; });
+    if (Array.isArray(D.lt)) { const m = /^b(.+):/.exec(id); if (m) o.ltB.add(m[1]); D.lt.forEach(L => { if (!L) return; if (L.k === 'updown') o.lt.lt_twoway++; else if (L.k === 'wash') o.lt.lt_strip += Math.max(0.5, +L.w || 4); else o.lt.lt_oneway++; }); } }); return o; }
+function lightCount(plan) { const t = plan.site || {}, lv = t.light || 'soft', full = lv === 'full', o = { lt_spike: 0, lt_strip: 0, lt_oneway: 0, lt_twoway: 0, lt_inflr: 0 }; if (lv === 'none') { const WT0 = wdTot(t); Object.keys(WT0.lt).forEach(k => { o[k] += WT0.lt[k]; }); return o; }
   (plan.items || []).forEach(it => { if (!it || it.old) return; const [w, d] = foot(it), L = Math.max(w, d), c = it.cat;
     if (c === 'pergola' || c === 'deck') o.lt_strip += 2 * (w + d);
     else if (c === 'bar' || c === 'counter' || c === 'fbench') o.lt_strip += it.shape === 'L' ? w + d : L;
@@ -204,7 +215,8 @@ function lightCount(plan) { const t = plan.site || {}, lv = t.light || 'soft', f
     else if (c === 'privacy' && !it.pipe) { const zl = it.zone ? Math.abs(it.zone[1] - it.zone[0]) : L; if (t.scrLite === 'profile') o.lt_strip += zl; else if (t.scrLite !== 'none') o.lt_oneway += Math.ceil(zl / 4); }
     else if (full && (c === 'plant' || c === 'planter')) o.lt_spike += it.frp ? 2 : 1;
     else if (c === 'cabin' || c === 'wroom' || c === 'staffr' || c === 'sroom' || c === 'proom') o.lt_twoway += 2; });
-  (t.blocks || []).filter(b => b.type === 'mumty' || b.type === 'room' || b.type === 'lift').filter(b => !(t.gone || []).includes(b.id)).forEach(b => { o.lt_twoway += full ? Math.max(2, Math.round(2 * (b.w + b.d) / 8)) : 2; });
+  const WT = wdTot(t); (t.blocks || []).filter(b => b.type === 'mumty' || b.type === 'room' || b.type === 'lift').filter(b => !(t.gone || []).includes(b.id)).filter(b => !WT.ltB.has(String(b.id))).forEach(b => { o.lt_twoway += full ? Math.max(2, Math.round(2 * (b.w + b.d) / 8)) : 2; });
+  Object.keys(WT.lt).forEach(k => { o[k] += WT.lt[k]; });   /* 578 */
   const f = t.floor || {}; if (f.plights === 2) { const pl = (f.zones || []).filter(z => z.run && !z.eonly).reduce((a, z) => a + Math.max(+z.w || 0, +z.d || 0), 0); o.lt_inflr += Math.floor(pl / 5); }
   return o; }
 
@@ -264,7 +276,8 @@ export function calc(plan, R, tier, brandLW, dpFix) { const t = plan.site || {},
   { const fa0 = su0.flAct || ((su0.rm || {}).floor0 ? 'change' : 'keep'), wp = (plan.kind || t.kind) === 'ground' ? false : su0.wp != null ? !!su0.wp : fa0 === 'change';   /* 428 (owner): waterproofing only when asked, else when the floor is changed (= planner wpOn); always the whole roof */
     if (wp) add('waterproof', sp.has && sp.fix !== 'grout' ? Math.max(0, A - sA) : A); }
   const segL = g => g && g.p && g.q ? Math.hypot(g.q[0] - g.p[0], g.q[1] - g.p[1]) : 0, pOff = (Array.isArray(t.parOff) ? t.parOff : []).filter(g => !(g && g.cut)).reduce((a, g) => a + segL(g), 0), pCut = (Array.isArray(t.parOff) ? t.parOff : []).filter(g => g && g.cut), pOpen = (t.rails || []).filter(r => r && r.k === 'open').reduce((a, g) => a + segL(g), 0);   /* 455: parapet taken down / open */
-  const pCutL = pCut.reduce((a, g) => a + segL(g), 0); const wallA = Math.max(0, per - pOff - pOpen - pCutL) * (+t.par || 3) + blocks.filter(b => b.type !== 'shaft').reduce((a, b) => a + 2 * (b.w + b.d) * (+b.h || 9), 0); if ((plan.su || {}).parTile) add('cladtile', wallA); else add('paint', wallA); add('lifting', 1);   /* 494 (owner): tiles on the walls = laying only (tiles by the customer); material lifting as per actual */
+  const pCutL = pCut.reduce((a, g) => a + segL(g), 0); const wallA = Math.max(0, per - pOff - pOpen - pCutL) * (+t.par || 3) + blocks.filter(b => b.type !== 'shaft').reduce((a, b) => a + 2 * (b.w + b.d) * (+b.h || 9), 0); const WD8 = wdTot(t), wdS = Object.values(WD8.area).reduce((a, v) => a + v, 0), wallB = Math.max(0, wallA - wdS); if ((plan.su || {}).parTile) add('cladtile', wallB); else add('paint', wallB);   /* 578: what the wall designer covers comes off the paint / tiles */
+  [['tiles', 'cladtile'], ['stone', 'wd_stone'], ['fluted', 'wd_fluted'], ['slats', 'wd_slats'], ['brick', 'wd_brick']].forEach(([k, rk]) => { if (WD8.area[k] > 0.5) add(rk, WD8.area[k]); }); add('lifting', 1);   /* 494 (owner): tiles on the walls = laying only (tiles by the customer); material lifting as per actual */
   if ((su0.rm || {}).walltiles) add('walltiles', wallA);
   { const fq = (plan.items || []).reduce((q, o) => q + (o && o.cat === 'cabin' && !o.old && o.fillOff ? +o.fillSq || 0 : 0), 0); if (fq) add('cab_fill', fq); const fsl = (plan.items || []).reduce((q, o) => q + (o && o.cat === 'cabin' && !o.old && !o.fillOff ? +o.fillSlant || 0 : 0), 0); if (fsl >= 1) add('cab_slant', Math.ceil(fsl)); const cc = (t.cjCut || []).reduce((q, c) => q + (+c.len || 0), 0); if (cc) add('chajja_cut', cc); }   /* 351 */
   if (t.coping && t.coping.state && t.coping.state !== 'old') { const cm = String(t.coping.mat || ''), CN = { aluminium: 'Aluminium', granite: 'Granite', kota: 'Kota stone', marble: 'Marble', sandstone: 'Sandstone', cement: 'Cement band', tiles: 'Tiles' }; if ((!cm || /alu/i.test(cm)) && t.coping.state !== 'refurb') add('coping', Math.max(0, per - pOff - pOpen - pCutL)); else add('coping_stone', Math.max(0, per - pOff - pOpen - pCutL), null, null, null, (t.coping.state === 'refurb' ? 'Refurbish the ' : '') + (CN[cm] || cm) + ' coping on the parapet'); }   /* 445: the planner asks for a stone coping — say that stone (it was priced as aluminium) */
