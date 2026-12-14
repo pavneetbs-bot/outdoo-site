@@ -5,8 +5,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline, inDress, IN_OF, sharedMat } from './cabin3d.js?v=403';
-import { pergolaModel } from './pergola3d.js?v=372';
+import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline, inDress, IN_OF, sharedMat } from './cabin3d.js?v=404';
+import { pergolaModel } from './pergola3d.js?v=373';
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick, snappy, panOne, eveOn, eveOff, eveSky as eveSky3, EVE_SUN } from './real3d.js?v=5';
 import { outline, sofaLayout } from './plan2d.js?v=76';
 import { plantModel, SWAY } from './plants3d.js?v=5';
@@ -19,7 +19,7 @@ import { acStudio, acSpec } from './ac3d.js?v=6';   // 309
 import { scStudio, scSpec, scModel } from './sculpt3d.js?v=4';   // 309b
 import { furnStudio, furnSpec, furnModel } from './furn3d.js?v=6';   // 310
 import { graffitiStudio, graffitiSpec, vgStudio, vgSpec, deckStudio, deckSpec } from './misc3d.js?v=6';   // 309
-import { barStudio, barSpec, barModel } from './bar3d.js?v=31';   // 295: the bar studio
+import { barStudio, barSpec, barModel } from './bar3d.js?v=32';   // 295: the bar studio
 import { fwStudio, fwModel, fwPicks } from './fw3d.js?v=7';
 import { rtsHas, rtsModel, lampShade } from './rts3d.js?v=3';   // 311: fire pits / BBQ / cane lights
 import { benchStudio, benchModel, benchCode } from './bench3d.js?v=4';
@@ -1793,7 +1793,10 @@ function shapedModel(it, P) { const g = new THREE.Group(), K = C(), Q = shpPtsL(
   if (it.cat === 'pergola') { const fr = K.frame, ps = 0.33, posts = []; it.shp.P.forEach(q => posts.push(q)); for (let i = 0; i < Q.length; i++) { const a = Q[i], b = Q[(i + 1) % Q.length]; seg(a, b, h - 0.25, 0.3, 0.5, fr); }
     let acc = 0; for (let i = 0; i < Q.length; i++) { const a = Q[i], b = Q[(i + 1) % Q.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); acc += L; if (acc > 9.5 && !it.shp.P.some(q => Math.hypot(q[0] - b[0], q[1] - b[1]) < 2)) { posts.push(b); acc = 0; } if (it.shp.P.some(q => Math.hypot(q[0] - b[0], q[1] - b[1]) < 0.05)) acc = 0; }
     posts.forEach(q => { const pm = new THREE.Mesh(new THREE.BoxGeometry(ps, h - 0.5, ps), fr); pm.position.set(q[0], (h - 0.5) / 2, q[1]); pm.castShadow = true; pm.userData.post = 1; g.add(pm); const pl = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.04, 0.6), fr); pl.position.set(q[0], 0.02, q[1]); pl.userData.plate = 1; g.add(pl); });
-    for (let z = z0 + 0.8; z < z1 - 0.2; z += 1.2) scanIv(Q, z).forEach(([a, b]) => box(g, b - a, 0.35, 0.16, (a + b) / 2, h + 0.17, z, fr, false)); return g; }
+    for (let z = z0 + 0.8; z < z1 - 0.2; z += 1.2) scanIv(Q, z).forEach(([a, b]) => box(g, b - a, 0.35, 0.16, (a + b) / 2, h + 0.17, z, fr, false));
+    { const cv = String(pgO(it).cover || '').toLowerCase(), cm = /poly/.test(cv) ? (M.c_shp_poly || (M.c_shp_poly = new THREE.MeshStandardMaterial({ color: 0xE7C48F, roughness: 0.35, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false }))) : /glass/.test(cv) ? (M.c_shp_glass || (M.c_shp_glass = new THREE.MeshStandardMaterial({ color: 0xCFE3EA, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false }))) : null;
+      if (cm) { const sl = shpSlab(Q, h + 0.35, /glass/.test(cv) ? 0.04 : 0.03, cm); sl.castShadow = false; g.add(sl); } }   /* 577 (owner: 'poly selected, design mei nahi dikh rahi'): a shaped pergola shows its roof covering too */
+    return g; }
   if (it.cat === 'planter') { const wm = it.pm === 'fab' ? mat('c_shpfab', 0x55595C, { roughness: 0.6, metalness: 0.3 }) : (K.pot || mat('c_shppl', 0xD6CDBE, { roughness: 0.9 })), ph = Math.max(1, Math.min(h, 3.5)); for (let i = 0; i < Q.length; i++) seg(Q[i], Q[(i + 1) % Q.length], ph / 2, 0.25, ph, wm);
     g.add(shpSlab(Q, 0, ph - 0.15, mat('pb_soil', 0x4A3A2A, { roughness: 1 }))); const lf = [mat('c_shplf1', 0x4E7F33, { roughness: 1 }), mat('c_shplf2', 0x3F6B2A, { roughness: 1 }), mat('c_shplf3', 0x5E8F3E, { roughness: 1 })]; let k = 0;
     for (let z = z0 + 1; z < z1 - 0.5; z += 1.8) scanIv(Q, z).forEach(([a, b]) => { for (let x = a + 0.9; x < b - 0.5; x += 1.8) { const sp = new THREE.Mesh(new THREE.SphereGeometry(0.55 + (k % 3) * 0.12, 10, 8), lf[k++ % 3]); sp.scale.y = 0.85; sp.position.set(x + ((k * 37) % 5) * 0.06, ph + 0.35, z); sp.castShadow = true; g.add(sp); } }); return g; }
