@@ -335,12 +335,14 @@ function zoneOf(x, loc){ if (!loc) return null; var c = loc.city, s = loc.state;
   return s && s === x.os ? 'state' : 'india' }
 function rateOf(x, z){ var c = x.ch || {}, l = num(c.l), s = num(c.s), i = num(c.i);
   var r = z === 'local' ? (l != null ? l : s != null ? s : i) : z === 'state' ? (s != null ? s : i) : i; return r == null ? 0 : r }
-function hasCh(x){ var c = (x && x.ch) || {}; return [c.pk, c.l, c.s, c.i].some(function (v) { return num(v) > 0 }) }
+function hasCh(x){ if (x && x.si) return false;   // 353: price includes delivery
+  var c = (x && x.ch) || {}; return [c.pk, c.l, c.s, c.i].some(function (v) { return num(v) > 0 }) }
 // per piece: { zone, pack, ship, fee }; without a place: the lowest it can be (from: true)
 function charge(x, loc){ var pk = num((x.ch || {}).pk) || 0;
   // 219: no place yet → the highest it can be (was the lowest: the price went up once the city was set and carts were left)
   if (!loc && x.sp === false) { var lr = rateOf(x, 'local'); return { zone: null, pack: pk, ship: lr, fee: pk + lr, from: true } }   // 218: local-only products (landscape plants) never ship state / India-wide
-  if (!loc) { var lo = Math.max.apply(null, ['local', 'state', 'india'].map(function (z) { return rateOf(x, z) }).filter(function (v) { return isFinite(v) }).concat([0])); return { zone: null, pack: pk, ship: lo, fee: pk + lo, from: true } }
+  // 353 (owner): no place yet → the lowest it can be, shown apart as "Delivery from ₹X" (not added to the price)
+  if (!loc) { var zs = ['local', 'state', 'india'].map(function (z) { return rateOf(x, z) }).filter(function (v) { return isFinite(v) }); var lo = zs.length ? Math.min.apply(null, zs) : 0; return { zone: null, pack: pk, ship: lo, fee: pk + lo, from: true } }
   var z = zoneOf(x, loc), sh = rateOf(x, z); return { zone: z, pack: pk, ship: sh, fee: pk + sh } }
 /* 178: prices shown everywhere include packaging + delivery to the visitor's pincode (no separate delivery line).
    x._p0 / x._m0 = the product's own price / MRP; x.p / x.m = delivered price for LOC (no place yet: the highest it can be — 219). */
@@ -348,7 +350,7 @@ function baseP(x){ if (!x) return 0; if (x._pd == null || x.p !== x._pd) { x._p0
 function baseM(x){ baseP(x); return x._m0 }
 function applyDelivered(){ if (typeof PRODS !== 'object' || !PRODS) return;
   Object.keys(PRODS).forEach(function (id) { var x = PRODS[id]; if (!x || x.bun) return; var p0 = baseP(x), m0 = baseM(x);
-    var f = hasCh(x) ? charge(x, LOC).fee : 0; x.p = Math.round(p0 + f); x.m = m0 > p0 ? Math.round(m0 + f) : m0; x._pd = x.p }) }
+    var f = LOC && hasCh(x) ? charge(x, LOC).fee : 0; x.p = Math.round(p0 + f); /* 353: no place → own price, delivery shown apart */ x.m = m0 > p0 ? Math.round(m0 + f) : m0; x._pd = x.p }) }
 window.baseP = function (id){ return baseP(typeof id === 'string' ? PRODS[id] : id) };
 window.baseM = function (id){ return baseM(typeof id === 'string' ? PRODS[id] : id) };
 window.applyDelivered = applyDelivered;
@@ -359,7 +361,7 @@ window.nearLoc = function (){ return LOC };
 window.nearWhere = function (loc){ loc = loc || LOC; return loc ? (loc.city ? city(loc.city).name : loc.pincode || stateName(loc.state)) : '' };
 /* 078: local orders of products that deliver locally go by vehicle (bike / auto / mini truck), priced by distance and load:
    the server works that out (delivery_quote, the same plan the order uses). Asked once per place + cart, then cached. */
-function localVehicle(x, loc){ return !!loc && zoneOf(x, loc) === 'local' && (x.sp === false || (x.sc || []).length > 0) }
+function localVehicle(x, loc){ return !!loc && !(x && x.si) && zoneOf(x, loc) === 'local' && (x.sp === false || (x.sc || []).length > 0) }
 var QC = {};
 function qkey(items, loc){ return [loc.pincode || '', loc.city || '', items.map(function (i) { return i.sku + ':' + i.qty }).join(',')].join('|') }
 function quote(items, loc, then){
@@ -396,17 +398,26 @@ function pdPaint(id){
     if (ln && ln.mode === 'vehicle') { c = { pack: +ln.pack, ship: +ln.ship, fee: +ln.pack + +ln.ship }; how = ' <span class="dlv-veh">local delivery by ' + esc(String(ln.note || '').split(' · ')[0]) + '</span>' }
   }
   // 178: one price, delivery included — no separate delivery amount anywhere
-  var p0 = baseP(x), m0 = baseM(x), f = hasCh(x) ? c.fee : 0, pp = Math.round(p0 + f), mm = m0 > p0 ? Math.round(m0 + f) : 0;
+  var p0 = baseP(x), m0 = baseM(x), f = LOC && hasCh(x) ? c.fee : 0, pp = Math.round(p0 + f), mm = m0 > p0 ? Math.round(m0 + f) : 0;
   off = mm > pp ? Math.round((1 - pp / mm) * 100) : 0;
   mrp = off ? '<span class="mrplab">MRP</span><span class="mrp">' + inr(mm) + '</span><span class="off">' + off + '% OFF</span>' : '';
   var dl = window.DEALS && DEALS[id] && !x.bun ? DEALS[id] : null;   // 180: today's deal — real price at checkout
   el.innerHTML = dl ? inr(pp - Math.max(0, p0 - dl.price)) + '<span class="mrp">' + inr(pp) + '</span><span class="off">Today\'s deal · ' + dl.pct + '% OFF</span>' : inr(pp) + mrp;
-  if (chip) chip.textContent = 'Delivery included';
+  if (chip) chip.textContent = x.si || !hasCh(x) ? 'Free delivery' : LOC ? 'Delivery included' : '';
   if (LOC && !ships) br.innerHTML = '<b class="dlv-no">Doesn\'t deliver to ' + esc(where()) + '</b> · <a class="dlv-a" onclick="nearOpen(\'change\')">Change city</a>';
   else if (LOC) br.innerHTML = 'Price incl. delivery to ' + esc(where()) + how + ' · <a class="dlv-a" onclick="nearOpen(\'change\')">Change</a>';
-  else br.innerHTML = 'Price incl. delivery · <a class="dlv-a" onclick="pinFocus()">Enter pincode</a>';
+  else if (x.si || !hasCh(x)) br.innerHTML = '<b class="dlv-free">Free delivery</b> · price includes delivery';
+  else br.innerHTML = '+ Delivery from ' + inr(Math.round(c.fee)) + ' · <a class="dlv-a" onclick="pinFocus()">Enter pincode</a> for the exact charge';
 }
 window.pdPaint = pdPaint;
+/* 353: card / cart line about delivery — shipping included or no charges = "Free delivery"; no place yet = "+ ₹X delivery" (lowest); with a place the price already includes it */
+window.dlvNote = function (id){ var x = PRODS[id]; if (!x || x.bun || x.cz || x.oo === false) return '';
+  if (x.si || !hasCh(x)) return '<div class="dlv-cn free">Free delivery</div>';
+  if (LOC) return '';
+  return '<div class="dlv-cn">+ ' + inr(Math.round(charge(x, null).fee)) + ' delivery</div>' };
+// the whole cart's lowest delivery while no place is known (null = nothing to add)
+window.cartShipFrom = function (){ var t = 0; (window.cartFlat ? cartFlat() : CART).forEach(function (c) { var x = PRODS[c.id]; if (x && hasCh(x)) t += charge(x, null).fee * c.q }); return t > 0 ? Math.round(t) : null };
+
 window.pinFocus = function (){ var i = document.getElementById('pin'); if (!i) return; try { i.scrollIntoView({ block: 'center', behavior: 'smooth' }) } catch (e) {} setTimeout(function () { try { i.focus() } catch (e) {} }, 350) };
 var _op = window.openProduct;
 if (typeof _op === 'function') window.openProduct = openProduct = function (id){ var r = _op.apply(this, arguments); try { pdPaint(id) } catch (e) {} return r };
@@ -414,7 +425,7 @@ window.addEventListener('outrr-loc', function () { try { if (typeof curPid !== '
 var css2 = document.createElement('style');
 css2.textContent = '.dlv-to{font-size:13px;font-weight:600;color:#5b5750;margin-left:8px}.dlv-br{font-size:13px;color:#5b5750;margin:2px 0 4px;line-height:1.5}'
  + '.dlv-br .mrplab{margin-left:6px}.dlv-br .mrp{font-size:12px;color:#8a857c;text-decoration:line-through;margin-left:4px}.dlv-br .off{font-size:11.5px;color:#a14f33;font-weight:800;margin-left:5px}'
- + '.dlv-pp{font-weight:700;color:#2E2E2E}.dlv-a{color:#a14f33;font-weight:600;cursor:pointer;text-decoration:underline;white-space:nowrap}.dlv-no{color:#a14f33}'
+ + '.dlv-pp{font-weight:700;color:#2E2E2E}.dlv-free{color:#3d5233}.dlv-cn{font-size:11.5px;color:#7a756c;margin-top:1px}.dlv-cn.free{color:#3d5233;font-weight:600}.dlv-a{color:#a14f33;font-weight:600;cursor:pointer;text-decoration:underline;white-space:nowrap}.dlv-no{color:#a14f33}'
  + '.near-lb.dlv{color:#5b5750;font-weight:500}.dlv-veh{font-size:12px;font-weight:600;color:#3d5233;background:#eef3ea;border-radius:999px;padding:1px 8px;margin-left:6px}';
 document.head.appendChild(css2);
 

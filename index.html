@@ -3041,7 +3041,7 @@ function renderPLP(){ try{ plpCrumb(); }catch(e){}
       <div class="bd"><div class="nm">${vName(id)}</div>
         <div class="rate"><span class="st">${x.r} ★</span>${x.c}</div>
         <div${pgRate(x)?' class="prw"':''}>${pgRate(x)?`<span class="pr">${pgRateH(x)}</span><a class="vdl" href="#" onclick="event.preventDefault();event.stopPropagation();openProduct('${id}')">View details ›</a>`:soon(x)?soonH():`<span class="pr">${x.cz?(window.mtoOk&&!mtoOk()?`<span class="vfrom">Check price</span>`:`<span class="vfrom">From</span> ${inr(x.p)}`):vFrom(id)!=null?`<span class="vfrom">From</span> ${inr(vFrom(id))}`:inr(x.p)}</span>${!x.cz&&x.m>x.p&&vFrom(id)==null?`<span class="mrp">${inr(x.m)}</span>`:''}`}</div>
-        <div class="ship">${x.ship}</div>${vCardNote(id)}${tbHTML(id)}</div>
+        <div class="ship">${x.ship}</div>${window.dlvNote&&!soon(x)?dlvNote(id):''}${vCardNote(id)}${tbHTML(id)}</div>
     </div>`;
   }).join('');
 }
@@ -3517,7 +3517,7 @@ function renderCart(){
    ${offerBar(off)}
    ${lines}${xsHtml}</div>
    <div class="csum">
-    <div class="r"><span>Price (${CART.reduce((a,c)=>a+c.q,0)} items, incl. delivery)</span><span>${inr(sub)}</span></div>
+    <div class="r"><span>Price (${CART.reduce((a,c)=>a+c.q,0)} items${ship===null?'':', incl. delivery'})</span><span>${inr(sub)}</span></div>
     ${save>0?`<div class="r"><span>Catalogue savings</span><span class="grn">− ${inr(save)}</span></div>`:''}
     ${bc.code?`<div class="r"><span>${offLabel(bc.code)} <span class="grn">(auto-applied)</span></span><span class="grn">− ${inr(coup)}</span></div>`:''}
     ${offerRows(off)}
@@ -3576,7 +3576,7 @@ function renderMini(){
 // ---- marketplace strips ----
 function miniCard(id){const x=PRODS[id];
   return `<div class="mpc" onclick="openProduct('${id}')"><div class="im"><img loading="lazy" src="${IMGS[x.img]}" alt=""></div>
-    <div class="bd"><div class="nm">${vName(id)}</div><div class="pr">${vPriceHTML(id)}</div>${vCardNote(id)}${tbHTML(id)}</div></div>`;}
+    <div class="bd"><div class="nm">${vName(id)}</div><div class="pr">${vPriceHTML(id)}</div>${window.dlvNote&&!soon(PRODS[id])?dlvNote(id):''}${vCardNote(id)}${tbHTML(id)}</div></div>`;}
 // 233 (owner): fruit / vegetable / herb plants, seeds, soil, fertilisers — only in their own category, never on the homepage
 window.cbBase=function(id){return /^MTO-CB-(PORTA|HYBRID|GLASS)$/.test(id);};   // 572: the 3 base cabins stay loaded (planner / studio prices) but are never listed
 window.homeHide=function(id){const x=PRODS[id]; if(!x) return false; if(cbBase(id)) return true; return x.col==='garden-care'||/^(Fruit Plants|Medicinal & Herbs)$/.test(x.sb||'')||(x.col==='plants'&&!/ornamental/i.test(x.n||'')&&/\b(fruit|mango|orange|mandarin|guava|plum|fig|anjeer|apple|lime|lemon|avocado|cherry|grapes?|blueberry|berry|musambi|mosambi|malta|cashew|litchi|lychee|longan|mulberry|banana|coconut|pomelo|pomegranate|anar|aloo bukhara|ber|kinnow|kiwi|persimmon|jackfruit|pineapple|chiku|chikoo|sapota|amla|jamun|rambutan|tamarind|custard apple|bilva|bael|olive|noni|strawberry|papaya|peach|pear|apricot|vegetables?|tomato|chilli|brinjal|clove|loung|dalchini|cinnamon|elaichi|cardamom|spice|tulsi|curry leaf|mint|stevia|ajwain|herbs?)\b/i.test(x.n||''))||/(fruit|vegetable|veggie|\bseeds?\b|fertili[sz]er|manure|compost|potting|\bsoil\b|cocopeat|coco peat|vermi)/i.test(x.n||'');};
@@ -4275,7 +4275,8 @@ function offPaint(t){ if(!t||!t.off) return; const a=document.getElementById('co
 function shipRow(ship,loc,id){
   const w=window.nearWhere?nearWhere(loc):'';
   // 178: delivery is inside the prices — only a hint while the pincode isn't known
-  if(ship===null) return `<div class="r"${id?` id="${id}"`:''}><span style="font-size:12px;color:#7a756c">Exact price for your pincode</span><span style="font-size:12px"><a style="color:#a14f33;cursor:pointer" onclick="nearOpen&&nearOpen('change')">Enter pincode</a></span></div>`;
+  if(ship===null){ const fr=window.cartShipFrom?cartShipFrom():null;   // 353: delivery shown apart until the pincode is known
+    return `<div class="r"${id?` id="${id}"`:''}><span style="font-size:12px;color:#7a756c">${fr?`Delivery: from ${inr(fr)} (added for your pincode)`:'Delivery charge for your pincode'}</span><span style="font-size:12px"><a style="color:#a14f33;cursor:pointer" onclick="nearOpen&&nearOpen('change')">Enter pincode</a></span></div>`;}
   return `<div${id?` id="${id}"`:''} hidden></div>`;
 }
 // checkout: pincode typed → new charge and total, without re-drawing the form
@@ -4285,6 +4286,7 @@ function coShipPaint(){
   if(tot) tot.textContent=inr(t.total);
   offPaint(t);
   const cs=document.getElementById('coSub'); if(cs) cs.textContent=inr(t.sub);
+  const csl=document.getElementById('coSubL'); if(csl) csl.textContent=t.ship===null?'Price':'Price (incl. delivery)';
   const sp=document.getElementById('coSplit'); if(sp) sp.innerHTML=coSplitHTML(t);
   if(b && !coBusy) b.textContent=coPayLabel(t);
   if(window.etaFill) etaFill(t.loc);
@@ -4341,7 +4343,7 @@ function renderCheckout(){
     <div class="cobox"><h3>Order summary (${t.items} items)</h3>
       ${lines}
       <div class="osum" style="margin-top:12px">
-        <div class="r"><span>Price (incl. delivery)</span><span id="coSub">${inr(t.sub)}</span></div>
+        <div class="r"><span id="coSubL">${t.ship===null?'Price':'Price (incl. delivery)'}</span><span id="coSub">${inr(t.sub)}</span></div>
         ${t.save>0?`<div class="r"><span>Catalogue savings</span><span class="grn">− ${inr(t.save)}</span></div>`:''}
         ${t.code?`<div class="r"><span>${offLabel(t.code)}</span><span class="grn">− ${inr(t.coup)}</span></div>`:''}
         ${offerRows(t.off,1)}
@@ -4705,7 +4707,7 @@ window.OUTRR_SUPA = { url: "https://ewgpvclqbnaeucvjnuch.supabase.co", anon: "ey
     const mtoLite = (async () => { const M = {}; for(let o = 0; ; o += 1000){ const r = await fetch(S.url + '/rest/v1/rpc/products_mto_lite?order=sku&limit=1000&offset=' + o, {headers:H}); if(!r.ok) throw new Error('mto_lite ' + r.status); const a = await r.json(); a.forEach(x => { M[x.sku] = x.mto; }); if(a.length < 1000) return M; } })()
       .catch(async e => { console.warn('[outrr] mto lite', e); const M = {}; for(let o = 0; ; o += 1000){ const r = await fetch(S.url + '/rest/v1/products?status=eq.published&kind=eq.mto&select=sku,mto&order=sku&limit=1000&offset=' + o, {headers:H}); if(!r.ok) return M; const a = await r.json(); a.forEach(x => { M[x.sku] = x.mto; }); if(a.length < 1000) { M.__full = 1; return M; } } });
     const [pr, cr, sr, tr] = await Promise.all([
-      pages(S.url + '/rest/v1/products?status=eq.published&select=id,sku,name,price,mrp,rating,rating_count,ship_text,dispatch_days,image_url,collection_slug,subcategory_slug,type_slug,material,dims,weight_kg,in_stock,tier,ship_pan_india,ship_cities,ship_states,origin_city,origin_state,pack_fee,ship_local,ship_state,ship_india,set_key,set_piece,set_sort,variant_group,variant_size,variant_colour,variant_material,variant_other_name,variant_other,variant_main,variant_options,made_to_order,image_alt,seo_description,orders_open,description,brand_name,kind,tags'),
+      pages(S.url + '/rest/v1/products?status=eq.published&select=id,sku,name,price,mrp,rating,rating_count,ship_text,dispatch_days,image_url,collection_slug,subcategory_slug,type_slug,material,dims,weight_kg,in_stock,tier,ship_pan_india,ship_cities,ship_states,origin_city,origin_state,pack_fee,ship_local,ship_state,ship_india,ship_incl,set_key,set_piece,set_sort,variant_group,variant_size,variant_colour,variant_material,variant_other_name,variant_other,variant_main,variant_options,made_to_order,image_alt,seo_description,orders_open,description,brand_name,kind,tags'),
       fetch(S.url + '/rest/v1/collections?active=eq.true&select=*&order=sort', {headers:H}),
       fetch(S.url + '/rest/v1/subcategories?active=eq.true&select=*&order=sort', {headers:H}).catch(()=>null),
       fetch(S.url + '/rest/v1/product_types?active=eq.true&select=slug,title&order=sort', {headers:H}).catch(()=>null)
@@ -4734,7 +4736,7 @@ window.OUTRR_SUPA = { url: "https://ewgpvclqbnaeucvjnuch.supabase.co", anon: "ey
         ship:p.ship_text || 'Ships in 7-10 days', dd:p.dispatch_days||0, img:p.sku, col:p.collection_slug,
         mat:p.material||'', dim:p.dims||'', kg:p.weight_kg||0, stock:p.in_stock, tier:p.tier||'select',
         sp:p.ship_pan_india!==false, sc:p.ship_cities||[], ss:p.ship_states||[], oc:p.origin_city||'', os:p.origin_state||'',
-        ch:{pk:p.pack_fee, l:p.ship_local, s:p.ship_state, i:p.ship_india},   // 076 packaging + delivery (near.js)
+        ch:{pk:p.pack_fee, l:p.ship_local, s:p.ship_state, i:p.ship_india}, si:!!p.ship_incl,   // 076 packaging + delivery (near.js)
         sb:SUBT[p.subcategory_slug] || (subsDB.some(x => x.category_slug === p.collection_slug) ? 'More' : ''), ty:TYT[p.type_slug] || '', sk:p.set_key||'', spc:p.set_piece||'', so:p.set_sort||0, alt:p.image_alt||'', md:p.seo_description||'',
         vg:p.variant_group?String(p.sku).split('-')[0]+'|'+p.variant_group:'', vs:p.variant_size||'', vc:p.variant_colour||'', vm:p.variant_material||'', von:p.variant_other_name||'', vo:p.variant_other||'', vmn:!!p.variant_main, vop:Array.isArray(p.variant_options)?p.variant_options:null, oo:p.orders_open!==false, ds:p.description||'', br:p.brand_name||'', mto:!!p.made_to_order,
         cz:p.kind==='mto'&&MTOL[p.sku]&&typeof MTOL[p.sku]==='object'?MTOL[p.sku]:null, tg:tagsOf(p), pid:p.id };   // 185 pid: Made to Order quotes from the server (mto_quote)   // 133 Made to Order: priced by the customer's size (mto.js)
@@ -4874,7 +4876,7 @@ async function shareProduct(){
 <script src="/account.js?v=21"></script>
 <script src="/track.js?v=4"></script>
 <script src="/store.js?v=7"></script>
-<script src="/near.js?v=15"></script>
+<script src="/near.js?v=16"></script>
 <script src="/mto.js?v=776"></script>
 <script>/* 218: back to the plan after signing in, even when the page reloaded meanwhile (mobile: switching to the email app) */window.outrrResume=function(){var r=null;try{r=JSON.parse(localStorage.getItem('outrr_resume')||'null');}catch(e){}if(!r)return false;if(Date.now()-(+r.t||0)>3600000){try{localStorage.removeItem('outrr_resume');}catch(e){}return false;}if(!localStorage.getItem('outrr_session'))return false;try{localStorage.removeItem('outrr_resume');}catch(e){}var n=0;(function go(){if(window.mtoUnlock&&window.outrrPlan){try{if(typeof showHome==='function')showHome();}catch(e){}window.mtoUnlock(function(){window.outrrPlan({reload:true});});}else if(n++<40)setTimeout(go,250);})();return true;};addEventListener('load',function(){setTimeout(function(){try{window.outrrResume();}catch(e){}},600);});</script>
 <script>/* 193 Plan your space: ?plan or window.outrrPlan() */window.outrrPlan=function(seed){var go=function(sd){var hb=window.outrrBusy&&window.outrrBusy(['Opening the planner…','Loading your space…'],15000);return import('/planner.js?v=661').then(function(m){m.open(sd&&(sd.item||sd.items||sd.reload||sd.load||sd.sload||sd.shared||sd.link||sd.fresh)?sd:null);if(hb)setTimeout(hb,700);},function(e){if(hb)hb(true);throw e;});};var q=new URLSearchParams(location.search).get('plan')||'';if(seed&&seed.ask&&window.mtoSpaceAsk){window.mtoSpaceAsk('planner',function(r){go(r.plan?(r.plan.local?null:{load:r.plan.id}):{fresh:true,kind:r.kind,site:r.site});},{fresh:seed.ask});return Promise.resolve();}if(!seed&&window.mtoSpaceAsk&&q.length<10&&!(window.ASSIST&&window.ASSIST.name)){window.mtoSpaceAsk('planner',function(r){go(r.plan?(r.plan.local?null:{load:r.plan.id}):{fresh:true,kind:r.kind,site:r.site});});return Promise.resolve();}return go(seed);};(function(){function go(){var sp=((location.hash||window.__aHash||'').match(/splan=([0-9a-f-]{36})/)||[])[1];/* 453: the hash may be cleared already; a Team library pass has no lead name — wait for staff */if(sp){try{history.replaceState(history.state,'',location.pathname+location.search);}catch(e){}var k=0;(function w2(){if(window.ASSIST&&(window.ASSIST.name||window.ASSIST.staff||window.ASSIST.lib))window.outrrPlan({sload:sp});else if(k++<60)setTimeout(w2,250);})();return;}var pl=new URLSearchParams(location.search).get('p');var lk=pl&&/^[0-9a-f]{32}$/.test(pl)?{link:pl}:null;/* 231: outrr.in/?p=<token> = a shared plan */var tp=new URLSearchParams(location.search).get('tpl');if(tp&&!new URLSearchParams(location.search).get('plan')){fetch('/terrace-templates.json',{cache:'no-cache'}).then(function(r){return r.json();}).then(function(j){var t=(j.templates||[]).filter(function(x){return x.id===tp;})[0];if(!t)return;var b=btoa(unescape(encodeURIComponent(JSON.stringify({v:1,site:t.site,items:[]})))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');try{history.replaceState(history.state,'',location.pathname+'?plan='+b);}catch(e){}go();}).catch(function(){});return;}/* ?tpl=T01: a terrace template (terrace-templates.json) */if(!lk&&!new URLSearchParams(location.search).has('plan'))return;var n=0;(function w(){var ok=false;try{for(var k in PRODS){if(PRODS[k].cz){ok=true;break;}}}catch(e){}if(ok||++n>40)window.outrrPlan(lk||undefined);else setTimeout(w,250);})();}if(document.readyState==='complete')go();else addEventListener('load',go);})();</script>
