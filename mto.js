@@ -3238,7 +3238,7 @@
   };
   // 193j: things around the cabin / pergola in the designers — the planner's own things and rules (planner.js api) on a plan { site, items }; the design itself is the item marked _me
   var AR = { m: null, st: 0 };
-  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=654').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
+  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=655').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
   function arRe() { try { if (S && isPg(S.id)) p3Draw(); else mount3d(); } catch (e) {} }
   function arOn() { return !!(S && S.site && S.site.kind === 'terrace' && S.o && (isPg(S.id) || (S.studio && PRODS[S.id] && PRODS[S.id].cz.unit === 'cabin'))); }
   function arPlan() {
@@ -5372,7 +5372,7 @@
       ov.addEventListener('input', onInput); ov.addEventListener('change', function (e) { var u = e.target.closest && e.target.closest('[data-up]'); if (u) return upToggle(u.getAttribute('data-up'), u.checked); onChange(e); }); ov.addEventListener('click', propClick);
       bar = document.createElement('div'); bar.id = 'ppBar'; bar.className = 'pp-bar'; document.body.appendChild(bar); bar.addEventListener('click', propClick); }
     S.prop = true; S.prop0 = true; S.propAdded = false; var x = PRODS[S.id];
-    ov.setAttribute('aria-label', 'Your proposal — ' + x.n); S.upOn = {}; S.bk = null; ov.innerHTML = bkFix(propHTML()); bkLoad();
+    ov.setAttribute('aria-label', 'Your proposal — ' + x.n); S.upOn = {}; S.bk = null; ov.innerHTML = bkFix(propHTML()); bkLoad(); brFill();
     ov.classList.add('open'); bar.classList.add('open'); document.body.classList.add('pp-on'); var bd = ov.querySelector('.pp-bd'); if (bd) bd.scrollTop = 0;
     paint(); propSave();
     try { if (window.otrack) otrack('view_proposal', { sku: S.id }); } catch (e) {}
@@ -5433,11 +5433,21 @@
     if (!noSave && q && q.ok) propSave();
     if (bar) bar.innerHTML = '<div class="in"><div class="t">' + (q && q.ok ? 'Total incl. GST<b>' + rs(q.total) + '</b>' : 'Your design') + '</div><button type="button" data-pp="' + (paid ? 'book' : off ? 'site' : 'book') + '">' + (paid ? '✓ Booked' : off ? 'Delivery & installation ↓' : 'Book now · ' + rs(bk)) + '</button></div>';
   }
+  /* 570 (owner): Brands we use on every outrr design's proposal — only the brands of what this design is made of (proposal.js brandGroups) */
+  var BRCOL = { cabins: 'cabin', shade: 'pergola', 'bar-counters': 'bar', 'water-features': 'w_pump w_light', 'feature-walls': 'feature', 'privacy-screens': 'privacy', railings: 'railing', gates: 'gate', decking: 'deck', 'vertical-gardens': 'vgarden', graffiti: 'graffiti', 'ac-covers': 'accover', planters: 'bench', sculptures: 'bench', furniture: 'bench', 'parapet-coping': 'coping' };
+  function brKeys(id, x, o) { var k = (isCab(id) ? 'cabin' : isPg(id) ? 'pergola' : BRCOL[x.col] || 'bench').split(' '), tx = JSON.stringify(cfgOf(o || {}) || {}).toLowerCase() + ' ' + String(x.n || '').toLowerCase();
+    if (/\bled\b|light|lamp|glow/.test(tx)) k.push('lt_'); if (isCab(id) && /wash|toilet|wc\b|shower/.test(JSON.stringify((o && o.layout) || (x.cz && x.cz.cabin && x.cz.cabin.layout) || {}).toLowerCase())) k.push('wroom'); return k; }
+  function brFill() { var el = document.getElementById('ppBrands'); if (!el || !S) return; var id = S.id, x = PRODS[id]; if (!x) return;
+    new Function('u', 'return import(u)')('/proposal.js?v=91').then(function (m) { var el2 = document.getElementById('ppBrands'); if (!el2 || !S || S.id !== id || !m.brandGroups) return;
+      var g = m.brandGroups(brKeys(id, x, S.o)), tx = JSON.stringify(cfgOf(S.o) || {}).toLowerCase(); if (/glass/.test(tx) && !/no glass/.test(tx)) g.add('glass'); if (/alumin/.test(tx)) g.add('alu');
+      var h = m.brandsHtml(m.brandList(g), '', true); if (!h) return;
+      if (!document.getElementById('brCss')) { var st = document.createElement('style'); st.id = 'brCss'; st.textContent = m.BRAND_CSS + '#ppBrands .pq-sbt{font-size:12px;color:#8A7F73;margin:6px 0 0}'; document.head.appendChild(st); }
+      el2.innerHTML = '<h2>Brands we use</h2><p class="sub">Materials from these brand partners go into this design</p>' + h; el2.hidden = false; }, function () {}); }
   function bkAmt(t) { t = Math.round(+t || 0); return t >= 1000000 ? Math.min(t, Math.max(Math.ceil(t * 0.10), 200000)) : Math.ceil(t * 0.10); }
   // the proposal's payment terms + steps = the booking (10 / 40 / 40 / 10, like the plan proposal)
   function bkFix(h) {
     var T = '<section class="pp-s"><h2>Payment terms</h2><p class="sub">Book with the booking amount; the rest as your project moves</p><div class="pp-terms pp-t4"><div><b>10%</b><small>Booking — your project is booked (₹2,00,000 at least on ₹10 lakh+)</small></div><div><b>40%</b><small>Drawings approved</small></div><div><b>40%</b><small>Before dispatch</small></div><div><b>10%</b><small>Handover</small></div></div><p class="pp-note">Online (UPI, cards, netbanking) or bank transfer / UPI / cheque to our team. Price fixed for 7 days; the site visit after booking confirms the measurements.</p></section>';
-    h = h.replace(/<section class="pp-s"><h2>Payment terms<\/h2>[\s\S]*?<\/section>/, T);
+    h = h.replace(/<section class="pp-s"><h2>Payment terms<\/h2>[\s\S]*?<\/section>/, '<section class="pp-s" id="ppBrands" hidden></section>' + T);
     return h.replace(/<div><b>Order<\/b>[\s\S]*?<\/div>/, '<div><b>Booking</b>Pay the booking amount — choices locked</div>');
   }
   async function bkLoad() { if (!S || !S.did || window.__cmLink) return; var id = S.id; try { var r = await authRpc('my_design_booking', { p_design: S.did }); if (S && S.id === id && r && r.id) { S.bk = r; paint(); } } catch (e) {} }
