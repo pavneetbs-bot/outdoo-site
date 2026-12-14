@@ -3253,6 +3253,9 @@ function vLabel(x){return x?[x.vs,x.vc,x.vm,x.vo&&((x.von?x.von+' ':'')+x.vo)].f
 function vSibs(id){const x=PRODS[id]; if(!x||!x.vg) return [id]; return Object.keys(PRODS).filter(i=>PRODS[i].vg===x.vg);}
 // 116: cards show the design ("From ₹…" when the variants' prices differ, the name without the variant ending)
 function vFrom(id){const s=vSibs(id); if(s.length<2) return null; const ps=s.map(i=>PRODS[i].p).filter(v=>v>0); if(!ps.length) return null; const lo=Math.min(...ps); return ps.some(v=>v!==lo)?lo:null;}
+// 575: a product with variants is never added from a card / quick view: the customer picks size / colour on its page first
+function vMany(id){return vSibs(id).length>1;}
+function cardAdd(id){if(vMany(id)){openProduct(id); setTimeout(()=>toast('Pick your option above, then add to cart'),300); return;} addCart(id);}
 function vName(id){const x=PRODS[id]; return vSibs(id).length>1?String(x.n).replace(/ – [^–]+$/,''):x.n;}
 function vPriceHTML(id,mrCls){const x=PRODS[id], f=vFrom(id); if(soon(x)) return soonH(); return f!=null?`<span class="vfrom">From</span> ${inr(f)}`:`${inr(x.p)}${x.m>x.p?`<span class="${mrCls||'mr2'}">${inr(x.m)}</span>`:''}`;}
 // the group's main product stands for it when it matches the filters; otherwise the first variant that does
@@ -3647,7 +3650,7 @@ function dealDayPaint(){
 
 
 // ---- tile buttons + quick view ----
-function tbHTML(id){if(pgRate(PRODS[id])||(PRODS[id].cz&&PRODS[id].cz.unit==='cabin')) return `<div class="tb tb1"><button class="adb" onclick="event.stopPropagation();pgCard('${id}','3d')">Customise &amp; order →</button></div>`; return `<div class="tb"><button class="qvb" onclick="event.stopPropagation();qvOpen('${id}')">Quick view</button>${soon(id)?`<button class="adb soonbtn" disabled onclick="event.stopPropagation()">Coming soon</button>`:`<button class="adb" onclick="event.stopPropagation();addCart('${id}')">+ Add</button>`}</div>`;}
+function tbHTML(id){if(pgRate(PRODS[id])||(PRODS[id].cz&&PRODS[id].cz.unit==='cabin')) return `<div class="tb tb1"><button class="adb" onclick="event.stopPropagation();pgCard('${id}','3d')">Customise &amp; order →</button></div>`; return `<div class="tb"><button class="qvb" onclick="event.stopPropagation();qvOpen('${id}')">Quick view</button>${soon(id)?`<button class="adb soonbtn" disabled onclick="event.stopPropagation()">Coming soon</button>`:`<button class="adb" onclick="event.stopPropagation();cardAdd('${id}')">${vMany(id)?'Choose options':'+ Add'}</button>`}</div>`;}
 let qvId=null;
 function qvOpen(id){qvId=id;const x=PRODS[id];{const w=document.getElementById('qvWl');if(w){w.dataset.wl=id;const on=!!(window.acWlHas&&acWlHas(id));w.classList.toggle('on',on);w.textContent=on?'♥':'♡';}}
  document.getElementById('qvImg').src=IMGS[x.img];
@@ -3658,7 +3661,7 @@ function qvOpen(id){qvId=id;const x=PRODS[id];{const w=document.getElementById('
  document.getElementById('qvM').textContent=!soon(x)&&x.m>x.p?inr(x.m):'';
  document.getElementById('qvShip').textContent=x.ship+' · Delivery included';
  document.getElementById('qvDesc').textContent=x.ds||((typeof COLDESC!=='undefined'&&COLDESC[x.col])?COLDESC[x.col]:'');
- document.getElementById('qvAdd').setAttribute('onclick',soon(x)?'':`qvClose();addCart('${id}')`); document.getElementById('qvAdd').textContent=soon(x)?'Coming soon':'Add to Cart'; document.getElementById('qvAdd').disabled=soon(x); document.getElementById('qvAdd').classList.toggle('soonbtn',soon(x));
+ document.getElementById('qvAdd').setAttribute('onclick',soon(x)?'':vMany(id)?`qvClose();cardAdd('${id}')`:`qvClose();addCart('${id}')`); document.getElementById('qvAdd').textContent=soon(x)?'Coming soon':vMany(id)?'Choose size / colour':'Add to Cart'; document.getElementById('qvAdd').disabled=soon(x); document.getElementById('qvAdd').classList.toggle('soonbtn',soon(x));
  document.getElementById('qvFull').setAttribute('onclick',`qvClose();openProduct('${id}')`);
  document.getElementById('qv').classList.add('open');document.getElementById('qvov').classList.add('open');
  document.body.classList.add('flt-open');}
@@ -3905,7 +3908,7 @@ function goSpaces(){const el=document.querySelectorAll('.sec2')[1];
 function oTile(id){const x=PRODS[id];
  return `<div class="otile" onclick="openProduct('${id}')">
    <div class="im"><img loading="lazy" src="${IMGS[x.img]}" alt="">
-     ${soon(x)?'':`<span class="addp" onclick="event.stopPropagation();addCart('${id}')">+ Add</span>`}</div>
+     ${soon(x)?'':`<span class="addp" onclick="event.stopPropagation();cardAdd('${id}')">${vMany(id)?'Options':'+ Add'}</span>`}</div>
    <div class="nm2">${x.n}</div>
    <div class="pw">${soon(x)?soonH():`${inr(x.p)}${x.m>x.p?`<s>${inr(x.m)}</s>`:''}`}</div></div>`;}
 function fillTiles(el,ids){const d=document.getElementById(el); if(d) d.innerHTML=ids.filter(i=>!homeHide(i)).map(oTile).join('');}   // 233
@@ -3922,7 +3925,7 @@ function fillDealTabs(){
     <div class="im"><img loading="lazy" src="${IMGS[PRODS[d[2][0]].img]||''}" alt=""></div><span>${_esc(d[0])}</span></div>`).join('');
   const ids=DTABS[dtabOn][2];
   const d=document.getElementById('tilesDeals'); if(d) d.innerHTML=ids.map(id=>{const x=PRODS[id];
-    return `<div class="otile" onclick="openProduct('${id}')"><div class="im"><img loading="lazy" src="${IMGS[x.img]}" alt=""><span class="addp" onclick="event.stopPropagation();addCart('${id}')">+ Add</span></div>
+    return `<div class="otile" onclick="openProduct('${id}')"><div class="im"><img loading="lazy" src="${IMGS[x.img]}" alt=""><span class="addp" onclick="event.stopPropagation();cardAdd('${id}')">${vMany(id)?'Options':'+ Add'}</span></div>
       <div class="nm2">${x.n}</div><div class="pw">${inr(x.p-dealSave(id))}<s>${inr(x.p)}</s> <span class="grn" style="font-size:11px;font-weight:700">−${DEALS[id].pct}%</span></div></div>`;}).join('');
   const v=document.getElementById('dealsViewAll');
   if(v){v.textContent='View all '+DTABS[dtabOn][0]; v.setAttribute('onclick',`openCol('${DTABS[dtabOn][1]}')`);}
