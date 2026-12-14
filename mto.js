@@ -3251,7 +3251,7 @@
   };
   // 193j: things around the cabin / pergola in the designers — the planner's own things and rules (planner.js api) on a plan { site, items }; the design itself is the item marked _me
   var AR = { m: null, st: 0 };
-  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=657').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
+  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=658').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
   function arRe() { try { if (S && isPg(S.id)) p3Draw(); else mount3d(); } catch (e) {} }
   function arOn() { return !!(S && S.site && S.site.kind === 'terrace' && S.o && (isPg(S.id) || (S.studio && PRODS[S.id] && PRODS[S.id].cz.unit === 'cabin'))); }
   function arPlan() {
@@ -5376,9 +5376,19 @@
       '@media(max-width:760px){.pp-pics,.pp-dws,.pp-spec,.pp-parts,.pp-terms,.pp-inst{grid-template-columns:1fr}.pp-t4{grid-template-columns:1fr 1fr}.pp-steps{grid-template-columns:1fr 1fr}.pp-top h1{font-size:21px}.pp-s{padding:14px}.pp-bd{padding:12px 10px 120px}}';
     document.head.appendChild(st);
   }
+  /* 574 (owner): once a design's proposal is sent its rates stay as they were for its validity (design_rates = rate_snap, migration 346) */
+  var FRZ0 = {};
+  function frzApply(id, snap) { var x = PRODS[id]; if (!x || !x.cz) return;
+    if (snap && snap.m && typeof snap.m === 'object') { if (!FRZ0[id]) FRZ0[id] = x.cz; var o0 = FRZ0[id], c = Object.assign({}, snap.m); ['specs', 'faqs', 'parts'].forEach(function (k) { if (o0[k] != null) c[k] = o0[k]; }); x.cz = c; x.frzTill = snap.till || null; }
+    else if (FRZ0[id]) { x.cz = FRZ0[id]; delete FRZ0[id]; x.frzTill = null; } }
+  async function frzLoad() { var id = S && S.id; if (!id) return; if (!S.did) return frzApply(id, null); var A = window.OUTRR_SUPA || {};
+    try { var r = await fetch(A.url + '/rest/v1/rpc/design_rates', { method: 'POST', headers: { apikey: A.anon, Authorization: 'Bearer ' + A.anon, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_id: S.did }) }); var v = r.ok ? await r.json() : null; frzApply(id, v && v.till && new Date(v.till) > new Date() ? v : null); } catch (e) {} }
+  function frzLine() { var x = S && PRODS[S.id]; return x && x.frzTill ? ' · rates fixed till ' + new Date(x.frzTill).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : ''; }
   window.mtoProposal = function (on) {
     if (on && detWait(window.mtoProposal, this, arguments)) return;
     if (on && cbParkStop()) return;   /* 398 */
+    if (on && S && S._fz !== 2 && PRODS[S.id]) { S._fz = 2; var go9 = function () { window.mtoProposal(on); }; frzLoad().then(go9, go9); return; }   /* 574: a sent proposal is priced with its frozen rates */
+    if (S) S._fz = 0;
     var ov = document.getElementById('mtoProp'), bar = document.getElementById('ppBar');
     if (on === false) { if (ov && ov.classList.contains('open')) { ov.classList.remove('open'); if (bar) bar.classList.remove('open'); document.body.classList.remove('pp-on'); if (S) { S.prop = false; try { draw(); } catch (e) {} } } return; }
     if (!S || !PRODS[S.id] || !isProp(S.id)) return; propCss(); if (PRODS[S.id].cz.unit === 'cabin') { try { var sn = window.Cabin3D && window.Cabin3D.snapshot(); if (sn) S.snap = sn; } catch (e) {} } try { window.cuOpen(false); } catch (e) {} try { if (S.studio) window.cbStudio(null); } catch (e) {}
@@ -5410,7 +5420,7 @@
       others.map(function (g) { return row(g.name, grpVal(g)); }).join('') + row('Add-ons', arr(o.addons).length ? o.addons.join(', ') : 'None') +
       '<h3>Build &amp; service</h3>' + row('Structure', specOf(/structure/i)) + row('Lighting', specOf(/light/i)) + row('Fixing', specOf(/fixing/i)) + row('Made in', (daysTxt(m.make_days) || '15–25 days') + ' after you approve the drawing') + row('Warranty', '10 years on the steel frame') + row('Installation', 'Your choice below — outrr installer or install yourself') + '</div></section>';
     // 4. price
-    h += '<section class="pp-s pp-price"><h2>Price</h2><p class="sub">Incl. GST · delivery and installation for your pincode (enter it below)</p><div class="mto-sum lt" id="mtoSum"></div><div class="pp-up" id="ppUp"></div></section>' + lookProp();
+    h += '<section class="pp-s pp-price"><h2>Price</h2><p class="sub">Incl. GST · delivery and installation for your pincode (enter it below)' + frzLine() + '</p><div class="mto-sum lt" id="mtoSum"></div><div class="pp-up" id="ppUp"></div></section>' + lookProp();
     // 5. what goes into it + 6. technical specifications
     var parts = pgParts(S.id, q, m, sp);
     h += '<section class="pp-s"><h2>What goes into it</h2><p class="sub">Every part of your ' + esc(nm.toLowerCase()) + ', for this size</p><div class="pp-parts">' + parts.map(function (p) { return '<div class="pp-part">' + (p.img ? '<img src="' + esc(p.img) + '" alt="" loading="lazy">' : '<i>' + esc(p.name.charAt(0)) + '</i>') + '<div><b>' + esc(p.name) + (p.num ? ' <em>' + esc(p.num) + '</em>' : '') + '</b><small>' + esc(p.spec) + '</small></div></div>'; }).join('') + '</div></section>';
@@ -5452,7 +5462,7 @@
   function brKeys(id, x, o) { var k = (isCab(id) ? 'cabin' : isPg(id) ? 'pergola' : BRCOL[x.col] || 'bench').split(' '), tx = JSON.stringify(cfgOf(o || {}) || {}).toLowerCase() + ' ' + String(x.n || '').toLowerCase();
     if (/\bled\b|light|lamp|glow/.test(tx)) k.push('lt_'); if (isCab(id) && /wash|toilet|wc\b|shower/.test(JSON.stringify((o && o.layout) || (x.cz && x.cz.cabin && x.cz.cabin.layout) || {}).toLowerCase())) k.push('wroom'); return k; }
   function brFill() { var el = document.getElementById('ppBrands'); if (!el || !S) return; var id = S.id, x = PRODS[id]; if (!x) return;
-    new Function('u', 'return import(u)')('/proposal.js?v=93').then(function (m) { var el2 = document.getElementById('ppBrands'); if (!el2 || !S || S.id !== id || !m.brandGroups) return;
+    new Function('u', 'return import(u)')('/proposal.js?v=94').then(function (m) { var el2 = document.getElementById('ppBrands'); if (!el2 || !S || S.id !== id || !m.brandGroups) return;
       var g = m.brandGroups(brKeys(id, x, S.o)), tx = JSON.stringify(cfgOf(S.o) || {}).toLowerCase(); if (/glass/.test(tx) && !/no glass/.test(tx)) g.add('glass'); if (/alumin/.test(tx)) g.add('alu');
       var h = m.brandsHtml(m.brandList(g), '', true); if (!h) return;
       if (!document.getElementById('brCss')) { var st = document.createElement('style'); st.id = 'brCss'; st.textContent = m.BRAND_CSS + '#ppBrands .pq-sbt{font-size:12px;color:#8A7F73;margin:6px 0 0}'; document.head.appendChild(st); }
@@ -5935,7 +5945,7 @@
       arr(m.groups).filter(function (g) { return g.name && arr(g.options).length; }).map(function (g) { return row(g.name, String((o.groups || {})[g.name] || (arr(g.options)[0] || {}).name || '').split(' (')[0]); }).join('') + (arr(m.addons).length ? row('Add-ons', arr(o.addons).length ? o.addons.join(', ') : 'None') : '') +
       Object.keys(grp).map(function (g) { return '<h3>' + esc(g) + '</h3>' + grp[g].map(function (s) { return row(s.label, s.value); }).join(''); }).join('') +
       '<h3>Making &amp; installation</h3>' + row('Made in', (daysTxt(m.make_days) || '15–25 days') + ' after you approve the drawing') + row('Installation', m.install && m.install.offered ? (m.install.required ? 'Included — by your nearest outrr installer' : 'Your choice below — outrr installer or install yourself') : 'By you, with the fixing guide') + '</div></section>';
-    h += '<section class="pp-s pp-price"><h2>Price</h2><p class="sub">Incl. GST · delivery' + (m.install && m.install.offered ? ' and installation' : '') + ' for your pincode (enter it below)</p><div class="mto-sum lt" id="mtoSum"></div><div class="pp-up" id="ppUp"></div></section>' + lookProp();
+    h += '<section class="pp-s pp-price"><h2>Price</h2><p class="sub">Incl. GST · delivery' + (m.install && m.install.offered ? ' and installation' : '') + ' for your pincode (enter it below)' + frzLine() + '</p><div class="mto-sum lt" id="mtoSum"></div><div class="pp-up" id="ppUp"></div></section>' + lookProp();
     if (parts.length) h += '<section class="pp-s"><h2>What goes into it</h2><p class="sub">Every part of your ' + esc(nm.toLowerCase()) + '</p><div class="pp-parts">' + parts.map(function (p) { var im = p.img || partImg(p.name + ' ' + p.spec); return '<div class="pp-part">' + (im ? '<img src="' + esc(im) + '" alt="" loading="lazy">' : '<i>' + esc(String(p.name).charAt(0)) + '</i>') + '<div><b>' + esc(p.name) + '</b>' + (p.brand ? '<small>' + esc(p.brand) + '</small>' : '') + '<small>' + esc(p.spec) + '</small></div></div>'; }).join('') + '</div></section>';
     var tech = rest.filter(function (s) { return /\d/.test(s.value); });
     if (tech.length) h += '<section class="pp-s"><h2>Technical specifications</h2><p class="sub">The numbers for your ' + esc(nm.toLowerCase()) + '</p><table class="pp-tech"><tr><th>Part</th><th>Specification</th><th></th></tr>' + tech.map(function (t) { var im = partImg(t.label + ' ' + t.value); return '<tr><td>' + esc(t.label) + '</td><td>' + esc(t.value) + '</td><td>' + (im ? '<img src="' + esc(im) + '" alt="" loading="lazy" style="width:52px;height:40px;object-fit:cover;border-radius:6px">' : '') + '</td></tr>'; }).join('') + '</table></section>';
