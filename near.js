@@ -299,7 +299,7 @@ window.checkPin = function (){
   if (!shipsTo(x, loc)) { ok.textContent = '✗ Doesn\'t deliver to ' + v + ' (' + place + ')'; ok.style.color = '#a14f33' }
   else { ok.style.color = ''; var c = charge(x, loc), id = curPid
     var say = function (c, how) { ok.textContent = '✓ Delivers to ' + v + ' (' + place + ')' + (how ? ' · local delivery by ' + how : loc.city && x && ((x.sc || []).indexOf(loc.city) >= 0) ? ' · local delivery, faster' : '')
-      + (hasCh(x) ? ' · Delivery ' + inr(c.fee) + ' · Total ' + inr(x.p + c.fee) : ' · Free delivery') + (window.etaText ? ' · Delivery by ' + etaText(id, loc) : '') };   // 076 / 081
+      + (hasCh(x) ? ' · Delivery ' + inr(c.fee) + ' · Total ' + inr(baseP(x) + c.fee) : ' · Free delivery') + (window.etaText ? ' · Delivery by ' + etaText(id, loc) : '') };   // 076 / 081
     say(c);
     if (localVehicle(x, loc)) { var use = function () { var q = quote([{ sku: id, qty: 1 }], loc), ln = q && q.lines && q.lines[0]; if (ln && ln.mode === 'vehicle') say({ fee: +ln.pack + +ln.ship }, String(ln.note || '').split(' · ')[0]) };   // 078
       if (quote([{ sku: id, qty: 1 }], loc, use)) use() } }
