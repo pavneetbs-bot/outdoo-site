@@ -1541,14 +1541,14 @@
     if (C3.st === 2) { try { if (!C3.ev) { C3.ev = 1; window.Cabin3D.onEvent(on3d); }
       arr(S.o.layout.places).forEach(function (p) { if (/part$/.test(p.key)) cbJoin(PRODS[S.id].cz.cabin, S.o.layout, p); });   /* 399: corners flush before every draw (old plans too) */
       if (h3) { var ih = S.o.layout.inside || {}; window.Cabin3D.show(el, PRODS[S.id].cz.cabin, S.o.layout, S.hostV3 || 'cut', { furn: (ih.furn && ih.furn.on) || ih.staff || (ih.wfit && ih.wfit.on) ? 'custom' : 'none', mvGate: true, mv: false, night: false, site: null, studio: false, look: null }); try { window.Cabin3D.resize(); } catch (e3) {} return; }
-      var tk3 = (PRODS[S.id].cz.cabin || {}).theme; if (tk3 && !TH3.m) { if (!TH3.st) { TH3.st = 1; new Function('u', 'return import(u)')('/space3d.js?v=413').then(function (mm) { TH3.m = mm; mount3d(); }, function () { TH3.st = -1; }); } if (TH3.st === 1) return; }   /* 542: a theme cabin design — its 3D dressed in that theme (space3d) */
+      var tk3 = (PRODS[S.id].cz.cabin || {}).theme; if (tk3 && !TH3.m) { if (!TH3.st) { TH3.st = 1; new Function('u', 'return import(u)')('/space3d.js?v=414').then(function (mm) { TH3.m = mm; mount3d(); }, function () { TH3.st = -1; }); } if (TH3.st === 1) return; }   /* 542: a theme cabin design — its 3D dressed in that theme (space3d) */
       window.Cabin3D.show(el, PRODS[S.id].cz.cabin, S.o.layout, S.view3, { dress: tk3 && TH3.m ? function (g) { TH3.m.cabTheme(g, tk3, S.o.layout); } : null, dressK: tk3 && TH3.m ? tk3 : '', sel: S.sel3 ? { bay: S.sel3 } : S.psel != null ? { pl: S.psel } : null, furn: DS_SOLO && S.studio ? (S.o.layout.inside && ((S.o.layout.inside.furn && S.o.layout.inside.furn.on) || S.o.layout.inside.staff) ? 'custom' : 'none') : S.furn || 'none', mvGate: !!(DS_SOLO && S.studio), mv: !!S.mv3c, night: S.night || false, site: S.studio ? tsOpts() : null, studio: !!(DS_SOLO && S.studio && !S.site), look: DS_SOLO && S.studio && !S.site && lookArr().length ? lookNow() : null }); cbMissPaint(); } catch (er) { C3.st = -1; if (window.console) console.warn(er); } return; }
     if (C3.st !== 0) return;
     try { var cv = document.createElement('canvas'); if (!(cv.getContext('webgl2') || cv.getContext('webgl'))) { C3.st = -1; return; } } catch (er) { C3.st = -1; return; }
     C3.st = 1;
     var ready = function () { C3.st = window.Cabin3D ? 2 : -1; if (S && S.pdp && document.getElementById('cbStage')) cbStage(); mount3d(); };   // 3D ready: show its views, furniture and edit bar
-    try { new Function('u', 'return import(u)')('/cabin3d.js?v=402').then(ready, function () { C3.st = -1; }); }   // dynamic import: not touched by the page's <head> changes
-    catch (er) { var sc = document.createElement('script'); sc.type = 'module'; sc.src = '/cabin3d.js?v=402'; sc.onload = ready; sc.onerror = function () { C3.st = -1; }; document.body.appendChild(sc); }
+    try { new Function('u', 'return import(u)')('/cabin3d.js?v=403').then(ready, function () { C3.st = -1; }); }   // dynamic import: not touched by the page's <head> changes
+    catch (er) { var sc = document.createElement('script'); sc.type = 'module'; sc.src = '/cabin3d.js?v=403'; sc.onload = ready; sc.onerror = function () { C3.st = -1; }; document.body.appendChild(sc); }
   }
   function wzIso(c, lay, small) {   // a 3D-looking sketch of the layout (front + right side), like the drawings
     var L = num(lay.L), W = num(lay.W), H = cbH(lay), bay = num(c.bay) || 4, C = 0.866, Sn = 0.5;
@@ -1692,7 +1692,7 @@
   // 202: the terrace one kind of question at a time — Quick: Space → Road → Staircase room; Detailed: Space → Roads → Boundary wall → Corners → On the roof
   // 216: closest real terraces (as built) for the answers so far, fitted live — terrace-match.js (same as the planner)
   var TMM = null, TMP = null;
-  var P2M = null; function p2Get(cb) { if (P2M) return P2M; new Function('u', 'return import(u)')('/plan2d.js?v=75').then(function (m) { P2M = m; if (cb) cb(); }, function () {}); return null; }   // 234: the 2D plan / CAD dimensions
+  var P2M = null; function p2Get(cb) { if (P2M) return P2M; new Function('u', 'return import(u)')('/plan2d.js?v=76').then(function (m) { P2M = m; if (cb) cb(); }, function () {}); return null; }   // 234: the 2D plan / CAD dimensions
   function tmGet() { if (!TMP) TMP = new Function('u', 'return import(u)')('/terrace-match.js?v=5').then(function (m) { return m.load().then(function () { TMM = m; }); }).catch(function () {}); return TMM; }
   function tsTpl() {
     var t = S.site, M = tmGet(), btn = function (attr, isOn, txt) { return '<button type="button" ' + attr + ' class="' + (isOn ? 'on' : '') + '" aria-pressed="' + !!isOn + '">' + txt + '</button>'; };
@@ -3251,7 +3251,7 @@
   };
   // 193j: things around the cabin / pergola in the designers — the planner's own things and rules (planner.js api) on a plan { site, items }; the design itself is the item marked _me
   var AR = { m: null, st: 0 };
-  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=659').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
+  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=660').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
   function arRe() { try { if (S && isPg(S.id)) p3Draw(); else mount3d(); } catch (e) {} }
   function arOn() { return !!(S && S.site && S.site.kind === 'terrace' && S.o && (isPg(S.id) || (S.studio && PRODS[S.id] && PRODS[S.id].cz.unit === 'cabin'))); }
   function arPlan() {
@@ -5164,7 +5164,7 @@
       window.Pergola3D.show(document.getElementById('pg3St'), S.id, q, { night: P3.night, site: tsOpts(), deck: S.o.deck ? deckSize() : false, studio: DS_SOLO && !S.site, look: DS_SOLO && !S.site && lookArr().length ? lookNow() : null, furn: DS_SOLO || (S.site && S.site.kind === 'terrace') ? '' : S.o.furn === 'lounge' ? 'sofa' : S.o.furn || '' }); window.Pergola3D.resize(); } catch (e) { if (window.console) console.warn(e); } lk2Sync(); return; }
     if (P3.st !== 0) return; P3.st = 1;
     var ready = function () { P3.st = window.Pergola3D ? 2 : -1; p3Draw(); };
-    try { new Function('u', 'return import(u)')('/pergola3d.js?v=371').then(ready, function () { P3.st = -1; }); } catch (e) { P3.st = -1; }
+    try { new Function('u', 'return import(u)')('/pergola3d.js?v=372').then(ready, function () { P3.st = -1; }); } catch (e) { P3.st = -1; }
   }
   window.pg3Open = function (on) {
     if (!S || !isPg(S.id)) return; p3Css(); pgOrdSet(); var ov = document.getElementById('pg3');
@@ -5462,7 +5462,7 @@
   function brKeys(id, x, o) { var k = (isCab(id) ? 'cabin' : isPg(id) ? 'pergola' : BRCOL[x.col] || 'bench').split(' '), tx = JSON.stringify(cfgOf(o || {}) || {}).toLowerCase() + ' ' + String(x.n || '').toLowerCase();
     if (/\bled\b|light|lamp|glow/.test(tx)) k.push('lt_'); if (isCab(id) && /wash|toilet|wc\b|shower/.test(JSON.stringify((o && o.layout) || (x.cz && x.cz.cabin && x.cz.cabin.layout) || {}).toLowerCase())) k.push('wroom'); return k; }
   function brFill() { var el = document.getElementById('ppBrands'); if (!el || !S) return; var id = S.id, x = PRODS[id]; if (!x) return;
-    new Function('u', 'return import(u)')('/proposal.js?v=95').then(function (m) { var el2 = document.getElementById('ppBrands'); if (!el2 || !S || S.id !== id || !m.brandGroups) return;
+    new Function('u', 'return import(u)')('/proposal.js?v=96').then(function (m) { var el2 = document.getElementById('ppBrands'); if (!el2 || !S || S.id !== id || !m.brandGroups) return;
       var g = m.brandGroups(brKeys(id, x, S.o)), tx = JSON.stringify(cfgOf(S.o) || {}).toLowerCase(); if (/glass/.test(tx) && !/no glass/.test(tx)) g.add('glass'); if (/alumin/.test(tx)) g.add('alu');
       var h = m.brandsHtml(m.brandList(g), '', true); if (!h) return;
       if (!document.getElementById('brCss')) { var st = document.createElement('style'); st.id = 'brCss'; st.textContent = m.BRAND_CSS + '#ppBrands .pq-sbt{font-size:12px;color:#8A7F73;margin:6px 0 0}'; document.head.appendChild(st); }
@@ -5859,7 +5859,7 @@
   function cu3dDraw0() {   // 199b: the design in 3D at the customer's size, finish colour, pieces and light (space3d preview)
     var el = document.getElementById('cu3d'); if (!el || !S) return; var x = PRODS[S.id], m = x.cz, o = S.o, cp = document.getElementById('cuCap');
     if (cp) cp.textContent = [sizeTxt(m, o), o.colour, o.material && arr(m.materials).length > 1 ? o.material : ''].filter(Boolean).join(' · ') || short(x.n);   // the caption follows typing too
-    if (!CU3.m) { if (!CU3.st) { CU3.st = 1; new Function('u', 'return import(u)')('/space3d.js?v=413').then(function (mm) { CU3.m = mm; cu3dDraw(); }, function () { CU3.st = -1; var st3 = document.querySelector('#cuOv .cu-st'); if (st3) st3.classList.add('photo'); }); } return; }
+    if (!CU3.m) { if (!CU3.st) { CU3.st = 1; new Function('u', 'return import(u)')('/space3d.js?v=414').then(function (mm) { CU3.m = mm; cu3dDraw(); }, function () { CU3.st = -1; var st3 = document.querySelector('#cuOv .cu-st'); if (st3) st3.classList.add('photo'); }); } return; }
     if (CU3.m.pvTod) CU3.m.pvTod(CU.night || false);   // 421
     if (isFs(S.id)) { try { CU3.m.preview(el, [{ sku: S.id, m: m, o: o }], { studio: 'fs', look: lookNow() }); } catch (e) { if (window.console) console.warn(e); } cuFootSeen(); return; }   // 417
     if (isBn(S.id)) { try { CU3.m.preview(el, [{ code: S.id.slice(7), n: num(o.n) || seatLo(m) || 3 }], { studio: 'bench', look: lookNow() }); } catch (e) { if (window.console) console.warn(e); } cuFootSeen(); return; }   // 307
@@ -6051,6 +6051,7 @@
     var rlMk = function (t, i, s, len, k) { var E = rlE(t), n = E.length; i = ((i % n) + n) % n; var A = E[i], B = E[(i + 1) % n], L = Math.hypot(B[0] - A[0], B[1] - A[1]), ux = (B[0] - A[0]) / L, uz = (B[1] - A[1]) / L;
       len = Math.max(1, Math.min(L, Math.round(len * 12) / 12)); s = Math.max(0, Math.min(L - len, Math.round(s * 12) / 12)); var r2 = function (v) { return Math.round(v * 1000) / 1000; };
       return { p: [r2(A[0] + ux * s), r2(A[1] + uz * s)], q: [r2(A[0] + ux * (s + len)), r2(A[1] + uz * (s + len))], k: k || 'ms' }; };
+    var rlKeep = function (n, o) { ['use', 'h', 'nb'].forEach(function (k) { if (o && o[k] != null) n[k] = JSON.parse(JSON.stringify(o[k])); }); return n; };   /* 576: a taller stretch keeps its height / new-brick answers when it moves */
     var rlSave = function () { var t = st.site; if (!t) return; t.rails = (st.a.rails || []).filter(function (r) { return rlOn(t, r); }); st.a.rails = t.rails; };
     var rlNear = function (t, x, z) { var E = rlE(t), n = E.length, best = null; for (var i = 0; i < n; i++) { var A = E[i], B = E[(i + 1) % n], dx = B[0] - A[0], dz = B[1] - A[1], L = Math.hypot(dx, dz); if (L < 0.5) continue;
         var u = Math.max(0, Math.min(L, ((x - A[0]) * dx + (z - A[1]) * dz) / L)), px = A[0] + dx / L * u, pz = A[1] + dz / L * u, d = Math.hypot(x - px, z - pz); if (!best || d < best.d) best = { i: i, u: u, d: d, L: L }; } return best; };
@@ -6058,7 +6059,7 @@
       var E = rlE(t), n = E.length, R = st.a.rails || [], in2 = function (x, z) { return olIn(E, x, z); }, h = '';
       var ins = function (p, q) { var L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, nx = -(q[1] - p[1]) / L, nz = (q[0] - p[0]) / L, mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2; if (!in2(mx + nx * 0.6, mz + nz * 0.6)) { nx = -nx; nz = -nz; } return [[p[0] + nx * 0.375, p[1] + nz * 0.375], [q[0] + nx * 0.375, q[1] + nz * 0.375]]; };
       if (st.rlAdd) E.forEach(function (A, i) { var B = E[(i + 1) % n]; if (Math.hypot(B[0] - A[0], B[1] - A[1]) < 1) return; var l = ins(A, B); h += '<line data-rle="' + i + '" x1="' + l[0][0] + '" y1="' + l[0][1] + '" x2="' + l[1][0] + '" y2="' + l[1][1] + '" stroke="#C26445" stroke-opacity=".35" stroke-width="1.4" stroke-dasharray="0.6 0.4"/>'; });
-      R.forEach(function (r, j) { if (!rlOn(t, r)) return; var l = ins(r.p, r.q), on = st.rsel === j, c = r.k === 'cut' ? '#C0392B' : r.k === 'open' ? '#B9B2A6' : r.k === 'glass' ? '#4F93A6' : r.k === 'ss' ? '#8D959B' : '#2E2E2E';
+      R.forEach(function (r, j) { if (!rlOn(t, r)) return; var l = ins(r.p, r.q), on = st.rsel === j, c = r.k === 'high' ? (r.nb ? '#A4502F' : '#4A433C') : r.k === 'cut' ? '#C0392B' : r.k === 'open' ? '#B9B2A6' : r.k === 'glass' ? '#4F93A6' : r.k === 'ss' ? '#8D959B' : '#2E2E2E';
         h += '<g data-rl="' + j + '"><line x1="' + l[0][0] + '" y1="' + l[0][1] + '" x2="' + l[1][0] + '" y2="' + l[1][1] + '" stroke="' + (on ? '#C26445' : '#F4EFE7') + '" stroke-width="' + (on ? 1.1 : 0.8) + '"/><line x1="' + l[0][0] + '" y1="' + l[0][1] + '" x2="' + l[1][0] + '" y2="' + l[1][1] + '" stroke="' + c + '" stroke-width="0.14"/><line x1="' + l[0][0] + '" y1="' + l[0][1] + '" x2="' + l[1][0] + '" y2="' + l[1][1] + '" stroke="' + c + '" stroke-width="0.5" stroke-dasharray="0.08 0.34"/>' +
           '<line class="rlhit" x1="' + l[0][0] + '" y1="' + l[0][1] + '" x2="' + l[1][0] + '" y2="' + l[1][1] + '" stroke="transparent" stroke-width="1.4"/></g>'; });
       return '<svg class="tw-rls' + (st.rlAdd ? ' add' : '') + '" viewBox="0 0 ' + t.pw + ' ' + t.pd + '" preserveAspectRatio="none">' + h + '</svg>'; };
@@ -6169,7 +6170,7 @@
       return t;
     };
     var tw3d = function () { var el = d.querySelector('#tw3d'); if (!el) return; var go = function (mm) { try { if (!st.site) st.site = twSite(); var first = el.dataset.on !== '1'; el.dataset.on = '1'; mm.show(el, { site: st.site, items: [], measure: !!st.meas }, { view: st.meas ? 'top' : '3d', place: false, on: twEv }); setTimeout(function () { try { mm.resize(); if (first) mm.home(); } catch (e) {} }, 60); } catch (e) {} };
-      if (d._s3) return go(d._s3); new Function('u', 'return import(u)')('/space3d.js?v=413').then(function (mm) { d._s3 = mm; go(mm); }, function () {}); };
+      if (d._s3) return go(d._s3); new Function('u', 'return import(u)')('/space3d.js?v=414').then(function (mm) { d._s3 = mm; go(mm); }, function () {}); };
     var twSum = function () {   // 222: every answer under the 3D, each with Change
       var a = st.a, S0 = st.site, tc = function (ty) { if (!S0) return ty === 'lift' ? (a.lift ? a.lw + ' × ' + a.ld + ' ft' : '') : ty === 'room' ? (a.room ? (a.rn || 1) + ' × (' + a.rw + ' × ' + a.rd + ' ft)' : '') : (a.shaft ? (a.sn || 1) + ' × (' + a.sw + ' × ' + a.sd + ' ft)' : '');
         return S0.blocks.filter(function (o) { return o.type === ty; }).map(function (o) { return o.w + ' × ' + o.d + ' ft'; }).join(', '); };
@@ -6239,12 +6240,13 @@
         if (MT() && st.mnew) h += '<div class="tw-ed"><b>New box · ' + mtFi(st.mnew.w) + ' × ' + mtFi(st.mnew.d) + '</b><span style="flex:1 1 100%">What is it?</span><div class="tw-chips tw-sm2" style="width:100%">' + ['mumty', 'room', 'toilet', 'tank', 'shaft', 'lift', 'counter'].map(function (k) { return chip('mnew:' + k, false, MTK[k][1]); }).join('') + '</div><button type="button" data-sp="w:mnew:x" aria-label="Cancel">✕</button></div>';
         else if (MT() && st.mdraw) h += '<div class="tw-ed"><b>Draw a box</b><span style="flex:1 1 100%">Drag on the plan from one corner of the room / stairs / tank to the opposite corner — it snaps to the drawing\'s lines.</span><button type="button" data-sp="w:mdraw" aria-label="Cancel">✕</button></div>';
         var RS = st.rsel != null && (st.a.rails || [])[st.rsel], RO = RS && rlOn(t, RS);
-        if (st.rlAdd) h += '<div class="tw-ed"><b>' + (st.rlAdd === 'cut' ? 'Opening in the parapet' : 'Railing') + '</b><span style="flex:1 1 100%">' + (st.rlAdd === 'cut' ? 'Tap the wall where the opening is to be cut' : 'Tap the wall where the railing is') + ' — then drag it into place and set its length.</span><button type="button" data-sp="w:rladd" aria-label="Cancel">✕</button></div>';
+        if (st.rlAdd) h += '<div class="tw-ed"><b>' + (st.rlAdd === 'cut' ? 'Opening in the parapet' : st.rlAdd === 'high' ? 'Taller parapet' : 'Railing') + '</b><span style="flex:1 1 100%">' + (st.rlAdd === 'cut' ? 'Tap the wall where the opening is to be cut' : st.rlAdd === 'high' ? 'Tap the wall where the parapet is taller (or a new wall is to go on it)' : 'Tap the wall where the railing is') + ' — then drag it into place and set its length.</span><button type="button" data-sp="w:rladd" aria-label="Cancel">✕</button></div>';
         if (RO) { var fq2 = function (v) { return fi(v).replace("'-", '′ ').replace('"', '″').replace(/ 0″$/, ''); };
-          h += '<div class="tw-ed tw-rled"><b>' + (RS.k === 'cut' ? 'Opening to cut in the parapet' : RS.k === 'open' ? 'Open (no wall)' : 'Railing') + ' · ' + fq2(RO.e - RO.s) + '</b>' +
+          h += '<div class="tw-ed tw-rled"><b>' + (RS.k === 'high' ? (RS.nb ? 'New wall on the parapet' : 'Taller parapet') : RS.k === 'cut' ? 'Opening to cut in the parapet' : RS.k === 'open' ? 'Open (no wall)' : 'Railing') + ' · ' + fq2(RO.e - RO.s) + '</b>' +
             '<div class="tw-rlr"><span>Length</span>' + szcHtml('data-sp', 'w:rlz:l', RO.e - RO.s, { min: 1, max: RO.L, cls: 'sm', lbl: 'Length' }) + '</div>' +
             '<div class="tw-rlr"><span>From the corner</span>' + szcHtml('data-sp', 'w:rlz:s', RO.s, { min: 0, max: RO.L, cls: 'sm', lbl: 'From the corner' }) + '</div>' +
-            (RS.k === 'cut' ? '<div class="tw-chips tw-sm2" style="width:100%;margin:4px 0"><span style="align-self:center;font-size:12px;color:#7A7268">For</span>' + [['stairs', 'Stairs from outside'], ['gate', 'A gate'], ['open', 'Just open']].map(function (z) { return chip('rlu:' + z[0], (RS.use || 'stairs') === z[0], z[1]); }).join('') + '</div><span style="flex:1 1 100%;font-size:11.5px;color:#7A7268">The parapet is there today — it is cut in the new design (shown open there, priced by our team).</span>'
+            (RS.k === 'high' ? '<div class="tw-rlr"><span>Height from the floor</span>' + szcHtml('data-sp', 'w:rlh', +RS.h || (+t.par || 3) + 3, { min: (+t.par || 3) + 0.25, max: 20, cls: 'sm', lbl: 'Height' }) + '</div><div class="tw-chips tw-sm2" style="width:100%;margin:4px 0">' + chip('rlnb:0', !RS.nb, 'It is like this today') + chip('rlnb:1', !!RS.nb, 'New — build it on the parapet') + '</div>' + (RS.nb ? '<div class="tw-chips tw-sm2" style="width:100%;margin:0 0 4px"><span style="align-self:center;font-size:12px;color:#7A7268">Brick</span>' + chip('rlbt:4', +RS.nb.t === 4, '4″ half brick') + chip('rlbt:9', +RS.nb.t !== 4, '9″ full brick') + chip('rlbf:p', RS.nb.fin !== 'e', 'Plastered & painted') + chip('rlbf:e', RS.nb.fin === 'e', 'Exposed brick') + '</div><span style="flex:1 1 100%;font-size:11.5px;color:#7A7268">Shown in the design only, not in Roof as it is — priced by our team in the proposal.</span>' : '<span style="flex:1 1 100%;font-size:11.5px;color:#7A7268">The parapet is this tall here today.</span>')
+            : RS.k === 'cut' ? '<div class="tw-chips tw-sm2" style="width:100%;margin:4px 0"><span style="align-self:center;font-size:12px;color:#7A7268">For</span>' + [['stairs', 'Stairs from outside'], ['gate', 'A gate'], ['open', 'Just open']].map(function (z) { return chip('rlu:' + z[0], (RS.use || 'stairs') === z[0], z[1]); }).join('') + '</div><span style="flex:1 1 100%;font-size:11.5px;color:#7A7268">The parapet is there today — it is cut in the new design (shown open there, priced by our team).</span>'
             : '<div class="tw-chips tw-sm2" style="width:100%;margin:4px 0"><span style="align-self:center;font-size:12px;color:#7A7268">Made of</span>' + chip('rlk:ms', RS.k !== 'ss' && RS.k !== 'glass' && RS.k !== 'open', 'MS (black)') + chip('rlk:ss', RS.k === 'ss', 'Stainless steel') + chip('rlk:glass', RS.k === 'glass', 'Glass') + chip('rlk:open', RS.k === 'open', 'No wall here (open)') + '</div>') +
             '<div class="tw-chips tw-sm2" style="width:100%;margin:0 0 4px">' + chip('rlfull', RO.s < 0.05 && RO.e > RO.L - 0.05, 'Whole wall') + '</div>' +
             '<button type="button" data-sp="w:rlturn" aria-label="Next wall">↻ Next wall</button><button type="button" data-sp="w:rldel" aria-label="Remove">🗑</button><button type="button" data-sp="w:rlx" aria-label="Done">✓</button><span style="flex:1 1 100%;font-size:11.5px;color:#7A7268">Drag it on the plan to move it along the wall or onto another wall.</span></div>'; }
@@ -6255,7 +6257,7 @@
           (sb.type === 'troom' ? '<div class="tw-chips tw-sm2" style="width:100%;margin:4px 0"><span style="align-self:center;font-size:12px;color:#7A7268">Walls of</span>' + chip('tmat:net', sb.mat !== 'pvc', 'Net (jaal)') + chip('tmat:pvc', sb.mat === 'pvc', 'PVC sheet') + '</div>' : '') + (sb.type === 'mumty' || sb.type === 'room' || sb.type === 'lift' || sb.type === 'troom' ? '<div class="tw-chips tw-sm2" style="width:100%;margin:4px 0"><span style="align-self:center;font-size:12px;color:#7A7268">Door</span>' + [['back', '⬆'], ['left', '⬅'], ['right', '➡'], ['front', '⬇ road side']].map(function (z) { return chip('pdoor:' + z[0], twDoor(t, sb) === z[0], z[1]); }).join('') + '</div>' : '') +
           '<button type="button" data-sp="w:brot" aria-label="Turn">↻</button><button type="button" data-sp="w:bdel" aria-label="Remove">🗑</button><button type="button" data-sp="w:bx" aria-label="Done">✓</button></div>';
         h += '<div class="tw-chips tw-sm2 tw-add">' + (RL() ? ['troom', 'ac'] : ['mumty', 'lift', 'room', 'troom', 'shaft', 'ac']).map(function (k) { return chip('badd:' + k, false, '+ ' + IC[k]); }).join('') + (RL() ? chip('rulk', st.ulkAsk, st.ulkAsk ? 'Tap again to unlock' : '🔓 Unlock to add stairs room / rooms') : '') + '</div>' +   /* 448: a locked roof with nothing built had no way to unlock */
-          '<div class="tw-chips tw-sm2 tw-add">' + chip('ptank', t.tanks, 'Tanks on stairs') + [['3', 'Wall 3 ft'], ['4', 'Wall 4 ft+']].map(function (z) { return chip('ppar:' + z[0], a.par === z[0], z[1]); }).join('') + chip('rladd', st.rlAdd === true, '+ Railing') + chip('rlcut', st.rlAdd === 'cut', '+ Opening in parapet') + chip('rlall', false, 'Railing all round') + '</div>';
+          '<div class="tw-chips tw-sm2 tw-add">' + chip('ptank', t.tanks, 'Tanks on stairs') + [['3', 'Wall 3 ft'], ['4', 'Wall 4 ft+']].map(function (z) { return chip('ppar:' + z[0], a.par === z[0], z[1]); }).join('') + chip('rladd', st.rlAdd === true, '+ Railing') + chip('rlcut', st.rlAdd === 'cut', '+ Opening in parapet') + chip('rlhi', st.rlAdd === 'high', '+ Taller parapet / new wall on it') + chip('rlall', false, 'Railing all round') + '</div>';
         }
       }
       else { if (!st.site) st.site = twSite();
@@ -6402,19 +6404,24 @@
       if (p[0] === 'mnew' && t && st.mnew) { var K9 = MTK[p[1]], n9 = st.mnew; st.mnew = null; if (!K9) return paint(); var nb9 = { id: 'b' + Math.random().toString(36).slice(2, 8), type: K9[0], x: n9.x, z: n9.z, w: n9.w, d: n9.d, h: K9[2], side: 'free' }; if (K9[3]) nb9.name = K9[3]; t.blocks.push(nb9); var e9 = twHit(t, nb9, t.blocks.length - 1); if (e9) { t.blocks.pop(); st.msg = e9; } else { st.sel = t.blocks.length - 1; st.msg = ''; st.mdraw = false; } return paint(); }
       if (p[0] === 'btype' && t && t.blocks[st.sel] && !twFix(t.blocks[st.sel]) && MTK[p[1]]) { var b8 = t.blocks[st.sel], K8 = MTK[p[1]]; b8.type = K8[0]; b8.h = K8[2]; if (K8[3]) b8.name = K8[3]; else delete b8.name; delete b8.pent; return paint(); }
       if (p[0] === 'ptank' && t) { t.tanks = a.tanks = !t.tanks; return paint(); }
-      if (/^rl(add|all|x|del|k|full|turn|z|cut|u)$/.test(p[0]) && t) { var RR = st.a.rails = st.a.rails || [], R0 = RR[st.rsel], O0 = R0 && rlOn(t, R0);   /* 398 */
+      if (/^rl(add|all|x|del|k|full|turn|z|cut|u|hi|h|nb|bt|bf)$/.test(p[0]) && t) { var RR = st.a.rails = st.a.rails || [], R0 = RR[st.rsel], O0 = R0 && rlOn(t, R0);   /* 398 */
         if (p[0] === 'rlcut') { st.rlAdd = st.rlAdd === 'cut' ? false : 'cut'; st.rsel = null; st.sel = null; return paint(); }
+        if (p[0] === 'rlhi') { st.rlAdd = st.rlAdd === 'high' ? false : 'high'; st.rsel = null; st.sel = null; return paint(); }   /* 576 */
         if (p[0] === 'rlu') { if (!R0) return paint(); R0.use = p[1]; rlSave(); return paint(); }
         if (p[0] === 'rladd') { st.rlAdd = st.rlAdd === true ? false : true; st.rsel = null; st.sel = null; return paint(); }
-        if (p[0] === 'rlall') { st.a.rails = rlAll(t).concat((st.a.rails || []).filter(function (r) { return r && r.k === 'cut'; })); st.rlAdd = false; st.rsel = null; rlSave(); return paint(); }
+        if (p[0] === 'rlall') { st.a.rails = rlAll(t).concat((st.a.rails || []).filter(function (r) { return r && (r.k === 'cut' || r.k === 'high'); })); st.rlAdd = false; st.rsel = null; rlSave(); return paint(); }
         if (p[0] === 'rlx') { st.rsel = null; return paint(); }
         if (!O0) { st.rsel = null; return paint(); }
         if (p[0] === 'rldel') { RR.splice(st.rsel, 1); st.rsel = null; rlSave(); return paint(); }
-        if (p[0] === 'rlk') { R0.k = p[1]; delete R0.use; rlSave(); return paint(); }
-        if (p[0] === 'rlfull') { RR[st.rsel] = rlMk(t, O0.i, 0, O0.L, R0.k); if (R0.use) RR[st.rsel].use = R0.use; rlSave(); return paint(); }
-        if (p[0] === 'rlturn') { var Ln = O0.e - O0.s; RR[st.rsel] = rlMk(t, O0.i + 1, 0, Ln, R0.k); if (R0.use) RR[st.rsel].use = R0.use; rlSave(); return paint(); }
+        if (p[0] === 'rlk') { R0.k = p[1]; delete R0.use; delete R0.h; delete R0.nb; rlSave(); return paint(); }
+        if (p[0] === 'rlfull') { RR[st.rsel] = rlKeep(rlMk(t, O0.i, 0, O0.L, R0.k), R0); rlSave(); return paint(); }
+        if (p[0] === 'rlturn') { var Ln = O0.e - O0.s; RR[st.rsel] = rlKeep(rlMk(t, O0.i + 1, 0, Ln, R0.k), R0); rlSave(); return paint(); }
         if (p[0] === 'rlz') { var dv = (+p[2] || 0) / 12, s1 = O0.s, l1 = O0.e - O0.s; if (p[1] === 'l') l1 = Math.max(1, l1 + dv); else s1 = Math.max(0, s1 + dv); if (s1 + l1 > O0.L) { if (p[1] === 'l') s1 = Math.max(0, O0.L - l1); else s1 = O0.L - l1; }
-          RR[st.rsel] = rlMk(t, O0.i, s1, l1, R0.k); if (R0.use) RR[st.rsel].use = R0.use; rlSave(); return paint(); }
+          RR[st.rsel] = rlKeep(rlMk(t, O0.i, s1, l1, R0.k), R0); rlSave(); return paint(); }
+        if (p[0] === 'rlh') { var ph = +t.par || 3; R0.h = Math.max(ph + 0.25, Math.min(20, Math.round(((+R0.h || ph + 3) + (+p[1] || 0) / 12) * 12) / 12)); rlSave(); return paint(); }   /* 576 */
+        if (p[0] === 'rlnb') { if (p[1] === '1') R0.nb = R0.nb || { t: 9, fin: 'p' }; else delete R0.nb; rlSave(); return paint(); }
+        if (p[0] === 'rlbt' && R0.nb) { R0.nb.t = +p[1] === 4 ? 4 : 9; rlSave(); return paint(); }
+        if (p[0] === 'rlbf' && R0.nb) { R0.nb.fin = p[1] === 'e' ? 'e' : 'p'; rlSave(); return paint(); }
         return; }
       if (p[0] === 'ppar' && t) { a.par = p[1]; t.par = p[1] === '4' ? 4 : 3; t.rail = p[1] === 'rail'; return paint(); }
       if (p[0] === 'brot' && t && t.blocks[bi]) { twTry(bi, function (q) { var w0 = q.w; q.w = q.d; q.d = w0; q.side = 'free'; }); return paint(); }
@@ -6456,8 +6463,8 @@
       paint(); if (TWQ[st.q] === 'view') tw3d();
     };
     { if (d._twOff) d._twOff(); var _tw = [], dAdd = function (ty, fn) { d.addEventListener(ty, fn); _tw.push([ty, fn]); }; d._twOff = function () { _tw.forEach(function (x) { d.removeEventListener(x[0], x[1]); }); };   /* 514: the box is reused by the next space question — its handlers are bound again to this one's state (a second open kept the first one's, so tapping a wall to add a railing did nothing) */   // 228: drag a block on the plan; a tap picks it
-      dAdd('pointerdown', function (e) { var vx = e.target.closest && e.target.closest('[data-vtx]'); if (vx && d._vd) return d._vd.down(e, vx); var chh = e.target.closest && e.target.closest('[data-ch]'); if (chh && d._cd) return d._cd.down(e, chh); var rle = e.target.closest && e.target.closest('[data-rle]'); if (rle && st.site) { e.preventDefault(); var t9 = st.site, sv9 = rle.ownerSVGElement.getBoundingClientRect(), x9 = (e.clientX - sv9.left) / sv9.width * t9.pw, z9 = (e.clientY - sv9.top) / sv9.height * t9.pd, i9 = +rle.getAttribute('data-rle'), E9 = rlE(t9), A9 = E9[i9], B9 = E9[(i9 + 1) % E9.length], L9 = Math.hypot(B9[0] - A9[0], B9[1] - A9[1]), u9 = Math.max(0, Math.min(L9, ((x9 - A9[0]) * (B9[0] - A9[0]) + (z9 - A9[1]) * (B9[1] - A9[1])) / L9)), l9 = Math.min(L9, st.rlAdd === 'cut' ? 4 : 10), k9 = st.rlAdd === 'cut' ? 'cut' : 'ms';
-          st.a.rails = st.a.rails || []; st.a.rails.push(rlMk(t9, i9, u9 - l9 / 2, l9, k9)); if (k9 === 'cut') st.a.rails[st.a.rails.length - 1].use = 'stairs'; st.rsel = st.a.rails.length - 1; st.rlAdd = false; st.sel = null; rlSave(); return paint(); }   /* 398: tap a wall → a 10 ft railing there */
+      dAdd('pointerdown', function (e) { var vx = e.target.closest && e.target.closest('[data-vtx]'); if (vx && d._vd) return d._vd.down(e, vx); var chh = e.target.closest && e.target.closest('[data-ch]'); if (chh && d._cd) return d._cd.down(e, chh); var rle = e.target.closest && e.target.closest('[data-rle]'); if (rle && st.site) { e.preventDefault(); var t9 = st.site, sv9 = rle.ownerSVGElement.getBoundingClientRect(), x9 = (e.clientX - sv9.left) / sv9.width * t9.pw, z9 = (e.clientY - sv9.top) / sv9.height * t9.pd, i9 = +rle.getAttribute('data-rle'), E9 = rlE(t9), A9 = E9[i9], B9 = E9[(i9 + 1) % E9.length], L9 = Math.hypot(B9[0] - A9[0], B9[1] - A9[1]), u9 = Math.max(0, Math.min(L9, ((x9 - A9[0]) * (B9[0] - A9[0]) + (z9 - A9[1]) * (B9[1] - A9[1])) / L9)), l9 = Math.min(L9, st.rlAdd === 'cut' ? 4 : st.rlAdd === 'high' ? 8 : 10), k9 = st.rlAdd === 'cut' ? 'cut' : st.rlAdd === 'high' ? 'high' : 'ms';
+          st.a.rails = st.a.rails || []; st.a.rails.push(rlMk(t9, i9, u9 - l9 / 2, l9, k9)); if (k9 === 'cut') st.a.rails[st.a.rails.length - 1].use = 'stairs'; if (k9 === 'high') st.a.rails[st.a.rails.length - 1].h = (+t9.par || 3) + 3; st.rsel = st.a.rails.length - 1; st.rlAdd = false; st.sel = null; rlSave(); return paint(); }   /* 398: tap a wall → a 10 ft railing there */
         var rlg = e.target.closest && e.target.closest('[data-rl]'); if (rlg && d._rd) return d._rd.down(e, rlg);
         var bh = e.target.closest && e.target.closest('[data-bh]'); if (bh && d._bh) return d._bh.down(e, bh); if (MT() && st.mdraw && !st.mnew && d._md) { var plw = e.target.closest && e.target.closest('.tw-pl'); if (plw && !(e.target.closest && e.target.closest('[data-sp],button,input'))) return d._md.down(e, plw); }
         var el = e.target.closest && e.target.closest('[data-blk]'); if (!el && (st.tz || 1) > 1 && !(e.target.closest && e.target.closest('[data-sp],button,input'))) { var zw = e.target.closest && e.target.closest('.tw-zw'); if (zw) d._zp = { zw: zw, x: e.clientX, y: e.clientY, sl: zw.scrollLeft, stp: zw.scrollTop }; return; } if (!el || !d._pd) return; d._pd.down(e, el); });   /* 345: drag the empty floor = move round a zoomed plan */
@@ -6487,7 +6494,7 @@
     d._rd = { down: function (e, g) { var t = st.site, j = +g.getAttribute('data-rl'), r = (st.a.rails || [])[j], O = r && t && rlOn(t, r); if (!O) return; e.preventDefault(); var sv = g.ownerSVGElement.getBoundingClientRect();   /* 398: drag a railing along its wall or onto another wall */
         this.D = { j: j, g: g, x0: e.clientX, y0: e.clientY, sv: sv, len: O.e - O.s, k: r.k, mv: false }; try { g.ownerSVGElement.setPointerCapture(e.pointerId); } catch (er) {} },
       move: function (e) { var D = this.D, t = st.site; if (!D || !t) return; if (!D.mv && Math.hypot(e.clientX - D.x0, e.clientY - D.y0) < 5) return; D.mv = true; e.preventDefault();
-        var x = (e.clientX - D.sv.left) / D.sv.width * t.pw, z = (e.clientY - D.sv.top) / D.sv.height * t.pd, nb = rlNear(t, x, z); if (!nb) return; D.nr = rlMk(t, nb.i, nb.u - D.len / 2, D.len, D.k); var u0r = (st.a.rails[D.j] || {}).use; if (u0r) D.nr.use = u0r;
+        var x = (e.clientX - D.sv.left) / D.sv.width * t.pw, z = (e.clientY - D.sv.top) / D.sv.height * t.pd, nb = rlNear(t, x, z); if (!nb) return; D.nr = rlMk(t, nb.i, nb.u - D.len / 2, D.len, D.k); rlKeep(D.nr, st.a.rails[D.j]);
         st.a.rails[D.j] = D.nr; var sv = D.g.ownerSVGElement, tmp = document.createElement('div'); tmp.innerHTML = rlSvg(t); var ns = tmp.firstChild; if (ns && sv) { sv.innerHTML = ns.innerHTML; } },
       up: function () { var D = this.D; this.D = null; if (!D) return; if (!D.mv) { st.rsel = st.rsel === D.j ? null : D.j; st.sel = null; return paint(); } st.rsel = D.j; rlSave(); paint(); } };
     d._bh = { down: function (e, el) { var t = st.site, i = st.sel, b = t && t.blocks[i]; if (!b || twFix(b)) return; e.preventDefault(); e.stopPropagation(); var pl = el.parentNode, r = pl.getBoundingClientRect();   /* 428: drag a side / corner of the picked box */

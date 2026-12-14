@@ -772,11 +772,11 @@ export function railRuns(t, OL) {
   OL = OL || plotOutline(t); const n = OL.length; if (n < 3) return null;
   const R = Array.isArray(t.rails) && t.rails.length ? t.rails : t.rail ? OL.map((q, i) => ({ p: q, q: OL[(i + 1) % n], k: t.railK || 'ms' })) : null; if (!R) return null;
   const out = {}; let any = 0;
-  R.forEach(r => { if (!r || !r.p || !r.q || r.k === 'cut') return; for (let i = 0; i < n; i++) {   /* 514: an opening still to be cut = the parapet stands (design views get it through t.parOff) */ const A = OL[i], B = OL[(i + 1) % n], dx = B[0] - A[0], dz = B[1] - A[1], L2 = dx * dx + dz * dz; if (L2 < 0.01) continue;
+  R.forEach(r => { if (!r || !r.p || !r.q || r.k === 'cut' || (r.k === 'high' && r.nb && !t.hiOn)) return;   /* 576: new brick on the parapet shows only in the design views */ for (let i = 0; i < n; i++) {   /* 514: an opening still to be cut = the parapet stands (design views get it through t.parOff) */ const A = OL[i], B = OL[(i + 1) % n], dx = B[0] - A[0], dz = B[1] - A[1], L2 = dx * dx + dz * dz; if (L2 < 0.01) continue;
       const tp = ((r.p[0] - A[0]) * dx + (r.p[1] - A[1]) * dz) / L2, tq = ((r.q[0] - A[0]) * dx + (r.q[1] - A[1]) * dz) / L2, L = Math.sqrt(L2);
       const dp = Math.abs((r.p[0] - A[0]) * dz - (r.p[1] - A[1]) * dx) / L, dq = Math.abs((r.q[0] - A[0]) * dz - (r.q[1] - A[1]) * dx) / L;
       if (dp > 0.7 || dq > 0.7) continue; const t0 = Math.max(0, Math.min(tp, tq)), t1 = Math.min(1, Math.max(tp, tq)); if ((t1 - t0) * L < 0.5) continue;
-      (out[i] = out[i] || []).push([t0 < 0.3 / L ? 0 : t0, t1 > 1 - 0.3 / L ? 1 : t1, r.k || 'ms']); any = 1; break; } });
+      (out[i] = out[i] || []).push([t0 < 0.3 / L ? 0 : t0, t1 > 1 - 0.3 / L ? 1 : t1, r.k || 'ms', r]); any = 1; break; } });
   return any ? out : null; }
 function parRails(tg, t, OL, RR, o) {
   const { Y, par, PT, BH, shaped, tile, plaster, wallm, cop, cw, ct } = o;
@@ -799,7 +799,9 @@ function parRails(tg, t, OL, RR, o) {
     const runs = (RR[i] || []).slice().sort((x, y) => x[0] - y[0]), gaps = []; let c = 0;
     runs.forEach(r => { if (r[0] > c + 1e-4) gaps.push([c, r[0]]); c = Math.max(c, r[1]); }); if (c < 1 - 1e-4) gaps.push([c, 1]);
     gaps.forEach(([t0, t1]) => { piece(i, t0, t1, 0, PT, O0, OP, Y + par, par, wallm); piece(i, t0, t1, -cw / 2, PT + cw / 2, OC0, OC1, Y + par + ct, ct, cop); });   // the wall that stays
-    runs.forEach(([t0, t1, k]) => {   // a low kerb + the railing on it
+    runs.forEach(([t0, t1, k, rr]) => {   // a low kerb + the railing on it
+      if (k === 'high') { const H = Math.max(par + 0.25, +(rr && rr.h) || par + 3), nb = rr && rr.nb, th = nb ? (+nb.t === 4 ? 0.375 : 0.75) : PT, m2 = nb && nb.fin === 'e' ? (M.t_brk || (M.t_brk = new THREE.MeshStandardMaterial({ color: 0xA0573A, roughness: 0.95 }))) : wallm;   /* 576 (owner): a taller stretch of the parapet — what is there today, or new brick built on it */
+        piece(i, t0, t1, 0, PT, O0, OP, Y + par, par, wallm); piece(i, t0, t1, 0, th, O0, off(th), Y + H, H - par, m2); piece(i, t0, t1, -cw / 2, th + cw / 2, OC0, off(th + cw / 2), Y + H + ct, ct, cop); return; }
       if (k === 'off' || k === 'open') return;   /* 455: no parapet there (taken down, or open today) */
       if (/^cut_/.test(k)) { const use = k.slice(4);   /* 514 (owner): an opening cut in the parapet — outside stairs coming up to it, or a gate in it */
         if (use === 'stairs') { const SM = M.t_step || (M.t_step = new THREE.MeshStandardMaterial({ color: 0xB8B2A8, roughness: 0.9 })); for (let s9 = 0; s9 < 8; s9++) { const d0 = -s9 * 0.9 - 0.02, d1 = -(s9 + 1) * 0.9; piece(i, t0, t1, d0, d1, off(d0), off(d1), Y - s9 * 0.6, 0.6 + (s9 ? 0 : 0.05), SM); } }
@@ -929,7 +931,7 @@ function drawPlot(tg, t) {
 // 193j: things around the cabin (sofa, planters, a pergola…) drawn by space3d's own models, loaded the first time they're needed
 let AROUND = null, AROUND_LOADING = false;
 function aroundOn(tg, t, y) {
-  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=413').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
+  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=414').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
   try { const r = AROUND(t.around, { sel: t.asel != null ? t.asel : null, labels: !t.nolab }); r.g.position.y = y; tg.add(r.g); } catch (e) { if (window.console) console.warn(e); }
 }
 function itemAt(hits) { const h = hits[0]; if (!h) return null; let o = h.object, hd = null; while (o) { if (hd == null && o.userData && o.userData.it != null) hd = o; if (o.name === 'planitems') return hd; o = o.parent; } return null; }
