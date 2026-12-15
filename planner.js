@@ -3447,7 +3447,7 @@ function rzApply(D) { const it = S.items[S.sel], i = S.sel; if (!it || !D.R || !
   S.msg = why ? why.replace(/ Make it smaller with Size[^.]*\./, '') : ''; if (why) suToast(S.msg, true); else { try { scrAfter([it]); } catch (e) {} suToast(fiL(rectI(it).w) + ' × ' + fiL(rectI(it).d)); }
   draw(true); suPaint(); }
 function suCancel() { const D = SUD; SUD = null; if (D && D.drag) suPaint(); }
-function suUp() { const pre = S._hpre; S._hpre = null; suUp0(); if (pre && hOn()) { hPush(pre); const z = SUEL && SUEL.querySelector('.pl-z2'); if (z) z.outerHTML = z2bar(); } }
+function suUp() { const pre = S._hpre; S._hpre = null; suUp0(); if (pre && hOn() && pre !== hKey()) { hPush(pre); const z = SUEL && SUEL.querySelector('.pl-z2'); if (z) z.outerHTML = z2bar(); } }   /* 15-Dec (owner: Sizes dead in the editor): a plain tap redrew the toolbar between mouse-down and mouse-up, so the button under the finger was swapped and its click never fired — redraw only when the plan changed */
 function suUp0() { let b0 = ''; try { b0 = JSON.stringify(cabDoorBlock()); } catch (e) {} suUp00(); try { const B = cabDoorBlock(); const o0 = b0 ? JSON.parse(b0) : []; if (B.some(v => !o0.some(w => w.ci === v.ci && w.oi === v.oi))) suToast('This blocks a cabin door — keep 3 ft clear in front of it', true); } catch (e) {} }   /* 437: only when this drop makes a new block (it used to repeat on every move of a cabin whose door was already blocked) — the picked card keeps saying it */
 function suUp00() { const D = SUD; SUD = null; if (!D) return; if (D.cv != null) return shpUp(D); if (D.zh != null) { if (D.mv && D.z2) { const it = S.items[S.sel], sd = it && it.sides[0]; if (it) zhApply(D, SIDE_AX[sd] === 'x' ? { x: D.z2[D.zh], z: 0 } : { x: 0, z: D.z2[D.zh] }, true); } return; } if (D.rz) return rzApply(D);
   if (D.mq && D.mv && D.mq2) return mqApply(D);
@@ -4290,22 +4290,30 @@ function lArmFix() { (S.items || []).forEach(o => { if (!o || o.cat !== 'sofa' |
   Object.keys(G).forEach(k => { const L = G[k]; if (L.length !== 2) { L.forEach(o => { delete o.aend; }); return; } const [A, B] = L, ra = rectI(A), rb = rectI(B), ea = ends(A), eb = ends(B), ta = (+A.d || 3) / 2 + 0.6, tb = (+B.d || 3) / 2 + 0.6;
     A.aend = { l: !near(ea[0], rb, ta), r: !near(ea[1], rb, ta) }; B.aend = { l: !near(eb[0], ra, tb), r: !near(eb[1], ra, tb) }; }); }
 function lSeatClear(pl) {   /* 451 (MS NIKKI): the auto plants / planters had taken every corner — they make way for the seating, and go back where they still fit */
-  const soft = o => (o.cat === 'plant' || o.cat === 'planter') && !o.old && !o.hand && !o.drawn && !o.pick, out = S.items.filter(soft); if (!out.length) return false;
-  S.items = S.items.filter(o => !soft(o)); const n0 = S.items.length; if (!lSeat(geo(), [8, 6], null, [], [], pl)) { S.items = S.items.concat(out); return false; }
-  let lost = 0; out.forEach(o => { S.items.push(o); if (clashes(o, S.items.length - 1)) { S.items.pop(); lost++; } });
-  if (lost) setTimeout(() => suToast(lost + (lost > 1 ? ' plants' : ' plant') + ' made way for the seating'), 60); return n0; }
+  const soft = o => (o.cat === 'plant' || o.cat === 'planter') && !o.old && !o.hand && !o.drawn && !o.pick, out = S.items.filter(soft);
+  /* 15-Dec: loose furniture (fire pit, chairs, stools, a table, umbrella) also steps aside — it moves to the nearest free spot, never taken off */
+  const mov = o => ['firepit', 'chair', 'stool', 'table', 'umbrella'].includes(o.cat) && !o.old && !att(o), loose = S.items.filter(mov); if (!out.length && !loose.length) return false;
+  S.items = S.items.filter(o => !soft(o) && !mov(o)); const n0 = S.items.length; if (!lSeat(geo(), [8, 6], null, [], [], pl)) { S.items = S.items.concat(out, loose); return false; }
+  let lost = 0, moved = 0; loose.forEach(o => { const k0 = JSON.stringify(o); S.items.push(o); const i = S.items.length - 1; if (clashes(o, i)) { if (settle(o, i, [+o.x, +o.z])) moved++; else Object.assign(o, JSON.parse(k0)); } });
+  out.forEach(o => { S.items.push(o); if (clashes(o, S.items.length - 1)) { S.items.pop(); lost++; } });
+  if (lost || moved) setTimeout(() => suToast([lost ? lost + (lost > 1 ? ' plants' : ' plant') + ' made way for the seating' : '', moved ? moved + (moved > 1 ? ' pieces' : ' piece') + ' of furniture moved aside' : ''].filter(Boolean).join(' · ')), 60); return n0; }
 function lSeat(g, sz, lt, PRS, notes, pl) {   // 241: open to the sky (never under a pergola), best in a corner on the road side
   const t = S.site, P = g.P, D = pl === 'back' || pl === 'both' ? 4.5 : 3, cn =   /* 259 (owner): the seat itself ≥ 2 ft deep */ olOn() ? olCorners() : [['bl', P, P], ['br', t.pw - P, P], ['fl', P, t.pd - P], ['fr', t.pw - P, t.pd - P]];
   let best = null;
-  for (const [k, X, Z] of cn) { const left = k[1] === 'l', back = k[0] === 'b';
+  /* 15-Dec (owner: L seating with planters would not come on Rahul Gupta's roof): a corner can sit just inside the parapet — an existing brick wall
+     a few feet in (the seat goes in front of it) — so each corner is also tried stepped in, a little lower in the ranking the further in it is */
+  const INS = [0, 0.75, 1.5, 2.25, 3, 4, 5, 6], cn2 = [];
+  cn.forEach(([k, X0, Z0]) => INS.forEach(ix => INS.forEach(iz => cn2.push([k, X0 + (k[1] === 'l' ? ix : -ix), Z0 + (k[0] === 'b' ? iz : -iz), ix + iz]))));
+  for (const [k, X, Z, ins] of cn2) { const left = k[1] === 'l', back = k[0] === 'b';
+    if (best && best[3] < ins) continue;
     for (let s0 = 0; s0 < 4; s0++) { const La = Math.max(4, sz[0] - s0 * 2), Lb = Math.max(3, sz[1] - s0 * 1.5);
       const A = { cat: 'fbench', w: La, d: D, h: 1.6, rot: back ? 0 : 180, x: left ? X : X - La, z: back ? Z : Z - D, label: 'Fixed seating' };
       const Bb = { cat: 'fbench', w: Lb, d: D, h: 1.6, rot: left ? 270 : 90, x: left ? X : X - D, z: back ? Z + D : Z - D - Lb, label: 'Fixed seating' };
       S.items.push(A); const okA = !clashes(A, S.items.length - 1); S.items.push(Bb); const okB = okA && !clashes(Bb, S.items.length - 1); S.items.pop(); S.items.pop();
       if (!okB || (PRS || []).some(r => hit(rectI(A), r) || hit(rectI(Bb), r))) continue;
       const cx = left ? X + La / 3 : X - La / 3, cz = back ? Z + Lb / 3 : Z - Lb / 3, roadSide = g.road.includes(back ? 'back' : 'front') ? 1 : 0;
-      const sc = roadSide * 30 - (lt ? 0.15 * Math.hypot(cx - lt[0], cz - lt[1]) : 0) - (g.dz ? (Math.hypot(cx - (g.dz.x + g.dz.w / 2), cz - (g.dz.z + g.dz.d / 2)) < 10 ? 12 : 0) : 0) - s0 * 3;
-      if (!best || sc > best[0]) best = [sc, A, Bb]; break; } }
+      const sc = roadSide * 30 - (lt ? 0.15 * Math.hypot(cx - lt[0], cz - lt[1]) : 0) - (g.dz ? (Math.hypot(cx - (g.dz.x + g.dz.w / 2), cz - (g.dz.z + g.dz.d / 2)) < 10 ? 12 : 0) : 0) - s0 * 3 - ins * 4;
+      if (!best || sc > best[0]) best = [sc, A, Bb, ins]; break; } }
   if (!best) return false; { const gid = 'L' + Math.random().toString(36).slice(2, 7); best[1].grp = gid; best[2].grp = gid; if (pl && pl !== 'none') { best[1].plant = pl; best[2].plant = pl; lEnds(best[1], best[2]); } } S.items.push(best[1], best[2]); notes.push('Built-in L seating in the open corner on the road side'); return true;
 }
 const inR2 = (cx, cz, r) => cx > r.x - 1 && cx < r.x + r.w + 1 && cz > r.z - 1 && cz < r.z + r.d + 1;
