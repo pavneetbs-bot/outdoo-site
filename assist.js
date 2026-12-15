@@ -14,6 +14,29 @@
   try { if (!q && new URLSearchParams(location.search).get('p')) return; } catch (e) {}
   if (!tok) return;
   window.ASSIST = { token: tok };
+
+/* Team time (owner 15-Dec-2026): while a Flow team pass is open, every 30 s the planner / customiser / store gets 30 s of
+   ACTIVE time (a touch in the last 2 min) or IDLE time, credited in Flow to the person whose pass it is. Background tab = nothing;
+   30 min without a touch = away, nothing. */
+(function () {
+  var URL_ = 'https://sxwumzkdyclhjqnfnxfk.supabase.co/rest/v1/rpc/time_beat_pass', KEY = 'sb_publishable_cAe7rlrcGCe2p_SkK8epww_YFFTweLm';
+  var last = Date.now(), buf = {}, n = 0;
+  var mark = function () { last = Date.now(); };
+  ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(function (t) { addEventListener(t, mark, { passive: true, capture: true }); });
+  function where() {
+    var pl = document.getElementById('plOv'); if (pl && pl.style.display !== 'none' && pl.offsetParent !== null) return ['planner', 'Planner', (document.querySelector('.pl-sunm') || {}).textContent || ''];
+    var ov = document.getElementById('mtoOv'); if ((ov && ov.classList.contains('open')) || document.getElementById('mtoFull') || document.body.classList.contains('wd-on')) return ['customiser', 'Customiser', location.pathname];
+    return ['outrr', 'Store', location.pathname];
+  }
+  function tick() { if (document.hidden || !window.ASSIST || !window.ASSIST.token) return; var q = Date.now() - last; if (q > 1800000) return;
+    var w = where(), k = w.join('|'), b = buf[k] || (buf[k] = { w: w, a: 0, i: 0 }); if (q <= 120000) b.a += 30; else b.i += 30; }
+  function flush() { var t = window.ASSIST && window.ASSIST.token, rows = buf; buf = {}; if (!t) return;
+    Object.keys(rows).forEach(function (k) { var r = rows[k]; if (!r.a && !r.i) return;
+      try { fetch(URL_, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', apikey: KEY, Authorization: 'Bearer ' + KEY },
+        body: JSON.stringify({ p_token: t, p_app: r.w[0], p_screen: r.w[1], p_ref: String(r.w[2] || '').trim().slice(0, 120), p_active: r.a, p_idle: r.i }) }).catch(function () {}); } catch (e) {} }); }
+  setInterval(function () { tick(); n++; if (n % 2 === 0) flush(); }, 30000);
+  addEventListener('pagehide', flush); document.addEventListener('visibilitychange', function () { if (document.hidden) flush(); });
+})();
   var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   function exit(why) { try { sessionStorage.removeItem(KEY); var lp = JSON.parse(localStorage.getItem(LK) || 'null'); if (lp && lp.t === tok) localStorage.removeItem(LK); } catch (e) {} window.ASSIST = null; var b = document.getElementById('asBar'); if (b) b.remove(); document.body.classList.remove('assist');
     if (why) alert(why); }
