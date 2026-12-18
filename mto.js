@@ -2657,6 +2657,7 @@
   }
   window.mtoShowParts = function () { if (mtoFull.args) mtoFull.apply(null, mtoFull.args); };
   window.mtoPdpReset = function () {
+    try { var fsx = document.getElementById('fnSet'); if (fsx) fsx.remove(); } catch (e) {}   // 382
     try { var mf = document.getElementById('mtoFull'), rl = document.getElementById('pdRevList'); if (rl && mtoFull.home && rl.parentNode !== mtoFull.home) mtoFull.home.insertBefore(rl, mtoFull.home.firstChild); if (mf) mf.remove(); var pp = document.getElementById('pdp'); if (pp) pp.classList.remove('pdp-mtofull'); } catch (e) {}
     try { cbsWrap(false); var sd = document.getElementById('cbStudio'); if (sd) sd.classList.remove('open'); document.body.classList.remove('cb-studio', 'cbs-big', 'cb-nl'); var cc = document.querySelector('.ctas .cbcta'); if (cc) cc.remove(); var cm = document.getElementById('cmpSec'); if (cm) cm.style.display = ''; } catch (e) {}
     if (S) { S.studio = false; S.big = false; }
@@ -2690,6 +2691,7 @@
     var first = document.querySelector('#pdp .pdp-info .pcard'), cfg = document.createElement('div'); cfg.id = 'mtoCfg'; cfg.className = 'pcard mto-pcfg';
     if (isProp(id) && m.unit === 'cabin') { var pc = document.createElement('div'); pc.id = 'ppCard'; pc.className = 'pcard pp-card'; first.parentNode.insertBefore(pc, first.nextSibling); pc.innerHTML = cabCard(x, m); pc.addEventListener('click', function (e) { var t = e.target.closest('[data-act]'); if (t && t.getAttribute('data-act') === 'cab') dsGate(function () { window.cbStudio(true); }); }); first = pc; }
     first.parentNode.insertBefore(cfg, first.nextSibling);
+    setTimeout(function () { try { fnSetPaint(); } catch (e) {} }, 0);   // 382
     if (isProp(id)) { if (m.unit !== 'cabin') cfg.classList.add('pp-card'); var dc2 = document.querySelector('#pdp .mto-desc'); if (dc2) cfg.parentNode.insertBefore(dc2, cfg.nextSibling); ppStick(true); }
     // details: the design's own specifications
     var kv = document.getElementById('pdKV');
@@ -3427,10 +3429,13 @@
   // 215: the designs' own price (order offer) and the combo: a design whose category goes with a ready-to-ship item in the cart
   window.mtoCartIds = function () { return MC.map(function (c) { return c.id; }); };
   window.mtoCartVal = function () {
-    var L = mLive(); if (!L.length) return { product: 0, combo: 0 };
+    var L = mLive(); if (!L.length) return { product: 0, combo: 0, set: 0 };
     var cols = CART.filter(function (c) { return !c.mto && PRODS[c.id]; }).map(function (c) { return PRODS[c.id].col; }), s = mSum(), p = 0, cb = 0;
-    s.lines.forEach(function (l) { if (!l.q.ok) return; var g = +l.q.product || 0; p += g; if (window.comboOk && comboOk(cols, l.x.col)) cb += Math.round(g * (+(window.OFFER || {}).combo || 0) / 100); });
-    return { product: p, combo: cb };
+    var st = {}, sd = 0;
+    s.lines.forEach(function (l) { if (!l.q.ok) return; var g = +l.q.product || 0; p += g; if (window.comboOk && comboOk(cols, l.x.col)) cb += Math.round(g * (+(window.OFFER || {}).combo || 0) / 100);
+      var f = fnSet(l.c.id); if (f) { var e = st[f.k] || (st[f.k] = { s: 0, t: false, g: 0 }); e.s += f.s * (num(l.o.pcs) || 1); e.t = e.t || f.t; e.g += g; } });
+    Object.keys(st).forEach(function (k) { var e = st[k]; if (e.s >= setSeats() && e.t) sd += Math.round(e.g * setPct() / 100); });   // 382: a full furniture set
+    return { product: p, combo: cb, set: sd, sets: st };
   };
   // cart page: the designs on top, their price in the summary
   var _rcart = window.renderCart;
@@ -3441,9 +3446,9 @@
     var cnt = document.getElementById('cartCnt'); if (cnt) cnt.textContent = (CART.reduce(function (a, c) { return a + c.q; }, 0) + s.n) + ' items';
     var row = '<div class="r"><span>Made to Order (' + s.n + (s.n > 1 ? ' designs' : ' design') + ')</span><span>' + (s.ok || s.total ? rs(s.total) : '—') + '</span></div>';
     if (!CART.length) {
-      var f = window.cartOffers ? cartOffers(0) : { offer: 0, combo: 0 }, ft = s.total - f.offer;   // 214
+      var f = window.cartOffers ? cartOffers(0) : { offer: 0, combo: 0, set: 0 }, ft = s.total - f.offer - (f.set || 0);   // 214 / 382
       body.innerHTML = '<div class="cartwrap"><div>' + (window.offerBar ? offerBar(f) : '') + html + '</div><div class="csum">' + row + (window.offerRows ? offerRows(f) : '') + '<div class="r tot"><span>Total</span><span>' + rs(ft) + '</span></div>' +
-        '<div class="secline" style="margin-top:6px">' + payLine(-f.offer, s) + '</div><div class="cartcta"><button class="btn" onclick="openCheckout()">Proceed to Checkout</button></div></div></div>';
+        '<div class="secline" style="margin-top:6px">' + payLine(-f.offer - (f.set || 0), s) + '</div><div class="cartcta"><button class="btn" onclick="openCheckout()">Proceed to Checkout</button></div></div></div>';
       return;
     }
     var left = body.querySelector('.cartwrap > div'), pg = left && left.querySelector('.cprog'); if (pg) pg.insertAdjacentHTML('afterend', html); else if (left) left.insertAdjacentHTML('afterbegin', html);
@@ -3604,6 +3609,26 @@
   // ------------------------------------------------------------ pergolas: "Design it in 3D" — size, height, finish, colour, roof and layout on a live model
   var P3 = { st: 0, open: false, night: false };
   function isPg(id) { return /^MTO-PG-/.test(String(id || '')); }
+  // 382: furniture sets (The Garden Room, MTO-FN-<COL>-<piece>): 7+ seats + a table of one collection = set_pct off
+  function fnSet(id) { var m = /^MTO-FN-([A-Z]+)-(3S|2S|1S|1H|1L|LC|T)$/.exec(String(id || '')); return m ? { k: m[1], p: m[2], s: m[2] === '3S' ? 3 : m[2] === '2S' ? 2 : m[2] === 'T' ? 0 : 1, t: m[2] === 'T' } : null; }
+  function setPct() { var o = window.OFFER || {}; return o.setPct != null ? +o.setPct : 5; }
+  function setSeats() { var o = window.OFFER || {}; return o.setSeats != null ? +o.setSeats : 7; }
+  function fnSetCard(id) {
+    var f = fnSet(id); if (!f) return '';
+    var ids = Object.keys(PRODS).filter(function (k) { var g = fnSet(k); return g && g.k === f.k && PRODS[k].cz; });
+    ids.sort(function (a, b) { var o = { '3S': 0, '2S': 1, '1S': 2, '1H': 3, '1L': 4, LC: 5, T: 6 }; return o[fnSet(a).p] - o[fnSet(b).p]; });
+    if (ids.length < 2) return '';
+    var v = window.mtoCartVal ? mtoCartVal() : {}, e = (v.sets || {})[f.k] || { s: 0, t: false }, need = Math.max(0, setSeats() - e.s), done = need === 0 && e.t;
+    var st = done ? '🎉 <b>' + setPct() + '% off</b> applied on this set in your cart' : 'In your cart: <b>' + e.s + ' seat' + (e.s === 1 ? '' : 's') + '</b>' + (e.t ? ' + table' : '') + ' — ' + (need ? 'add ' + need + ' more seat' + (need > 1 ? 's' : '') : '') + (need && !e.t ? ' and ' : '') + (!e.t ? 'a table' : '');
+    return '<div class="pcard fnset" id="fnSet"><h3 style="margin:0 0 4px;font-size:16px">Complete the set</h3><p style="margin:0 0 10px;color:#555;font-size:13px">Buy ' + setSeats() + '+ seats and a table from this collection together — <b>' + setPct() + '% extra off</b> the set.</p>' +
+      '<div class="fnset-g">' + ids.map(function (k) { var x = PRODS[k]; return '<a class="fnset-i' + (k === id ? ' on' : '') + '" href="javascript:void 0" onclick="openProduct(\'' + k + '\')"><img loading="lazy" src="' + esc(window.slimImg ? slimImg(x.img || '', 240) : x.img || '') + '" alt=""><span>' + esc(String(x.n || '').replace(/ from The Garden Room/i, '')) + '</span><b>' + (x.oo === false ? 'Coming soon' : 'From ' + rs(x.p)) + '</b></a>'; }).join('') + '</div>' +
+      '<div class="fnset-st">' + st + '</div></div>';
+  }
+  function fnSetPaint() { var o = document.getElementById('fnSet'); if (!S || !S.pdp) return; var h = fnSetCard(S.id); if (!h) { if (o) o.remove(); return; }
+    if (!document.getElementById('fnSetCss')) { var c = document.createElement('style'); c.id = 'fnSetCss'; c.textContent = '.fnset-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}.fnset-i{display:flex;flex-direction:column;gap:3px;border:1px solid #e6e1d8;border-radius:10px;padding:6px;text-decoration:none;color:#2E2E2E;font-size:12px}.fnset-i.on{border-color:#C26445;box-shadow:0 0 0 1px #C26445}.fnset-i img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:7px;background:#f4f1ec}.fnset-i b{font-size:12px}.fnset-st{margin-top:10px;font-size:13px;background:#f6f1ea;border-radius:8px;padding:8px 10px}'; document.head.appendChild(c); }
+    var t = document.createElement('div'); t.innerHTML = h; var n = t.firstChild;
+    if (o) o.replaceWith(n); else { var cfg = document.getElementById('mtoCfg'); if (cfg) cfg.parentNode.insertBefore(n, cfg.nextSibling); } }
+  window.fnSetPaint = fnSetPaint;
   function isProp(id) { var x = PRODS[id]; return (/^MTO-/.test(String(id || '')) || isFn(id)) && !/^MTO-PL-\d/.test(String(id)) && !!(x && x.cz) && (['furniture'].indexOf(x.col) < 0 || isFn(id) || isBn(id)); }   /* 376: benches get the outrr page + customiser too */   /* 310: Made to Order furniture (S7-WPC / WPS) too */   /* 309b: sculptures get the customiser too */   // 198: outrr's own make + install designs
   function pgGrp(m, re) { return arr(m.groups).filter(function (g) { return re.test(g.name || ''); })[0] || null; }
   function pgOpts() {
