@@ -50,6 +50,9 @@ export const RATES = { v: 2, design_pct: 10, design_pct_hi: 8, design_hi_from: 2
   railing: { n: 'Railing', g: 's', u: 'rft', p: 0, l: 0, a: 1, ps: 'outrr railing as designed', ls: 'outrr railing as designed' },
   gate: { n: 'Gate', g: 's', u: 'nos', p: 0, l: 0, a: 1, ps: 'outrr gate as designed', ls: 'outrr gate as designed' },
   accover: { n: 'AC unit cover', g: 's', u: 'nos', p: 18000, l: 18000, ps: 'outrr AC cover', ls: 'outrr AC cover' },
+  xroom: { n: 'Work inside the existing room', g: 's', u: 'nos', p: 0, l: 0, ps: 'New partitions, doors, washroom work inside — the room itself as it is', ls: 'Same' },   /* 579 */
+  xr_wref: { n: 'Refurbishing the existing washroom', g: 'c', u: 'nos', p: 0, l: 0, a: 1, ps: 'Old fittings, tiles and plumbing repaired / replaced as needed', ls: 'Same' },
+  xr_wbrk: { n: 'Breaking the existing washroom', g: 'c', u: 'nos', p: 0, l: 0, a: 1, ps: 'Old washroom walls, tiles and fittings taken out', ls: 'Same' },
   wroom: { n: 'Washroom (porta cabin)', g: 's', u: 'sqft', p: 2000, l: 2000, ps: 'Priced part by part from the cabin design', ls: 'Same' },
   staffr: { n: 'Staff room (porta cabin)', g: 's', u: 'sqft', p: 2000, l: 2000, ps: 'Priced part by part from the cabin design', ls: 'Same' },
   sroom: { n: 'Storage room (porta cabin)', g: 's', u: 'sqft', p: 2000, l: 2000, ps: 'Priced part by part from the cabin design', ls: 'Same' },
@@ -89,6 +92,9 @@ export const RATES = { v: 2, design_pct: 10, design_pct_hi: 8, design_hi_from: 2
   seep_grout: { n: 'Seepage: grouting the floor joints', g: 'c', u: 'area', p: 35, l: 35, lw: 1, ps: 'Open joints cleaned, epoxy / polymer grout', ls: 'Same' },
   seep_redo: { n: 'Seepage: floor out, waterproofing, floor relaid', g: 'c', u: 'area', p: 180, l: 280, lw: 1, ps: 'Old floor removed, cementitious waterproofing, screed', ls: 'PU / membrane system, screed, warranty' },
   seep_slab: { n: 'Seepage: dug to the slab, waterproofed from there', g: 'c', u: 'area', p: 260, l: 380, lw: 1, ps: 'Down to the slab, treatment, new screed', ls: 'Membrane on the slab, protection screed, warranty' },
+  nitr13: { n: 'Heat proofing: nitrile sheet 13 mm under the metal roof', g: 'c', u: 'area', p: 85, l: 85, lw: 1, ps: 'Closed-cell nitrile rubber sheet, 13 mm, fixed under the sheet', ls: 'Same' },   /* 579 (owner): estimates */
+  nitr19: { n: 'Heat proofing: nitrile sheet 19 mm under the metal roof', g: 'c', u: 'area', p: 110, l: 110, lw: 1, ps: 'Closed-cell nitrile rubber sheet, 19 mm, fixed under the sheet', ls: 'Same' },
+  nitr25: { n: 'Heat proofing: nitrile sheet 25 mm under the metal roof', g: 'c', u: 'area', p: 140, l: 140, lw: 1, ps: 'Closed-cell nitrile rubber sheet, 25 mm, fixed under the sheet', ls: 'Same' },
   heat: { n: 'Heatproofing', g: 'c', u: 'area', p: 0, l: 0, lw: 1, a: 1, ps: 'Heat-reflective coating / insulation', ls: 'Same' },
   refurb: { n: 'Floor refurbishing', g: 'c', u: 'area', p: 0, l: 0, lw: 1, a: 1, ps: 'Repair, polish', ls: 'Same' },
   works: { n: 'Site works', g: 'c', u: 'nos', p: 0, l: 0, lw: 1, a: 1, ps: 'As listed', ls: 'As listed' },
@@ -236,6 +242,7 @@ export function calc(plan, R, tier, brandLW, dpFix) { const t = plan.site || {},
   things(plan).forEach(x => { const it = x.it, k = x.k, [w, d] = foot(it), L = Math.max(w, d); if (it.later) return;   /* 413: 'do it later' (phase 2) — on the plan, out of this estimate */
     if ((k === 'bar' || k === 'counter') && it.nost) return add(k, x.q, x.size, x.n, k === 'bar' ? 9975 : 7350, (k === 'bar' ? '₹2,850' : '₹2,450') + ' / sq ft of front, without storage');
     if (k === 'fbench' && it.noback) return add(k, x.q, x.size, x.n, 3400, 'Built-in seat without backrest — ₹6,800 per seat (2 ft)');
+    if (k === 'xroom') { const xp = typeof window !== 'undefined' && window.mtoXrPrice ? window.mtoXrPrice(it.sku, it.layout, it.pmat) : null; if (xp && xp.ok && xp.total > 0) lump(k, xp.total, x.size, x.n, x.label, 'Partitions in ' + xp.mat, xp.lines); if (it.wexist === 'refurb') add('xr_wref', 1); if (it.wexist === 'redo') add('xr_wbrk', 1); return; }   /* 579 */
     if (k === 'cabin' || k === 'wroom' || k === 'staffr' || k === 'sroom' || k === 'proom') { const cp = cabPrice(it, T); if (cp) lump(k, cp.amt, x.size, x.n, x.label, cp.spec, cp.parts); else add(k, x.q, x.size, x.n); if (k === 'cabin' && !it.fillOff && +it.fillArea > 0) { const L0 = it.layout || {}, fa = Math.max(1, (+L0.L || +it.w || 1) * (+L0.W || +it.d || 1)), r = cp ? Math.round(cp.amt / fa) : null; add('cab_ext', Math.ceil(+it.fillArea), x.label, null, r, r ? 'Made in the factory to size · ₹' + r.toLocaleString('en-IN') + ' / sq ft = this cabin\'s own rate' : null); } cabOut(it, x, th, add); if (it.mesh) { const ma = cabMeshArea(it); if (ma > 0) add('mesh', Math.ceil(ma), x.label + ' · doors & windows'); } return; }   /* 493 · 494 */
     if (k === 'pergola') {   /* 380 (owner): Premium = the roof the customer picked (none picked = polycarbonate); Luxury = one step up on top of it — poly → glass, + 4″ frame, an open roof gets the louvre ceiling */
       const cg = (it.cfg || {}).groups || {}, rf = String(cg['Roof covering'] || ''), r0 = /open/i.test(rf) ? 'open' : /glass/i.test(rf) ? 'glass' : 'poly', r = T === 'l' && r0 === 'poly' ? 'glass' : r0, f4 = T === 'l' || /4/.test(String(cg.Frame || '')), lv = /louvre/i.test(String(cg.Ceiling || '')), up = 1 + 0.05 * Math.max(0, Math.ceil((+it.h || 9) - 9));
@@ -278,6 +285,7 @@ export function calc(plan, R, tier, brandLW, dpFix) { const t = plan.site || {},
   const su0 = plan.su || {}, sp = su0.seep || {}, sA = sp.has ? A * ({ little: 0.15, some: 0.4, whole: 1 }[sp.amt || 'some'] || 0.4) : 0;   // 278 (owner): seepage + heatproofing
   if (sA) add('seep_' + (['grout', 'redo', 'slab'].includes(sp.fix) ? sp.fix : 'redo'), sA);
   if (su0.heat === 'want') add('heat', A);
+  (t.blocks || []).forEach(b => { if (b && b.roofM === 'metal' && [13, 19, 25].includes(+b.nitr) && !(t.gone || []).some(g => g && g.id === b.id)) add('nitr' + b.nitr, Math.round((+b.w || 0) * (+b.d || 0))); });   /* 579 */
   { const fa0 = su0.flAct || ((su0.rm || {}).floor0 ? 'change' : 'keep'), wp = (plan.kind || t.kind) === 'ground' ? false : su0.wp != null ? !!su0.wp : fa0 === 'change';   /* 428 (owner): waterproofing only when asked, else when the floor is changed (= planner wpOn); always the whole roof */
     if (wp) add('waterproof', sp.has && sp.fix !== 'grout' ? Math.max(0, A - sA) : A); }
   const segL = g => g && g.p && g.q ? Math.hypot(g.q[0] - g.p[0], g.q[1] - g.p[1]) : 0, pOff = (Array.isArray(t.parOff) ? t.parOff : []).filter(g => !(g && g.cut)).reduce((a, g) => a + segL(g), 0), pCut = (Array.isArray(t.parOff) ? t.parOff : []).filter(g => g && g.cut), pOpen = (t.rails || []).filter(r => r && r.k === 'open').reduce((a, g) => a + segL(g), 0);   /* 455: parapet taken down / open */
@@ -599,10 +607,10 @@ export const CSS = `.pp-fig{margin:0 0 10px}.pp-fig figcaption{font-size:12px;co
 // Premium vs Luxury as two packages (pick one), a detailed sheet (⋯ per line: I'll arrange it / Remove) and How we build; the PDF (deck) = the same story on A4 pages
 // with the quotation at the end. Booking = the project is booked by paying the token amount (no separate site-visit booking).
 const TH_TXT = { tropical: ['Tropical', 'A green, warm resort on your own roof', 'Dark wood, grey stone and leaf green — loaded with plants, warm and easy to look after.', ['#4A3020', 'Dark wood'], ['#8C8A84', 'Grey stone'], ['#3E6B3A', 'Leaf green'], ['#EFE8DA', 'Cream']],
-  turkish: ['Turkish', 'Arches, zellige and lantern light', 'Keyhole arches, beige zellige, walnut and brass lanterns — warm and detailed.', ['#E3CFAE', 'Sand'], ['#B08D57', 'Brass'], ['#2F6E73', 'Teal'], ['#8A5A3C', 'Walnut']],
+  turkish: ['Traditional', 'Arches, zellige and lantern light', 'Keyhole arches, beige zellige, walnut and brass lanterns — warm and detailed.', ['#E3CFAE', 'Sand'], ['#B08D57', 'Brass'], ['#2F6E73', 'Teal'], ['#8A5A3C', 'Walnut']],
   santorini: ['Santorini', 'White lime and Aegean blue', 'Rough white lime, Aegean blue, bougainvillea and grey flagstone — cool and bright.', ['#F6F5F1', 'White lime'], ['#1F4FA8', 'Aegean blue'], ['#C2187A', 'Bougainvillea'], ['#8E9AA3', 'Flagstone']],
   modern: ['Modern', 'Clean lines, warm light', 'Charcoal, warm teak and soft LED — calm, clean and easy to keep.', ['#2A2A2A', 'Charcoal'], ['#9A6A42', 'Teak'], ['#EFE9DF', 'Warm white'], ['#B7B2AA', 'Stone']],
-  fusion: ['Fusion', 'The best of each style', 'Modern lines with boho, Turkish and tropical touches — each piece in the look that suits it.', ['#2A2A2A', 'Charcoal'], ['#EFE8DD', 'Lime'], ['#1F7A72', 'Teal'], ['#86583A', 'Teak']],
+  fusion: ['Fusion', 'The best of each style', 'Modern lines with boho, traditional and tropical touches — each piece in the look that suits it.', ['#2A2A2A', 'Charcoal'], ['#EFE8DD', 'Lime'], ['#1F7A72', 'Teal'], ['#86583A', 'Teak']],
   boho: ['Boho', 'Ibiza on your roof', 'White lime, raw timber, reed roofs and rattan — relaxed and sunny.', ['#EFE8DD', 'White lime'], ['#C9A574', 'Raw timber'], ['#B8734A', 'Terracotta'], ['#6B7A4A', 'Olive']] };
 const thOf = plan => { const k = (((plan.su || {}).thm || '') + '').replace('contemporary', 'fusion'); return TH_TXT[k] || ['Your', 'Your outdoor space, designed', 'Designed piece by piece for your space.', ['#2E2E2E', 'Charcoal'], ['#C26445', 'Terracotta'], ['#55634A', 'Olive'], ['#EADCC8', 'Sand']]; };
 const PAYS = [['10%', 'Booking — your project is booked'], ['40%', 'Drawings approved'], ['40%', 'Before dispatch'], ['10%', 'Handover']];

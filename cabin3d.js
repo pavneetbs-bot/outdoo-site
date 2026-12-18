@@ -884,6 +884,7 @@ function drawPlot(tg, t) {
     const po = +t.pipes.off || 0; [-0.7, 0, 0.7].forEach((u0, k) => { const u = u0 + po, r = k === 1 ? 0.22 : 0.16, cx = f === 'left' ? M0.x - 0.3 : f === 'right' ? M0.x + M0.w + 0.3 : M0.x + M0.w / 2 + u, cz = f === 'back' ? M0.z - 0.3 : f === 'front' ? M0.z + M0.d + 0.3 : M0.z + M0.d / 2 + u;
       const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, H0 + 0.6, 12), pv); c.position.set(cx, Y + (H0 + 0.6) / 2, cz); c.castShadow = true; tg.add(c); }); } }
   (t.blocks || []).forEach((bk, i) => {
+    if (bk.xin && t.hiOn) return;   /* 579: an existing room with new work inside — drawn by its 'xroom' item (walls as they are, roof off shows the inside) */
     const bg = new THREE.Group(); bg.userData.st = { i }; tg.add(bg); const x = +bk.x + bk.w / 2, z = +bk.z + bk.d / 2, h = bk.type === 'shaft' && bk.h != null && bk.h !== '' && +bk.h >= 0 && +bk.h < 1 ? Math.max(0.08, +bk.h) : (bk.type !== 'ac' && +bk.h > 0 ? +bk.h : 0) || BH_[bk.type] || 9;   // a height the customer typed
     if (bk.type === 'ac') {   // 222: split AC outdoor units of a standard size (~2.75 × 1 × 2 ft) on low stands, one per 3 ft of the block, fans facing the open terrace
       const acm = P('t_ac', 0xD9DCDD), grill = P('t_acg', 0x3A3F44), alongX = bk.w >= bk.d, L = alongX ? bk.w : bk.d, n = Math.max(1, Math.round(L / 3)), ul = Math.min(2.75, L / n - 0.25), ud = Math.min(1.05, alongX ? bk.d : bk.w), uh = Math.min(2, h - 0.4);

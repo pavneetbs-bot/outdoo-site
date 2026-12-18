@@ -3066,6 +3066,23 @@
     cbUseApply(c, l, w, u, false); arr(l.places).forEach(function (p) { cbClamp(c, l, p); }); cbSync(c, l); return l; };
   /* 368 (owner): a porta cabin drawn on the customer's planned CAD layout — its main box L × W, a wing (L / T shape) or a cut corner from its outline,
      and the walls between its rooms as PUF partitions (shape.parts = [{x, y, rot, len}] in the main box's own feet, x along L, y along W from the back) */
+  window.mtoXrLay = function (id, L, W, H, ds) {   /* 579 (owner): an existing room on the roof — its inside planned like a cabin's (partitions, doors, washroom, furniture); its walls / roof / floor are there already, never priced */
+    var x = PRODS[id], c = x && x.cz && x.cz.cabin; if (!c || !c.layout) return null;
+    var l = cbClone(c.layout); delete l.wing; delete l.cut; delete l.use; l.places = []; l.items = {}; l.proj = Object.assign({}, l.proj || {}, { sides: [] }); l.deck_lights = []; delete l.gutter;
+    l.L = Math.round(Math.max(4, num(L) || 8) * 12) / 12; l.W = Math.round(Math.max(4, num(W) || 8) * 12) / 12; cbResize(c, l);
+    SIDES.forEach(function (sd) { if (l.walls && l.walls[sd]) l.walls[sd] = l.walls[sd].map(function () { return 'puf'; }); }); l.v2 = true; l.xr = 1;
+    l.hclear = Math.round(Math.max(7, Math.min(11, (num(H) || 9) - 0.5)) * 12) / 12;
+    var len = ds === 'front' || ds === 'back' ? l.L : l.W; l.wins = ds && SIDES.indexOf(ds) >= 0 ? [{ side: ds, u: Math.max(0, Math.round((len - 3) / 2 * 12) / 12), w: 3, h: 7, s: 0, c: 'd', t: 'd1', m: 's', xr: 1 }] : [];
+    var s0 = cbIns(l); s0.racks = false; try { cbSync(c, l); } catch (e) {} return l; };
+  var XR_IN = /^(ppart|gpart|fpart|pdoor|gdoorp|wproof|wtile|sglass|exhaust|pctr|pcab|bctr|brk|iward|icab|ibook|itv|iwpaper|chim|rackfix|toilet|wc|store|ifeat_\w+)$/, XR_MAT = { aerocon: ['Aerocon', 0], mscb: ['MS frame + cement board', 230], gypsum: ['Gypsum board', 150] };
+  window.mtoXrPrice = function (id, lay, mat) {   /* 579: only the new work inside an existing room — partitions (in the material picked), doors, washroom work, cabinets; never its walls / roof / floor */
+    var x = PRODS[id], c = x && x.cz && x.cz.cabin; if (!c || !lay) return null; var l = cbClone(lay); try { cbSync(c, l); } catch (e) {} var q = window.mtoCabin(c, l); if (!q || !q.ok) return q && q.error ? { ok: false, error: q.error } : null;
+    var H = cbH(l), M = XR_MAT[mat] ? mat : 'aerocon', out = [], tot = 0;
+    (q.lines || []).forEach(function (ln) { if (!ln.k || !XR_IN.test(ln.k) || !(+ln.amount > 0)) return; var L2 = { name: ln.name, amount: +ln.amount, k: ln.k };
+      if (ln.k === 'ppart' && M !== 'aerocon') { var mm = /·\s*([\d.]+)\s*ft/.exec(String(ln.name)), rft = mm ? +mm[1] : (num((q.items || {}).ppart) || 0); L2.amount = Math.round(rft * H * XR_MAT[M][1]); L2.name = 'Partition wall — ' + XR_MAT[M][0] + ' · ' + rft + ' ft × ' + (Math.round(H * 12) / 12) + ' ft high'; }
+      else if (ln.k === 'ppart') L2.name = 'Partition wall — Aerocon' + String(ln.name).replace(/^[^·]*/, ' ');
+      out.push(L2); tot += L2.amount; });
+    return { ok: true, total: tot, lines: out, mat: XR_MAT[M][0] }; };
   window.mtoPodDoor = function (id, lay, shut) {   /* 453 (owner): a pod's door that faces a wall / another cabin moves to the freest open side — returns true when it moved */
     var x = PRODS[id], c = x && x.cz && x.cz.cabin; if (!c || !lay || !lay.walls || !arr(shut).length) return false; var dk = cbBay(c, 'gdoor') ? 'gdoor' : null, isD = function (k) { var b = cbBay(c, k); return !!(b && b.door); };
     var bad = arr(shut).filter(function (sd) { return arr(lay.walls[sd]).some(isD); }); if (!bad.length) return false; var open = SIDES.filter(function (sd) { return shut.indexOf(sd) < 0 && lay.walls[sd]; }); if (!open.length) return false;
@@ -3188,7 +3205,7 @@
   }
   window.mtoFromPlan = function (idx, it, site, hostO) {
     if (detWait(window.mtoFromPlan, this, arguments)) return true;
-    var cb9 = it.cat === 'cabin' || !!it.pod, id = cb9 ? it.sku : (it.cfgId || it.pick); if (!id || !PRODS[id]) return false;   /* 368: a washroom / storage / staff room pod opens the cabin studio too */
+    var cb9 = it.cat === 'cabin' || !!it.pod || it.cat === 'xroom', id = cb9 ? it.sku : (it.cfgId || it.pick); if (!id || !PRODS[id]) return false;   /* 368: a washroom / storage / staff room pod opens the cabin studio too */
     try { openProduct(id); } catch (e) { return false; }
     var n = 0; (function wait() { if (!S || S.id !== id || !S.o) { if (n++ < 60) return setTimeout(wait, 100); return; }
       if (it.cfg && it.cfgId === id) { var c = it.cfg; ['material', 'colour', 'h', 'note'].forEach(function (k) { if (c[k] != null) S.o[k] = c[k]; }); S.o.groups = Object.assign({}, S.o.groups, c.groups || {}); S.o.addons = arr(c.addons).slice(); }
@@ -3214,7 +3231,7 @@
   /* 480 (owner): the cabin customiser inside the planner — a floating panel on the plan, sections like SketchUp (all closed, one open at a time); every change goes straight onto the plan's cabin. Size / shape stay on the plan (Shape · corners) */
   var HOST_T = 0, HOST_HIDE = { 'Size & shape': 1, 'Size & layout': 1, 'Complete the look': 1, 'Your pod': 1, 'Your cabin': 1, 'Back to my plan': 1, 'Your proposal': 1 };
   function hostStages(stages, cur, body, go) {
-    return '<div class="hs-ss">' + stages.map(function (s, i) { if (HOST_HIDE[s.t]) return ''; var on = i === cur && S.hostOpen;
+    return '<div class="hs-ss">' + stages.map(function (s, i) { if (HOST_HIDE[s.t] || (S.o && S.o.layout && S.o.layout.xr && !/inside/i.test(s.t))) return '';   /* 579: an existing room — only the work inside */ var on = i === cur && S.hostOpen;
       return '<div class="hs-s' + (on ? ' on' : '') + '"><button type="button" class="hs-h" ' + (on ? 'data-hx="1"' : 'data-' + go + '="' + esc(s.k) + '"') + ' aria-expanded="' + on + '"><span><b>' + esc(s.t) + '</b>' + (s.sum && !on ? '<small>' + esc(s.sum) + '</small>' : '') + '</span><i>' + (on ? '▴' : '▾') + '</i></button>' + (on ? '<div class="hs-b">' + body + '</div>' : '') + '</div>'; }).join('') + '</div>';
   }
   function hostOn(o) {
@@ -6449,7 +6466,7 @@
         if (p[0] === 'rlx') { st.rsel = null; return paint(); }
         if (!O0) { st.rsel = null; return paint(); }
         if (p[0] === 'rldel') { RR.splice(st.rsel, 1); st.rsel = null; rlSave(); return paint(); }
-        if (p[0] === 'rlk') { R0.k = p[1]; delete R0.use; delete R0.h; delete R0.nb; rlSave(); return paint(); }
+        if (p[0] === 'rlk') { if (R0.k === p[1]) return paint(); R0.k = p[1]; delete R0.use; delete R0.h; delete R0.nb;   /* 579: tapping the same kind again no longer drops a taller stretch's height */ rlSave(); return paint(); }
         if (p[0] === 'rlfull') { RR[st.rsel] = rlKeep(rlMk(t, O0.i, 0, O0.L, R0.k), R0); rlSave(); return paint(); }
         if (p[0] === 'rlturn') { var Ln = O0.e - O0.s; RR[st.rsel] = rlKeep(rlMk(t, O0.i + 1, 0, Ln, R0.k), R0); rlSave(); return paint(); }
         if (p[0] === 'rlz') { var dv = (+p[2] || 0) / 12, s1 = O0.s, l1 = O0.e - O0.s; if (p[1] === 'l') l1 = Math.max(1, l1 + dv); else s1 = Math.max(0, s1 + dv); if (s1 + l1 > O0.L) { if (p[1] === 'l') s1 = Math.max(0, O0.L - l1); else s1 = O0.L - l1; }
