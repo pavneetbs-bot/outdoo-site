@@ -2908,7 +2908,7 @@ function openCol(k){
   document.getElementById('colOfferLine').textContent=c.offer;
   fltReset(); buildChips(); renderPLP(); showView('plp');
   if(k!=='__search' && !c.f && RANK_FOR!==k){
-    _supaRpc('search_products',{q:'',p_category:k,p_limit:500}).then(rows=>{RANK={};rows.forEach((r,i)=>RANK[r.sku]=i);RANK_FOR=k;if(lastCol===k)renderPLP();}).catch(()=>{});
+    _supaRpc('search_products',{q:'',p_category:k,p_limit:500}).then(rows=>{RANK={};rows.forEach((r,i)=>RANK[r.sku]=i);PINS[k]=new Set(rows.filter(r=>r.pinned).map(r=>r.sku));RANK_FOR=k;if(lastCol===k)renderPLP();}).catch(()=>{});
   }
 }
 
@@ -3038,10 +3038,7 @@ function renderPLP(){ try{ plpCrumb(); }catch(e){}
     return true;});
   let spN=0; if(k==='plants'){ const b=ids.length; ids=ids.filter(id=>!smallPlant(PRODS[id])); spN=b-ids.length; }   // 583: small plants = one tile
   ids=vOnePerGroup(ids);   // 092: one card per variant group (the first that matches the filters)
-  if(sort==='pop' && k==='__seller'){const ord=Object.keys(COLS); ids.sort((a,b)=>ord.indexOf(PRODS[a].col)-ord.indexOf(PRODS[b].col)||String(PRODS[a].n).localeCompare(PRODS[b].n));}
-  if(sort==='pop' && RANK_FOR===k) ids.sort((a,b)=>(a in RANK?RANK[a]:1e9)-(b in RANK?RANK[b]:1e9));
-  if(sort==='pop' && window.nearSort){ if(k==='__search'){ if(window.nearRank){ const far=id=>nearRank(id)===9?1:0; ids=ids.map((id,i)=>[id,i]).sort((a,b)=>far(a[0])-far(b[0])||a[1]-b[1]).map(a=>a[0]); } }   // search keeps the best match first; only "doesn't deliver here" goes last
-    else ids=nearSort(ids); }   // near.js: nearest first once the visitor set their city
+  if(sort==='pop') ids=mixOrder(ids,(RANK_FOR===k&&PINS[k])||null);   // 585: mixed default order (pins first, far / Coming soon last)
   if(sort==='lo') ids.sort((a,b)=>PRODS[a].p-PRODS[b].p);
   if(sort==='hi') ids.sort((a,b)=>PRODS[b].p-PRODS[a].p);
   if(sort==='rat') ids.sort((a,b)=>parseFloat(PRODS[b].r)-parseFloat(PRODS[a].r));
@@ -3294,6 +3291,32 @@ function vPriceHTML(id,mrCls){const x=PRODS[id], f=vFrom(id); if(soon(x)) return
 function vOnePerGroup(ids){const inl=new Set(ids), rep={};
   ids.forEach(i=>{const g=PRODS[i].vg; if(g&&!rep[g]) rep[g]=Object.keys(PRODS).find(j=>PRODS[j].vg===g&&PRODS[j].vmn&&inl.has(j))||i;});
   return ids.filter(i=>{const g=PRODS[i].vg; return !g||rep[g]===i;});}
+// 585 (owner): default order = a mix — each type's cheapest first, types take turns (no one cheap type fills the page), one seller not many in a row;
+//  doesn't deliver to the visitor's city, then Coming soon, at the end. Pinned (admin ranking) first. Price / rating sorts stay as picked.
+function mixKey(id){const x=PRODS[id]; return (x.col||'')+'|'+(x.sb||x.ty||'');}
+function mixPr(id){const p=+PRODS[id].p||0; return p>0?p:1e12;}
+function mixSeller(a){const sv=i=>PRODS[i].br||String(i).split('-')[0];
+  for(let i=1;i<a.length;i++){ if(sv(a[i])!==sv(a[i-1])) continue; const p=mixPr(a[i]);
+    for(let j=i+1;j<a.length;j++){ if(mixPr(a[j])>p*1.1+50) break; if(sv(a[j])!==sv(a[i-1])){ a.splice(i,0,a.splice(j,1)[0]); break; } } } return a;}
+function mixRun(L){const by={}; L.forEach(i=>{const k=mixKey(i);(by[k]=by[k]||[]).push(i);});
+  const noimg=i=>(window.IMGS&&!IMGS[PRODS[i].img])?1:0;
+  Object.values(by).forEach(a=>{a.sort((x,y)=>noimg(x)-noimg(y)||mixPr(x)-mixPr(y)||String(x).localeCompare(String(y))); mixSeller(a);});
+  const acc=k=>/accessor|spare|driver/i.test(k)?1:0;   // accessories / drivers come after the real products
+  const ks=Object.keys(by).sort((a,b)=>acc(a)-acc(b)||mixPr(by[a][0])-mixPr(by[b][0])||a.localeCompare(b));
+  const out=[]; for(let r=0;;r++){let any=false; ks.forEach(k=>{if(by[k][r]){out.push(by[k][r]);any=true;}}); if(!any) break;} return out;}
+function mixOrder(ids,pins){const P=[],A=[],F=[],C=[]; const far=i=>window.nearRank&&nearRank(i)===9;
+  ids.forEach(i=>{ if(pins&&pins.has(i)) P.push(i); else if(PRODS[i].oo===false) C.push(i); else if(far(i)) F.push(i); else A.push(i); });
+  if(P.length&&window.RANK) P.sort((a,b)=>(a in RANK?RANK[a]:1e9)-(b in RANK?RANK[b]:1e9));
+  return P.concat(mixRun(A),mixRun(F),mixRun(C));}
+window.mixOrder=mixOrder;
+// 585: home shows the cheaper half of each category (its own median price); Made to Order designs / bundles keep their place
+var _MED={n:-1,m:{}};
+function colMedian(c){const n=Object.keys(PRODS).length; if(_MED.n!==n){_MED={n,m:{}};}
+  if(!(c in _MED.m)){const v=Object.keys(PRODS).filter(i=>PRODS[i].col===c&&!PRODS[i].cz&&!PRODS[i].bun&&+PRODS[i].p>0&&!(window.cbBase&&cbBase(i))).map(i=>+PRODS[i].p).sort((a,b)=>a-b);
+    _MED.m[c]=v.length?v[Math.floor((v.length-1)/2)]:Infinity;} return _MED.m[c];}
+function homeCheap(id){const x=PRODS[id]; if(!x) return false; if(x.cz||x.bun) return true; return +x.p>0&&+x.p<=colMedian(x.col);}
+function homePick(ids){const L=ids.filter(i=>PRODS[i]), ok=mixOrder(L.filter(homeCheap)); if(ok.length>=Math.min(4,L.length)) return ok;
+  return ok.concat(L.filter(i=>!ok.includes(i)).sort((a,b)=>mixPr(a)-mixPr(b)));}
 function vCardNote(id){const sib=vSibs(id); if(sib.length<2) return '';
   const cols=[...new Set(sib.map(i=>PRODS[i].vc).filter(Boolean))], sizes=[...new Set(sib.map(i=>PRODS[i].vs).filter(Boolean))];
   const bits=[cols.length>1?cols.length+' colours':'', sizes.length>1?sizes.length+' sizes':''].filter(Boolean);
@@ -3423,7 +3446,7 @@ addEventListener('popstate',()=>catsClose());
 function showPDP(){ openProduct('lounge'); }
 function _oldAddCart(){ }
 // ---- search + ranking (Supabase search_products; ranking set in admin → Settings → Search & ranking)
-let RANK={}, RANK_FOR=null, SQ='';
+let RANK={}, RANK_FOR=null, SQ=''; var PINS={};   // 585 pinned products per list (admin ranking)
 function _supaRpc(fn,args){const S=window.OUTRR_SUPA||{}; if(!S.url||!S.anon) return Promise.reject(new Error('offline'));
   return fetch(S.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:S.anon,Authorization:'Bearer '+S.anon,'Content-Type':'application/json'},body:JSON.stringify(args)})
     .then(r=>r.ok?r.json():Promise.reject(new Error(r.status)));}
@@ -3433,7 +3456,7 @@ async function doSearch(){
   const inp=document.getElementById('q'), q=inp.value.trim();
   if(!q){toast('Type something to search');return;}
   inp.blur(); SQ=q; let ids;
-  try{ const rows=await _supaRpc('search_products',{q,p_limit:120}); ids=rows.map(r=>r.sku).filter(id=>PRODS[id]); }
+  PINS.__search=new Set(); try{ const rows=await _supaRpc('search_products',{q,p_limit:120}); ids=rows.map(r=>r.sku).filter(id=>PRODS[id]); PINS.__search=new Set(rows.filter(r=>r.pinned).map(r=>r.sku)); }
   catch(e){ ids=_localSearch(q); }
   RANK={}; ids.forEach((id,i)=>RANK[id]=i); RANK_FOR='__search';
   _supaRpc('log_search',{p_kind:'search',p_q:q,p_results:ids.length}).catch(()=>{});
@@ -3625,8 +3648,8 @@ function spTile(big){const l=spIds(); if(!l.length) return ''; const im=IMGS[PRO
    :`<div class="mpc sptile" onclick="openCol('small-plants')"><div class="im"><img loading="lazy" src="${im}" alt="Small plants"></div><div class="bd"><div class="nm">Small plants · ${l.length} varieties</div><div class="pr">From ₹${lo.toLocaleString('en-IN')}</div><div class="ship" style="color:#C26445;font-weight:700">View collection ›</div></div></div>`;}
 window.homeHide=function(id){const x=PRODS[id]; if(!x) return false; if(cbBase(id)||smallPlant(x)) return true; return x.col==='garden-care'||/^(Fruit Plants|Medicinal & Herbs)$/.test(x.sb||'')||(x.col==='plants'&&!/ornamental/i.test(x.n||'')&&/\b(fruit|mango|mangosteen|blackberry|jabuticaba|karonda|sandel wood|sandal wood|curry leaves|tej patta|bay leaf|all spicy|allspice|orange|mandarin|guava|plum|fig|anjeer|apple|lime|lemon|avocado|cherry|grapes?|blueberry|berry|musambi|mosambi|malta|cashew|litchi|lychee|longan|mulberry|banana|coconut|pomelo|pomegranate|anar|aloo bukhara|ber|kinnow|kiwi|persimmon|jackfruit|pineapple|chiku|chikoo|sapota|amla|jamun|rambutan|tamarind|custard apple|bilva|bael|olive|noni|strawberry|papaya|peach|pear|apricot|vegetables?|tomato|chilli|brinjal|clove|loung|dalchini|cinnamon|elaichi|cardamom|spice|tulsi|curry leaf|mint|stevia|ajwain|herbs?)\b/i.test(x.n||''))||/(fruit|vegetable|veggie|\bseeds?\b|fertili[sz]er|manure|compost|potting|\bsoil\b|cocopeat|coco peat|vermi)/i.test(x.n||'');};
 const HOME_NO_COL=['garden-care'];
-function fillStrip(el, ids){const d=document.getElementById(el); if(!d) return; let sp=false; const out=[]; ids.forEach(i=>{ if(smallPlant(PRODS[i])){ if(!sp){ sp=true; const t=spTile(); if(t) out.push(t); } return; } if(!homeHide(i)) out.push(miniCard(i)); }); d.innerHTML=out.join('');}   // 583: small plants collapse into one collection tile
-function byCol(c,n,skip=0){return Object.keys(PRODS).filter(i=>PRODS[i].col===c).slice(skip,skip+n);}
+function fillStrip(el, ids){const d=document.getElementById(el); if(!d) return; ids=homePick(ids.filter(i=>PRODS[i]&&(smallPlant(PRODS[i])||!homeHide(i)))); let sp=false; const out=[]; ids.forEach(i=>{ if(smallPlant(PRODS[i])){ if(!sp){ sp=true; const t=spTile(); if(t) out.push(t); } return; } if(!homeHide(i)) out.push(miniCard(i)); }); d.innerHTML=out.join('');}   // 583: small plants collapse into one collection tile
+function byCol(c,n,skip=0){return homePick(Object.keys(PRODS).filter(i=>PRODS[i].col===c&&!homeHide(i))).slice(skip,skip+n);}   // 585
 function byPrice(max,n){return Object.keys(PRODS).filter(i=>PRODS[i].p<=max).sort((a,b)=>PRODS[a].p-PRODS[b].p).slice(0,n);}
 fillStrip('stripSofas', byCol('furniture',10,4));
 function winterIds(){const one=l=>(window.vOnePerGroup?vOnePerGroup(l):l); const f=one(Object.keys(PRODS).filter(i=>PRODS[i].col==='furniture'&&PRODS[i].p>0&&(!window.IMGS||IMGS[PRODS[i].img]))); const r=i=>/sofa/i.test(PRODS[i].n)?0:/lounge|chair/i.test(PRODS[i].n)?1:2; return f.sort((a,b)=>r(a)-r(b)).slice(0,12);}
@@ -3639,8 +3662,7 @@ fillWinter();
 fillStrip('stripLight', byCol('lighting',10));
 function fillOutLight(){ const sec=document.getElementById('olSec'); if(!sec) return; const one=l=>(window.vOnePerGroup?vOnePerGroup(l):l);   // 583: Changi outdoor lights, one per family, a mix of types
   const all=one(Object.keys(PRODS).filter(i=>/^S145-CH-/.test(i)&&PRODS[i].col==='lighting'&&PRODS[i].p>0&&(!window.IMGS||IMGS[PRODS[i].img])));
-  const by={}; all.forEach(i=>{ const k=PRODS[i].sb||''; (by[k]=by[k]||[]).push(i); }); const out=[]; let r=0, more=true;
-  while(out.length<14&&more){ more=false; Object.keys(by).forEach(k=>{ if(by[k][r]&&out.length<14){ out.push(by[k][r]); more=true; } }); r++; }
+  const out=homePick(all).slice(0,14);   // 585: cheapest of each type first, types take turns
   sec.hidden=out.length<4; if(out.length>=4) fillStrip('stripOutLight',out); }
 fillOutLight(); window.addEventListener('outrr-catalog',()=>{ try{ fillOutLight(); }catch(e){} });
 fillStrip('stripRugs', byPrice(12000,10));
@@ -3962,7 +3984,7 @@ function oTile(id){const x=PRODS[id];
      ${soon(x)?'':`<span class="addp" onclick="event.stopPropagation();cardAdd('${id}')">${vMany(id)?'Options':'+ Add'}</span>`}</div>
    <div class="nm2">${x.n}</div>
    <div class="pw">${soon(x)?soonH():`${inr(x.p)}${x.m>x.p?`<s>${inr(x.m)}</s>`:''}`}</div></div>`;}
-function fillTiles(el,ids){const d=document.getElementById(el); if(d) d.innerHTML=ids.filter(i=>!homeHide(i)).map(oTile).join('');}   // 233
+function fillTiles(el,ids){const d=document.getElementById(el); if(d) d.innerHTML=homePick(ids.filter(i=>!homeHide(i))).slice(0,4).map(oTile).join('');}   // 585 cheaper half, mixed   // 233
 
 // ---- 180: Deals you can't miss = today's AI picks, one tab per category (deals_public); none → hidden ----
 let DTABS=[], dtabOn=0;
@@ -4077,8 +4099,8 @@ function homePaint(h){
     const pe=d.querySelector('p'); if(pe&&h[s].sub){ pe.textContent=h[s].sub; pe.hidden=false; } };
   let l=ids('season'); if(l.length>=4){ fillStrip('stripWinter',l); head('hsSeason','season'); const hs=document.getElementById('hsSeason'); if(hs) hs.dataset.ai='1'; }
   l=ids('trend'); if(l.length>=4) fillStrip('stripTrend',l);
-  l=ids('best'); if(l.length>=4){ fillTiles('tilesBest',l.slice(0,4)); head('hsBest','best'); }
-  l=ids('new'); if(l.length>=4) fillTiles('tilesNew',l.slice(0,4));
+  l=ids('best'); if(l.length>=4){ fillTiles('tilesBest',l); head('hsBest','best'); }
+  l=ids('new'); if(l.length>=4) fillTiles('tilesNew',l);
   const sq=(h.searches||[]).filter(x=>x&&x.q).slice(0,10), tc=document.getElementById('tagsPop');
   if(tc&&sq.length>=4) tc.innerHTML=sq.map(x=>`<span class="tag" data-q="${_hesc(x.q)}" onclick="homeSearch(this.dataset.q)">${_hesc(x.q)}</span>`).join('');
   const seo=document.getElementById('seoHome');
