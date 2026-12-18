@@ -3,9 +3,9 @@
 // Units are feet; x runs along the length, z along the width (front = z max), y is up.
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
-import { jaliAddon } from './jali3d.js?v=1';   // 357
+import { jaliAddon, jxModel, JX_DESIGNS } from './jali3d.js?v=2';   // 357
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { plotModel } from './cabin3d.js?v=407';
+import { plotModel } from './cabin3d.js?v=408';
 import { studioFloor, person } from './studio3d.js?v=10';
 import { LT, skyEnv, fxInit, fxRender, fxSize, fxNight, nightTone, nightLights, dressTick, snappy, panOne, eveOn, eveOff, LITE } from './real3d.js?v=5';   // 375: the planner's realism in the pergola studio too   // 283: the design studio setting (shared with every designer)
 
@@ -65,6 +65,8 @@ function rod(g, a, b, w, d, m) {   // a square member from point a to point b
 }
 
 function build(sku, o, bare) {   // 192: bare = the pergola alone (space planner)
+  if (JX_DESIGNS[sku]) { const X0 = S(), L = Math.max(6, +o.l || 14), W = Math.max(6, +o.w || 11), H = Math.max(7, parseFloat(o.height) || 9), g = new THREE.Group();   /* 357b: signature jali pergolas */
+    if (!bare) { box(g, L + 16, 0.1, W + 16, L / 2, -0.05, W / 2, X0.ground); box(g, L + 4, 0.12, W + 4, L / 2, 0.01, W / 2, X0.deck); } const m = jxModel(sku, { l: L, w: W, h: H, poly: /poly/i.test(String(o.cover || '')) }).g; m.traverse(q => { if (q.isMesh) { q.castShadow = true; q.receiveShadow = true; } }); g.add(m); return { g, L, W, H, top: H + 2, ins: 0 }; }
   const th = THPG[sku]; if (th && !TP) pgTheme(); if (th && TP) { const g = new THREE.Group(), X0 = S(), L = Math.max(6, +o.l || 12), W = Math.max(6, +o.w || 10), H = Math.max(7, parseFloat(o.height) || 9);   /* 543: theme pergolas = the planner's simple pergola in that theme */
     if (!bare) { box(g, L + 16, 0.1, W + 16, L / 2, -0.05, W / 2, X0.ground); box(g, L + 4, 0.12, W + 4, L / 2, 0.01, W / 2, X0.deck); } const m = TP(th, L, W, H); m.traverse(q => { if (q.isMesh) { q.castShadow = true; q.receiveShadow = true; } }); g.add(m); return { g, L, W, H, top: H + 2, ins: 0 }; }
   const r = D[sku] || {}, F = finish(o), X = S(), g = new THREE.Group();
@@ -295,7 +297,7 @@ export function show(el, sku, o, opts) {
   const t = opts.site && opts.site.kind === 'terrace' ? opts.site : null;
   const wantAr = t && Array.isArray(t.around) && t.around.some(Boolean);   // 193j: the plan's other things around it
   const LK = !t && opts.studio && opts.look && (opts.look.items.length || opts.look.pend) ? opts.look : null;   // 296: Complete the look
-  if ((opts.furn || wantAr || (LK && (LK.items.length || LK.ps))) && !FURN && !FURN_LOADING) { FURN_LOADING = true; import('./space3d.js?v=418').then(m => { FURN = m.generic; ITEMS = m.itemsGroup; LAMP = m.lampShade; R.key = ''; show.apply(null, LAST); }).catch(() => {}); }
+  if ((opts.furn || wantAr || (LK && (LK.items.length || LK.ps))) && !FURN && !FURN_LOADING) { FURN_LOADING = true; import('./space3d.js?v=419').then(m => { FURN = m.generic; ITEMS = m.itemsGroup; LAMP = m.lampShade; R.key = ''; show.apply(null, LAST); }).catch(() => {}); }
   const key = sku + '|' + JSON.stringify(o) + '|' + JSON.stringify(t) + '|' + (opts.deck ? 'd' + JSON.stringify(opts.deck) : '') + (opts.furn || '') + (FURN ? 'F' : '') + (LK ? JSON.stringify(LK) : '');
   if (key !== R.key) {
     const L0 = Math.max(6, +o.l || 12), W0 = Math.max(6, +o.w || 10), mode = t ? (t.place ? 'place' : 'site') : 'lawn';
@@ -366,7 +368,7 @@ function ptr() {
 export function resize() { size(); }
 window.Pergola3D = { show, resize, onEvent, view, _r: () => R };
 const THPG = { 'MTO-PG-TRO': 'tropical', 'MTO-PG-TUR': 'turkish', 'MTO-PG-SAN': 'santorini', 'MTO-PG-IBZ': 'boho', 'MTO-PG-FUS': 'fusion' };   // 543
-let TP = null, TPL = null; export function pgTheme() { if (!TPL) TPL = import('./space3d.js?v=418').then(m => { TP = m.themePergola; if (R && LAST) { R.key = ''; show.apply(null, LAST); } }).catch(() => {}); return TPL; }
+let TP = null, TPL = null; export function pgTheme() { if (!TPL) TPL = import('./space3d.js?v=419').then(m => { TP = m.themePergola; if (R && LAST) { R.key = ''; show.apply(null, LAST); } }).catch(() => {}); return TPL; }
 export function pgThemed(sku) { return !!THPG[sku]; }
 export function pergolaModel(sku, o) { return build(sku, o, true); }   // 192: x 0..L, z 0..W, ground at y 0
-export const PERGOLA_SKUS = Object.keys(D).concat(Object.keys(THPG));
+export const PERGOLA_SKUS = Object.keys(D).concat(Object.keys(THPG), Object.keys(JX_DESIGNS));

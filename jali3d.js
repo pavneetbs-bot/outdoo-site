@@ -173,3 +173,59 @@ export function jaliAddon(g, J) {
   const list = [[c0, r1, 1], [c1, r1, -1]]; if (n >= 4 && !J.wall) list.push([c0, r0, 1], [c1, r0, -1]);
   list.forEach(([x, z, dir], k) => { if (z === r0 && S.back) { if (!S[dir > 0 ? 'left' : 'right']) strip(g, D, x, z, 'z', 1, sw, H, 31 + k * 7); return; } strip(g, D, x, z, 'x', dir, sw, H, 11 + k * 7); });
 }
+
+// ---------------------------------------------------------------- 357b: signature jali pergolas — boxes, some jali, some open, some solid (owner: "random rakho, alternate boxes")
+// A design = frame finish + faces (a grid of boxes on a side) + a roof grid. Box codes (rows top → bottom):
+//   j / J jali (J = second pattern) · o open · s solid (design's own solid) · l lime plaster · t terracotta jali block · p planter box with plants · g polycarbonate · w timber slats
+//   upper case S / T / P / L = the box set 4 in out (staggered depth)
+const SOLID = { teak: 0x8A5A36, oak: 0xC9A57A, corten: 0x7A3E22, lime: 0xECE5D8, char: 0x3A3836 };
+const leafy = (g, x, y, z, w, d, seed) => { const r = rng(seed), n = Math.round(30 + w * d * 30), geo = new THREE.SphereGeometry(0.16, 6, 4), m = new THREE.InstancedMesh(geo, mat('leaf', { color: 0xffffff, roughness: 0.8 }), n), q = new THREE.Object3D(), c = new THREE.Color(), sh = [0x2F6A2A, 0x3D7A33, 0x4A8838, 0x285C24];
+  for (let i = 0; i < n; i++) { const hang = r() < 0.3; q.position.set(x + (r() - 0.5) * w, y + (hang ? -r() * 0.9 : r() * 0.6), z + (r() - 0.5) * d * (hang ? 1.6 : 1)); q.scale.set(1, 0.5, 0.9 + r() * 0.5); q.rotation.set(r() * 3, r() * 3, r() * 3); q.updateMatrix(); m.setMatrixAt(i, q.matrix); m.setColorAt(i, c.setHex(sh[i % 4])); }
+  m.castShadow = true; g.add(m); };
+function face(g, A, B, y0, y1, F, D) {   // F = { c (cols), rows: ['jso…', …] top → bottom, a, b (part of the run, 0..1) }
+  const L0 = Math.hypot(B[0] - A[0], B[1] - A[1]), a = (F.a || 0) * L0, b = (F.b == null ? 1 : F.b) * L0, run = new THREE.Group(); run.position.set(A[0], 0, A[1]); run.rotation.y = -Math.atan2(B[1] - A[1], B[0] - A[0]); g.add(run);
+  const rows = F.rows, nr = rows.length, nc = rows[0].length, cw = (b - a) / nc, chh = ((F.y1 || y1) - y0) / nr, fm = mat('fr' + D.fin, { color: D.fin, roughness: 0.5, metalness: 0.35 }), out = F.out || 1;
+  const sm = (k) => k === 'l' ? mat('lime', { color: SOLID.lime, roughness: 0.95 }) : mat('sol' + D.solid, { color: SOLID[D.solid] || SOLID.teak, roughness: 0.7, metalness: D.solid === 'corten' ? 0.2 : 0 });
+  for (let j = 0; j < nr; j++) for (let i = 0; i < nc; i++) { const ch = rows[nr - 1 - j][i], k = ch.toLowerCase(), st = ch !== k ? 0.33 * out : 0, x0 = a + i * cw, yb = y0 + j * chh, cx = x0 + cw / 2, cy = yb + chh / 2, bw = cw - 0.1, bh = chh - 0.1;
+    if (k === 'j' || ch === 'J') { const s = sheet(bw, bh, ch === 'J' ? (D.pat2 || D.pat) : D.pat, D.fin, x0); s.position.set(cx, cy, st); run.add(s); }
+    else if (k === 't') { [-0.16, 0.16].forEach(dz => { const s = sheet(bw, bh, D.tpat || 'tc_petal', D.fin, x0); s.position.set(cx, cy, st + dz); run.add(s); }); const mo = mat('mortar', { color: 0xCFC6B4, roughness: 0.95 }); box(run, bw, 0.06, 0.36, cx, yb + 0.08, st, mo); box(run, bw, 0.06, 0.36, cx, yb + chh - 0.08, st, mo); }
+    else if (k === 's' || k === 'l') { box(run, bw, bh, 0.12, cx, cy, st, sm(k)); if (k === 's' && D.solid !== 'corten' && D.solid !== 'char') for (let q = 1; q < Math.round(bh / 0.35); q++) box(run, bw, 0.02, 0.135, cx, yb + 0.05 + q * bh / Math.round(bh / 0.35), st, mat('grv', { color: 0x4A3220, roughness: 0.9 })); }
+    else if (k === 'w') for (let q = 0; q < Math.round(bh / 0.3); q++) box(run, bw, 0.18, 0.06, cx, yb + 0.15 + q * bh / Math.round(bh / 0.3), st, mat('sol' + 'teak', { color: SOLID.teak, roughness: 0.7 }));
+    else if (k === 'g') { const p = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), mat('polyv', { color: 0xEAF2F4, transparent: true, opacity: 0.35, roughness: 0.15, side: THREE.DoubleSide })); p.position.set(cx, cy, st); run.add(p); }
+    else if (k === 'p') { const pm = mat('fr' + D.fin, { color: D.fin, roughness: 0.5, metalness: 0.35 }); box(run, bw, 0.9, 1.1, cx, yb + 0.45, st + 0.3 * out, pm); leafy(run, cx, yb + 0.95, st + 0.3 * out, bw * 0.9, 1, 7 + i * 13 + j * 31); }
+    if (st) { box(run, cw, 0.08, Math.abs(st), cx, yb + 0.04, st / 2, fm); box(run, cw, 0.08, Math.abs(st), cx, yb + chh - 0.04, st / 2, fm); }
+  }
+  for (let i = 0; i <= nc; i++) box(run, 0.1, (F.y1 || y1) - y0, 0.14, a + i * cw, (y0 + (F.y1 || y1)) / 2, 0, fm);   // the MS grid
+  for (let j = 0; j <= nr; j++) box(run, b - a, 0.1, 0.14, (a + b) / 2, y0 + j * chh, 0, fm);
+}
+function roofGrid(g, x0, z0, x1, z1, y, R, D) {   // R = rows of box codes (front → back across, along the length)
+  const nr = R.length, nc = R[0].length, cw = (x1 - x0) / nc, cd = (z1 - z0) / nr, fm = mat('fr' + D.fin, { color: D.fin, roughness: 0.5, metalness: 0.35 });
+  for (let j = 0; j < nr; j++) for (let i = 0; i < nc; i++) { const k = R[j][i], cx = x0 + (i + 0.5) * cw, cz = z0 + (j + 0.5) * cd;
+    if (k === 'j' || k === 'J') { const s = sheet(cw - 0.1, cd - 0.1, k === 'J' ? (D.pat2 || D.pat) : D.pat, D.fin, i * cw, 1.5); s.rotation.x = -Math.PI / 2; s.position.set(cx, y, cz); g.add(s); }
+    else if (k === 'g') { const p = new THREE.Mesh(new THREE.PlaneGeometry(cw - 0.1, cd - 0.1), mat('polyr', { color: 0xEAF2F4, transparent: true, opacity: 0.32, roughness: 0.15, side: THREE.DoubleSide })); p.rotation.x = -Math.PI / 2; p.position.set(cx, y + 0.01, cz); g.add(p); }
+    else if (k === 's') box(g, cw - 0.1, 0.1, cd - 0.1, cx, y, cz, mat('sol' + D.solid, { color: SOLID[D.solid] || SOLID.teak, roughness: 0.7 }));
+    else if (k === 'w') for (let q = 0; q < Math.round(cd / 0.4); q++) box(g, cw - 0.1, 0.16, 0.18, cx, y + 0.05, z0 + j * cd + 0.2 + q * cd / Math.round(cd / 0.4), mat('solteak', { color: SOLID.teak, roughness: 0.7 }));
+  }
+  for (let i = 0; i <= nc; i++) box(g, 0.14, 0.3, z1 - z0, x0 + i * cw, y - 0.1, (z0 + z1) / 2, fm);
+  for (let j = 0; j <= nr; j++) box(g, x1 - x0, 0.3, 0.14, (x0 + x1) / 2, y - 0.1, z0 + j * cd, fm);
+}
+export const JX_DESIGNS = {
+  'MTO-PG-JX-CHK': { name: 'Chequer Jali Pergola', fin: FIN.black, solid: 'teak', pat: 'star', roof: ['jojoj', 'ojojo', 'jojoj'], faces: { back: { rows: ['jsjs', 'sjsj', 'jsjs'] } } },
+  'MTO-PG-JX-CAS': { name: 'Cascade Jali Pergola', fin: FIN.corten, solid: 'corten', pat: 'leaf', roof: ['gjgjg', 'gjgjg', 'gjgjg'], faces: { back: { rows: ['jjooo', 'ojjoo', 'oojjs'] }, left: { rows: ['ooj', 'ojj', 'jjs'] } } },
+  'MTO-PG-JX-ZEN': { name: 'Zen Box Pergola', fin: FIN.white, solid: 'oak', pat: 'hexa', roof: ['wwjww', 'wowjw', 'jwwow'], faces: { back: { rows: ['osoo', 'ojos', 'sooj'] }, right: { rows: ['oo', 'so', 'sj'], b: 0.62 } } },
+  'MTO-PG-JX-TER': { name: 'Terracotta Box Pavilion', fin: FIN.bronze, solid: 'teak', pat: 'star', tpat: 'tc_petal', roof: ['wwww', 'wjjw', 'wwww'], faces: { back: { rows: ['tltl', 'ltlt', 'tltl'] }, left: { rows: ['tot', 'lol', 'tlt'] } } },
+  'MTO-PG-JX-BND': { name: 'Jali Band Pergola', fin: FIN.bronze, solid: 'teak', pat: 'ogee', roof: ['gggg', 'gggg', 'gggg'], faces: { back: { rows: ['jjjj', 'oooo', 'oooo', 'jjjj'] }, left: { rows: ['jjj', 'ooo', 'ooo', 'jjj'] }, right: { rows: ['jjj', 'ooo', 'ooo', 'jjj'] }, front: { rows: ['jjjj'], top: 1 } } },
+  'MTO-PG-JX-STG': { name: 'Staggered Jali Screen Pergola', fin: FIN.black, solid: 'char', pat: 'moroccan', pat2: 'star', roof: ['jgjgj', 'gjgjg', 'jgjgj'], faces: { back: { rows: ['JjJoJ', 'jSjJo', 'JojSj'] }, left: { rows: ['jJo', 'Jjj', 'oJj'] } } },
+  'MTO-PG-JX-GRD': { name: 'Garden Box Pergola', fin: FIN.black, solid: 'teak', pat: 'floral', roof: ['gggg', 'gggg', 'gggg'], faces: { back: { rows: ['pjpj', 'jpjp', 'pjpj'] }, left: { rows: ['jpj', 'pjp', 'jpj'] } } },
+  'MTO-PG-JX-TCL': { name: 'Terracotta Lantern Corner', fin: FIN.black, solid: 'teak', pat: 'star', tpat: 'tc_quatre', roof: ['jgjg', 'jgjg', 'jgjg'], faces: { back: { rows: ['TlTlT', 'lTltl', 'TlTlT'] }, left: { rows: ['lTl', 'TlT', 'lTl'] } } },
+};
+export function jxModel(code, o) {
+  const D = JX_DESIGNS[code]; if (!D) return null; o = o || {}; const L = +o.l || 14, W = +o.w || 11, H = +o.h || 9, g = new THREE.Group(), fm = mat('fr' + D.fin, { color: D.fin, roughness: 0.5, metalness: 0.35 }), P = 0.33, BH = 0.5;
+  [[0, 0], [L, 0], [0, W], [L, W]].forEach(([x, z]) => { box(g, P, H + BH, P, x, (H + BH) / 2, z, fm); box(g, 0.7, 0.04, 0.7, x, 0.02, z, fm); });
+  box(g, L + 0.8, BH, 0.25, L / 2, H + BH / 2, 0, fm); box(g, L + 0.8, BH, 0.25, L / 2, H + BH / 2, W, fm); box(g, 0.25, BH, W, 0, H + BH / 2, W / 2, fm); box(g, 0.25, BH, W, L, H + BH / 2, W / 2, fm);
+  roofGrid(g, 0.12, 0.12, L - 0.12, W - 0.12, H + BH - 0.05, D.roof, D);
+  if (o.poly) { const p = new THREE.Mesh(new THREE.BoxGeometry(L + 0.4, 0.03, W + 0.4), mat('polytop', { color: 0xEAF2F4, transparent: true, opacity: 0.3, roughness: 0.12 })); p.position.set(L / 2, H + BH + 0.1, W / 2); g.add(p); }   // 357b: optional polycarbonate over the whole top
+  const RUN = { back: [[P / 2, 0], [L - P / 2, 0], 1], left: [[0, W - P / 2], [0, P / 2], -1], right: [[L, P / 2], [L, W - P / 2], -1], front: [[L - P / 2, W], [P / 2, W], 1] };
+  Object.entries(D.faces || {}).forEach(([sd, F]) => { const [A, B] = RUN[sd], y0 = F.top ? H - (H - 0.3) / 4 : 0.3; face(g, A, B, y0, H, Object.assign({ out: -1 }, F), D); });
+  return { g, L, W, H, D };
+}
