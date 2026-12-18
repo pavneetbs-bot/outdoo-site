@@ -53,20 +53,20 @@
   var H4_FOR = { stripTrend:'outrr5', tilesBest:'fire', tilesNew:'lights' };   // the card inside each home strip
   var RTS_COLS = { 'fire-pits':1, 'lighting':1 };   // the OUTRR5 card shows only on ready-to-ship categories
   // 2026-11-18: hand-picked photos per category (lifestyle shots only — no sketches / drawings). Used by banners, the category grid and the menu.
-  var PICS = {"bar-counters": ["cat-bar-counters-1", "cat-bar-counters-2", "cat-bar-counters-3", "cat-bar-counters-4"],
-    "cabins": ["cat-cabins-1", "cat-cabins-2"],
+  var PICS = {"bar-counters": ["cat-bar-counters-4", "cat-bar-counters-2", "cat-bar-counters-3", "cat-bar-counters-1"],
+    "cabins": ["cat-cabins-2", "cat-cabins-1"],
     "decking": ["cat-decking-1", "cat-decking-2", "cat-decking-3"],
     "feature-walls": ["cat-feature-walls-1", "cat-feature-walls-2", "cat-feature-walls-3"],
     "graffiti": ["cat-graffiti-1", "cat-graffiti-2", "cat-graffiti-3"],
     "gates": ["cat-gates-1", "cat-gates-2", "cat-gates-3"],
-    "shade": ["cat-shade-1", "cat-shade-2", "cat-shade-3"],
-    "planters": ["cat-planters-1", "cat-planters-2", "cat-planters-3"],
-    "privacy-screens": ["cat-privacy-screens-1", "cat-privacy-screens-2", "cat-privacy-screens-3"],
+    "shade": ["cat-shade-2", "cat-shade-1", "cat-shade-3"],
+    "planters": ["cat-planters-3", "cat-planters-2", "cat-planters-1"],
+    "privacy-screens": ["cat-privacy-screens-2", "cat-privacy-screens-3", "cat-privacy-screens-1"],
     "railings": ["cat-railings-1", "cat-railings-2", "cat-railings-3"],
-    "sculptures": ["cat-sculptures-1", "cat-sculptures-2", "cat-sculptures-3"],
+    "sculptures": ["cat-sculptures-2", "cat-sculptures-1", "cat-sculptures-3"],
     "water-features": ["cat-water-features-1", "cat-water-features-2", "cat-water-features-3"],
     "vertical-gardens": ["cat-vertical-gardens-1", "cat-vertical-gardens-2", "cat-vertical-gardens-3"],
-    "lighting": ["cat-lighting-1", "cat-lighting-2", "cat-lighting-3"],
+    "lighting": ["cat-lighting-3", "cat-lighting-1", "cat-lighting-2"],
     "fire-pits": ["cat-fire-pits-1", "cat-fire-pits-2", "cat-fire-pits-3"],
     "art": ["cat-art-1"],
     "furniture": ["mto-sofa-teak", "mto-chair", "mto-sofa-rope"]};
