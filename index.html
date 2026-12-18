@@ -4730,7 +4730,7 @@ window.OUTRR_SUPA = { url: "https://ewgpvclqbnaeucvjnuch.supabase.co", anon: "ey
     const colsDB = cr.ok ? await cr.json() : [];
 
     Object.keys(PRODS).forEach(k => delete PRODS[k]);
-    prods.forEach(p => {
+    const addP = p => {   /* 358: also used for a tester's test-partner products (test_products) */
       PRODS[p.sku] = { n:p.name, p:Math.round(+p.price), m:p.mrp?Math.round(+p.mrp):0,
         r:String(p.rating ?? '4.5'), c:p.rating_count ?? 0,
         ship:p.ship_text || 'Ships in 7-10 days', dd:p.dispatch_days||0, img:p.sku, col:p.collection_slug,
@@ -4742,7 +4742,8 @@ window.OUTRR_SUPA = { url: "https://ewgpvclqbnaeucvjnuch.supabase.co", anon: "ey
         cz:p.kind==='mto'&&MTOL[p.sku]&&typeof MTOL[p.sku]==='object'?MTOL[p.sku]:null, tg:tagsOf(p), pid:p.id };   // 185 pid: Made to Order quotes from the server (mto_quote)   // 133 Made to Order: priced by the customer's size (mto.js)
       if(PRODS[p.sku].cz){ const d=(PRODS[p.sku].cz.make_days||[]).filter(v=>v!=null); PRODS[p.sku].ship='Made to your size'+(d.length?' · '+(d.length>1&&d[0]!==d[1]?d[0]+'–'+d[1]:d[d.length-1])+' days':''); }
       if(p.image_url) IMGS[p.sku] = slimImg(p.image_url);
-    });
+    };
+    prods.forEach(addP); window.__outrrAddP = addP;
     (async () => {   /* 553: spec sheets + FAQs into each design's cz, then the open product page is drawn again */
       try{ if(!MTOL.__full){ for(let o = 0; ; o += 1000){ const r = await fetch(S.url + '/rest/v1/products?status=eq.published&kind=eq.mto&select=sku,sp:mto->specs,fq:mto->faqs&order=sku&limit=1000&offset=' + o, {headers:H}); if(!r.ok) break; const a = await r.json();
         a.forEach(x => { const z = PRODS[x.sku] && PRODS[x.sku].cz; if(!z) return; if(x.sp != null) z.specs = x.sp; if(x.fq != null) z.faqs = x.fq; }); if(a.length < 1000) break; } } }catch(e){ console.warn('[outrr] mto details', e); }
@@ -5033,6 +5034,12 @@ if(r.k==='cz'&&PRODS[r.sku]){var st=window.mtoState&&window.mtoState();if(!st||s
   });
 })();
 </script>
+<script>/* 358: a tester login (test emails) also sees the test partners' products, orders open — nobody else does */
+(function(){var done=null,run=async function(){try{var A=window.OUTRR_SUPA||{};if(!localStorage.getItem('outrr_session')||!window.acToken||!window.__outrrAddP||!A.url)return;var t=await window.acToken();if(!t||done===t)return;done=t;
+var r=await fetch(A.url+'/rest/v1/rpc/test_products',{method:'POST',headers:{apikey:A.anon,Authorization:'Bearer '+t,'Content-Type':'application/json'},body:'{}'});if(!r.ok)return;var a=await r.json();if(!Array.isArray(a)||!a.length)return;
+a.forEach(function(p){p.orders_open=true;window.__outrrAddP(p);if(PRODS[p.sku])PRODS[p.sku].tst=1});console.log('[outrr] test products',a.length);
+try{if(typeof lastCol!=='undefined'&&lastCol&&document.getElementById('plp')&&typeof renderPLP==='function')renderPLP()}catch(e){}}catch(e){console.warn('[outrr] test products',e)}};
+setTimeout(run,2500);setInterval(run,15000)})();</script>
 <script>/* 287 (owner): one project per account / device / connection — the message the server sends ("ONE_PROJECT|why|text") opens this box */(function(){
 var PH='+91 93110 40934',TEL='+919311040934',WA='919311040934',last={m:'',t:0};
 window.outrrDev=function(){try{var v=localStorage.getItem('outrr_dev')||(document.cookie.match(/(?:^|; )outrr_dev=([a-z0-9]+)/)||[])[1];if(!v)v=(Math.random().toString(36).slice(2)+Date.now().toString(36)).slice(0,24);localStorage.setItem('outrr_dev',v);document.cookie='outrr_dev='+v+';path=/;max-age=315360000;samesite=lax';return v}catch(e){return ''}};
