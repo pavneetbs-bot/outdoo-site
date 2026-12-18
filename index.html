@@ -3050,7 +3050,7 @@ let curPid=null;
 var GAL = window.GAL || {}; window.GAL = GAL;
 var GALC = {};   // 187: sku → [[url, colour]] — photos that show one finish
 function pdColList(id){ const c=window.mtoColourOf&&mtoColourOf(id), l=(GALC[id]||[]).filter(g=>g[1]===c).map(g=>g[0]); return l.length?l:null; }
-function vGal(id){ const x=PRODS[id]; if(!x||!x.vg||(GAL[id]||[]).length>=4) return [];   // owner: a variant with only its own photo shows the rest of its group's photos (same colour only — another colour's photos would mislead)
+function vGal(id){ const x=PRODS[id]; if(!x||!x.vg||!window.__galOK||(GAL[id]||[]).length>=4) return [];   // owner: a variant with only its own photo shows the rest of its group's photos (same colour only — another colour's photos would mislead)
   const sib=vSibs(id).filter(i=>i!==id&&PRODS[i]&&(PRODS[i].vc||'')===(x.vc||'')).sort((a,b)=>(PRODS[b].vmn?1:0)-(PRODS[a].vmn?1:0)||(GAL[b]||[]).length-(GAL[a]||[]).length);
   const out=[], put=u=>{ if(u&&out.length<8&&!out.includes(u)&&u!==IMGS[x.img]) out.push(u); }; sib.forEach(i=>[IMGS[PRODS[i].img], ...(GAL[i]||[])].forEach(put));
   if(out.length<3) vSibs(id).filter(i=>i!==id&&PRODS[i]&&(PRODS[i].vc||'')!==(x.vc||'')).forEach(i=>(GAL[i]||[]).filter(u=>!(GALC[i]||[]).some(g=>g[0]===u)).forEach(put));   // other colours: only their extra photos (not their front photo, not photos tagged with a colour)
@@ -3276,14 +3276,14 @@ function vRender(id){const box=document.getElementById('vSec'); if(!box) return;
   box.innerHTML=keys.map(([k,lab])=>{
     const o=vop&&vop.find(q=>KM[q.k]===k);
     const name=lab||(o&&o.name)||(sib.map(i=>PRODS[i].von).find(Boolean)||'Option');
-    let vals=[...new Set(sib.map(i=>PRODS[i][k]).filter(Boolean))];
+    let vals=[...new Map(sib.map(i=>PRODS[i][k]).filter(Boolean).map(v=>[v.toLowerCase(),v])).values()];   // 578b: cane / Cane = one chip
     if(o&&o.values) vals=vals.sort((a,b)=>{const ia=o.values.findIndex(v=>v.toLowerCase()===a.toLowerCase()), ib=o.values.findIndex(v=>v.toLowerCase()===b.toLowerCase()); return (ia<0?99:ia)-(ib<0?99:ib);});
     // price per value (shown on size / material buttons when it differs)
     const lowOf=v=>Math.min(...sib.filter(i=>(PRODS[i][k]||'').toLowerCase()===v.toLowerCase()).map(i=>PRODS[i].p));
     const showP=k!=='vc'&&!soon(x)&&new Set(vals.map(lowOf)).size>1;   // Coming soon: no prices on the size buttons either
     const opt=v=>{const on=(x[k]||'').toLowerCase()===v.toLowerCase();
       // with the other choices kept: does it exist, and is it in stock?
-      const hit=sib.find(i=>(PRODS[i][k]||'').toLowerCase()===v.toLowerCase() && keys.every(([k2])=>k2===k||(PRODS[i][k2]||'')===(x[k2]||'')));
+      const hit=sib.find(i=>(PRODS[i][k]||'').toLowerCase()===v.toLowerCase() && keys.every(([k2])=>k2===k||(PRODS[i][k2]||'').toLowerCase()===(x[k2]||'').toLowerCase()));
       const so=hit&&PRODS[hit].stock===false;
       const cls=(on?' on':'')+(hit?'':' na')+(so?' so':''), js=`vPick('${id}','${k}','${encodeURIComponent(v).replace(/'/g,'%27')}')`;
       const tip=esc(v)+(so?' · sold out':hit?'':' · not in this combination');
@@ -4672,6 +4672,7 @@ function revTab(el,k){document.querySelectorAll('.rtabs button').forEach(b=>b.cl
   toast(k==='p'?'Showing reviews for this product':'Showing reviews across this category');}
 function fillPDPv2(x,d,sku){
   d={...d, mat:x.mat||d.mat, dim:x.dim||d.dim};   // the product's own material and size first
+  if(x.vm && !String(d.mat||'').toLowerCase().includes(String(x.vm).toLowerCase())) d.mat=x.vm;   // 578b: a variant's own material (Plastic / Cane) wins over a group text that doesn't name it
   const mat=document.getElementById('pdMat'); if(mat) mat.textContent=d.mat;
   const eta=document.getElementById('pdEta'); if(eta) eta.textContent=x.ship.replace('Ships in ','').replace('Made to order · ','Made to order · ');
   const kv=document.getElementById('pdKV');
@@ -4826,7 +4827,7 @@ window.OUTRR_SUPA = { url: "https://ewgpvclqbnaeucvjnuch.supabase.co", anon: "ey
       let gr = await pages(S.url + '/rest/v1/product_images?select=product_id,url,sort,colour,drawing');   // 187: the finish a photo shows · 240: drawings
       if(!gr.ok) gr = await pages(S.url + '/rest/v1/product_images?select=product_id,url,sort,colour');
       if(!gr.ok) gr = await pages(S.url + '/rest/v1/product_images?select=product_id,url,sort');
-      if(gr.ok){ const bySku = {}; prods.forEach(p => bySku[p.id] = p.sku);
+      if(gr.ok){ window.__galOK = 1; const bySku = {}; prods.forEach(p => bySku[p.id] = p.sku);
         (await gr.json()).sort((a,b) => (a.drawing?1:0) - (b.drawing?1:0) || (a.sort||0) - (b.sort||0)).forEach(g => { const k = bySku[g.product_id]; if(k){ if(g.drawing) DRAWU.add(g.url); (GAL[k] = GAL[k] || []).push(g.url); if(g.colour) (GALC[k] = GALC[k] || []).push([g.url, g.colour]); } });
         // a design whose main image is a drawing / exploded view: its first real photo goes in front everywhere, the drawing to the end of the gallery
         try{ let sw=0; Object.keys(PRODS).forEach(id => { const x=PRODS[id], m=IMGS[x.img]; if(!x.cz||!isDrawImg(m)) return; const ph=(GAL[id]||[]).find(u=>!isDrawImg(u)); if(!ph) return;
@@ -4850,7 +4851,7 @@ window.OUTRR_SUPA = { url: "https://ewgpvclqbnaeucvjnuch.supabase.co", anon: "ey
     PRODS[id] = { n:String(x.n||'Product'), p:+x.p||0, m:+x.m||0, r:'4.5', c:0, ship:String(x.ship||'Ships in 10-14 days'), img:id, col,
       mat:String(x.mat||''), dim:String(x.dim||''), kg:0, stock:true, tier:x.tier||'select', sb:String(x.sb||'') };
     IMGS[id] = /^https:\/\//.test(x.img||'') ? slimImg(x.img) : '';
-    GAL[id] = (Array.isArray(x.g) ? x.g : []).filter(u => /^https:\/\//.test(u||'')).slice(0, 8);
+    window.__galOK = 1; GAL[id] = (Array.isArray(x.g) ? x.g : []).filter(u => /^https:\/\//.test(u||'')).slice(0, 8);
     try{ openProduct(id); }catch(e){ console.warn(e); }
     const b = document.createElement('div');
     b.textContent = 'Preview — this product is not live on outrr.in yet' + (x.sku ? ' · ' + x.sku : '');
