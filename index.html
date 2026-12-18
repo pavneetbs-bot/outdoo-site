@@ -265,7 +265,7 @@ section{padding:20px 0 8px}
 .warb{position:absolute;left:8px;bottom:8px;z-index:2;display:inline-flex;align-items:center;gap:4px;background:rgba(46,46,46,.86);color:#fff;font-size:9.5px;font-weight:800;letter-spacing:.02em;padding:4px 8px;border-radius:6px;pointer-events:none}
 .warb svg{width:11px;height:11px;stroke:#EADCC8;fill:none;stroke-width:2.2}
 .mpc .im,.pc .im{position:relative}
-.pdwar{display:flex;align-items:center;gap:10px;margin:10px 0 4px;padding:10px 12px;border:1px solid #D8DFD0;background:#F2F5EE;border-radius:10px;color:#3E4A35;font-size:13px}
+.pdwar[hidden]{display:none!important}.pdwar{display:flex;align-items:center;gap:10px;margin:10px 0 4px;padding:10px 12px;border:1px solid #D8DFD0;background:#F2F5EE;border-radius:10px;color:#3E4A35;font-size:13px}
 .pdwar svg{width:22px;height:22px;stroke:#55634A;fill:none;stroke-width:1.9;flex:0 0 auto}
 .pdwar b{font-weight:800;color:#2E2E2E}
 .pc .offb{position:absolute;top:9px;left:9px;background:var(--olive);color:#fff;font-size:9.5px;font-weight:700;padding:3px 8px;border-radius:6px;z-index:2}
@@ -2005,7 +2005,7 @@ header{position:static!important}
 
 
 <div class="sec2">
-    <div class="obn-sec" style="margin-top:0"><a class="obn ob-winsec" data-from="" data-to="" data-act="col:furniture" role="link" tabindex="0" aria-label="Enjoy the winter sun outdoors. Shop sofas, lounge chairs and dining sets">
+    <div class="obn-sec" style="margin-top:0" hidden><a class="obn ob-winsec" data-from="" data-to="" data-act="col:furniture" role="link" tabindex="0" aria-label="Enjoy the winter sun outdoors. Shop sofas, lounge chairs and dining sets">
       <div class="ob-tx">
         <span class="ob-eye">Sunny afternoons, cool evenings</span>
         <h2 class="ob-h">Enjoy the winter<br><em>outdoors.</em></h2>
@@ -3648,15 +3648,24 @@ function spTile(big){const l=spIds(); if(!l.length) return ''; const im=IMGS[PRO
    :`<div class="mpc sptile" onclick="openCol('small-plants')"><div class="im"><img loading="lazy" src="${im}" alt="Small plants"></div><div class="bd"><div class="nm">Small plants · ${l.length} varieties</div><div class="pr">From ₹${lo.toLocaleString('en-IN')}</div><div class="ship" style="color:#C26445;font-weight:700">View collection ›</div></div></div>`;}
 window.homeHide=function(id){const x=PRODS[id]; if(!x) return false; if(cbBase(id)||smallPlant(x)) return true; return x.col==='garden-care'||/^(Fruit Plants|Medicinal & Herbs)$/.test(x.sb||'')||(x.col==='plants'&&!/ornamental/i.test(x.n||'')&&/\b(fruit|mango|mangosteen|blackberry|jabuticaba|karonda|sandel wood|sandal wood|curry leaves|tej patta|bay leaf|all spicy|allspice|orange|mandarin|guava|plum|fig|anjeer|apple|lime|lemon|avocado|cherry|grapes?|blueberry|berry|musambi|mosambi|malta|cashew|litchi|lychee|longan|mulberry|banana|coconut|pomelo|pomegranate|anar|aloo bukhara|ber|kinnow|kiwi|persimmon|jackfruit|pineapple|chiku|chikoo|sapota|amla|jamun|rambutan|tamarind|custard apple|bilva|bael|olive|noni|strawberry|papaya|peach|pear|apricot|vegetables?|tomato|chilli|brinjal|clove|loung|dalchini|cinnamon|elaichi|cardamom|spice|tulsi|curry leaf|mint|stevia|ajwain|herbs?)\b/i.test(x.n||''))||/(fruit|vegetable|veggie|\bseeds?\b|fertili[sz]er|manure|compost|potting|\bsoil\b|cocopeat|coco peat|vermi)/i.test(x.n||'');};
 const HOME_NO_COL=['garden-care'];
-function fillStrip(el, ids){const d=document.getElementById(el); if(!d) return; ids=homePick(ids.filter(i=>PRODS[i]&&(smallPlant(PRODS[i])||!homeHide(i)))); let sp=false; const out=[]; ids.forEach(i=>{ if(smallPlant(PRODS[i])){ if(!sp){ sp=true; const t=spTile(); if(t) out.push(t); } return; } if(!homeHide(i)) out.push(miniCard(i)); }); d.innerHTML=out.join('');}   // 583: small plants collapse into one collection tile
+function fillStrip(el, ids){const d=document.getElementById(el); if(!d) return; ids=ids.filter(i=>PRODS[i]&&(smallPlant(PRODS[i])||!homeHide(i))); ids=homeOkL(ids,el); ids=ids._fb?ids:homePick(ids); HUSED[el]=ids.slice(0,12); /* 586: only products that can be ordered; too few → a mix of everything orderable */ let sp=false; const out=[]; ids.forEach(i=>{ if(smallPlant(PRODS[i])){ if(!sp){ sp=true; const t=spTile(); if(t) out.push(t); } return; } if(!homeHide(i)) out.push(miniCard(i)); }); d.innerHTML=out.join('');}   // 583: small plants collapse into one collection tile
+function homeOk(i){const x=PRODS[i]; return !!x&&(x.bun||(x.oo!==false&&x.p>0));}   // 586: can be ordered now (not Coming soon)
+var HUSED={};   // 586: what each home row shows, so the fallback rows don't repeat each other
+function homeAny(el){const one=l=>(window.vOnePerGroup?vOnePerGroup(l):l), used=new Set(); Object.keys(HUSED).forEach(k=>{ if(k!==el) HUSED[k].forEach(i=>used.add(i)); });
+  const all=homePick(one(Object.keys(PRODS).filter(i=>homeOk(i)&&!PRODS[i].bun&&!homeHide(i)&&(!window.IMGS||IMGS[PRODS[i].img]))));
+  const g={}; all.forEach(i=>{ (g[PRODS[i].col]=g[PRODS[i].col]||[]).push(i); }); const cols=Object.keys(g).sort((a,b)=>PRODS[g[a][0]].p-PRODS[g[b][0]].p), out=[];
+  for(let r=0; out.length<all.length; r++){ let any=false; cols.forEach(c=>{ const i=g[c][r]; if(i){ any=true; out.push(i); } }); if(!any) break; }   // one category at a time, cheapest first
+  const fr=out.filter(i=>!used.has(i)); return (fr.length>=4?fr:out).slice(0,12); }
+function homeOkL(ids,el){const ok=ids.filter(i=>smallPlant(PRODS[i])||homeOk(i)); if(ok.length>=4) return ok; const a=homeAny(el); a._fb=1; return a;}
 function byCol(c,n,skip=0){return homePick(Object.keys(PRODS).filter(i=>PRODS[i].col===c&&!homeHide(i))).slice(skip,skip+n);}   // 585
 function byPrice(max,n){return Object.keys(PRODS).filter(i=>PRODS[i].p<=max).sort((a,b)=>PRODS[a].p-PRODS[b].p).slice(0,n);}
 fillStrip('stripSofas', byCol('furniture',10,4));
 function winterIds(){const one=l=>(window.vOnePerGroup?vOnePerGroup(l):l); const f=one(Object.keys(PRODS).filter(i=>PRODS[i].col==='furniture'&&PRODS[i].p>0&&(!window.IMGS||IMGS[PRODS[i].img]))); const r=i=>/sofa/i.test(PRODS[i].n)?0:/lounge|chair/i.test(PRODS[i].n)?1:2; return f.sort((a,b)=>r(a)-r(b)).slice(0,12);}
 // live plants in this slot once 4+ are on sale (winter is planting season); until then the outdoor furniture
 function winterPlants(){const sp=spIds(); return (sp.length?[sp[0]]:[]).concat(Object.keys(PRODS).filter(i=>PRODS[i].col==='plants'&&!homeHide(i)&&PRODS[i].p>0&&PRODS[i].oo!==false&&(!window.IMGS||IMGS[PRODS[i].img]))).slice(0,12);}
-function fillWinter(){const pl=winterPlants(),h=document.getElementById('hsSeason'),pv=document.getElementById('winPill'); if(h&&h.dataset.ai) return;   // today's AI season picks win
+function fillWinter(){const pl=winterPlants().filter(i=>smallPlant(PRODS[i])||homeOk(i)),h=document.getElementById('hsSeason'),pv=document.getElementById('winPill'); if(h&&h.dataset.ai) return;   // today's AI season picks win
   if(pl.length>=4){ if(h&&!h.dataset.ai) h.innerHTML='<h2>Live plants for the winter season</h2><p>Healthy plants for your balcony, terrace and garden — winter is planting season.</p>'; if(pv){pv.dataset.col='plants'; pv.textContent='View all plants';} fillStrip('stripWinter',pl); }
+  else if(winterIds().filter(homeOk).length<4){ const fp=Object.keys(PRODS).filter(i=>PRODS[i].col==='fire-pits'&&homeOk(i)&&!homeHide(i)); if(h&&!h.dataset.ai) h.innerHTML='<h2>Fire pits for winter evenings</h2><p>Steel fire bowls, chimeneas and grills — ready to ship.</p>'; if(pv){pv.dataset.col='fire-pits'; pv.textContent='View all fire pits';} fillStrip('stripWinter', fp); }   /* 586: furniture is mostly Coming soon */
   else { if(h&&!h.dataset.ai) h.innerHTML='<h2>Winter-ready outdoor furniture</h2><p>All-weather rope, wicker and teak, made to stay outside.</p>'; if(pv){pv.dataset.col='furniture'; pv.textContent='View all outdoor furniture';} fillStrip('stripWinter', winterIds()); }}   // 233: back to the furniture heading when the plants row has too few
 fillWinter();
 fillStrip('stripLight', byCol('lighting',10));
@@ -3984,7 +3993,7 @@ function oTile(id){const x=PRODS[id];
      ${soon(x)?'':`<span class="addp" onclick="event.stopPropagation();cardAdd('${id}')">${vMany(id)?'Options':'+ Add'}</span>`}</div>
    <div class="nm2">${x.n}</div>
    <div class="pw">${soon(x)?soonH():`${inr(x.p)}${x.m>x.p?`<s>${inr(x.m)}</s>`:''}`}</div></div>`;}
-function fillTiles(el,ids){const d=document.getElementById(el); if(d) d.innerHTML=homePick(ids.filter(i=>!homeHide(i))).slice(0,4).map(oTile).join('');}   // 585 cheaper half, mixed   // 233
+function fillTiles(el,ids){const d=document.getElementById(el); if(d) d.innerHTML=(l=>{l=l._fb?l:homePick(l); HUSED[el]=l.slice(0,4); return l;})(homeOkL(ids.filter(i=>!homeHide(i)),el)).slice(0,4).map(oTile).join('');}   // 585 cheaper half, mixed   // 233
 
 // ---- 180: Deals you can't miss = today's AI picks, one tab per category (deals_public); none → hidden ----
 let DTABS=[], dtabOn=0;
@@ -4094,7 +4103,7 @@ function homeLoad(){ const S=window.OUTRR_SUPA||{}, rv=()=>{ try{ window.odRevea
 function _hesc(t){return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');}
 function homePaint(h){
   const one=l=>(window.vOnePerGroup?vOnePerGroup(l):l);
-  const ids=s=>one(((h[s]&&h[s].skus)||[]).filter(i=>PRODS[i]&&IMGS[PRODS[i].img]));
+  const ids=s=>one(((h[s]&&h[s].skus)||[]).filter(i=>PRODS[i]&&IMGS[PRODS[i].img]&&homeOk(i)));   // 586
   const head=(el,s)=>{const d=document.getElementById(el); if(!d||!h[s]) return; if(h[s].title) d.querySelector('h2').textContent=h[s].title;
     const pe=d.querySelector('p'); if(pe&&h[s].sub){ pe.textContent=h[s].sub; pe.hidden=false; } };
   let l=ids('season'); if(l.length>=4){ fillStrip('stripWinter',l); head('hsSeason','season'); const hs=document.getElementById('hsSeason'); if(hs) hs.dataset.ai='1'; }
