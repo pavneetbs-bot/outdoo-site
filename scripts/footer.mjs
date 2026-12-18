@@ -54,7 +54,7 @@ export function buildFooter({ cols, subs, products, subUrl, home = {}, slugOf, r
   const mtoP = products.filter(p => p.kind === 'mto' && p.mto && typeof p.mto === 'object')
   const cabins = mtoP.filter(p => p.mto.unit === 'cabin').slice(0, 3)
   const pergola = mtoP.find(p => /^MTO-PG-/.test(p.sku) && p.mto.unit === 'area')
-  const studio = [['Design it yourself', '/#dzSec'], ['Plan your space (terrace / lawn)', '/?plan'],
+  const studio = [['Porta cabins', '/c/cabins/'], ['Plan your space (terrace / lawn)', '/?plan'],
     ...cabins.map(p => [`Design your ${p.name.replace(/\s*[—–(-].*$/, '').trim()}`, `/p/${slugOf(p)}/`]),
     ...(pergola ? [['Pergola designer', `/p/${slugOf(pergola)}/`]] : []),
     ...mto.slice(0, 3).filter(c => !/cabin/.test(c.slug)).map(c => [`Made to size ${lc(c.title)}`, `/c/${c.slug}/`]),
@@ -67,6 +67,7 @@ export function buildFooter({ cols, subs, products, subUrl, home = {}, slugOf, r
     const p = (ranked[c.slug] || by[c.slug])[i]; if (p && !trend.includes(p)) trend.push(p); if (trend.length >= 8) break }
   trend = [...new Map(trend.map(p => [p.sku, p])).values()].slice(0, 8)
 
+  const lights = subs.filter(s => /^lighting-/.test(s.slug) && subUrl[s.slug] && nSub[s.slug]).sort((a, b) => nSub[b.slug] - nSub[a.slug]).slice(0, 10)   // 583: the outdoor lights catalogue
   const spaces = [['Balcony', 'sp-balcony'], ['Terrace', 'sp-terrace'], ['Garden', 'sp-garden'], ['Poolside', 'sp-poolside']]
   const year = new Date().getFullYear()
   const nP = products.length, nC = live.length
@@ -95,6 +96,7 @@ export function buildFooter({ cols, subs, products, subUrl, home = {}, slugOf, r
 </div>
 ${searches.length ? `<div class="of-row"><b>Popular searches</b>${searches.map(([t, u]) => `<a href="${u}">${esc(t)}</a>`).join('')}</div>` : ''}
 ${trend.length ? `<div class="of-row"><b>Trending now</b>${trend.map(p => `<a href="/p/${slugOf(p)}/">${esc(p.name)}</a>`).join('')}</div>` : ''}
+${lights.length ? `<div class="of-row"><b>Outdoor lights · new</b>${lights.map(s => `<a href="${subUrl[s.slug]}">${esc(s.title)}</a>`).join('')}</div>` : ''}
 <div class="of-row"><b>Shop by space</b>${spaces.map(([t, k]) => `<a href="/?c=${k}">${t}</a>`).join('')}</div>
 <div class="of-pay"><span>UPI</span><span>Cards &amp; netbanking</span><span>Secured by Razorpay</span><span>Delivered across India</span></div>
 <p class="of-city">Outdoor furniture, decor and made-to-size outdoor structures online in ${CITIES.join(', ')}: terrace, balcony, garden, poolside, café and farmhouse living by outrr.</p>

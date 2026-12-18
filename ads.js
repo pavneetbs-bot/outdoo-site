@@ -20,6 +20,8 @@
     // ---- in season now (Nov–Jan): fire pits, bar counters, pergolas, furniture, benches, planters (+ glass houses for winter sun)
     { id:'fire', slots:['H2','C1','C4','P2','C2','H4','C3','S1'], cols:['fire-pits'], img:['fp-teardrop','fp-orb'], bg:'#1E1D1B', fg:'#fff', ac:'#F4C76B',
       eye:'Fire pits & BBQ · ready to ship', h:'Gather round', em:'the fire.', p:'Hand-cut steel fire pits and barbecues for long winter evenings.', btn:'Shop fire pits', act:'col:fire-pits' },
+    { id:'outlight', slots:['H2','H3','C1','C4','P2','C2','H4','C3','S1'], cols:['lighting'], img:['lt-cl-wall','lt-cl-path'], bg:'#16202A', fg:'#fff', ac:'#F4C76B',   // 583: new outdoor lights catalogue
+      eye:'New · Outdoor lights catalogue', h:'Light up', em:'every corner.', p:'Wall, bollard, step, spot, in-ground and underwater lights. 3-year warranty, delivery included.', btn:'Shop outdoor lights', act:'col:lighting' },
     { id:'bar', slots:['H2','H3','C1','C4','P2','C3','C2','H4'], cols:['bar-counters'], img:['mto-bar-subway','mto-bar-arch'], bg:'#262422', fg:'#fff', ac:'#F4C76B',
       eye:'New Year · Bar counters', h:'Host the New Year', em:'outdoors.', p:'Bar counters made to your length, for terrace parties.', btn:'Plan your bar', act:'col:bar-counters' },
     { id:'pergola', slots:['H2','C1','C4','P2','C3','C2'], cols:['shade'], img:['mto-pergola','cat-shade-2'], bg:'#55634A', fg:'#fff', ac:'#EADCC8',
@@ -50,7 +52,7 @@
     { id:'outrr5', slots:['P1','S1','H4'], cols:[], rts:1, img:['ph-terrace-sunset'], bg:'#C26445', fg:'#fff', ac:'#fff',
       eye:'Launch offer', h:'Extra 5% off', em:'with OUTRR5', p:'On ready-to-ship orders. Applied at checkout by itself.', btn:'Shop now', act:'col:fire-pits' },
   ];
-  var H4_FOR = { stripTrend:'outrr5', tilesBest:'fire', tilesNew:'lights' };   // the card inside each home strip
+  var H4_FOR = { stripTrend:'outrr5', tilesBest:'fire', tilesNew:'outlight' };   // the card inside each home strip
   var RTS_COLS = { 'fire-pits':1, 'lighting':1 };   // the OUTRR5 card shows only on ready-to-ship categories
   // 2026-11-18: hand-picked photos per category (lifestyle shots only — no sketches / drawings). Used by banners, the category grid and the menu.
   var PICS = {"bar-counters": ["cat-bar-counters-day", "cat-bar-counters-4", "cat-bar-counters-2", "cat-bar-counters-3", "cat-bar-counters-1"],
@@ -66,8 +68,8 @@
     "sculptures": ["cat-sculptures-2", "cat-sculptures-1", "cat-sculptures-3"],
     "water-features": ["cat-water-features-day", "cat-water-features-1", "cat-water-features-2", "cat-water-features-3"],
     "vertical-gardens": ["cat-vertical-gardens-1", "cat-vertical-gardens-2", "cat-vertical-gardens-3"],
-    "lighting": ["cat-lighting-day", "cat-lighting-3", "cat-lighting-1", "cat-lighting-2"],
-    "fire-pits": ["cat-fire-pits-day", "cat-fire-pits-1", "cat-fire-pits-2", "cat-fire-pits-3"],
+    "lighting": ["cat-lighting-1", "cat-lighting-3", "cat-lighting-2"],
+    "fire-pits": ["cat-fire-pits-1", "cat-fire-pits-2", "cat-fire-pits-3"],
     "art": ["cat-art-1"],
     "furniture": ["mto-sofa-teak", "mto-chair", "mto-sofa-rope"]};
   // what goes well with what: a category page shows these categories' banners (cross-sell), in this order

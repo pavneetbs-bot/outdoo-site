@@ -1942,6 +1942,10 @@ header{position:static!important}
       <div class="ob-tx"><span class="ob-eye">Fire Pits &amp; BBQ · ready to ship</span><h2 class="ob-h">Gather round<br><em>the fire.</em></h2><p class="ob-p">Hand-cut steel fire pits and barbecues for terraces, lawns and long winter evenings.</p><span class="ob-btn">Shop fire pits →</span></div>
       <div class="ob-ims" aria-hidden="true"><img loading="lazy" src="img/banners/fp-teardrop.jpg" alt="" fetchpriority="high"><img loading="lazy" src="img/banners/fp-orb.jpg" alt="" fetchpriority="high"></div>
     </a>
+    <a class="obn ob-s" style="--bg:#16202A;--fg:#fff;--ac:#F4C76B" data-from="" data-to="" data-act="col:lighting" role="link" tabindex="0" aria-label="New outdoor lights catalogue. Wall, bollard, step, spot and underwater lights">
+      <div class="ob-tx"><span class="ob-eye">New · Outdoor lights catalogue</span><h2 class="ob-h">Light up<br><em>every corner.</em></h2><p class="ob-p">Wall, bollard, step, spot, in-ground and underwater lights. 3-year warranty, delivery included.</p><span class="ob-btn">Shop outdoor lights →</span></div>
+      <div class="ob-ims" aria-hidden="true"><img src="img/banners/lt-cl-wall.jpg" alt="" loading="lazy"><img src="img/banners/lt-cl-path.jpg" alt="" loading="lazy"></div>
+    </a>
     <a class="obn ob-s" style="--bg:#262422;--fg:#fff;--ac:#F4C76B" data-from="" data-to="" data-act="col:bar-counters" role="link" tabindex="0" aria-label="Host the New Year outdoors. Bar counters">
       <div class="ob-tx"><span class="ob-eye">New Year · Bar Counters</span><h2 class="ob-h">Host the New Year<br><em>outdoors.</em></h2><p class="ob-p">Bar counters made to your length for terrace parties.</p><span class="ob-btn">Plan your bar →</span></div>
       <div class="ob-ims" aria-hidden="true"><img src="img/banners/mto-bar-subway.jpg" alt="" loading="lazy"><img src="img/banners/mto-bar-arch.jpg" alt="" loading="lazy"></div>
@@ -2077,11 +2081,22 @@ header{position:static!important}
     <span class="pillv" onclick="openCol('furniture')">View all products</span>
   </div>
 
-  <div class="sec2" id="dzSec" hidden>
-    <div class="sh"><h2>Design it yourself</h2><p>Pick a style and a size, watch it take shape — then customise every detail in the studio.</p></div>
-    <div style="height:14px"></div>
-    <div class="dzrow"><div class="dz" id="dzCab"></div><div class="dz" id="dzPer"></div></div>
-    <button type="button" onclick="outrrPlan()" style="margin-top:14px;width:100%;display:flex;align-items:center;gap:14px;text-align:left;border:1px solid #E2D6C4;background:#FFF8F2;border-radius:16px;padding:14px 18px;font:inherit;cursor:pointer;color:#2E2E2E"><span style="font-size:28px">🗺️</span><span style="flex:1"><b style="display:block;font-size:16px">Plan your whole terrace or lawn</b><span style="font-size:13px;color:#6A6258">Set up your space, place a cabin, pergola, seating, planters, bar… see it in 3D with a starting price — then pick the designs.</span></span><span style="font-weight:700;color:#C26445;white-space:nowrap">Start →</span></button>
+  <div class="sec2" id="olSec" hidden>   <!-- 583: the new outdoor lights catalogue (Changi) -->
+    <div class="sh"><h2>New: outdoor lights</h2><p>Wall, bollard, step, spot, in-ground and underwater lights · 3-year warranty · delivery included</p></div>
+    <div style="height:12px"></div>
+    <div class="hstrip" id="stripOutLight"></div>
+    <span class="pillv" onclick="openCol('lighting')">View all outdoor lights</span>
+  </div>
+
+  <div class="sec2" id="ccoSec">   <!-- 583 (owner): two small banners — cabin + pergola, each opens its collection -->
+    <style>.cco{display:grid;grid-template-columns:1fr 1fr;gap:16px}.cco a{display:grid;grid-template-columns:44% 1fr;background:#FFF8F2;border:1px solid #E9DCCB;border-radius:18px;overflow:hidden;color:#2E2E2E;text-decoration:none;min-height:190px;cursor:pointer}
+.cco img{width:100%;height:100%;object-fit:cover;display:block}.cco .t{padding:18px 18px 18px 20px;display:flex;flex-direction:column;justify-content:center;gap:6px}.cco small{font-size:11px;letter-spacing:.12em;font-weight:700;color:#55634A}
+.cco b{font-size:20px;line-height:1.2}.cco p{margin:0;font-size:13.5px;color:#5c5650;line-height:1.4}.cco .go{align-self:flex-start;margin-top:6px;background:#C26445;color:#fff;font-weight:700;font-size:14px;border-radius:999px;padding:10px 18px}
+@media(max-width:760px){.cco{grid-template-columns:1fr;gap:12px}.cco a{min-height:150px;grid-template-columns:42% 1fr}.cco b{font-size:17px}.cco .t{padding:14px}.cco p{font-size:12.5px}.cco .go{font-size:13px;padding:9px 15px}}</style>
+    <div class="cco">
+      <a href="/c/cabins/" onclick="event.preventDefault();openCol('cabins')"><img loading="lazy" src="/img/banners/sm/cat-cabins-2.jpg" alt="Porta cabin on a lawn"><div class="t"><small>PORTA CABINS · GLASS HOUSES</small><b>A room on your terrace or lawn</b><p>Office, guest room or lounge — made in our factory, fitted in days.</p><span class="go">Customise &amp; order →</span></div></a>
+      <a href="/c/shade/" onclick="event.preventDefault();if(!(window.studioCol&&studioCol('pergola')))openCol('shade')"><img loading="lazy" src="/img/banners/sm/cat-shade-2.jpg" alt="Pergola over a dining set"><div class="t"><small>PERGOLAS</small><b>Shade made to your size</b><p>Pick the style, roof and finish — built in MS or aluminium.</p><span class="go">Customise &amp; order →</span></div></a>
+    </div>
   </div>
 
 
@@ -2416,7 +2431,7 @@ header{position:static!important}
   </div>
   <div id="ftShop"><div class="fh">Ready to ship</div><a href="/c/fire-pits/" data-col="fire-pits">Fire Pits &amp; BBQ</a><a href="/c/planters/" data-col="planters">Planters &amp; Garden</a><a href="/c/lighting/" data-col="lighting">Outdoor Decor Lights</a><a href="/c/art/" data-col="art">Art &amp; Sculpture</a></div>
   <div><div class="fh">Made to order</div><a href="/c/shade/" data-col="shade">Shade &amp; Pergolas</a><a href="/c/cabins/" data-col="cabins">Cabins &amp; Glass Houses</a><a href="/c/furniture/" data-col="furniture">Outdoor Furniture</a><a href="/c/planters/" data-col="planters">Planters &amp; Garden</a><a href="/c/bar-counters/" data-col="bar-counters">Bar Counters</a><a href="/c/graffiti/" data-col="graffiti">Graffiti &amp; Murals</a><a href="/c/privacy-screens/" data-col="privacy-screens">Privacy Screens</a><a href="/c/decking/" data-col="decking">Decking</a><a href="/c/water-features/" data-col="water-features">Water Features</a><a href="/c/sculptures/" data-col="sculptures">Sculptures</a><a href="/c/gates/" data-col="gates">Gates</a><a href="/c/feature-walls/" data-col="feature-walls">Feature Walls</a><a href="/c/railings/" data-col="railings">Railings</a><a href="/c/parapet-coping/" data-col="parapet-coping">Parapet Coping</a><a href="/c/vertical-gardens/" data-col="vertical-gardens">Vertical Gardens</a></div>
-  <div><div class="fh">Design studio</div><a href="/#dzSec">Design it yourself</a><a href="/p/glass-house-design-your-own-mto-cb-glass/">Design your Glass House</a><a href="/p/hybrid-cabin-design-your-own-mto-cb-hybrid/">Design your Hybrid Cabin</a><a href="/p/porta-cabin-design-your-own-mto-cb-porta/">Design your Porta Cabin</a><a href="/p/a-leg-pergola-mto-pg-af/">Pergola designer</a><a href="/c/shade/">Made to size shade &amp; pergolas</a><a href="/c/furniture/">Made to size outdoor furniture</a><a href="/quote/">Get a quote (₹2 lakh+)</a></div>
+  <div><div class="fh">Design studio</div><a href="/c/cabins/" onclick="event.preventDefault();openCol('cabins')">Porta cabins</a><a href="/p/glass-house-design-your-own-mto-cb-glass/">Design your Glass House</a><a href="/p/hybrid-cabin-design-your-own-mto-cb-hybrid/">Design your Hybrid Cabin</a><a href="/p/porta-cabin-design-your-own-mto-cb-porta/">Design your Porta Cabin</a><a href="/p/a-leg-pergola-mto-pg-af/">Pergola designer</a><a href="/c/shade/">Made to size shade &amp; pergolas</a><a href="/c/furniture/">Made to size outdoor furniture</a><a href="/quote/">Get a quote (₹2 lakh+)</a></div>
   <div><div class="fh">Popular types</div><a href="/c/furniture/sofa-and-lounge-sets/">Sofa &amp; Lounge Sets</a><a href="/c/bar-counters/bar-counters/">Bar Counters</a><a href="/c/lighting/ceiling-and-pendant-lights/">Ceiling &amp; Pendant Lights</a><a href="/c/gates/sliding-gates/">Sliding Gates</a><a href="/c/shade/pergolas-and-sails/">Pergolas &amp; Sails</a><a href="/c/planters/planters-and-pots/">Planters &amp; Pots</a><a href="/c/privacy-screens/parapet-jali-screens/">Parapet Jali Screens</a><a href="/c/furniture/benches/">Benches</a><a href="/c/fire-pits/fire-pits/">Fire Pits</a><a href="/c/feature-walls/entrance-and-lobby-walls/">Entrance &amp; Lobby Walls</a></div>
   <div><div class="fh">Partner with outrr</div>
     <a href="https://seller.outrr.in/?utm_source=outrr.in&utm_medium=site&utm_campaign=footer" target="_blank" rel="noopener">Sell ready products</a><a href="https://seller.outrr.in/make?utm_source=outrr.in&utm_medium=site&utm_campaign=footer" target="_blank" rel="noopener">Make outrr designs</a>
@@ -3021,6 +3036,7 @@ function renderPLP(){ try{ plpCrumb(); }catch(e){}
     if(FLT.dispatch==='mto' && !/order/i.test(x.ship)) return false;
     if(FLT.offer && !(x.m>x.p)) return false;
     return true;});
+  let spN=0; if(k==='plants'){ const b=ids.length; ids=ids.filter(id=>!smallPlant(PRODS[id])); spN=b-ids.length; }   // 583: small plants = one tile
   ids=vOnePerGroup(ids);   // 092: one card per variant group (the first that matches the filters)
   if(sort==='pop' && k==='__seller'){const ord=Object.keys(COLS); ids.sort((a,b)=>ord.indexOf(PRODS[a].col)-ord.indexOf(PRODS[b].col)||String(PRODS[a].n).localeCompare(PRODS[b].n));}
   if(sort==='pop' && RANK_FOR===k) ids.sort((a,b)=>(a in RANK?RANK[a]:1e9)-(b in RANK?RANK[b]:1e9));
@@ -3034,7 +3050,7 @@ function renderPLP(){ try{ plpCrumb(); }catch(e){}
   const fc=document.getElementById('fltCount');
   if(fc){fc.textContent=nf;fc.style.display=nf?'inline-block':'none';}
   document.getElementById('colCnt').textContent = nf? ids.length+' of '+total+' products' : ids.length+' products';
-  if(!ids.length){document.getElementById('plpGrid').innerHTML= k==='__search'&&!total
+  if(!ids.length&&!spN){document.getElementById('plpGrid').innerHTML= k==='__search'&&!total
     ? '<div class="noresult">Nothing found for “'+SQ.replace(/[<>&]/g,'')+'”. Try another word, or ask us on WhatsApp — we source on request.<br><a onclick="showHome()">Back to home</a></div>'
     : '<div class="noresult">No products match these filters.<br><a onclick="fltClear()">Clear filters</a></div>';return;}
   try{ const big=ids.filter(id=>PRODS[id]&&BIGCOL.has(PRODS[id].col)).length; document.getElementById('plpGrid').classList.toggle('big', BIGCOL.has(k)||big>=Math.max(1,ids.length*0.7)); }catch(e){}   // 496: big Made to Order things = bigger cards
@@ -3053,6 +3069,7 @@ function renderPLP(){ try{ plpCrumb(); }catch(e){}
         <div class="ship">${x.ship}</div>${window.dlvNote&&!soon(x)?dlvNote(id):''}${vCardNote(id)}${tbHTML(id)}</div>
     </div>`;
   }).join('');
+  if(spN){ const g=document.getElementById('plpGrid'); g.insertAdjacentHTML('afterbegin', spTile(true)); }
 }
 let curPid=null;
 // product page gallery: main photo + the product's other photos (GAL, from product_images); one thumb when there are none
@@ -3598,20 +3615,34 @@ function miniCard(id){const x=PRODS[id];
     <div class="bd"><div class="nm">${vName(id)}</div><div class="pr">${vPriceHTML(id)}</div>${window.dlvNote&&!soon(PRODS[id])?dlvNote(id):''}${vCardNote(id)}${tbHTML(id)}</div></div>`;}
 // 233 (owner): fruit / vegetable / herb plants, seeds, soil, fertilisers — only in their own category, never on the homepage
 window.cbBase=function(id){return /^MTO-CB-(PORTA|HYBRID|GLASS)$/.test(id);};   // 572: the 3 base cabins stay loaded (planner / studio prices) but are never listed
-window.homeHide=function(id){const x=PRODS[id]; if(!x) return false; if(cbBase(id)) return true; return x.col==='garden-care'||/^(Fruit Plants|Medicinal & Herbs)$/.test(x.sb||'')||(x.col==='plants'&&!/ornamental/i.test(x.n||'')&&/\b(fruit|mango|orange|mandarin|guava|plum|fig|anjeer|apple|lime|lemon|avocado|cherry|grapes?|blueberry|berry|musambi|mosambi|malta|cashew|litchi|lychee|longan|mulberry|banana|coconut|pomelo|pomegranate|anar|aloo bukhara|ber|kinnow|kiwi|persimmon|jackfruit|pineapple|chiku|chikoo|sapota|amla|jamun|rambutan|tamarind|custard apple|bilva|bael|olive|noni|strawberry|papaya|peach|pear|apricot|vegetables?|tomato|chilli|brinjal|clove|loung|dalchini|cinnamon|elaichi|cardamom|spice|tulsi|curry leaf|mint|stevia|ajwain|herbs?)\b/i.test(x.n||''))||/(fruit|vegetable|veggie|\bseeds?\b|fertili[sz]er|manure|compost|potting|\bsoil\b|cocopeat|coco peat|vermi)/i.test(x.n||'');};
+window.smallPlant=function(x){ if(!x||x.col!=='plants') return false;   /* 583 (owner): plants under 1 ft (roses, adenium, bougainvillea cuttings…) show only as one 'Small plants' collection tile, never as products of their own on home / the plants page */
+  const d=String(x.dim||''), f=d.match(/(\d+(?:\.\d+)?)\s*(?:[–-]\s*(\d+(?:\.\d+)?))?\s*(?:ft|feet|foot)\b/i); if(f) return parseFloat(f[2]||f[1])<=1;   // a size in feet wins: "1.5–2 ft tall" is not small
+  const n=d.match(/(\d+(?:\.\d+)?)\s*(?:"|″|in\b)/g); if(n&&n.length) return Math.max(...n.map(v=>parseFloat(v)))<=12;   // the written size wins over a wrong Size tag
+  const tg=x.tg||[]; return tg.some(t=>/^Size: Small/i.test(t))&&!tg.some(t=>/^Size: (Medium|Large|Extra)/i.test(t)); };
+function spIds(){return Object.keys(PRODS).filter(i=>smallPlant(PRODS[i])&&PRODS[i].p>0&&(!window.IMGS||IMGS[PRODS[i].img]));}
+function spTile(big){const l=spIds(); if(!l.length) return ''; const im=IMGS[PRODS[l[0]].img], lo=Math.min(...l.map(i=>PRODS[i].p));
+  return big?`<div class="pc sptile" onclick="openCol('small-plants')"><div style="position:relative"><img loading="lazy" src="${im}" alt="Small plants" style="width:100%;aspect-ratio:1;object-fit:cover;display:block"><span class="offb" style="background:#55634A">COLLECTION</span></div><div class="bd"><div class="nm">Small plants — ${l.length} varieties</div><div class="ship">Roses, adenium, bougainvillea &amp; more · under 1 ft</div><div><span class="pr">From ₹${lo.toLocaleString('en-IN')}</span></div><div class="ship" style="color:#C26445;font-weight:700">View the collection ›</div></div></div>`
+   :`<div class="mpc sptile" onclick="openCol('small-plants')"><div class="im"><img loading="lazy" src="${im}" alt="Small plants"></div><div class="bd"><div class="nm">Small plants · ${l.length} varieties</div><div class="pr">From ₹${lo.toLocaleString('en-IN')}</div><div class="ship" style="color:#C26445;font-weight:700">View collection ›</div></div></div>`;}
+window.homeHide=function(id){const x=PRODS[id]; if(!x) return false; if(cbBase(id)||smallPlant(x)) return true; return x.col==='garden-care'||/^(Fruit Plants|Medicinal & Herbs)$/.test(x.sb||'')||(x.col==='plants'&&!/ornamental/i.test(x.n||'')&&/\b(fruit|mango|mangosteen|blackberry|jabuticaba|karonda|sandel wood|sandal wood|curry leaves|tej patta|bay leaf|all spicy|allspice|orange|mandarin|guava|plum|fig|anjeer|apple|lime|lemon|avocado|cherry|grapes?|blueberry|berry|musambi|mosambi|malta|cashew|litchi|lychee|longan|mulberry|banana|coconut|pomelo|pomegranate|anar|aloo bukhara|ber|kinnow|kiwi|persimmon|jackfruit|pineapple|chiku|chikoo|sapota|amla|jamun|rambutan|tamarind|custard apple|bilva|bael|olive|noni|strawberry|papaya|peach|pear|apricot|vegetables?|tomato|chilli|brinjal|clove|loung|dalchini|cinnamon|elaichi|cardamom|spice|tulsi|curry leaf|mint|stevia|ajwain|herbs?)\b/i.test(x.n||''))||/(fruit|vegetable|veggie|\bseeds?\b|fertili[sz]er|manure|compost|potting|\bsoil\b|cocopeat|coco peat|vermi)/i.test(x.n||'');};
 const HOME_NO_COL=['garden-care'];
-function fillStrip(el, ids){const d=document.getElementById(el); if(d) d.innerHTML=ids.filter(i=>!homeHide(i)).map(miniCard).join('');}
+function fillStrip(el, ids){const d=document.getElementById(el); if(!d) return; let sp=false; const out=[]; ids.forEach(i=>{ if(smallPlant(PRODS[i])){ if(!sp){ sp=true; const t=spTile(); if(t) out.push(t); } return; } if(!homeHide(i)) out.push(miniCard(i)); }); d.innerHTML=out.join('');}   // 583: small plants collapse into one collection tile
 function byCol(c,n,skip=0){return Object.keys(PRODS).filter(i=>PRODS[i].col===c).slice(skip,skip+n);}
 function byPrice(max,n){return Object.keys(PRODS).filter(i=>PRODS[i].p<=max).sort((a,b)=>PRODS[a].p-PRODS[b].p).slice(0,n);}
 fillStrip('stripSofas', byCol('furniture',10,4));
 function winterIds(){const one=l=>(window.vOnePerGroup?vOnePerGroup(l):l); const f=one(Object.keys(PRODS).filter(i=>PRODS[i].col==='furniture'&&PRODS[i].p>0&&(!window.IMGS||IMGS[PRODS[i].img]))); const r=i=>/sofa/i.test(PRODS[i].n)?0:/lounge|chair/i.test(PRODS[i].n)?1:2; return f.sort((a,b)=>r(a)-r(b)).slice(0,12);}
 // live plants in this slot once 4+ are on sale (winter is planting season); until then the outdoor furniture
-function winterPlants(){return Object.keys(PRODS).filter(i=>PRODS[i].col==='plants'&&!homeHide(i)&&PRODS[i].p>0&&PRODS[i].oo!==false&&(!window.IMGS||IMGS[PRODS[i].img])).slice(0,12);}
+function winterPlants(){const sp=spIds(); return (sp.length?[sp[0]]:[]).concat(Object.keys(PRODS).filter(i=>PRODS[i].col==='plants'&&!homeHide(i)&&PRODS[i].p>0&&PRODS[i].oo!==false&&(!window.IMGS||IMGS[PRODS[i].img]))).slice(0,12);}
 function fillWinter(){const pl=winterPlants(),h=document.getElementById('hsSeason'),pv=document.getElementById('winPill'); if(h&&h.dataset.ai) return;   // today's AI season picks win
   if(pl.length>=4){ if(h&&!h.dataset.ai) h.innerHTML='<h2>Live plants for the winter season</h2><p>Healthy plants for your balcony, terrace and garden — winter is planting season.</p>'; if(pv){pv.dataset.col='plants'; pv.textContent='View all plants';} fillStrip('stripWinter',pl); }
   else { if(h&&!h.dataset.ai) h.innerHTML='<h2>Winter-ready outdoor furniture</h2><p>All-weather rope, wicker and teak, made to stay outside.</p>'; if(pv){pv.dataset.col='furniture'; pv.textContent='View all outdoor furniture';} fillStrip('stripWinter', winterIds()); }}   // 233: back to the furniture heading when the plants row has too few
 fillWinter();
 fillStrip('stripLight', byCol('lighting',10));
+function fillOutLight(){ const sec=document.getElementById('olSec'); if(!sec) return; const one=l=>(window.vOnePerGroup?vOnePerGroup(l):l);   // 583: Changi outdoor lights, one per family, a mix of types
+  const all=one(Object.keys(PRODS).filter(i=>/^S145-CH-/.test(i)&&PRODS[i].col==='lighting'&&PRODS[i].p>0&&(!window.IMGS||IMGS[PRODS[i].img])));
+  const by={}; all.forEach(i=>{ const k=PRODS[i].sb||''; (by[k]=by[k]||[]).push(i); }); const out=[]; let r=0, more=true;
+  while(out.length<14&&more){ more=false; Object.keys(by).forEach(k=>{ if(by[k][r]&&out.length<14){ out.push(by[k][r]); more=true; } }); r++; }
+  sec.hidden=out.length<4; if(out.length>=4) fillStrip('stripOutLight',out); }
+fillOutLight(); window.addEventListener('outrr-catalog',()=>{ try{ fillOutLight(); }catch(e){} });
 fillStrip('stripRugs', byPrice(12000,10));
 fillStrip('stripPlant', byCol('planters',10));
 fillStrip('stripArt', byCol('art',10));
@@ -3813,6 +3844,7 @@ var LIVE_HOME = false;
 /* ---- mobile home: banners (same size, swipe + auto), category chips → circles, menu drawer ---- */
 const MBANNERS = [   // the same set as the desktop slider (index: #obnHero); 6th = from (date) or ''
   ['fp-teardrop', 'Gather round', 'the fire', 'Shop Fire Pits', "openCol('fire-pits')", 'Ready to ship'],
+  ['lt-cl-wall', 'Light up', 'every corner', 'Shop Outdoor Lights', "openCol('lighting')", 'New catalogue'],
   ['mto-bar-subway', 'Host the New Year', 'outdoors', 'Plan your bar counter', "openCol('bar-counters')", 'New Year'],
   ['mto-pergola', 'Plan your pergola', 'this season', 'See Pergolas', "openCol('shade')", 'Build in winter'],
   ['mto-sofa-teak', 'Your frame,', 'your finish', 'Shop Outdoor Furniture', "openCol('furniture')", 'Made to order'],
@@ -4111,6 +4143,8 @@ Object.assign(COLS, {
 /* 178: Place tag decides ("Place: Balcony"); untagged products by category */
  'sp-balcony':{t:'Balcony',tag:'Planters, plants, lights, screens & compact seating',off:'SHOP BY SPACE',img:'FOLIAGE',
    offer:'Everything that fits a city balcony',f:(x)=>_spOk(x,'Balcony',['planters','plants','lighting','vertical-gardens','privacy-screens','ac-covers','railings'],x=>x.col==='furniture'&&x.p<=60000)},
+ 'small-plants':{t:'Small plants',tag:'Roses, adenium, bougainvillea & more — under 1 ft',off:'LIVE PLANTS',img:'FOLIAGE',
+   offer:'Healthy nursery plants, packed upright',f:(x)=>smallPlant(x)},
  'sp-terrace':{t:'Terrace',tag:'Sofa sets, dining, pergolas, fire pits & bars',off:'SHOP BY SPACE',img:'BFURN',
    offer:'Built for open terraces and rooftop evenings',f:(x)=>_spOk(x,'Terrace',['furniture','shade','lighting','fire-pits','bar-counters','planters','privacy-screens','ac-covers','decking','cabins','feature-walls'])},
  'sp-garden':{t:'Garden',tag:'Sculptures, water features, planters, plants & fire pits',off:'SHOP BY SPACE',img:'BDINE',
@@ -4793,6 +4827,7 @@ window.OUTRR_SUPA = { url: "https://ewgpvclqbnaeucvjnuch.supabase.co", anon: "ey
       if(c.offer_text) COLS[c.slug].offer = c.offer_text;
       COLS[c.slug].mimg = c.menu_image || ''; COLS[c.slug].mnote = c.menu_note || '';
     }});
+    try{ const sp = spIds(); if(sp.length && COLS['small-plants']) COLS['small-plants'].img = PRODS[sp[0]].img; }catch(e){}   // 583
     document.querySelectorAll('img[data-img]').forEach(im => { const k = im.getAttribute('data-img'); if(IMGS[k]) im.src = IMGS[k]; });
     if(typeof fillStrip === 'function'){   // the home tiles / strips show the live catalogue (one card per variant group) when their sample products are gone
       try{
@@ -4913,7 +4948,7 @@ var n=0;(function go(){var ok=false;try{for(var k in PRODS){if(PRODS[k].cz){ok=t
 if(r.k==='plan'){window.outrrPlan(r.sh?{shared:r.sh}:{reload:true});return;}
 if(r.k==='cz'&&PRODS[r.sku]){var st=window.mtoState&&window.mtoState();if(!st||st.id!==r.sku){try{openProduct(r.sku);}catch(e){return;}}var m=0;(function w(){var s=window.mtoState&&window.mtoState();if(!s||s.id!==r.sku||!s.pdp){if(m++<80)setTimeout(w,100);return;}window.mtoCustomise(true);})();}})();})();</script>
 <script src="/assist.js?v=9"></script>
-<script src="/ads.js?v=90" defer></script>
+<script src="/ads.js?v=91" defer></script>
 <script>/* 177: product page layout — desktop: details go under the photos (left), the shorter column sticks; mobile: back in place */
 (function(){
   var mq=window.matchMedia('(min-width:900px)');
