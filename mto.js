@@ -808,7 +808,7 @@
     return '<label class="wz-row"><span><b>Partition walls</b><small>split it into rooms — size, move and add doors on the 2D layout</small></span><span class="wz-pr"></span><input type="checkbox" class="wz-sw" data-wztog="ipart"' + (on ? ' checked' : '') + '></label>'; }
   function cbPartSec(c, lay) {
     if (!cbItem(c, 'ppart') && !cbItem(c, 'gpart') && !cbItem(c, 'fpart')) return ''; var PS = cbParts(lay); if (!PS.length) return '';
-    var NM = { ppart: 'Aerocon', gpart: 'Glass', fpart: 'Frosted glass' }, AD = cbIns(lay).adds || {};
+    var NM = { ppart: cbPpNm(), gpart: 'Glass', fpart: 'Frosted glass' }, AD = cbIns(lay).adds || {};
     var h = '<p class="wz-lbl wz-nb" style="margin-top:14px">Partition walls</p><p class="wz-sub">Tap a wall on the <b>2D layout</b> to move it, turn it, change it to glass or add a door. Two walls meeting in an L join like one wall.</p>';
     PS.forEach(function (q, n) { var p = q[0], ds = arr(lay.places).filter(function (d) { return cbIsPD(d) && d.hp === p.pid; });
       var ox = S.cbPx === q[1] || S.psel === q[1]; h += '<div class="wz-row" style="flex-wrap:wrap;cursor:pointer" data-cbpt="px:' + q[1] + '"><span><b>' + (ox ? '▾ ' : '▸ ') + 'Wall ' + (n + 1) + ' · ' + NM[p.key] + '</b><small>' + (ds.length ? ds.map(function (d) { return (DOOR_T.filter(function (t) { return t[0] === cbDoorT(d); })[0] || [0, 'Door'])[1]; }).join(', ') : 'no door') + '</small></span><span style="display:flex;gap:6px"><button type="button" class="ts-back" data-cbpt="pick:' + q[1] + '">✎ On 2D</button><button type="button" class="ts-back" data-cbpt="del:' + q[1] + '" aria-label="Remove">🗑</button></span>' +
@@ -3066,6 +3066,8 @@
     cbUseApply(c, l, w, u, false); arr(l.places).forEach(function (p) { cbClamp(c, l, p); }); cbSync(c, l); return l; };
   /* 368 (owner): a porta cabin drawn on the customer's planned CAD layout — its main box L × W, a wing (L / T shape) or a cut corner from its outline,
      and the walls between its rooms as PUF partitions (shape.parts = [{x, y, rot, len}] in the main box's own feet, x along L, y along W from the back) */
+  function cbPpNm() { var m = S && S.o && S.o.layout && S.o.layout.xr && S.o.layout.xrMat; return m === 'gypsum' ? 'Gypsum' : m === 'mscb' ? 'MS + cement board' : 'Aerocon'; }   /* 579b: an existing room's partitions are named in the material picked for them */
+  window.mtoXrMatSet = function (m) { if (S && S.o && S.o.layout && S.o.layout.xr) { S.o.layout.xrMat = m; setTimeout(function () { try { draw(); lk2Sync(); } catch (e) {} }, 60); } };
   window.mtoXrLay = function (id, L, W, H, ds) {   /* 579 (owner): an existing room on the roof — its inside planned like a cabin's (partitions, doors, washroom, furniture); its walls / roof / floor are there already, never priced */
     var x = PRODS[id], c = x && x.cz && x.cz.cabin; if (!c || !c.layout) return null;
     var l = cbClone(c.layout); delete l.wing; delete l.cut; delete l.use; l.places = []; l.items = {}; l.proj = Object.assign({}, l.proj || {}, { sides: [] }); l.deck_lights = []; delete l.gutter;
@@ -3300,7 +3302,7 @@
   };
   // 193j: things around the cabin / pergola in the designers — the planner's own things and rules (planner.js api) on a plan { site, items }; the design itself is the item marked _me
   var AR = { m: null, st: 0 };
-  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=668').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
+  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=669').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
   function arRe() { try { if (S && isPg(S.id)) p3Draw(); else mount3d(); } catch (e) {} }
   function arOn() { return !!(S && S.site && S.site.kind === 'terrace' && S.o && (isPg(S.id) || (S.studio && PRODS[S.id] && PRODS[S.id].cz.unit === 'cabin'))); }
   function arPlan() {
@@ -4911,7 +4913,7 @@
         '<div class="lk2-tr"><b class="lk2-nm">' + esc(S.sel3.side.charAt(0).toUpperCase() + S.sel3.side.slice(1)) + ' wall · panel ' + (hi + 1) + (bcur ? ' <small>· ' + esc(sh(bcur.name)) + '</small>' : '') + '</b><button type="button" data-l2="cbx" class="lk2-ok">✓ Done</button></div>'; }
     var pl = arr(lay.places)[S.psel]; if (!pl) return '';
     var it = cbItem(c, pl.key) || {}, rft = it.unit === 'rft', rm = c.rooms && c.rooms[pl.key], dd = cbDims(c, Object.assign({}, pl, { rot: 0 }));
-    if (rft) { var PK = [['ppart', 'Aerocon'], ['gpart', 'Glass'], ['fpart', 'Frosted']].filter(function (q) { return cbItem(c, q[0]); });   /* 380 (owner): a partition wall — length in ft + in, kind, turn, a door in it */
+    if (rft) { var PK = [['ppart', cbPpNm()], ['gpart', 'Glass'], ['fpart', 'Frosted']].filter(function (q) { return cbItem(c, q[0]); });   /* 380 (owner): a partition wall — length in ft + in, kind, turn, a door in it */
       return '<div class="lk2-sz"><div><span>Length</span>' + szcHtml('data-l2', 'cbp:li', num(pl.len) || 1, { min: 1, lbl: 'Length' }) + '</div></div>' +
         (PK.length > 1 ? '<div class="lk2-sz lk2-cbk">' + PK.map(function (q) { return '<button type="button" data-l2="cbp:pk:' + q[0] + '" class="' + (pl.key === q[0] ? 'on' : '') + '">' + q[1] + '</button>'; }).join('') + '</div>' : '') +
         '<div class="lk2-tr"><b class="lk2-nm">Partition wall <small>· ' + fiS(pl.len) + '</small></b>' + mvBtn() + ((cbItem(c, 'pdoor') || cbItem(c, 'gdoorp')) ? '<button type="button" data-l2="cbp:door">+ Door</button>' : '') + '<button type="button" data-l2="cbp:rot">↻ Turn</button><button type="button" data-l2="cbp:del" aria-label="Remove">🗑</button><button type="button" data-l2="cbx" class="lk2-ok">✓ Done</button></div>'; }
