@@ -3344,7 +3344,7 @@ function cmpRender(id){const box=document.getElementById('cmpSec'); if(!box) ret
     ['Size', y=>_esc(y.dim||d.dim||'—')],
     ['Weight', y=>y.kg?`${+y.kg} kg`:'<span class="mut">—</span>'],
     ['Delivery', y=>_esc(y.ship||'')+'<br><span class="mut">Pay securely online</span>'],
-    ['Warranty', ()=>_esc(d.warr||'—')],
+    ['Warranty', y=>{const w=String(y.ds||'').match(/(?:^|\n)\s*Warranty:\s*([^\n]+)/i); return _esc(w?w[1].trim().replace(/\.$/,''):(d.warr||'—'));}],
   ];
   const body=rows.map(([lab,f,keep])=>{const cells=P.map((y,i)=>f(y,i)); const same=!keep&&cells.every(c=>c===cells[0]); if(!keep&&cells.every(c=>/^(<span class="mut">)?—(<\/span>)?$/.test(c))) return '';
     return `<tr class="${same?'same':''}"><th>${lab}</th>${cells.map((c,i)=>`<td class="${i?'':'me'}">${c}</td>`).join('')}</tr>`;}).join('');
@@ -4680,6 +4680,7 @@ function revTab(el,k){document.querySelectorAll('.rtabs button').forEach(b=>b.cl
   toast(k==='p'?'Showing reviews for this product':'Showing reviews across this category');}
 function fillPDPv2(x,d,sku){
   d={...d, mat:x.mat||d.mat, dim:x.dim||d.dim};   // the product's own material and size first
+  {const w=String(x.ds||'').match(/(?:^|\n)\s*Warranty:\s*([^\n]+)/i); if(w) d={...d, warr:w[1].trim().replace(/\.$/,'')};}   // 581: a product's own 'Warranty: …' line wins over the category default
   if(x.vm && !String(d.mat||'').toLowerCase().includes(String(x.vm).toLowerCase())) d.mat=x.vm;   // 578b: a variant's own material (Plastic / Cane) wins over a group text that doesn't name it
   const mat=document.getElementById('pdMat'); if(mat) mat.textContent=d.mat;
   const eta=document.getElementById('pdEta'); if(eta) eta.textContent=x.ship.replace('Ships in ','').replace('Made to order · ','Made to order · ');
