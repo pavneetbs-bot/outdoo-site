@@ -120,6 +120,7 @@ var city = function (slug) { return CITIES.filter(function (c) { return c.slug =
 var stateName = function (code) { var s = STATES.filter(function (x) { return x[0] === code })[0]; return s ? s[1] : code };
 function km(a, b){ var r = Math.PI / 180; return 6371 * Math.acos(Math.min(1, Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.cos((b.lng - a.lng) * r) + Math.sin(a.lat * r) * Math.sin(b.lat * r))) }
 var NEAR = {};
+function ocs(x){ var a = (x.ocs || []).slice(); if (x.oc && a.indexOf(x.oc) < 0) a.push(x.oc); return a }
 function near(slug){ if (NEAR[slug]) return NEAR[slug]; var a = city(slug); return NEAR[slug] = a ? CITIES.filter(function (b) { return km(a, b) <= 80 }).map(function (b) { return b.slug }) : [] }
 function where(){ return LOC ? (LOC.city ? city(LOC.city).name : LOC.pincode ? LOC.pincode : stateName(LOC.state)) : '' }
 
@@ -133,8 +134,9 @@ function shipsTo(x, loc){ loc = loc || LOC; if (!x || !loc) return true;
   return (!!loc.city && (x.sc || []).indexOf(loc.city) >= 0) || (!!loc.state && (x.ss || []).indexOf(loc.state) >= 0) }
 // 0 same city · 1 nearby · 2 local zone · 3 ships here by courier · 9 doesn't deliver
 function rank(id){ var x = PRODS[id]; if (!LOC || !x) return 5; if (!shipsTo(x)) return 9;
-  if (LOC.city && x.oc === LOC.city) return 0;
-  if (LOC.city && x.oc && near(LOC.city).indexOf(x.oc) >= 0) return 1;
+  var oc = ocs(x);   // 377: a product can ship from several places
+  if (LOC.city && oc.indexOf(LOC.city) >= 0) return 0;
+  if (LOC.city && oc.some(function (o) { return near(LOC.city).indexOf(o) >= 0 })) return 1;
   if (LOC.city && (x.sc || []).indexOf(LOC.city) >= 0) return 2;
   return 3 }
 window.nearSort = function (ids){ if (!LOC) return ids; return ids.map(function (id, i) { return [id, rank(id), i] }).sort(function (a, b) { return a[1] - b[1] || a[2] - b[2] }).map(function (a) { return a[0] }) };
@@ -330,9 +332,9 @@ if (typeof _rc === 'function') window.renderCheckout = renderCheckout = function
    x.ch = { pk: packaging, l: own city & nearby, s: same state, i: rest of India } per piece, incl. GST; x.os = state it ships from.
    Same rule as the database (_ship_rate): empty rate → the next wider one; nothing set → free. The order total comes from the server. */
 function num(v){ return v == null || v === '' || isNaN(+v) ? null : +v }
-function zoneOf(x, loc){ if (!loc) return null; var c = loc.city, s = loc.state;
-  if (c && (c === x.oc || (x.sc || []).indexOf(c) >= 0 || (x.oc && near(x.oc).indexOf(c) >= 0))) return 'local';
-  return s && s === x.os ? 'state' : 'india' }
+function zoneOf(x, loc){ if (!loc) return null; var c = loc.city, s = loc.state, oc = ocs(x);   // 377: nearest of its places
+  if (c && ((x.sc || []).indexOf(c) >= 0 || oc.some(function (o) { return o === c || near(o).indexOf(c) >= 0 }))) return 'local';
+  return s && ((x.oss || []).indexOf(s) >= 0 || s === x.os) ? 'state' : 'india' }
 function rateOf(x, z){ var c = x.ch || {}, l = num(c.l), s = num(c.s), i = num(c.i);
   var r = z === 'local' ? (l != null ? l : s != null ? s : i) : z === 'state' ? (s != null ? s : i) : i; return r == null ? 0 : r }
 function hasCh(x){ if (x && x.si) return false;   // 353: price includes delivery
