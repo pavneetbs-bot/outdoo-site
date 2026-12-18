@@ -10,6 +10,8 @@ export const RATES = { v: 2, design_pct: 10, design_pct_hi: 8, design_hi_from: 2
   cabin: { n: 'Cabin', g: 's', u: 'sqft', p: 2000, l: 2000, ps: 'Priced part by part from the cabin design: MS base, 18 mm cement fibre board, Aerocon walls, glass, doors, PUF roof, projection — installed', ls: 'Same parts — upgrades as chosen in the cabin studio' },
   pergola: { n: 'Pergola', g: 's', u: 'sqft', p: 900, l: 1400, ps: 'MS frame (3″ posts + frame, 2″ rafters), powder coated, polycarbonate roof — installed', ls: 'MS frame, powder coated, 10.38 laminated glass roof' },
   pg_gutter: { n: 'Rain gutter + downpipe', g: 's', u: 'rft', p: 260, l: 260, ps: 'GI gutter with covering on the picked sides + downpipe — installed', ls: 'Same' },
+  pg_jali: { n: 'Laser-cut MS jali on the pergola', g: 's', u: 'sqft', p: 750, l: 750, ps: '3 mm laser-cut MS jali in an MS frame, powder coated in the frame colour — installed (estimate)', ls: 'Same' },
+  pg_jstrip: { n: 'Jali planter strips at the posts', g: 's', u: 'nos', p: 12000, l: 12000, ps: 'MS planter at the post + a 1–1.5 ft laser-cut jali strip up to the beam, for a climber — installed (estimate)', ls: 'Same' },
   pg_hdg: { n: 'Hot-dip galvanising of the pergola frame', g: 's', u: 'sqft', p: 125, l: 125, ps: 'Hot-dip galvanised steel under the powder coat — 10-year rust warranty (estimate)', ls: 'Same' },
   mesh: { n: 'Pleated mosquito mesh', g: 's', u: 'sqft', p: 250, l: 250, ps: 'Pleated fibre mesh in an aluminium frame — installed', ls: 'Same' },
   mist_hp: { n: 'Misting system (high pressure)', g: 's', u: 'm', p: 1950, l: 1950, ps: 'High-pressure pump, nozzle line — supply & fixing', ls: 'Same' },
@@ -241,6 +243,9 @@ export function calc(plan, R, tier, brandLW, dpFix) { const t = plan.site || {},
       add(k, x.q, x.size, x.n, rate, sp + (/galvan/i.test(String(cg['Rust protection'] || '')) ? '' : ' · zinc oxide primer (5-year rust warranty)')); if (/galvan/i.test(String(cg['Rust protection'] || ''))) add('pg_hdg', x.q, x.size);   /* 546 */ if (!it.nolv && (lv || FAB_FEAT[th] || (T === 'l' && r === 'open'))) add('pg_louvre', x.q, x.size);
       const SL = sd => sd === 'left' || sd === 'right' ? +it.d || 0 : +it.w || 0, hh = +it.h || 9, cf = it.cfg || {}, gn = (cf.addons || []).find(n => /gutter/i.test(n));   /* 494 (owner): gutter at the Flow rate, mesh on the picked sides */
       if (gn) { const sds = ((cf.aside || {})[gn] || ['front']); add('pg_gutter', Math.ceil(sds.reduce((a, sd) => a + SL(sd), 0) + hh * sds.length), x.label + ' · ' + sds.join(', ')); }
+      { const jg = k2 => String(cg[k2] || ''), js = jg('Jali on the sides'), jt = /laser/i.test(jg('Jali on top')), sq = (jt ? (+it.w || 0) * (+it.d || 0) : 0) + ((/back/i.test(js) ? +it.w || 0 : 0) + (/left/i.test(js) ? +it.d || 0 : 0) + (/right/i.test(js) ? +it.d || 0 : 0)) * hh, ns = +((jg('Jali planter strips').match(/^(\d)/) || [])[1] || 0), pat = jg('Jali pattern');   /* 357 */
+        if (sq > 0) add('pg_jali', Math.ceil(sq), x.label + ' · ' + [jt ? 'on top' : '', js && !/^no/i.test(js) ? js.toLowerCase() + ' side' + (/\+/.test(js) ? 's' : '') : ''].filter(Boolean).join(' + ') + (pat ? ' · ' + pat : ''));
+        if (ns) add('pg_jstrip', ns, x.label + ' · ' + jg('Jali planter strips'), null, /1\.5/.test(jg('Jali planter strips')) ? 14500 : 12000); }
       if (Array.isArray(it.meshS) && it.meshS.length) add('mesh', Math.ceil(it.meshS.reduce((a, sd) => a + SL(sd), 0) * hh), x.label + ' · ' + it.meshS.join(', ') + ' sides');
       return; }   /* 400: picked louvre ceiling / 4″ frame count in both tiers */
     if (k === 'feature') { const fb = FAB_FEAT[th] && !it.civil; return add(k, x.q, x.size, x.n, fb ? 1250 : 950, fb ? 'Fabricated feature wall' : 'Civil with tile / stone'); }

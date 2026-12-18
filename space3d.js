@@ -5,8 +5,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline, inDress, IN_OF, sharedMat } from './cabin3d.js?v=406';
-import { pergolaModel } from './pergola3d.js?v=375';
+import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline, inDress, IN_OF, sharedMat } from './cabin3d.js?v=407';
+import { pergolaModel } from './pergola3d.js?v=376';
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick, snappy, panOne, eveOn, eveOff, eveSky as eveSky3, EVE_SUN } from './real3d.js?v=5';
 import { outline, sofaLayout } from './plan2d.js?v=77';
 import { plantModel, SWAY } from './plants3d.js?v=5';
@@ -19,7 +19,7 @@ import { acStudio, acSpec } from './ac3d.js?v=6';   // 309
 import { scStudio, scSpec, scModel } from './sculpt3d.js?v=4';   // 309b
 import { furnStudio, furnSpec, furnModel } from './furn3d.js?v=6';   // 310
 import { graffitiStudio, graffitiSpec, vgStudio, vgSpec, deckStudio, deckSpec } from './misc3d.js?v=6';   // 309
-import { barStudio, barSpec, barModel } from './bar3d.js?v=34';   // 295: the bar studio
+import { barStudio, barSpec, barModel } from './bar3d.js?v=35';   // 295: the bar studio
 import { fwStudio, fwModel, fwPicks } from './fw3d.js?v=7';
 import { rtsHas, rtsModel, lampShade } from './rts3d.js?v=3';   // 311: fire pits / BBQ / cane lights
 import { benchStudio, benchModel, benchCode } from './bench3d.js?v=4';
@@ -1755,7 +1755,7 @@ function tag(text) {   // a small label above a placed thing
 
 function pgO(it) {   // 193g: the pergola as set up in its designer (finish, colour, roof, layout), at the plan's size
   const c = it.cfg || {}, g = c.groups || {}, gv = re => { const k = Object.keys(g).find(n => re.test(n)); return k ? g[k] : ''; };
-  return { l: it.w, w: it.d, height: String(+it.h || 8), colour: c.colour || 'Black', material: c.material, cover: gv(/roof|cover/i), layout: gv(/layout/i) };
+  return { l: it.w, w: it.d, height: String(+it.h || 8), colour: c.colour || 'Black', material: c.material, cover: gv(/roof|cover/i), layout: gv(/layout/i), jtop: gv(/^jali on top/i), jside: gv(/^jali on the sides/i), jstrip: gv(/^jali planter/i), jpat: gv(/^jali pattern/i), frame: gv(/^frame/i), ceil: gv(/ceiling/i) };   /* 357: jali */
 }
 const WALLP = new Set(['feature', 'vgarden', 'graffiti']);
 function counterLow(it, P) {   // 421 (owner): a food / bar counter standing against a feature wall, vertical garden or graffiti → how high its top comes (0 = none)
