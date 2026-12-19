@@ -5,8 +5,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline, inDress, IN_OF, sharedMat } from './cabin3d.js?v=415';
-import { pergolaModel } from './pergola3d.js?v=384';
+import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline, inDress, IN_OF, sharedMat } from './cabin3d.js?v=416';
+import { pergolaModel } from './pergola3d.js?v=385';
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick, snappy, panOne, eveOn, eveOff, eveSky as eveSky3, EVE_SUN, skDraw } from './real3d.js?v=7';
 import { outline, sofaLayout } from './plan2d.js?v=78';
 import { plantModel, SWAY } from './plants3d.js?v=5';
@@ -19,7 +19,7 @@ import { acStudio, acSpec } from './ac3d.js?v=6';   // 309
 import { scStudio, scSpec, scModel } from './sculpt3d.js?v=4';   // 309b
 import { furnStudio, furnSpec, furnModel } from './furn3d.js?v=6';   // 310
 import { graffitiStudio, graffitiSpec, vgStudio, vgSpec, deckStudio, deckSpec } from './misc3d.js?v=6';   // 309
-import { barStudio, barSpec, barModel } from './bar3d.js?v=43';   // 295: the bar studio
+import { barStudio, barSpec, barModel } from './bar3d.js?v=44';   // 295: the bar studio
 import { fwStudio, fwModel, fwPicks } from './fw3d.js?v=7';
 import { rtsHas, rtsModel, lampShade } from './rts3d.js?v=3';   // 311: fire pits / BBQ / cane lights
 import { benchStudio, benchModel, benchCode } from './bench3d.js?v=4';
@@ -1478,6 +1478,13 @@ function generic0(cat, w, d, h, it) {   // centred on (0, 0), on the floor; w al
     const fall = (fw, top, bot, z0) => { const p0 = new THREE.Mesh(new THREE.PlaneGeometry(fw, top - bot), sheet); p0.position.set(0, (top + bot) / 2, z0); g.add(p0); };
     if (m === 'cascade') { pool(w, d * 0.45, d / 2 - d * 0.225); [[3.6, 0.32], [2.5, 0.18], [1.5, 0.05]].forEach(([hh, zf], k) => { const tw = w * (0.86 - k * 0.12), tz = -d / 2 + d * (0.18 + k * 0.17); box(g, tw, hh, d * 0.3, 0, hh / 2, tz, K.stone); box(g, tw - 0.3, 0.05, d * 0.3 - 0.3, 0, hh + 0.02, tz, K.water); fall(tw * 0.7, hh, k === 2 ? 0.9 : hh - 1.1, tz + d * 0.15 + 0.04); }); }
     else if (m === 'wall') { const H = 6; box(g, w, H, 0.6, 0, H / 2, -d / 2 + 0.3, K.stone); box(g, w, 0.18, 0.9, 0, H + 0.09, -d / 2 + 0.45, K.dark); fall(w - 0.6, H - 0.1, 0.9, -d / 2 + 0.66); pool(w, d - 0.6, 0.3); }
+    else if (m === 'hang') {   /* 594 (owner): hanging rain curtain — a tank on the floor + ONE header bar over it, hung from the ledge / pergola beam above (it.hang 'cj' / 'pg'), else its own slim steel frame ('own') */
+      const HH = Math.max(4, +it.hh || 7.5), ss = mat('c_hss', 0xB9BCC0, { metalness: 0.8, roughness: 0.28 }), tk = Math.min(1.5, Math.max(1, d * 0.6)), td = Math.max(1.2, d);
+      box(g, w, tk, td, 0, tk / 2, 0, K.stone); box(g, w - 0.25, 0.05, td - 0.25, 0, tk - 0.04, 0, K.water);   // the tank, water inside
+      box(g, w - 0.4, 0.22, 0.42, 0, HH - 0.11, 0, ss); box(g, w - 0.5, 0.03, 0.3, 0, HH - 0.235, 0, mat('c_hss2', 0x6E7378, { metalness: 0.6, roughness: 0.4 }));   // the header (SS channel) + its perforated bottom
+      if (it.hang === 'own') { [-1, 1].forEach(a => { box(g, 0.16, HH, 0.16, a * (w / 2 - 0.25), HH / 2, -td / 2 + 0.12, ss); }); box(g, 0.12, 0.12, td / 2, -(w / 2 - 0.25), HH - 0.06, -td / 4 + 0.06, ss); box(g, 0.12, 0.12, td / 2, w / 2 - 0.25, HH - 0.06, -td / 4 + 0.06, ss); }
+      else [-1, 1].forEach(a => box(g, 0.06, 0.3, 0.06, a * (w / 2 - 0.7), HH + 0.15, 0, ss));   // short hanger rods up into the ledge / beam
+      const n = Math.max(16, Math.round(w * 7)), H2 = HH - 0.25 - tk; for (let k = 0; k < n; k++) { const c0 = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, H2, 4), sheet); c0.position.set(-(w - 0.6) / 2 + (w - 0.6) * k / (n - 1), tk + H2 / 2, ((k * 37) % 5 - 2) * 0.03); c0.userData.wfall = 1; g.add(c0); } }
     else if (m === 'rain') { const H = 7; [-1, 1].forEach(a => box(g, 0.3, H, 0.3, a * (w / 2 - 0.15), H / 2, 0, K.frame)); box(g, w, 0.35, 0.7, 0, H, 0, K.frame); pool(w, d, 0);
       const n = Math.max(12, Math.round(w * 6)); for (let k = 0; k < n; k++) { const c0 = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, H - 1.1, 4), sheet); c0.position.set(-w / 2 + 0.4 + (w - 0.8) * k / (n - 1), (H + 0.9) / 2 - 0.1, ((k * 37) % 5 - 2) * 0.06); g.add(c0); } }
     else { const R = Math.min(w, d) / 2; cyl(g, R, R, 0.5, 0, 0.25, 0, K.stone, 36); cyl(g, R - 0.25, R - 0.25, 0.06, 0, 0.5, 0, K.water, 36);

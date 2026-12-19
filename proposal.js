@@ -141,7 +141,7 @@ function key(it) { const c = it.cat;
   if (c === 'privacy') return it.pipe ? 'pipecover' : 'privacy';
   if (c === 'partition') return 'privacy';   /* 469: a free-standing partition screen = a privacy screen line */
   if (c === 'planter') return it.frp ? 'planter_frp' : 'planter';
-  if (c === 'water') return 'w_' + ({ rain: 'rain', geyser: 'geyser', cascade: 'cascade' }[it.mech] || 'wall');   // 264: the water mechanism is the numbered line; tank / wall / pump / lights follow it
+  if (c === 'water') return 'w_' + ({ rain: 'rain', hang: 'rain', geyser: 'geyser', cascade: 'cascade' }[it.mech] || 'wall');   // 264: the water mechanism is the numbered line; tank / wall / pump / lights follow it
   if (c === 'lights') return null; if (c === 'turf') return 'turf'; if (c === 'pathway') return null;
   if (c === 'works') return 'works';
   return RATES.items[c] ? c : null; }
@@ -261,7 +261,7 @@ export function calc(plan, R, tier, brandLW, dpFix) { const t = plan.site || {},
     if (k === 'shaftcover') return add(k, x.q, x.size, x.n, (SHAFT_RATE[it.smat] || 550) - ((plan.su || {}).shaftMS === false ? 250 : 0));
     if (k === 'mstair') { const m = t.mstair || {}; return m.state === 'refurb' ? add('stair_ref', 1, x.label, x.n) : add(k, 1, x.label, x.n, MST_RATE[m.type] || 80000); }
     if (/^w_/.test(k)) { add(k, x.q, x.size, x.n); const H = +it.h || 7;   // the water feature's other parts
-      if (k !== 'w_geyser') add('w_back', L * H, 'behind ' + x.label); add('w_tank', L * Math.max(2, Math.min(d || 2.5, 4)), x.label); add('w_pump', 1, x.label); add('w_light', Math.max(1, Math.ceil(L / 3)), x.label); if (k === 'w_rain') add('w_frame', L + 2 * H, x.label); return; }
+      if (k !== 'w_geyser' && it.mech !== 'hang') add('w_back', L * H, 'behind ' + x.label); add('w_tank', L * Math.max(2, Math.min(d || 2.5, 4)), x.label); add('w_pump', 1, x.label); add('w_light', Math.max(1, Math.ceil(L / 3)), x.label); if (k === 'w_rain' && (it.mech !== 'hang' || it.hang === 'own')) add('w_frame', L + 2 * (it.mech === 'hang' ? +it.hh || 7.5 : H), x.label); return; }   /* 594: a hanging rain curtain has no wall behind it, and a frame only when nothing above holds its header */
     if (k === 'planter' && !it.frp && storePrice(it) == null && (it.shp || it.pm)) { const hh = +it.h > 0.5 ? +it.h : 2, per = it.shp && Array.isArray(it.shp.P) ? shpPer(it) : 2 * ((+it.w || 0) + (+it.d || 0)); return add('planter_civ', Math.round(per * hh * 10) / 10, x.size, x.n, null, null, x.label); }   /* 492: a built-in planter (shaped or not) = its face all round × height, not a ₹4,000 pot */
     if (['fu', 'pl'].includes((R.items[k] || {}).g)) { const sp = storePrice(it); if (sp != null) return add(k, 1, null, x.n, sp, 'outrr store price', x.label); }   /* 445: each plant / piece by its own name (4 rows all read 'Plants') */
     add(k, x.q, x.size, x.n); });
