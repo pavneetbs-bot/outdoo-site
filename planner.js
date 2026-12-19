@@ -5068,7 +5068,7 @@ function cmOpen(t, v) {
   localStorage.setItem(KEY, JSON.stringify({ v: 1, step: 1, site: v.site, items: v.items || [], su, bsel: (v.setup && v.setup.bsel) || null, ctabs: [], pid: null, pname: v.name || 'Your design', source: 'planner',
     lnk: true, lnkp: !dsg, sh: dsg ? { id: 'cm', role: 'view', owner: cm.d.name || 'LifeWall', lnk: t } : null }));
   open({ reload: true }); S.cm = cm; S._side = cm.side; S._bk = v.booking || null; S._cmUpd = v.updated_at; S._rr = v.renders || null; S._rrPid = 'cm';
-  if (dsg) { Object.assign(S, { vwUpd: v.updated_at, vwTill: v.until, vwEnd: null, vwOwnTh: undefined, vwTheme: null, vw2: false, vwMs: false, vwPts: [], vwEye: null, vwIn: null, sel: null, view: '3d' }); try { eyeOff3(); } catch (e) {} draw(false); }
+  if (dsg) { Object.assign(S, { vwUpd: v.updated_at, vwTill: v.until, vwEnd: null, vwOwnTh: undefined, vwTheme: null, vw2: false, vwMs: false, vwPts: [], vwEye: null, vwIn: null, sel: null, view: '3d', night: true })  /* 587: Flow design links open at night */; try { eyeOff3(); } catch (e) {} draw(false); }
   else { let n3 = 0; const t3 = () => { try { if (S.su && EL && EL.style.display !== 'none' && SUEL) { if (v.theme && (S.su.thm || S.su.theme) !== v.theme) { try { themeApply(v.theme, true); } catch (e) {} }   /* 334: the theme the customer asked the proposal in */
       S.su.done = true; S.su.on = true; S.su.q = SUQ.indexOf('prop'); S.urMin = true; suPaint(); return; } } catch (e) {} if (++n3 < 30) setTimeout(t3, 300); }; setTimeout(t3, 200); }
   if (window.__rshot) { cmCss(); setTimeout(() => { if (!window.__rshotSent) rshotPost(null, 'The proposal did not open'); }, window.__rshotT || 150000); return; }
