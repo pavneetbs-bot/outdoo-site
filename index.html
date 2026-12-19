@@ -3083,7 +3083,7 @@ function vGal(id){ const x=PRODS[id]; if(!x||!x.vg||!window.__galOK||(GAL[id]||[
 const CB_TECH=['base','wall','roof','ceil','door','proj','tiles','info'].map(k=>'/img/cb-tech/'+k+'.jpg?v=1');
 const PG_TECH=['finish','led','footing','fasteners','joint','info'].map(k=>'/img/pg-tech/'+k+'.jpg?v=2');
 function pdThumbs(id){
-  const x=PRODS[id]; if(!x) return; const cl=pdColList(id); let list=(cl||[bigImg(IMGS[x.img],PDW()), ...(GAL[id]||[]), ...vGal(id)]).filter(Boolean).filter((u,i,a)=>a.indexOf(u)===i);
+  const x=PRODS[id]; if(!x) return; let cl=pdColList(id); if(cl){ const h=IMGS[x.img]; if(h&&!(GALC[id]||[]).some(g=>g[0]===h)&&!isDrawImg(h)) cl=[h,...cl.filter(u=>u!==h)]; }   /* 602: the main (background) photo stays first when a colour is picked */ let list=(cl||[bigImg(IMGS[x.img],PDW()), ...(GAL[id]||[]), ...vGal(id)]).filter(Boolean).filter((u,i,a)=>a.indexOf(u)===i);
   { const ph=list.filter(u=>!isDrawImg(u)); if(ph.length&&ph.length<list.length){ const moved=list[0]!==ph[0]; list=ph.concat(list.filter(isDrawImg)); if(moved){ const im=document.getElementById('pdImg'); if(im) im.src=bigImg(list[0],PDW()); } } }   // drawings / exploded views never in front: photos first, drawings last
   if(/^MTO-PG-/.test(id)) list.push(...PG_TECH, '/img/trust/pg-assurance.jpg?v=2');   /* 546 (owner): the same close-ups on every pergola — finish, LED, footing, fasteners, joint, what it is built with */
   if(lpOf(x)) list.push('/img/trust/lp-assurance.jpg');   // 218/222: local nursery, delivered upright, 7-day replacement
