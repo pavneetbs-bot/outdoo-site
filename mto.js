@@ -3825,22 +3825,33 @@
   function dsFit(ov) { if (!ov || innerWidth > 900) return; var mx = dsMax(ov); if (DS_ULH > mx) DS_ULH = mx; ov.style.setProperty('--ulh', DS_ULH + 'dvh'); }
   function czKey() { return 'outrr_cz_' + (S && S.id); }
   function czSave() { if (!S || !S.id || S.lkChild || S.host) return; try { localStorage.setItem(czKey(), JSON.stringify({ t: Date.now(), o: S.o, pgS: S.pgS, pq: S.pq, look: S.look, stg: CU && CU.open ? CU.stg : undefined,
-    did: S.did, dname: S.dname, dstage: S.dstage, wz: S.wz && PRODS[S.id] && PRODS[S.id].cz.unit === 'cabin' && S.cbsInit ? S.wz : undefined })); } catch (e) {} if (!S.dsHold) { try { uTrack(); } catch (e) {} } dsSave(); }
+    did: S.did, drev: S.drev, dname: S.dname, dstage: S.dstage, wz: S.wz && PRODS[S.id] && PRODS[S.id].cz.unit === 'cabin' && S.cbsInit ? S.wz : undefined })); } catch (e) {} if (!S.dsHold) { try { uTrack(); } catch (e) {} } dsSave(); }
   function czLoad() { try { var v = JSON.parse(localStorage.getItem(czKey()) || 'null'); if (!v || !v.o || Date.now() - v.t > 14 * 864e5) return;
-    Object.keys(v.o).forEach(function (k) { if (v.o[k] != null && v.o[k] !== '') S.o[k] = v.o[k]; }); if (v.pgS) S.pgS = v.pgS; if (v.pq != null) S.pq = v.pq; if (v.look) S.look = v.look; if (v.stg != null) S.czStg = v.stg; if (v.did) { S.did = v.did; S.dname = v.dname; S.dstage = v.dstage; } else if (v.dname) S.dname = v.dname; if (v.wz && v.o.layout) { S.wz = v.wz; S.cbsInit = true; } } catch (e) {} }
+    Object.keys(v.o).forEach(function (k) { if (v.o[k] != null && v.o[k] !== '') S.o[k] = v.o[k]; }); if (v.pgS) S.pgS = v.pgS; if (v.pq != null) S.pq = v.pq; if (v.look) S.look = v.look; if (v.stg != null) S.czStg = v.stg; if (v.did) { S.did = v.did; S.drev = v.drev; S.dname = v.dname; S.dstage = v.dstage; } else if (v.dname) S.dname = v.dname; if (v.wz && v.o.layout) { S.wz = v.wz; S.cbsInit = true; } } catch (e) {} }
   // 246 (owner): My designs in every customiser, like the planner's plans — saved while you customise (design_save, one file per
   // design, updated in place), switch / rename / duplicate / delete from the name button, stages Conceptualisation → Proposal →
   // Transformation set by the database (proposal page / paid order). Signed out: kept on the device only (298).
-  var DSV = { t: null, key: '', list: null };
+  var DSV = { t: null, key: '', list: null, err: null, stale: null };
   var STG3 = [['concept', 'Conceptualisation'], ['proposal', 'Proposal'], ['transformation', 'Transformation']];
   function dsOn() { return !!(S && S.id && PRODS[S.id] && PRODS[S.id].cz && ((typeof P3 !== 'undefined' && P3.open) || CU.open || S.studio)); }
   function dsIn() { if (window.ASSIST && window.ASSIST.token) return true;   /* 283: team mode saves on the lead / Team library */ try { return !!(window.acToken && localStorage.getItem('outrr_session')); } catch (e) { return false; } }
   function dsSave(now) {
-    if (!dsOn() || !dsIn() || S.dsHold || S.lkChild || (S.dsBlock === S.id && !S.did)) return;   /* 299: a Complete the look piece being set up is not a design of its own */ var b; try { b = propBody(); } catch (e) { return; } delete b._q; var typed = !S.did && S.dname ? S.dname : ''; if (typed) b.name = typed;   /* 395: the name typed for a new design */
+    if (!dsOn() || !dsIn() || S.dsHold || S.lkChild || (S.dsBlock === S.id && !S.did) || (DSV.stale && DSV.stale.did === S.did)) return;   /* 395: stale = wait for the person's choice */   /* 299: a Complete the look piece being set up is not a design of its own */ var b; try { b = propBody(); } catch (e) { return; } delete b._q; var typed = !S.did && S.dname ? S.dname : ''; if (typed) b.name = typed;   /* 395: the name typed for a new design */ if (S.did && S.drev != null) b.rev = S.drev; if (now === 'force') b.force = true;
     var key = JSON.stringify([S.id, S.did || '', b.cfg, b.name]); if (key === DSV.key && !now) return; clearTimeout(DSV.t);
-    DSV.t = setTimeout(async function () { var id0 = S && S.id; try { var r = await authRpc('design_save', { p_id: S.did || null, p: b });
-      if (r && r.id && S && S.id === id0) { DSV.key = key; var nw = !S.did; S.did = r.id; S.dname = r.name; S.dstage = r.stage || S.dstage || 'concept'; DSV.list = null; czSaveQuiet(); dsHead(); if (nw && typed) { authRpc('design_rename', { p_id: r.id, p_name: typed }).catch(function () {}); S.dname = typed; dsHead(); } if (nw) toast('Saved to My designs'); } } catch (e) {} }, now ? 0 : 2200);
+    DSV.t = setTimeout(async function () { var id0 = S && S.id, did0 = S.did; DSV.err = null; try { var r = await authRpc('design_save', { p_id: S.did || null, p: b });
+      if (!r && DSV.err && /^STALE\|/.test(DSV.err) && S && S.id === id0 && S.did === did0) { var q = DSV.err.split('|'); DSV.stale = { did: did0, by: q[1] || 'Someone', at: q[2] || '' }; dsStaleBox(); return; }
+      if (r && r.id && S && S.id === id0) { DSV.key = key; var nw = !S.did; S.did = r.id; if (r.rev != null) S.drev = r.rev; if (DSV.stale) { DSV.stale = null; dsStaleBox(); } S.dname = r.name; S.dstage = r.stage || S.dstage || 'concept'; DSV.list = null; czSaveQuiet(); dsHead(); if (nw && typed) { authRpc('design_rename', { p_id: r.id, p_name: typed }).catch(function () {}); S.dname = typed; dsHead(); } if (nw) toast('Saved to My designs'); } } catch (e) {} }, now ? 0 : 2200);
   }
+  // 395 (owner): an older copy of a design (another tab / device / person) is never saved over a newer one — the person chooses
+  function dsStaleBox() { var el = document.getElementById('dsStale'), st = DSV.stale; if (!st || !S || st.did !== S.did) { if (el) el.remove(); return; }
+    if (!el) { el = document.createElement('div'); el.id = 'dsStale'; el.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(20,18,16,.55);display:flex;align-items:center;justify-content:center;padding:18px'; document.body.appendChild(el);
+      el.addEventListener('click', async function (e) { var b = e.target.closest('[data-dsst]'); if (!b) return; var k = b.getAttribute('data-dsst');
+        if (k === 'load') { b.disabled = true; b.textContent = 'Loading…'; var did = S.did, row = null;
+          try { if (window.ASSIST && window.ASSIST.token && window._supaRpc) row = await window._supaRpc('sales_design_get', { p_token: window.ASSIST.token, p_id: did }); else row = arr(await authRpc('my_proposals', {})).filter(function (x) { return x.id === did; })[0]; } catch (x) {}
+          if (!row || !row.cfg) { b.disabled = false; b.textContent = 'Load the latest version'; return toast('Could not load it — check your internet and try again'); }
+          DSV.stale = null; dsStaleBox(); dsApply(row); dsRedraw(); toast('Loaded the latest version'); return; }
+        if (k === 'keep') { if (!confirm('Replace the saved version with what you see here? ' + st.by + '’s changes will be replaced (they stay in the design history).')) return; DSV.stale = null; dsStaleBox(); DSV.key = ''; dsSave('force'); toast('Saving your version…'); } }); }
+    el.innerHTML = '<div style="background:#fff;border-radius:16px;max-width:430px;width:100%;padding:22px 22px 18px;font:14px/1.5 Inter,system-ui,sans-serif;color:#2E2E2E;box-shadow:0 20px 60px rgba(0,0,0,.3)"><div style="font-weight:700;font-size:17px;margin-bottom:6px">A newer version of this design is saved</div><div style="color:#555;margin-bottom:16px">' + esc(st.by) + ' saved changes' + (st.at ? ' at ' + esc(st.at) : '') + '. What you see here is an older copy, so it was not saved.</div><button type="button" data-dsst="load" style="width:100%;padding:12px;border:0;border-radius:10px;background:#C26445;color:#fff;font-weight:600;font-size:15px;cursor:pointer;margin-bottom:8px">Load the latest version</button><button type="button" data-dsst="keep" style="width:100%;padding:11px;border:1px solid #ccc;border-radius:10px;background:#fff;color:#2E2E2E;font-size:14px;cursor:pointer">Keep mine — replace their version</button></div>'; }
   // 269 (owner): undo / redo in every customiser + every change logged (design_log → admin History, CRM lead, My designs → History)
   var UH = { k: '', u: [], r: [], last: null, lb: null, at: 0, q: [], t: null, rest: false };
   var USESS = Math.random().toString(36).slice(2, 10);
@@ -3884,10 +3895,10 @@
     Object.keys(c).forEach(function (k) { if (k[0] === '_' || c[k] === undefined) return; S.o[k] = k === 'addons' ? arr(c[k]).slice() : k === 'groups' ? Object.assign({}, c[k]) : k === 'layout' ? JSON.parse(JSON.stringify(c[k])) : c[k]; });
     if (c._wz) { S.wz = JSON.parse(JSON.stringify(c._wz)); S.cbsInit = true; } S.look = arr(c._look).slice();
     if (/^\d{6}$/.test(r.pincode || '')) S.o.pin = r.pincode;
-    S.did = r.id; S.dname = r.name; S.dstage = r.stage || 'proposal'; S.pgS = 'size'; S.pq = 0; CU.stg = 0; S.czStg = 0;
+    S.did = r.id; S.drev = r.rev != null ? r.rev : null; if (DSV.stale && DSV.stale.did === r.id) { DSV.stale = null; dsStaleBox(); } S.dname = r.name; S.dstage = r.stage || 'proposal'; S.pgS = 'size'; S.pq = 0; CU.stg = 0; S.czStg = 0;
     S.dsHold = false; czSaveQuiet(); try { var b = propBody(); DSV.key = JSON.stringify([S.id, S.did, b.cfg, b.name]); } catch (e) { DSV.key = ''; }
   }
-  function dsNew() { if (!S.o0) return; S.dsHold = true; S.o = JSON.parse(JSON.stringify(S.o0)); S.look = []; S.did = null; S.dname = ''; S.dstage = 'concept'; S.pgS = 'size'; S.pq = 0; CU.stg = 0; S.czStg = 0;
+  function dsNew() { if (!S.o0) return; S.dsHold = true; S.o = JSON.parse(JSON.stringify(S.o0)); S.look = []; S.did = null; S.drev = null; S.dname = ''; S.dstage = 'concept'; S.pgS = 'size'; S.pq = 0; CU.stg = 0; S.czStg = 0;
     var m9 = PRODS[S.id].cz; if (m9.unit === 'cabin') { S.cbsInit = false; if (m9.cabin && m9.cabin.layout) { S.o.layout = cbClone(m9.cabin.layout); cbDefaults(m9.cabin, S.o.layout); S.o.material = ''; S.sel = { side: 'front', i: 0 }; S.psel = null; S.wz = wzRead(m9.cabin, S.o.layout); S.wz.step = 0; S.wz.adv = false; } } S.dsHold = false; DSV.key = ''; }   /* 395: a new cabin design starts from the design's layout (S.o0 has none) */
   async function dsList(force) { if (DSV.list && !force) return DSV.list; var r = await authRpc('my_proposals', {}); DSV.list = Array.isArray(r) ? r : []; return DSV.list; }
   function dsAgo(t) { var m = Math.round((Date.now() - new Date(t)) / 6e4); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }); }
@@ -5560,7 +5571,7 @@
     var btn = document.querySelector('#ppCta [data-pp="book"]'); if (btn) { btn.disabled = true; btn.textContent = 'Opening the booking page…'; }
     try {
       var b = propBody(); delete b._q;
-      if (!S.did) { var b0 = Object.assign({}, b); delete b0.pin; var r0 = await authRpc('design_save', { p_id: null, p: b0 }); if (r0 && r0.id) { S.did = r0.id; S.dname = r0.name; } }
+      if (!S.did) { var b0 = Object.assign({}, b); delete b0.pin; var r0 = await authRpc('design_save', { p_id: null, p: b0 }); if (r0 && r0.id) { S.did = r0.id; S.drev = r0.rev; S.dname = r0.name; } }
       if (!S.did) throw new Error('Could not save your design — please try again');
       b.design_id = S.did; await authRpc('proposal_save', { p: b });
       var ups = Object.keys(S.upOn || {}).map(function (k) { return S.upOn[k].lb; });
@@ -5636,13 +5647,13 @@
     var at = window.ASSIST && window.ASSIST.token, A = window.OUTRR_SUPA || {};
     if (at && TMR[fn]) { var m = TMR[fn](args || {}); m[1].p_token = at;
       var rr = await fetch(A.url + '/rest/v1/rpc/' + m[0], { method: 'POST', headers: { apikey: A.anon, Authorization: 'Bearer ' + A.anon, 'Content-Type': 'application/json' }, body: JSON.stringify(m[1]) });
-      if (!rr.ok) { try { var er = await rr.json(); if (er && er.message && window.toast) toast(er.message); } catch (e) {} return null; }
+      if (!rr.ok) { try { var er = await rr.json(); if (er && er.message) { DSV.err = er.message; if (!/^STALE\|/.test(er.message) && window.toast) toast(er.message); } } catch (e) {} return null; }
       var tx = await rr.text(), v = tx ? JSON.parse(tx) : true; if (fn === 'proposal_save' && v && v.id) v.no = v.no || ''; return v; }
     if (at && /^(design_rename|design_duplicate|proposal_delete|plan_duplicate|plan_delete|plan_rename)$/.test(fn)) { if (window.toast) toast('In team mode, rename / copy / delete from the admin Design studio'); return null; }
     var t = window.acToken && await window.acToken(); if (!t) return null;
     if ((fn === 'design_save' || fn === 'proposal_save') && args && args.p && window.outrrDev) args = Object.assign({}, args, { p: Object.assign({}, args.p, { dev: window.outrrDev() }) });   /* 287 */
     var r = await fetch(A.url + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: A.anon, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify(args || {}) });
-    if (!r.ok) { try { var er2 = await r.json(); if (er2 && er2.message) { if (window.outrrLimit && window.outrrLimit(er2.message)) { if (S && (fn === 'design_save' || fn === 'proposal_save')) S.dsBlock = S.id; } else if (/order|already|exist|Not found/i.test(er2.message) && window.toast && /delete|restore/.test(fn)) toast(er2.message); } } catch (e) {} return null; }   /* 287: one project per account → the box; delete refused (order) → said */
+    if (!r.ok) { try { var er2 = await r.json(); if (er2 && er2.message) { DSV.err = er2.message; if (window.outrrLimit && window.outrrLimit(er2.message)) { if (S && (fn === 'design_save' || fn === 'proposal_save')) S.dsBlock = S.id; } else if (/order|already|exist|Not found/i.test(er2.message) && window.toast && /delete|restore/.test(fn)) toast(er2.message); } } catch (e) {} return null; }   /* 287: one project per account → the box; delete refused (order) → said */
     return r.text().then(function (x) { return x ? JSON.parse(x) : true; });   // 242: void functions (plan_delete) answer with no body
   }
   var propT = null;
@@ -5651,7 +5662,7 @@
     var key = S.id + JSON.stringify(cfgOf(S.o)) + JSON.stringify(lookSave()) + (S.o.pin || '') + JSON.stringify(extra || {}); if (key === S.propKey) return;
     propT = setTimeout(async function () { try {
       var b = propBody(), q = b._q; delete b._q;
-      if (!S.did && dsIn()) { var b0 = Object.assign({}, b); delete b0.pin; var r0 = await authRpc('design_save', { p_id: null, p: b0 }); if (r0 && r0.id) { S.did = r0.id; S.dname = r0.name; } }
+      if (!S.did && dsIn()) { var b0 = Object.assign({}, b); delete b0.pin; var r0 = await authRpc('design_save', { p_id: null, p: b0 }); if (r0 && r0.id) { S.did = r0.id; S.drev = r0.rev; S.dname = r0.name; } }
       b.design_id = S.did || null;   // 246: the saved design moves to stage Proposal
       var r = await authRpc('proposal_save', { p: Object.assign(b, extra || {}) });
       S.propKey = key; if (r && r.stage) { S.dstage = r.stage; czSave(); } if (r && r.no) { S.propNo = r.no; S.propMail = r.email || ''; propCta(q, true); }
