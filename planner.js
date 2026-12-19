@@ -89,7 +89,7 @@ let S = null, EL = null, QUIET = false;
 function fresh() { const t = { kind: 'terrace', plot: '200', pw: 30, pd: 60, par: 3, corner: '', high: {}, tanks: true, blocks: [] }; defBlocks(t); return { v: 1, step: 0, site: t, items: [], sel: null, view: '3d' }; }
 function defBlocks(t) { t.blocks = []; const sm = t.pw <= 25; addBlock(t, 'mumty', sm ? 8 : 10, sm ? 16 : 18, 'left'); const m = t.blocks[0]; if (m) addBlock(t, 'lift', 6, 6, 'left', [PAR, Math.max(PAR, m.z - 6)]); addBlock(t, 'shaft', 3, 4, 'right'); }
 function load() { try { const v = JSON.parse(localStorage.getItem(KEY) || 'null'); if (v && v.v === 1 && v.site) return Object.assign({ sel: null, view: '3d', step: 0 }, v); } catch (e) {} return fresh(); }
-function save() { if (QUIET || tabRo) return; if (S.su && S.su.q != null) { S.su.qn = SUQ[S.su.q]; S.su._q7 = 1; } try { gTrack(); } catch (e) {} try { localStorage.setItem(KEY, JSON.stringify({ v: 1, step: S.step, site: S.site, items: S.items, su: S.su || null, bsel: S.bsel || null, pid: S.pid || null, pname: S.pname || '', source: S.source || '', ctabs: S.ctabs || [], sh: S.sh || null, link: S.link || null, lnk: S.lnk || null, lnkp: S.lnkp || null })); } catch (e) {} if (S.dirty !== false) { unsKeep(); cloudSoon(); } }
+function save() { if (QUIET || tabRo) return; if (S.su && S.su.q != null) { S.su.qn = SUQ[S.su.q]; S.su._q7 = 1; } try { gTrack(); } catch (e) {} try { localStorage.setItem(KEY, JSON.stringify({ v: 1, step: S.step, site: S.site, items: S.items, su: S.su || null, bsel: S.bsel || null, pid: S.pid || null, pname: S.pname || '', source: S.source || '', ctabs: S.ctabs || [], sh: S.sh || null, link: S.link || null, lnk: S.lnk || null, lnkp: S.lnkp || null, rev: S.rev == null ? null : S.rev })); } catch (e) {} if (S.dirty !== false) { unsKeep(); cloudSoon(); } }
 /* 454 (MS NIKKI): a save the server refused (someone else held the plan) was lost without a word — keep an unsaved copy on this device until a save goes through, and offer it back on the next open */
 const UNS = id => 'outrr_unsaved_' + id, unsId = () => S && ((S.sh && S.sh.id) || S.pid);
 function unsKeep() { const id = unsId(); if (!id || vwOn()) return; try { localStorage.setItem(UNS(id), JSON.stringify({ at: Date.now(), site: S.site, items: S.items, su: S.su || null, bsel: S.bsel || null, base: S._sync || null })); } catch (e) {} }
@@ -119,7 +119,7 @@ async function anonRpc(fn, args) {
 const signedIn = () => { try { return !!localStorage.getItem('outrr_session'); } catch (e) { return false; } };
 const pinNow = () => { try { return (JSON.parse(localStorage.getItem('outrr_addr') || '{}').pincode) || ''; } catch (e) { return ''; } };
 let cloudT = null, cloudBusy = false;
-function cloudSoon(extra) { if (!S || S.cm || S.ro || tabRo || S.lnk || (S.limBlock && !S.pid) || (S.sh && S.sh.role !== 'edit') || (!assistTok() && (!signedIn() || !priceOk()))) return; clearTimeout(cloudT); cloudT = setTimeout(() => cloudSave(extra), extra ? 0 : 3000); }
+function cloudSoon(extra) { if (!S || S.cm || S.ro || S.stale || tabRo || S.lnk || (S.limBlock && !S.pid) || (S.sh && S.sh.role !== 'edit') || (!assistTok() && (!signedIn() || !priceOk()))) return; clearTimeout(cloudT); cloudT = setTimeout(() => cloudSave(extra), extra ? 0 : 3000); }
 async function cloudSave(extra) {
   if (cloudBusy || !S) return; cloudBusy = true;
   try {
@@ -128,9 +128,10 @@ async function cloudSave(extra) {
       setup: { su: S.su || null, bsel: S.bsel || null, ctabs: S.ctabs || [] }, est: Math.round(est || 0), pincode: pinNow(), device: innerWidth < 760 ? 'mobile' : 'desktop', dev: window.outrrDev ? window.outrrDev() : '', source: S.source || 'planner' }, extra || {});   /* 287: device id for the one-project rule */
     if (S.ro || (S.sh && S.sh.role !== 'edit')) return;   // 224: view only / someone else is editing
     if (S.sh) { pl.id = S.sh.id; delete pl.name; }
+    if (pl.id && typeof S.rev === 'number') pl.rev = S.rev;   /* 394: the server refuses it when a newer save is there */
     const r = assistTok() ? await anonRpc('sales_plan_save', { p_token: assistTok(), p: pl }) : S.sh ? await rpc('shared_plan_save', { p: pl }) : await rpc('plan_save', { p: pl });
-    if (r && r.id) { S._sync = jst({ site: pl.site, items: pl.items }); S.pid = r.id; if (!S.sh) S.pname = r.name; S.saveErr = ''; S.savedAt = Date.now(); S.dirty = false; save(); S.dirty = true; if (jst({ site: S.site, items: S.items }) === S._sync) unsDrop(); paintSaved(); roBan(); if (first) ev('plan_save', {});  markProp(); propTot(S._E); }
-  } catch (e) { S.saveErr = String(e.message || e); if (window.outrrLimit && window.outrrLimit(S.saveErr)) S.limBlock = true, S.saveErr = 'Not saved — ' + window.outrrLimitText(S.saveErr) + ' Kept on this device.'; const m = /^(.+) is editing this plan right now/.exec(S.saveErr); if (m) { S.ro = m[1]; lockAct = Date.now(); } unsKeep(); paintSaved(); roBan(); } finally { cloudBusy = false; }
+    if (r && r.id) { S._sync = jst({ site: pl.site, items: pl.items }); S.pid = r.id; if (typeof r.rev === 'number') S.rev = r.rev; S.stale = null; staleBox(); if (!S.sh) S.pname = r.name; S.saveErr = ''; S.savedAt = Date.now(); S.dirty = false; save(); S.dirty = true; if (jst({ site: S.site, items: S.items }) === S._sync) unsDrop(); paintSaved(); roBan(); if (first) ev('plan_save', {});  markProp(); propTot(S._E); }
+  } catch (e) { S.saveErr = String(e.message || e); const st = /STALE\|([^|]*)\|(.*)/.exec(S.saveErr); if (st) { S.stale = { by: st[1], at: st[2] }; S.saveErr = ''; clearTimeout(cloudT); unsKeep(); staleBox(); return; } if (window.outrrLimit && window.outrrLimit(S.saveErr)) S.limBlock = true, S.saveErr = 'Not saved — ' + window.outrrLimitText(S.saveErr) + ' Kept on this device.'; const m = /^(.+) is editing this plan right now/.exec(S.saveErr); if (m) { S.ro = m[1]; lockAct = Date.now(); } unsKeep(); paintSaved(); roBan(); } finally { cloudBusy = false; }
 }
 /* 310: the proposal's Premium total goes to the database — the lead moves to the CRM that fits (outrr under ₹10 lakh, LifeWall above),
    and the brand of this proposal follows the lead's side (5% buffer once decided), so the page and the CRM never disagree */
@@ -5245,7 +5246,7 @@ function doneOpen(su, items) { if (su && !su.done && suReached(su, items)) su.do
 async function openSaved(id, sales) {   // My account → Saved plans → Open; CRM → lead → Plans (Sales mode)
   try { const v = sales ? await anonRpc('sales_plan_get', { p_token: assistTok(), p_id: id }) : await rpc('plan_get', { p_id: id }); if (!v) throw new Error('Plan not found'); const u0 = unsGet(v);
     const ro = !!(sales && window.ASSIST && window.ASSIST.rights && window.ASSIST.rights.ro); const pq0 = v.prop_gate === false;   /* 289: View in the admin = a view-only team pass */
-    localStorage.setItem(KEY, JSON.stringify({ v: 1, step: v.step || 1, site: v.site, items: v.items || [], ...(x => ({ su: doneOpen(x.su, v.items), bsel: x.bsel || null, ctabs: x.ctabs || [] }))(setupFor(v)), pid: v.id, pname: v.name, source: v.source, sh: ro ? { id: v.id, role: 'view', owner: 'View only · team mode' } : null }));
+    localStorage.setItem(KEY, JSON.stringify({ v: 1, step: v.step || 1, site: v.site, items: v.items || [], ...(x => ({ su: doneOpen(x.su, v.items), bsel: x.bsel || null, ctabs: x.ctabs || [] }))(setupFor(v)), pid: v.id, rev: v.rev, pname: v.name, source: v.source, sh: ro ? { id: v.id, role: 'view', owner: 'View only · team mode' } : null }));
     open({ reload: true }); S._preqOk = pq0; S._sync = jst({ site: v.site, items: v.items || [] }); if (ro) { Object.assign(S, { vwUpd: v.updated_at, vwTill: null, vwEnd: null, vwOwnTh: undefined, vwTheme: null, vw2: false, vwMs: false, vwPts: [], vwEye: null, vwIn: null, sel: null, view: '3d' }); try { eyeOff3(); } catch (e) {} draw(false); return; } if (!sales) lockGo(true); unsOffer(v, u0);
   } catch (e) { alert(e.message || 'Could not open the plan'); }
 }
@@ -5254,7 +5255,7 @@ async function openShared(id) {
   try { const v = await rpc('shared_plan_get', { p_id: id }); if (!v) throw new Error('Plan not found');
     if (v.clink && v.what) { location.assign('/?p=' + v.clink); return; }   /* 312: a share from the LifeWall team opens through its link */
     if (v.role === 'owner') return openSaved(id); const u0 = unsGet(v);
-    localStorage.setItem(KEY, JSON.stringify({ v: 1, step: v.step || 1, site: v.site, items: v.items || [], ...(x => ({ su: doneOpen(x.su, v.items), bsel: x.bsel || null, ctabs: x.ctabs || [] }))(setupFor(v)), pid: v.id, pname: v.name, source: v.source, sh: { id: v.id, role: v.role, owner: v.owner } }));
+    localStorage.setItem(KEY, JSON.stringify({ v: 1, step: v.step || 1, site: v.site, items: v.items || [], ...(x => ({ su: doneOpen(x.su, v.items), bsel: x.bsel || null, ctabs: x.ctabs || [] }))(setupFor(v)), pid: v.id, rev: v.rev, pname: v.name, source: v.source, sh: { id: v.id, role: v.role, owner: v.owner } }));
     open({ reload: true }); S._sync = jst({ site: v.site, items: v.items || [] }); if (v.role === 'view') { Object.assign(S, { vwUpd: v.updated_at, vwTill: v.expires_at, vwEnd: null, vwOwnTh: undefined, vwTheme: null, vw2: false, vwMs: false, vwPts: [], vwEye: null, vwIn: null, sel: null, view: '3d' }); try { eyeOff3(); } catch (e) {} draw(false); } S.ro = v.role === 'edit' && v.editing ? v.editing : null; paintSaved(); if (v.role === 'edit') { lockGo(true); unsOffer(v, u0); }
   } catch (e) { alert(e.message || 'Could not open the plan'); }
 }
@@ -5262,14 +5263,29 @@ let lockT = null, lockId = null;
 /* 430 (Daksh: same plan in 2 tabs of one browser — one showed it, the other not, and an old tab's autosave wrote over the new one): the plan lock is per account, so tabs didn't see each other. Now the newest tab with a plan wins; any other tab with the same plan stops saving and says so, 'Use it here' loads the saved plan again and takes it over */
 const TABID = Math.random().toString(36).slice(2); let tabRo = false, tabBC = null;
 try { tabBC = new BroadcastChannel('outrr_plan_tab'); tabBC.onmessage = e => { const m = e.data || {}; if (m.tab === TABID || !S || !m.pid) return; const my = (S.sh && S.sh.id) || S.pid;
-  if (m.t === 'open' && my === m.pid && !(S.sh && S.sh.role === 'view') && EL && EL.style.display !== 'none') { tabRo = true; clearTimeout(cloudT); tabBan(); }
+  if (m.t === 'open' && my === m.pid && !(S.sh && S.sh.role === 'view') && EL && EL.style.display !== 'none') { tabRo = true; clearTimeout(cloudT); try { unsKeep(); } catch (e) {} tabBan(); }
   if (m.t === 'ask' && my === m.pid && EL && EL.style.display !== 'none' && !tabRo) tabBC.postMessage({ t: 'open', pid: my, tab: TABID }); }; } catch (e) {}
 function tabClaim() { const my = S && ((S.sh && S.sh.id) || S.pid); if (!my || !tabBC) return; tabRo = false; tabBan(); try { tabBC.postMessage({ t: 'open', pid: my, tab: TABID }); } catch (e) {} }
+/* 394 (MS NIKKI: Parul kept working in a tab that had gone read-only — a small banner she didn't see): a read-only tab is covered by a notice; 'Use it here' keeps THIS tab's design and saves it (the server still refuses it if someone saved after this tab loaded) */
+const OVL = 'position:fixed;inset:0;z-index:2147483000;background:rgba(20,18,16,.62);display:flex;align-items:center;justify-content:center;padding:16px;font:14px/1.45 Inter,system-ui,sans-serif',
+  CARD = 'background:#fff;color:#2E2E2E;border-radius:16px;max-width:440px;width:100%;padding:22px 22px 18px;box-shadow:0 18px 60px rgba(0,0,0,.35)',
+  BTN = (bg, fg) => 'display:block;width:100%;margin-top:10px;background:' + bg + ';color:' + fg + ';border:' + (bg === '#fff' ? '1px solid #D6D2C7' : '0') + ';border-radius:10px;padding:11px 14px;font:600 14px Inter,system-ui,sans-serif;cursor:pointer';
 function tabBan() { let d = document.getElementById('plTabBan'); if (!tabRo) { if (d) d.remove(); return; }
-  if (!d) { d = document.createElement('div'); d.id = 'plTabBan'; d.style.cssText = 'position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:2147483000;background:#2E2E2E;color:#fff;border-radius:12px;padding:10px 14px;font:500 13px Inter,system-ui,sans-serif;display:flex;gap:10px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:92vw';
-    d.innerHTML = '<span>This plan is open in another tab — changes here are not saved.</span><button type="button" style="background:#C26445;color:#fff;border:0;border-radius:8px;padding:6px 10px;font:600 13px Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap">Use it here</button>';
-    d.querySelector('button').onclick = () => { const sh = S && S.sh, id = S && ((sh && sh.id) || S.pid); tabRo = false; tabBan(); if (!id || !signedIn()) return tabClaim(); (sh && sh.role !== 'owner' ? openShared(id) : openSaved(id)).then(tabClaim); };
+  if (!d) { d = document.createElement('div'); d.id = 'plTabBan'; d.style.cssText = OVL;
+    d.innerHTML = '<div style="' + CARD + '"><div style="font:700 18px Inter,system-ui,sans-serif;margin-bottom:6px">This plan is open in another tab</div><div>Changes you make in <b>this</b> tab are <b>not being saved</b> right now. Work in one tab only.</div>'
+      + '<button type="button" data-t="use" style="' + BTN('#BE5633', '#fff') + '">Use this tab — save what I see here</button><div style="font-size:12px;color:#6B675F;margin-top:8px">The other tab then stops saving. If someone saved a newer version meanwhile, you will be asked first.</div></div>';
+    d.querySelector('[data-t=use]').onclick = () => { tabRo = false; tabBan(); tabClaim(); if (!S) return; S.dirty = true; save(); if (unsId()) cloudSave(); };
     document.body.appendChild(d); } }
+/* 394: a newer save is on the server than the one this screen loaded — ask, never write over it silently */
+function staleBox() { let d = document.getElementById('plStale'); if (!S || !S.stale || (EL && EL.style.display === 'none')) { if (d) d.remove(); return; }
+  if (!d) { d = document.createElement('div'); d.id = 'plStale'; d.style.cssText = OVL; document.body.appendChild(d); }
+  const st = S.stale; d.innerHTML = '<div style="' + CARD + '"><div style="font:700 18px Inter,system-ui,sans-serif;margin-bottom:6px">A newer version of this plan is saved</div><div><b></b> saved changes at <span></span>. This screen has an older copy, so it was <b>not saved</b>.</div>'
+    + '<button type="button" data-t="load" style="' + BTN('#BE5633', '#fff') + '">Load the latest version</button><div style="font-size:12px;color:#6B675F;margin-top:4px">Your changes on this screen will be replaced.</div>'
+    + '<button type="button" data-t="mine" style="' + BTN('#fff', '#9B2C22') + '">Keep mine — replace their version</button><div style="font-size:12px;color:#6B675F;margin-top:4px">Their changes after this screen loaded will be lost (they stay in the plan history).</div></div>';
+  d.querySelector('b').textContent = st.by || 'Someone'; d.querySelector('span').textContent = st.at || '';
+  d.querySelector('[data-t=load]').onclick = async () => { const sh = S.sh, id = unsId(); S.stale = null; staleBox(); if (!id) return; unsDrop(id);
+    await (assistTok() ? openSaved(id, true) : sh && sh.role !== 'owner' ? openShared(id) : openSaved(id)); try { suToast('Loaded the latest version'); } catch (e) {} };
+  d.querySelector('[data-t=mine]').onclick = () => { if (!confirm('Replace the newer version with what is on this screen?')) return; S.stale = null; staleBox(); cloudSave({ force: true }); }; }
 window.outrrTabRo = () => tabRo;   // for tests
 function lockGo(take) {   // hold the edit lock while the plan is open (renewed every minute; it lapses after 2 minutes)
   clearInterval(lockT); lockT = null;
