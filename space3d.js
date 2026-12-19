@@ -5,9 +5,9 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline, inDress, IN_OF, sharedMat } from './cabin3d.js?v=414';
-import { pergolaModel } from './pergola3d.js?v=383';
-import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick, snappy, panOne, eveOn, eveOff, eveSky as eveSky3, EVE_SUN, skDraw } from './real3d.js?v=6';
+import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline, inDress, IN_OF, sharedMat } from './cabin3d.js?v=415';
+import { pergolaModel } from './pergola3d.js?v=384';
+import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick, snappy, panOne, eveOn, eveOff, eveSky as eveSky3, EVE_SUN, skDraw } from './real3d.js?v=7';
 import { outline, sofaLayout } from './plan2d.js?v=78';
 import { plantModel, SWAY } from './plants3d.js?v=5';
 import { layCanvas, layPeriod, layRot, SPECS as LSPEC } from './floorlay.js?v=13';
@@ -19,11 +19,11 @@ import { acStudio, acSpec } from './ac3d.js?v=6';   // 309
 import { scStudio, scSpec, scModel } from './sculpt3d.js?v=4';   // 309b
 import { furnStudio, furnSpec, furnModel } from './furn3d.js?v=6';   // 310
 import { graffitiStudio, graffitiSpec, vgStudio, vgSpec, deckStudio, deckSpec } from './misc3d.js?v=6';   // 309
-import { barStudio, barSpec, barModel } from './bar3d.js?v=42';   // 295: the bar studio
+import { barStudio, barSpec, barModel } from './bar3d.js?v=43';   // 295: the bar studio
 import { fwStudio, fwModel, fwPicks } from './fw3d.js?v=7';
 import { rtsHas, rtsModel, lampShade } from './rts3d.js?v=3';   // 311: fire pits / BBQ / cane lights
 import { benchStudio, benchModel, benchCode } from './bench3d.js?v=4';
-import { fseatStudio, fseatModel, fseatSpec } from './fseat3d.js?v=6';   // 417: built-in fixed seating (MTO-BN-FS)   // 307: the bench studio + bench models for Complete the look   // 296: the feature wall studio   // 295: the bar studio
+import { fseatStudio, fseatModel, fseatSpec } from './fseat3d.js?v=7';   // 417: built-in fixed seating (MTO-BN-FS)   // 307: the bench studio + bench models for Complete the look   // 296: the feature wall studio   // 295: the bar studio
 const LAYK = k => !!LSPEC[k];
 
 let R = null, HANDLER = null;
@@ -2268,7 +2268,7 @@ function finTex(k) { if (TEX[k]) return TEX[k]; const cv = document.createElemen
     x.beginPath(); x.moveTo(c, c - r); x.quadraticCurveTo(c + 60, c - 60, c + r, c); x.quadraticCurveTo(c + 60, c + 60, c, c + r); x.quadraticCurveTo(c - 60, c + 60, c - r, c); x.quadraticCurveTo(c - 60, c - 60, c, c - r); x.fill();
     x.globalAlpha = 1; x.fillStyle = '#F3EEE6'; x.beginPath(); x.arc(c, c, 26, 0, 7); x.fill(); x.strokeStyle = '#C9C1B4'; x.lineWidth = 3; x.strokeRect(0, 0, 256, 256); }
   else { x.fillStyle = '#D9D3C8'; x.fillRect(0, 0, 256, 256); for (let i = 0; i < 260; i++) { x.fillStyle = ['#B8B0A3', '#A9A194', '#C7BFB2', '#9E968A'][i % 4]; x.beginPath(); x.ellipse(Math.random() * 256, Math.random() * 256, 6 + Math.random() * 7, 5 + Math.random() * 5, Math.random() * 3, 0, 7); x.fill(); } }
-  const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return (TEX[k] = t); }
+  const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; if (k === 'turf') t.userData.grass = 1;   /* 593: grass stays green in the 3D Sketch */ return (TEX[k] = t); }
 // 241: pebbles only round the deck and in front of the feature wall (not the whole parapet)
 const PEB_SKIP = new Set(['deck', 'turf', 'pathway', 'pergola', 'planter', 'lights', 'stool', 'chair', 'umbrella']);
 function pOpenSide(t, items, r, c) { const E = 0.75, pw = +t.pw, pd = +t.pd; if (c[2] * c[3] < r[2] * r[3] * 0.6) return false;   // mostly clipped = against the parapet
