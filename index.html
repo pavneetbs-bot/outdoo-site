@@ -2896,6 +2896,7 @@ function showView(v){
   ['home','store','plp','pdp','cart','checkout','account'].forEach(x=>{const el=document.getElementById(x); if(el) el.style.display = x===v?'block':'none';});
   try{ const f=document.querySelector('body>footer'), cur=document.getElementById(v); if(f){ f.style.display = v==='checkout'?'none':''; if(cur&&cur.parentNode===f.parentNode&&cur.nextElementSibling!==f) cur.insertAdjacentElement('afterend', f); } }catch(e){}   // the footer always sits under the page shown (sign-in, account…)
   document.body.classList.toggle('pdp-open', v==='pdp');
+  try{ if(v!=='pdp'){ const T0='outrr — Every Outdoor Possibility | Outdoor Furniture, Lighting & Decor Online', ct=document.getElementById('colTitle'), nm={cart:'Your cart',checkout:'Checkout',account:'My account',store:'Store'}[v]; document.title = v==='home'?T0 : v==='plp'&&ct&&ct.textContent ? ct.textContent+' | outrr' : nm ? nm+' | outrr' : T0; } }catch(e){}   /* 592: tab name follows the page */
   window.scrollTo(0,0);
 }
 function showHome(){ lastCol=null; showView('home'); try{ homeRecent(); }catch(e){} }
