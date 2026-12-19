@@ -3074,7 +3074,7 @@ let curPid=null;
 // product page gallery: main photo + the product's other photos (GAL, from product_images); one thumb when there are none
 var GAL = window.GAL || {}; window.GAL = GAL;
 var GALC = {};   // 187: sku → [[url, colour]] — photos that show one finish
-function pdColList(id){ const c=window.mtoColourOf&&mtoColourOf(id), l=(GALC[id]||[]).filter(g=>g[1]===c).map(g=>g[0]); return l.length?l:null; }
+function pdColList(id){ const c=window.mtoColourOf&&mtoColourOf(id), gc=GALC[id]||[], l=gc.filter(g=>g[1]===c).map(g=>g[0]); return l.length?l.concat((GAL[id]||[]).filter(u=>!gc.some(g=>g[0]===u))):null; }   /* 591: + photos with no colour (lifestyle, measurements) */
 function vGal(id){ const x=PRODS[id]; if(!x||!x.vg||!window.__galOK||(GAL[id]||[]).length>=4) return [];   // owner: a variant with only its own photo shows the rest of its group's photos (same colour only — another colour's photos would mislead)
   const sib=vSibs(id).filter(i=>i!==id&&PRODS[i]&&(PRODS[i].vc||'')===(x.vc||'')).sort((a,b)=>(PRODS[b].vmn?1:0)-(PRODS[a].vmn?1:0)||(GAL[b]||[]).length-(GAL[a]||[]).length);
   const out=[], put=u=>{ if(u&&out.length<8&&!out.includes(u)&&u!==IMGS[x.img]) out.push(u); }; sib.forEach(i=>[IMGS[PRODS[i].img], ...(GAL[i]||[])].forEach(put));
