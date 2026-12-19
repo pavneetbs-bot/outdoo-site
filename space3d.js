@@ -5,8 +5,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline, inDress, IN_OF, sharedMat } from './cabin3d.js?v=409';
-import { pergolaModel } from './pergola3d.js?v=378';
+import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline, inDress, IN_OF, sharedMat } from './cabin3d.js?v=410';
+import { pergolaModel } from './pergola3d.js?v=379';
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick, snappy, panOne, eveOn, eveOff, eveSky as eveSky3, EVE_SUN } from './real3d.js?v=5';
 import { outline, sofaLayout } from './plan2d.js?v=78';
 import { plantModel, SWAY } from './plants3d.js?v=5';
@@ -19,7 +19,7 @@ import { acStudio, acSpec } from './ac3d.js?v=6';   // 309
 import { scStudio, scSpec, scModel } from './sculpt3d.js?v=4';   // 309b
 import { furnStudio, furnSpec, furnModel } from './furn3d.js?v=6';   // 310
 import { graffitiStudio, graffitiSpec, vgStudio, vgSpec, deckStudio, deckSpec } from './misc3d.js?v=6';   // 309
-import { barStudio, barSpec, barModel } from './bar3d.js?v=37';   // 295: the bar studio
+import { barStudio, barSpec, barModel } from './bar3d.js?v=38';   // 295: the bar studio
 import { fwStudio, fwModel, fwPicks } from './fw3d.js?v=7';
 import { rtsHas, rtsModel, lampShade } from './rts3d.js?v=3';   // 311: fire pits / BBQ / cane lights
 import { benchStudio, benchModel, benchCode } from './bench3d.js?v=4';
@@ -883,7 +883,91 @@ function ensure(el) {
 }
 /* 374 phase 3 — real sky reflections, soft contact shadows (GTAO) + a little bloom on lamps at night (desktop only), and surface detail (normal + roughness maps, CC0 Poly Haven) on plain materials */
 let SKYP = null; function skyEnv(pm, cb) { const go = () => SKYP.then(tx => { if (tx) cb(pm.fromEquirectangular(tx).texture); }); if (!SKYP) SKYP = new Promise(res => new THREE.TextureLoader().load('/img/pbr/sky.jpg', tx => { tx.mapping = THREE.EquirectangularReflectionMapping; tx.colorSpace = THREE.SRGBColorSpace; res(tx); }, undefined, () => res(null))); go(); }
-function rend() { if (R.fx && R.fx.on) R.fx.comp.render(); else R.renderer.render(R.scene, R.cam); }
+function rend() { if (skOn()) { skRender(); return; } if (R.fx && R.fx.on) R.fx.comp.render(); else R.renderer.render(R.scene, R.cam); }
+/* 588 (owner, 19 Dec): concept sketch look before booking — greyscale ink drawing (outlines from normals / depth, tile / board lines from the colour, hatching in the darker tones), only plants, flowers, water and fire in their own colours; at night the lights glow warm. On with ?sketch=1 (staging) or sketch(true). */
+let SK = null; try { const q = /[?&]sketch=([01])/.exec(location.search); if (q) window.__skU = +q[1]; } catch (e) {}   /* kept when the page changes its address (?p= links) */
+function skOn() { try { if (window.__skU != null) return !!window.__skU; return !!window.__sketch; } catch (e) { return false; } }
+function skNat(g) { if (!g) return; g.traverse(o => { if (!o.isMesh) return; const m = Array.isArray(o.material) ? o.material[0] : o.material; if (!m) return; let nat = !!o.isInstancedMesh; if (!nat && m.color) { const h = {}; m.color.getHSL(h); if (h.h > 0.45 && h.h < 0.58 && h.s > 0.45 && h.l > 0.3) nat = true; if (h.h > 0.2 && h.h < 0.45 && h.s > 0.35 && h.l < 0.6 && !m.map) nat = true; } if (!nat && m.emissive && (m.emissiveIntensity || 0) > 0.4 && m.emissive.r > 0.6 && m.emissive.b < 0.35) nat = true; let p = o.parent; while (!nat && p) { if (p.userData && p.userData.plant) nat = true; p = p.parent; } if (nat) o.layers.enable(1); else o.layers.disable(1); }); }
+function skInit() {
+  const r = R.renderer, sz = r.getDrawingBufferSize(new THREE.Vector2()), w = sz.x, h = sz.y;
+  const mk = (dep) => { const t = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType }); if (dep) { t.depthTexture = new THREE.DepthTexture(w, h); t.depthTexture.type = THREE.UnsignedIntType; } return t; };
+  const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false,
+    uniforms: { tC: { value: null }, tN: { value: null }, tD: { value: null }, tM: { value: null }, px: { value: new THREE.Vector2(1 / w, 1 / h) }, nr: { value: 0.3 }, fr: { value: 1500 }, ex: { value: 1 }, nt: { value: 0 }, dpr: { value: 1 } },
+    vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+    fragmentShader: `uniform sampler2D tC, tN, tD, tM; uniform vec2 px; uniform float nr, fr, ex, nt, dpr; varying vec2 vU;
+      vec3 aces(vec3 x){ x *= ex * 0.8; return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14), 0., 1.); }
+      vec3 cl(vec2 u){ return pow(aces(texture2D(tC, u).rgb), vec3(1./2.2)); }
+      float ld(vec2 u){ float z = texture2D(tD, u).x; return (nr*fr)/((fr-nr)*z - fr); }
+      float lu(vec3 c){ return dot(c, vec3(.299,.587,.114)); }
+      void main(){
+        vec2 o = px * 1.25 * dpr;
+        float z0 = texture2D(tD, vU).x; bool sky = z0 > 0.99999;
+        vec3 c = cl(vU); float L0 = lu(c); float L = clamp((L0 - 0.12) * 1.3, 0., 1.);
+        vec3 n0 = texture2D(tN, vU).xyz; float d0 = -ld(vU);
+        float e = 0., det = 0.;
+        for (int i = 0; i < 4; i++) { vec2 dd = i == 0 ? vec2(o.x,0.) : i == 1 ? vec2(-o.x,0.) : i == 2 ? vec2(0.,o.y) : vec2(0.,-o.y);
+          vec3 n1 = texture2D(tN, vU+dd).xyz; float d1 = -ld(vU+dd); float s1 = texture2D(tD, vU+dd).x > 0.99999 ? 1. : 0.;
+          e = max(e, smoothstep(0.25, 0.45, length(n1-n0)));
+          e = max(e, smoothstep(0.03, 0.06, abs(d1-d0)/max(d0, 1.)) * (sky && s1 > 0.5 ? 0. : 1.));
+          if (sky != (s1 > 0.5)) e = 1.;
+          det = max(det, abs(lu(cl(vU+dd*0.8)) - L0)); }
+        det = smoothstep(0.035, 0.11, det) * 0.55;
+        float m = texture2D(tM, vU).r; m = sky ? 0. : m;
+        vec2 p = gl_FragCoord.xy / dpr;
+        float h1 = step(mod(p.x + p.y*0.35, 8.), 1.15), h2 = step(mod(p.x*0.35 - p.y, 8.), 1.15);
+        float lv = floor(L*5.+.5)/5.;
+        float g = sky ? 1. : 0.34 + 0.66*mix(L, lv, 0.6);
+        float hat = (h1*clamp((0.62-L)*2.2,0.,1.)*0.7 + h2*clamp((0.3-L)*3.,0.,1.)*0.6) * 0.42;
+        if (sky) { hat = 0.; det = 0.; }
+        vec3 paper = vec3(.972,.972,.966), inkc = vec3(.11,.11,.12);
+        vec3 nat = clamp(mix(vec3(L0), c, 1.2) * 1.05, 0., 1.);
+        vec3 base = mix(vec3(g)*paper, nat, m);
+        float ink = clamp(e*0.92*(1.-m*0.4) + (det + hat)*(1.-m), 0., 1.);
+        vec3 col = mix(base, inkc, ink);
+        if (nt > 0.5) {
+          float wm = clamp((c.r - c.b)*2.5, 0., 1.) * smoothstep(0.35, 0.75, L);
+          vec3 dk = sky ? vec3(.10,.13,.22) : mix(vec3(.13,.16,.24), vec3(.30,.33,.40), smoothstep(0.05, 0.4, L));
+          vec3 nb = mix(dk, nat, max(m, 0.)) ;
+          nb = mix(nb, c*1.15, wm);
+          float inkn = clamp(e*0.6*(1.-m*0.4) + det*0.5*(1.-m), 0., 1.);
+          col = mix(nb, vec3(.78,.80,.84), inkn*(1.-wm));
+        }
+        gl_FragColor = vec4(col, 1.);
+      }` }));
+  const sc = new THREE.Scene(); sc.add(q); q.frustumCulled = false;
+  SK = { w, h, C: mk(true), N: mk(true), M: mk(true), q, sc, cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), nm: new THREE.MeshNormalMaterial(), bk: new THREE.MeshBasicMaterial({ color: 0x000000 }), wh: new THREE.MeshBasicMaterial({ color: 0xffffff }), g: null, gn: -1 };
+}
+function skRender() {
+  const r = R.renderer, sz = r.getDrawingBufferSize(new THREE.Vector2());
+  if (!SK || SK.w !== sz.x || SK.h !== sz.y) { if (SK) { SK.C.dispose(); SK.N.dispose(); SK.M.dispose(); } skInit(); }
+  let n = 0; if (R.group) R.group.traverse(() => { n++; }); if (SK.g !== R.group || SK.gn !== n) { skNat(R.group); SK.g = R.group; SK.gn = n; }
+  const sc = R.scene, bg = sc.background, cam = R.cam, lay = cam.layers.mask, hid = [];
+  sc.traverse(o => { if (o.isSprite && o.visible) { hid.push(o); o.visible = false; } });
+  r.setRenderTarget(SK.C); r.render(sc, cam);
+  /* 588b (owner: jali screens came out empty): cut-out materials (alphaTest + map / alphaMap) keep their holes in the normal / mask passes —
+     the scene-wide override ignores them, so the jali was one flat sheet with no lines */
+  const A = []; sc.traverse(o => { const m = o.material; if (o.isMesh && o.visible && m && !Array.isArray(m) && m.alphaTest > 0 && (m.alphaMap || m.map) && !o.layers.isEnabled(1)) { A.push(o); o.visible = false; } });
+  const cut = (o, kind) => { const m = o.material, c = SK.ac || (SK.ac = new Map()), k = m.uuid + kind; let x = c.get(k);
+    if (!x) { const t = m.alphaMap || m.map, ga = m.alphaMap ? 1 : 0; t.updateMatrix();
+      x = kind === 'n' ? new THREE.ShaderMaterial({ side: m.side, uniforms: { tx: { value: t }, ux: { value: t.matrix }, at: { value: m.alphaTest }, ga: { value: ga } },
+          vertexShader: 'uniform mat3 ux; varying vec2 vU; varying vec3 vN; void main(){ vU = (ux * vec3(uv, 1.)).xy; vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+          fragmentShader: 'uniform sampler2D tx; uniform float at, ga; varying vec2 vU; varying vec3 vN; void main(){ vec4 q = texture2D(tx, vU); float a = ga > .5 ? q.g : q.a; if (a < at) discard; vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; gl_FragColor = vec4(n * .5 + .5, 1.); }' })
+        : new THREE.MeshBasicMaterial({ color: 0x000000, map: m.map || null, alphaMap: m.alphaMap || null, alphaTest: m.alphaTest, side: m.side });
+      c.set(k, x); } return x; };
+  const cutPass = (kind) => { if (!A.length) return; const sv = A.map(o => o.material), ac0 = r.autoClear, bk0 = sc.background; r.autoClear = false; sc.background = null; sc.overrideMaterial = null;
+    A.forEach(o => { o.material = cut(o, kind); o.visible = true; o.layers.enable(3); }); cam.layers.set(3); r.render(sc, cam);
+    A.forEach((o, i) => { o.material = sv[i]; o.visible = false; o.layers.disable(3); }); cam.layers.mask = lay; r.autoClear = ac0; sc.background = bk0; };
+  sc.overrideMaterial = SK.nm; sc.background = new THREE.Color(0x000000); r.setRenderTarget(SK.N); r.render(sc, cam); cutPass('n');
+  sc.overrideMaterial = SK.bk; r.setRenderTarget(SK.M); r.render(sc, cam); cutPass('b');
+  const ac = r.autoClear; r.autoClear = false; sc.overrideMaterial = SK.wh; cam.layers.set(1); const bg2 = sc.background; sc.background = null; r.render(sc, cam);
+  r.autoClear = ac; cam.layers.mask = lay; sc.overrideMaterial = null; sc.background = bg; A.forEach(o => { o.visible = true; });
+  hid.forEach(o => { o.visible = true; });
+  const u = SK.q.material.uniforms; u.tC.value = SK.C.texture; u.tN.value = SK.N.texture; u.tD.value = SK.N.depthTexture; u.tM.value = SK.M.texture; u.px.value.set(1 / sz.x, 1 / sz.y); u.nr.value = cam.near; u.fr.value = cam.far; u.ex.value = r.toneMappingExposure || 1; u.nt.value = R.night ? 1 : 0; u.dpr.value = r.getPixelRatio();
+  r.setRenderTarget(null); r.render(SK.sc, SK.cam);
+}
+export function sketch(on) { try { if (!!window.__sketch === !!on) return; window.__sketch = !!on; } catch (e) {} if (R) { R.dirty = true; if (on && R.tod && R.tod !== 'day') night(false); } }
+export function sketchOn() { return skOn(); }
+
 function fxInit() { if (LITE || R.fxp || !window.Promise) return; R.fxp = Promise.all(['EffectComposer', 'RenderPass', 'GTAOPass', 'UnrealBloomPass', 'OutputPass'].map(n => import('./vendor/three/pp/' + n + '.js'))).then(([E, Rp, G, U, O]) => {
     const w = R.el.clientWidth || 600, h = R.el.clientHeight || 400, comp = new E.EffectComposer(R.renderer); comp.addPass(new Rp.RenderPass(R.scene, R.cam));
     const ao = new G.GTAOPass(R.scene, R.cam, w, h); ao.blendIntensity = 0.8; ao.updateGtaoMaterial({ radius: 1.6, distanceExponent: 1.5, thickness: 1.5, scale: 1, samples: 12, distanceFallOff: 1 }); ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, rings: 2, samples: 12 }); comp.addPass(ao); { const r0 = ao.render.bind(ao); ao.render = function () { const L = []; R.scene.traverse(o => { if (o.isSprite && o.visible) { L.push(o); o.visible = false; } }); try { return r0.apply(null, arguments); } finally { L.forEach(o => { o.visible = true; }); } }; }   /* 456: labels (sprites) left out of the AO's own depth / normal renders — they came out as dark streaks */
@@ -1813,12 +1897,12 @@ function xrDress(g, lay) { const pl = mat('c_xr_pl', 0xE6E0D5, { roughness: 0.95
   const R = g.getObjectByName('roof'); if (R) { const bb = new THREE.Box3().setFromObject(R); R.children.slice().forEach(c => R.remove(c)); if (isFinite(bb.min.y)) { const L = +lay.L || 10, Wd = +lay.W || 10, sz = bb.getSize(new THREE.Vector3()), ct = bb.getCenter(new THREE.Vector3()); const s0 = new THREE.Mesh(new THREE.BoxGeometry(Math.max(L, sz.x), 0.5, Math.max(Wd, sz.z)), sl); s0.position.set(ct.x, bb.min.y + 0.25, ct.z); s0.castShadow = s0.receiveShadow = true; R.add(s0); } }
   ['proj', 'ext', 'decklight', 'pdeck'].forEach(n => { const o = g.getObjectByName(n); if (o && o.parent) o.parent.remove(o); }); }
 function model0(it, P) {   // the inner model, footprint w × d from (0, 0) to (w, d)
-  if (it.shp && Array.isArray(it.shp.P) && SHPK.has(it.cat) && !it.old) return shapedModel(it, P);
+  if (it.shp && Array.isArray(it.shp.P) && SHPK.has(it.cat) && !it.old && !(P.thTry && it.cat === 'pergola')) return shapedModel(it, P);   /* 588 (owner, option b): a theme being tried shows that theme's pergola on a chosen design too — view only, the price stays the design's */
   if (it.cat === 'xroom' && P.cabinCfg && P.cabinCfg(it)) { const l0 = P.cabinLay(it), b = cabinModel(P.cabinCfg(it), l0); inLights(b.g); { const lb = b.g.getObjectByName('labels'); if (lb) lb.visible = false; } b.g.userData.lay = l0; try { xrDress(b.g, l0); } catch (e) { console.warn('xrDress', e); } try { roofTag(b.g, l0, it); } catch (e) {} return b.g; }   /* 579: an existing room with new work inside — its own walls (plaster) and RCC roof, the new partitions / doors / fittings inside */
   if ((it.cat === 'cabin' || it.pod) && P.cabinCfg && P.cabinCfg(it)) { let c0 = P.cabinCfg(it), l0 = P.cabinLay(it); if (themeKey() === 'tropical') { c0 = Object.assign({}, c0, { shades: [{ name: 'TropGrey', hex: '#6E6C68' }].concat(c0.shades || []) }); { const sl = l0.sill || {}, wf = {}; [['front', { shade: 'TropGrey' }], ['back', { shade: 'TropGrey' }], ['right', { shade: 'TropGrey' }], ['left', { fin: 'wpc' }]].forEach(([k, v]) => { if (!(+sl[k] > 0)) wf[k] = v; else wf[k] = Object.assign({}, (P.cabinLay(it).wall_fin || {})[k] || {}, { shade: (((P.cabinLay(it).wall_fin || {})[k] || {}).shade) || ((P.cabinCfg(it).shades || [])[0] || {}).name || 'none' }); }); l0 = Object.assign({}, l0, { wall_fin: wf }); } }   /* 334: walls on the parapet keep their plain shade */   // 292: tropical cabin = grey textured walls + a dark-wood clad side
     if (+it.hcap > 6) l0 = Object.assign({}, l0, { hcap: +it.hcap });   /* 351 */
     const b = cabinModel(c0, l0); inLights(b.g); { const lb = b.g.getObjectByName('labels'); if (lb) lb.visible = false; } b.g.userData.lay = l0; const OFS = cabOfin(b.g, it); { const tk = themeKey(), fn = { tropical: tropCabin, turkish: turCabin, santorini: santCabin, modern: modCabin, boho: bohoCabin, fusion: fusCabin }[tk]; if (fn) themeOut(b.g, fn); try { parPaint(b.g, P); } catch (e) {} try { inDress(b.g, IN_OF[tk]); } catch (e) { console.warn('inDress', e); } } try { cabOfPanels(b.g, it, P, OFS); } catch (e) { console.warn('cabOfPanels', e); } if (it.vin) { ['roof', 'ceiling', 'lights'].forEach(n => { const o = b.g.getObjectByName(n); if (o) o.visible = false; }); try { const wl = b.g.getObjectByName('walls'), top = wl ? new THREE.Box3().setFromObject(wl).max.y : 9; b.g.children.forEach(ch => { if (['walls', 'site', 'furn', 'rfurn', 'places', 'labels', 'hits'].includes(ch.name) || !ch.visible) return; const bx = new THREE.Box3().setFromObject(ch); if (!bx.isEmpty() && bx.min.y >= top - 0.25) ch.visible = false; }); } catch (e) {} }   /* 400: viewer 'See inside' — roof, ceiling and what sits on top left out */ try { projGlow(b.g); } catch (e) {} roofTag(b.g, l0, it); const h = new THREE.Group(); b.g.position.y = 0.6; { const wg = l0.wing; if (wg && wg.walls && ['front', 'back', 'left', 'right'].includes(wg.side)) { const bw = +(c0.bay || 4), d = +wg.d || 8; if (wg.side === 'left') b.g.position.x = d; if (wg.side === 'back') b.g.position.z = d; } } h.add(b.g); return h; }   /* 361: an L / T cabin — the main box moves over so the wing fits the footprint */   // 253: no "Wall / Swing door" tags in the plan
-  if (it.cat === 'pergola' && !it.cfgId && !it.pick && !P.fullPergola) {   // 245 (owner): in the plan a light, simple pergola — 4 slim posts, a frame, thin rafters; the chosen design shows in full
+  if (it.cat === 'pergola' && ((!it.cfgId && !it.pick) || P.thTry) && !P.fullPergola) {   // 245 (owner): in the plan a light, simple pergola — 4 slim posts, a frame, thin rafters; the chosen design shows in full
     const h = new THREE.Group(), y0 = it.deck ? 0.6 : 0, H = (+it.h || 8), w = +it.w, d = +it.d, TW = themeKey() === 'tropical', fm = themeKey() === 'boho' ? rustMS() : (THEMES[THEME] || {}).pot != null ? mat('c_pgs_' + THEME, THEMES[THEME].frame, { metalness: THEMES[THEME].metal ? 0.55 : TW ? 0.02 : 0.3, roughness: TW ? 0.8 : 0.5 }) : mat('c_pgs', 0x2F2F2F, { metalness: 0.35, roughness: 0.5 }), sp = Math.max(w, d) > 16 ? 3 : 2;   // 274: the theme's frame
     if (it.deck && !deckUnder(it, P)) deckBoardsX(h, w, d, 0.6, w / 2, d / 2, mat('c_pdeck', 0x8B6A4A), mat('c_pdeck2', 0x7A5C40), deckExt(it, P, it));
     const px = [0.2, w - 0.2].concat(w > 16 ? [w / 2] : []), pz = [0.2, d - 0.2].concat(d > 16 ? [d / 2] : []);
@@ -1958,7 +2042,8 @@ function measures(P) {
 }
 
 // 235: night view — the lights show
-function night(on) { const m = on === 'eve' ? 'eve' : on ? 'night' : 'day'; if (!R || R.tod === m) return; const prev = R.tod; R.tod = m; if (m === 'eve' && prev && prev !== 'eve' && R.view !== 'top') eveCam(); const lit = m !== 'day'; R.night = lit; R.eve = m === 'eve'; R.dirty = true;
+function night(on) { if (skOn()) on = false;   /* 588: the concept sketch has only day */
+  const m = on === 'eve' ? 'eve' : on ? 'night' : 'day'; if (!R || R.tod === m) return; const prev = R.tod; R.tod = m; if (m === 'eve' && prev && prev !== 'eve' && R.view !== 'top') eveCam(); const lit = m !== 'day'; R.night = lit; R.eve = m === 'eve'; R.dirty = true;
   /* 420 (owner): three looks — day, evening (sunset sky with clouds, low warm sun, the lights already on) and night */
   (R.dl || []).forEach(o => { o.visible = !lit; }); (R.nl || []).forEach(o => { o.visible = lit; if (o.isLight) { if (o.userData.i0 == null) o.userData.i0 = o.intensity; o.intensity = o.userData.i0 * (m === 'eve' ? 0.7 : 1); } });
   (R.leaf || []).forEach(x => { x.o.material = lit ? x.n : x.d; });
@@ -2212,7 +2297,7 @@ function itemLights(hd, it, P) { const lv = (P.site || {}).light; if (!lv) retur
   if (['deck', 'bar', 'counter', 'fbench'].includes(it.cat) && it.shape !== 'curve') {   // 258 (owner): cove light under the edge — a warm glow on the floor round it + a soft lamp low down
     coveStrip(hd, w, d, 0, 0, 0.06); if (it.cat === 'deck' && !it.ef) deckCove(hd, w, d, deckTop(it), gm); const l = new THREE.PointLight(W, it.cat === 'deck' ? 1.6 : 1.1, Math.max(w, d) * 0.9 + 3, 2); l.position.set(0, 0.35, 0); hd.add(l); }
   if (it.cat === 'pergola' && it.deck && !(P.items || []).some(o => o.cat === 'deck' && Math.abs(+o.x - +it.x) < 0.5 && Math.abs(+o.z - +it.z) < 0.5)) { coveStrip(hd, w, d, 0, 0, 0.06); deckCove(hd, w, d, 0.6, gm); }   /* 370: the pergola's own deck gets its cove too */
-  if (it.cat === 'pergola') { const full = !!(it.cfgId || it.pick || P.fullPergola), y = (it.deck ? 0.6 : 0) + (+it.h || 8) - 0.45;   /* 259 (owner): on the beams, not in the air; 424: a designed pergola's profile goes under its own beams (pgProfile) */ 
+  if (it.cat === 'pergola') { const full = !!(((it.cfgId || it.pick) && !P.thTry) || P.fullPergola), y = (it.deck ? 0.6 : 0) + (+it.h || 8) - 0.45;   /* 259 (owner): on the beams, not in the air; 424: a designed pergola's profile goes under its own beams (pgProfile) */ 
     if (!full) hd.userData.pgFb = () => { [[w, 0.12, 0, -d / 2 + 0.3], [w, 0.12, 0, d / 2 - 0.3]].forEach(([a, b, x, z]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(a - 0.6, 0.08, b), gm); m.position.set(x, y, z); hd.add(m); }); [-w / 2 + 0.3, w / 2 - 0.3].forEach(x => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, d - 0.6), gm); m.position.set(x, y, 0); hd.add(m); }); };   /* 467: drawn only when the theme pergola's own beams can't be read */
     /* 420 (owner: "pergola ke niche profile light ki roshni nahi dikhti"): the profile throws light down — soft wide down-lights along it, a pool of warm light on the floor under the pergola */
     const nx = Math.max(1, Math.round(w / 9)), nz = Math.max(1, Math.round(d / 9)), fl = it.deck ? 0.6 : 0; for (let a = 0; a < nx; a++) for (let b = 0; b < nz; b++) { const x = -w / 2 + w * (a + 0.5) / nx, z = -d / 2 + d * (b + 0.5) / nz; downSpot(hd, x, y - 0.1, z, fl, Math.max(w / nx, d / nz), 3.2 + 6 / (nx * nz)); } }
@@ -2459,7 +2544,7 @@ function drawItems(items, H, P) {   // 193j: the plan's things as 3D holders (al
       hd.updateMatrixWorld(true); const gone = [], v = new THREE.Vector3(), inZ = (q, z) => q.x >= z.x - 0.05 && q.x <= z.x + z.w + 0.05 && q.z >= z.z - 0.05 && q.z <= z.z + z.d + 0.05;
       hd.traverse(o => { if (o.isMesh && (o.userData.post || o.userData.plate)) { o.getWorldPosition(v); if (it.att.some(z => inZ(v, z))) gone.push(o); } }); gone.forEach(o => o.parent.remove(o));
       const top = (+it.h || 8) + (it.deck ? 0.6 : 0), fm = mat('c_ledger', 0x2E2E2E, { metalness: 0.4, roughness: 0.5 });
-      if (it.cfgId || it.pick || P.fullPergola) it.att.forEach(z => { const lx = z.w >= z.d, a0 = lx ? z.x : z.z, a1 = a0 + (lx ? z.w : z.d); let segs = [[a0, a1]];
+      if (((it.cfgId || it.pick) && !P.thTry) || P.fullPergola) it.att.forEach(z => { const lx = z.w >= z.d, a0 = lx ? z.x : z.z, a1 = a0 + (lx ? z.w : z.d); let segs = [[a0, a1]];
         (P.items || []).filter(o => o && WALLP.has(o.cat) && (+o.h || 0) > top - 0.6).forEach(o => { const q = foot(o); if (!(+o.x < z.x + z.w + 0.6 && +o.x + q[0] > z.x - 0.6 && +o.z < z.z + z.d + 0.6 && +o.z + q[1] > z.z - 0.6)) return; const c0 = (lx ? +o.x : +o.z) - 0.05, c1 = (lx ? +o.x + q[0] : +o.z + q[1]) + 0.05; segs = segs.flatMap(v => c1 <= v[0] || c0 >= v[1] ? [v] : [[v[0], c0], [c1, v[1]]].filter(u => u[1] - u[0] > 0.3)); });   /* 424 (owner): no MS bar across a graffiti / feature wall / vertical garden */
         segs.forEach(v => { const b = box(items, lx ? v[1] - v[0] : 0.18, 0.35, lx ? 0.18 : v[1] - v[0], lx ? (v[0] + v[1]) / 2 : z.x + z.w / 2, top - 0.18, lx ? z.z + z.d / 2 : (v[0] + v[1]) / 2, fm); b.userData.it = i; }); });   /* 265 (owner): no heavy ledger — the simple pergola's own frame meets the wall; a designed one gets a frame-sized beam */
     }
