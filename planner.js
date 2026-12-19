@@ -1523,20 +1523,20 @@ function whereOpts(k, g) {   // [key, text, note] — the first is what most of 
   const st = g.M ? 'the staircase room' : 'the entrance', far = SD[g.far], B = S.bsel || {};
   const o = {
     cabin: [['back', 'At the back, beside ' + st, '54% stand beside it'], ['far', 'On the ' + far + ' side', ''], ['front', 'At the front', '']],
-    pergola: [['front', 'At the front, on the ' + far + ' side', '49% at the front · 87% on a side'], ['back', 'At the back', ''], B.cabin ? ['cabin', 'Joined to the cabin', ''] : null],
+    pergola: [B.cabin ? ['cabin', 'Joined to the cabin', '5 of 12 of our designs'] : null, ['front', 'At the front, on the ' + far + ' side', '49% at the front · 87% on a side'], ['back', 'At the back', '']],   // 603: from our own final designs
     sofa: [B.pergola ? ['pergola', 'Under the pergola', 'shaded seating'] : null, ['open', 'In the open, facing the view', '']],
     dining: [B.pergola && !B.sofa ? ['pergola', 'Under the pergola', ''] : null, B.bar ? ['bar', 'Next to the bar', ''] : null, B.pergola && B.sofa ? ['pergola', 'Under the pergola, with the sofa', ''] : null, ['open', 'In the open', '']],
     swing: [B.pergola ? ['pergola', 'Under the pergola', ''] : null, ['far', 'On the ' + far + ' side', '']],
-    bar: [['mumty', 'Beside ' + st, '64% beside it — water and power are close'], B.pergola ? ['pergola', 'Under the pergola', ''] : null, ['far', 'On the ' + far + ' side', '']],
+    bar: [B.pergola ? ['pergola', 'Under the pergola', '4 of 5 of our designs'] : null, ['mumty', 'Beside ' + st, '64% beside it — water and power are close'], ['far', 'On the ' + far + ' side', '']],
     planter: [['far', 'Along the ' + far + ' wall', '74% on the side away from the stairs'], ['edges', 'All round the edges', ''], ['path', 'Along the pathway', '']],
     water: [['facing', 'Facing ' + st + ' (' + SD[g.facing] + ' wall)', '58% opposite the stairs — the first thing you see'], ['seat', 'Next to the seating', '']],
-    feature: [['facing', 'On the wall facing ' + st + ' (' + SD[g.facing] + ')', '49% opposite the stairs'], g.M ? ['mumty', 'On the staircase room wall', '43% beside it'] : null],
+    feature: [g.M ? ['mumty', 'On a shaft / staircase room wall', '6 of 9 of our designs'] : null, ['facing', 'On the wall facing ' + st + ' (' + SD[g.facing] + ')', '49% opposite the stairs']],
     vgarden: [['far', 'On the ' + far + ' wall', ''], ['back', 'On the back wall', '']],
     privacy: [['par', 'On the parapet — ' + (g.open.length ? g.open.join(', ') : 'none open'), g.open.length < 4 ? 'road side and higher neighbour walls left out' : ''], ['part', 'A partition between spaces', '']],
     pathway: [['centre', 'From the stairs through the middle', '78% run through the centre']],
     turf: [['front', 'At the front, away from the stairs', '76% on the far side · 95% front / middle'], ['mid', 'In the middle', '']],
     deck: [B.pergola ? ['pergola', 'Under the pergola', ''] : null, B.cabin ? ['cabin', 'In front of the cabin', '65% next to a built room'] : null, ['open', 'An open deck', '']],
-    jacuzzi: [['far', 'On the ' + far + ' side, away from the stairs', 'all of ours are on the far side']],
+    jacuzzi: [B.pergola ? ['pergola', 'Under the pergola, on the deck', 'our designs'] : null, ['far', 'On the ' + far + ' side, away from the stairs', 'all of ours are on the far side']],
     firepit: [['seat', 'In front of the seating', '']],
     lights: [['path', 'Along the pathway and seating', '']],
     umbrella: [['open', 'In the open, over a table', '']],
@@ -4169,7 +4169,6 @@ function compose(opt) {   // 240: opt.lay = one of LifeWall's real layouts (thin
     if (w === 'pergola' && pr) { /* placed above, one under each pergola */ }
     else if (w === 'cabin' && cr) { const it = newItem('deck'); Object.assign(it, { x: cr.x, z: cr.z + cr.d, w: Math.min(cr.w, 14), d: 6, rot: 0 }); S.items.push(it); if (clashes(it, S.items.length - 1)) { S.items.pop(); put('deck', (cx, cz) => -d2(cx, cz, cr.x + cr.w / 2, cr.z + cr.d + 3)); } }
     else put('deck', (cx, cz, f) => -d2(cx, cz, farX(f[0]), t.pd * 0.5)); }
-  for (let n = 0; n < (B.jacuzzi || 0); n++) put('jacuzzi', (cx, cz, f) => -d2(cx, cz, farX(f[0]), t.pd * 0.35) + wallBonus(f, cx, cz, g.far) - sun(cx, cz, 0.2));
   const rtf = B.turf && false ? takeR('turf') : null; if (rtf) { const sz = rsz(rtf); put('turf', (cx, cz) => -3 * d2(cx, cz, rtf[1], rtf[2]), { set: { w: cl(sz[0], 4, t.pw - 2 * P - 4), d: cl(sz[1], 4, t.pd - 2 * P - 4) }, rots: [0], keepRule: true }); }
   if (B.turf && false) { const w = wh('turf'); for (const sz of [[14, 12], [12, 10], [10, 8], [8, 6], [6, 5]]) { const it = newItem('turf'); it.w = Math.min(sz[0], t.pw - 2 * P - 4); it.d = sz[1]; const i = S.items.length; S.items.push(it);
       const ok = spotBest(it, i, (cx, cz, f) => -d2(cx, cz, g.far === 'right' ? t.pw * 0.6 : t.pw * 0.4, w === 'mid' ? t.pd / 2 : t.pd - P - f[1] / 2) - S.items.filter((o, j) => j !== i && !att(o) && CAT[o.cat].kind !== 'floor' && hit(rectI(it), rectI(o))).length * 6, [0]);
@@ -4183,6 +4182,8 @@ function compose(opt) {   // 240: opt.lay = one of LifeWall's real layouts (thin
       : w === 'bar' && by('bar') ? -d2(cx, cz, rectI(by('bar')).x + rectI(by('bar')).w / 2, rectI(by('bar')).z + rectI(by('bar')).d / 2 + 5) : -d2(cx, cz, farX(f[0]), t.pd * (wk || 0.55)))
       + (face ? 9 * faceTo(cx, cz, rot, gc[0], gc[1]) : 0), { set: k === 'sofa' ? (L => ({ w: L.w, d: L.d, sconf: L.c }))(Object.assign(P2.sofaLayout(suSofa()[n || 0]), { c: (suSofa()[n || 0] || ['5']).slice() })) : zz ? { w: zz[0], d: zz[1] } : {}, rots: face ? [0, 90, 180, 270] : [0, 90] }); };
   for (let n = 0; n < (B.sofa || 0); n++) seat('sofa', 0.55, n); if (by('sofa') && wh('sofa') === 'pergola') notes.push('Sofa under the pergola, facing the garden');
+  for (let n = 0; n < (B.jacuzzi || 0); n++) { const jp = wh('jacuzzi') === 'pergola' ? PR.filter(r => r.w * r.d >= 100) : [];   // 603 (after the sofa, so the sofa keeps the shade): our designs put the jacuzzi under the pergola, on its deck
+    put('jacuzzi', (cx, cz, f) => jp.length ? Math.max(...jp.map(r => -d2(cx, cz, r.x + r.w / 2, r.z + r.d / 2) + (cx - f[0] / 2 >= r.x + 0.5 && cx + f[0] / 2 <= r.x + r.w - 0.5 && cz - f[1] / 2 >= r.z + 0.5 && cz + f[1] / 2 <= r.z + r.d - 0.5 ? 30 : 0))) : -d2(cx, cz, farX(f[0]), t.pd * 0.35) + wallBonus(f, cx, cz, g.far) - sun(cx, cz, 0.2)); }
   // 258 (owner): corners — the road side and the stairs door side / its opposite first; open space = the biggest free patch
   const CNR = olOn() ? olCorners() : [['bl', P, P], ['br', t.pw - P, P], ['fl', P, t.pd - P], ['fr', t.pw - P, t.pd - P]], OPP = { left: 'right', right: 'left', front: 'back', back: 'front' };
   const PREF = new Set(g.road.length ? g.road : [g.door ? OPP[g.door] : 'front']);   // 259 (owner): the front corners = the road side only
@@ -4210,7 +4211,21 @@ function compose(opt) {   // 240: opt.lay = one of LifeWall's real layouts (thin
   const wallAt = (sd, u, k) => { const it = newItem(k), w = it.w, run = sd === 'back' || sd === 'front' ? t.pw : t.pd, uu = Math.max(P, Math.min(run - P - w, u - w / 2));
     return sd === 'back' ? { at: [uu + w / 2, P], rot: 0 } : sd === 'front' ? { at: [uu + w / 2, t.pd - P - it.d], rot: 180 } : sd === 'left' ? { at: [P + w / 2, uu], rot: 270 } : { at: [t.pw - P - it.d + w / 2, uu], rot: 90 }; };
   const mU = M ? (g.facing === 'back' || g.facing === 'front' ? M.x + M.w / 2 : M.z + M.d / 2) : t.pd / 2;
-  for (let n = 0; n < (B.feature || 0); n++) { const n0 = all('feature').length;   // 241: the first one on the wall you see as you step out of the stairs door
+  const fwBlk = () => { if (t.kind !== 'terrace' || wh('feature') !== 'mumty') return null;   // 603: 6 of our 9 feature walls stand on a shaft / staircase room / room wall, facing the terrace
+    const pri = { shaft: 0, mumty: 1, room: 2 }, C = [];
+    (t.blocks || []).filter(b => b.type in pri && !b.pent).forEach(b => [['back', 0, -1], ['front', 0, 1], ['left', -1, 0], ['right', 1, 0]].forEach(([sd, nx, nz]) => {
+      if (b.door && b.type !== 'shaft' && sd === b.door) return; const len = nx ? b.d : b.w; if (len < 4.5) return;
+      const st = nx ? { x: nx > 0 ? b.x + b.w : b.x - 3, z: b.z, w: 3, d: b.d } : { x: b.x, z: nz > 0 ? b.z + b.d : b.z - 3, w: b.w, d: 3 };
+      if (!inside(st) || (t.blocks || []).some(o => o !== b && hit(st, o))) return;
+      C.push({ b, nx, nz, len, s: pri[b.type] * 10 - Math.min(len, 11) }); }));
+    C.sort((p, q) => p.s - q.s);
+    for (const c of C) { const it = newItem('feature'); if (!it) return null; const b = c.b, w = Math.max(4.5, Math.min(11, c.len)), d = it.d; it.w = w;
+      if (c.nz) { it.rot = c.nz > 0 ? 0 : 180; it.x = r2(b.x + (b.w - w) / 2); it.z = c.nz > 0 ? b.z + b.d : b.z - d; }
+      else { it.rot = c.nx > 0 ? 270 : 90; it.x = c.nx > 0 ? b.x + b.w : b.x - d; it.z = r2(b.z + (b.d - w) / 2); }
+      const i = S.items.length; S.items.push(it); if (inside(rectI(it)) && !clashes(it, i) && !cabZ().some(z => hit(rectI(it), z))) return it; S.items.pop(); }
+    return null; };
+  for (let n = 0; n < (B.feature || 0); n++) { const n0 = all('feature').length;   // 241
+    if (fwBlk()) { if (!n) notes.push('Feature wall on the shaft / staircase room wall'); continue; }   /* 241: the first one on the wall you see as you step out of the stairs door */
     if (!n && M) { const dsd = { right: 'right', left: 'left', front: 'front', back: 'back' }[g.door] || g.facing, u = dsd === 'back' || dsd === 'front' ? M.x + M.w / 2 : M.z + M.d / 2; put('feature', null, wallAt(dsd, u, 'feature')); }
     if (all('feature').length === n0) { const tf2 = learned('feature'); if (tf2) { const ds = [['back', tf2[1]], ['left', tf2[0]], ['right', t.pw - tf2[0]], ['front', t.pd - tf2[1]]].filter(z => !g.road.includes(z[0])).sort((p, q) => p[1] - q[1])[0];
         put('feature', null, wallAt(ds[0], ds[0] === 'back' || ds[0] === 'front' ? tf2[0] : tf2[1], 'feature')); } }
@@ -4240,7 +4255,7 @@ function compose(opt) {   // 240: opt.lay = one of LifeWall's real layouts (thin
     (t.kind === 'terrace' ? t.blocks : []).filter(b => b.type === 'mumty' || b.type === 'room' || b.type === 'lift').forEach(b => [['back', [0, -1]], ['front', [0, 1]], ['left', [-1, 0]], ['right', [1, 0]]].forEach(([sd, n]) => {
       if (b.type === 'mumty' && sd === g.door) return; const len = n[0] ? b.d : b.w; if (len < 6) return; const off = 3 + d0 / 2, cx = n[0] ? (n[0] > 0 ? b.x + b.w + off : b.x - off) : b.x + b.w / 2, cz = n[1] ? (n[1] > 0 ? b.z + b.d + off : b.z - off) : b.z + b.d / 2;
       T.push({ x: cx, z: cz, rot: { '0,1': 0, '-1,0': 90, '0,-1': 180, '1,0': 270 }[n.join(',')], w: 30 }); }));
-    PR.forEach(r => { if (r.w * r.d >= 150) T.push({ x: r.x + r.w / 2, z: r.z + r.d / 2, w: 34 }); else T.push({ x: r.x + r.w / 2, z: r.z + r.d + 4, w: 18 }); });
+    PR.forEach(r => { if (r.w * r.d >= 100) T.push({ x: r.x + r.w / 2, z: r.z + r.d / 2, w: wh('bar') === 'pergola' ? 42 : 34 });   /* 603: 4 of 5 of our bars stand under the pergola */ else T.push({ x: r.x + r.w / 2, z: r.z + r.d + 4, w: 18 }); });
     all('fbench').forEach(o => { const r = rectI(o); T.push({ x: r.x + r.w / 2 + (r.x + r.w / 2 < t.pw / 2 ? 6 : -6), z: r.z + r.d / 2 + (r.z + r.d / 2 < t.pd / 2 ? 5 : -5), w: 20 }); });
     return T; };
   for (let n = 0; n < (B.bar || 0); n++) { const L = brq[n] === 'L', TT = barT(L);
@@ -4987,7 +5002,7 @@ window.outrrSuDo = code => suDo(code);   /* test hook */ window.outrrDraw = () =
 window.outrrSuDo = code => suDo(code);   /* test hook */
 window.outrrClash = i => { const it = S.items[i]; return { c: clashes(it, i), why: whyNot(it, i), r: rectI(it), b: it.cat === 'cabin' ? cabBodyR(it) : null, ex: it.ex }; };   /* 437 test hook */
 window.outrrCabBw = (i, z) => { const it = S.items[i]; if (z != null) it.z = z; cabWalls(it); return { bw: it.layout.bw, b: cabBodyR(it), z: it.z }; };   /* 444 test hook */
-window.outrrFn = () => ({ rbCard, tpDo, tpGet, tpRuns, roofScreen, wdWalls, wdOpen, wdAd, wdSync, fpkApply, efPoly, themeFloor, parRuns, splitPar, attach, par526, SCREEN_STOP, cabHid, rectI, cabBodyR, cabNoPl, clashes, whyNot, cabCj, cabFixAll, S, S3, pickCard, suPlan, cabDoorNote, ofinHtml, cabSidesHtml, cabFitSpace, fitGrid, fitSnapT, fitRect, fitComp, fitFill, cabinFoot, inside, cabParts, fitTrim, shpInit, shpApply, fitPA, shpOn, cpWant, ipWant, msOn, vwOn, edOn, rpWant, rpSync, on3d });   /* tests: geometry helpers */
+window.outrrFn = () => ({ rbCard, tpDo, tpGet, tpRuns, roofScreen, wdWalls, wdOpen, wdAd, wdSync, fpkApply, efPoly, themeFloor, parRuns, splitPar, attach, par526, SCREEN_STOP, cabHid, rectI, cabBodyR, cabNoPl, clashes, whyNot, cabCj, cabFixAll, S, S3, pickCard, suPlan, cabDoorNote, ofinHtml, cabSidesHtml, cabFitSpace, fitGrid, fitSnapT, fitRect, fitComp, fitFill, cabinFoot, inside, cabParts, fitTrim, shpInit, shpApply, fitPA, shpOn, cpWant, ipWant, msOn, vwOn, edOn, rpWant, rpSync, on3d, compose, suCompose });   /* tests: geometry helpers */
 window.outrrDrop = (i, x, z) => { const it = S.items[i], G = grpOf(i); S.sel = i; SUD = { mv: true, drag: true, G, xs: G.map(j => [S.items[j].x, S.items[j].z]), dx: r2(x - it.x), dz: r2(z - it.z) }; S._noPaint = true; try { suUp0(); } finally { S._noPaint = false; } const o = S.items[i]; return [S.msg, o && [o.x, o.z, o.rot, o.w, o.d, JSON.stringify(o.ex)]]; };   /* 385 test hook: a 2D drop */
 window.outrrMv3 = (i, x, z) => { S.mv3 = true; S.sel = i; const r = move3d(i, x, z); draw(true); return [r, S.msg, S.items[S.sel] && [S.items[S.sel].x, S.items[S.sel].z, S.items[S.sel].rot]]; };   /* test hook */
 function moveItem(i, x, z) { const it = S.items[i]; if (!it || it.lock || att(it)) return false; const keep = JSON.stringify(it); it.x = x; it.z = z; if (!settle(it, i, [x, z])) { Object.assign(it, JSON.parse(keep)); S.msg = 'It doesn\'t fit there'; }
