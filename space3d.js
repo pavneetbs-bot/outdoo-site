@@ -845,6 +845,20 @@ function pendant(g, x, y, z, kind) { const cord = mat('c_cord', 0x222222);
   const c = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1.2, 4), cord); c.position.set(x, y + 0.6, z); g.add(c);
   if (kind === 'rattan') { const sh = new THREE.Mesh(new THREE.SphereGeometry(0.55, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), mat('c_rattan', 0xB98A4E, { roughness: 1, side: THREE.DoubleSide, transparent: true, opacity: 0.92 })); sh.position.set(x, y - 0.1, z); g.add(sh); }
   else { const gb = new THREE.Mesh(new THREE.SphereGeometry(0.42, 18, 12), mat('c_globe', 0xFFF3DC, { emissive: 0xFFD08A, emissiveIntensity: 0.6, transparent: true, opacity: 0.9 })); gb.position.set(x, y - 0.2, z); g.add(gb); } }
+function hangTank(g, w, tk, td, K) {   /* 597: hanging rain curtain tank by theme — body, a coping lip that overhangs, a band on the front + back, water under the lip */
+  const t = themeKey(), lip = 0.14, oh = 0.08, bh = tk - lip, fr = (fn) => { fn(td / 2 + 0.012, 0); fn(-td / 2 - 0.012, Math.PI); };
+  const body = (m, inset) => { const k = inset ? 0.12 : 0; if (inset) box(g, w - 0.2, k, td - 0.2, 0, k / 2, 0, mat('c_hk_plinth', 0x1E1E1E, { roughness: 0.8 })); box(g, w, bh - k, td, 0, k + (bh - k) / 2, 0, m); };
+  const cope = (m, r) => { const W2 = w + oh * 2, D2 = td + oh * 2, e = 0.3 + oh, y = bh + lip / 2; box(g, W2, lip, e, 0, y, D2 / 2 - e / 2, m); box(g, W2, lip, e, 0, y, -D2 / 2 + e / 2, m); box(g, e, lip, D2 - 2 * e, W2 / 2 - e / 2, y, 0, m); box(g, e, lip, D2 - 2 * e, -W2 / 2 + e / 2, y, 0, m); if (r) { [-1, 1].forEach(a => { const c = new THREE.Mesh(new THREE.CylinderGeometry(lip / 2, lip / 2, w + oh * 2, 12), m); c.rotation.z = Math.PI / 2; c.position.set(0, bh + lip / 2, a * (td / 2 + oh)); g.add(c); }); } };
+  const water = () => box(g, w - 0.44, 0.04, td - 0.44, 0, tk - 0.1, 0, K.water, false);
+  if (t === 'modern') { body(mChar(), true); fr((z, ry) => { const p = new THREE.Mesh(new THREE.BoxGeometry(w - 0.5, bh - 0.4, 0.02), ledgeMat()); p.position.set(0, 0.12 + (bh - 0.12) / 2, z); p.rotation.y = ry; g.add(p); }); cope(mat('c_hk_ss', 0xC4C7CA, { metalness: 0.85, roughness: 0.25 })); [-1, 1].forEach(a => box(g, w + oh, 0.03, 0.03, 0, bh - 0.03, a * (td / 2 + 0.02), mLed(), false)); }
+  else if (t === 'fusion') { body(mChar(), true); fr((z, ry) => { if (!ry) subPlane(g, w - 0.6, bh - 0.5, 0, 0.12 + (bh - 0.12) / 2, z); else { const p = new THREE.Mesh(new THREE.BoxGeometry(w - 0.6, bh - 0.5, 0.02), mTeak()); p.position.set(0, 0.12 + (bh - 0.12) / 2, z); g.add(p); } }); cope(blkGranite()); [-1, 1].forEach(a => box(g, w + oh, 0.03, 0.03, 0, bh - 0.03, a * (td / 2 + 0.02), mLed(), false)); }
+  else if (t === 'turkish') { body(marbleMat()); fr((z, ry) => iznikPlane(g, w - 0.5, Math.min(0.9, bh - 0.35), 0, bh / 2 + 0.05, z, ry)); box(g, w + 0.06, 0.16, td + 0.06, 0, 0.08, 0, marbleMat()); cope(marbleMat(), true); [-1, 1].forEach(a => box(g, w - 0.3, 0.04, 0.03, 0, bh - 0.12, a * (td / 2 + 0.02), mat('c_hk_brass', 0xB08A4A, { metalness: 0.8, roughness: 0.35 }), false)); }
+  else if (t === 'santorini') { body(plasterMat()); fr((z, ry) => azPlane(g, w - 0.5, Math.min(0.55, bh - 0.4), 0, bh - 0.4, z, ry)); cope(sLime(), true); [-1, 1].forEach(a => box(g, w - 0.4, 0.04, 0.02, 0, bh - 0.08, a * (td / 2 + 0.02), sBlue(), false)); }
+  else if (t === 'tropical') { body(riverMat()); cope(K.wood2 || mat('c_hk_dw', 0x3E2A1C, { roughness: 0.8 })); [-1, 1].forEach(a => [-1, 1].forEach(b => box(g, 0.22, bh, 0.22, a * (w / 2 - 0.05), bh / 2, b * (td / 2 - 0.05), K.wood2 || mat('c_hk_dw', 0x3E2A1C)))); }
+  else if (t === 'boho') { body(rustLime()); const tc = mat('c_b_terra', 0xB8734A, { roughness: 0.9 }); cope(tc, true); fr((z, ry) => { const n = Math.max(2, Math.floor((w - 0.6) / 0.55)); for (let k = 0; k < n; k++) { const tl = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.34, 0.02), tc); tl.position.set(-(n - 1) * 0.275 + k * 0.55, bh / 2, z); tl.rotation.set(0, ry, Math.PI / 4); g.add(tl); } }); }
+  else { body(K.stone); cope(mat('c_hk_cope', 0x9C968C, { roughness: 0.85 })); }
+  water();
+}
 function themeKey() { return THEMES[THEME] && THEMES[THEME].pot != null ? THEME : ''; }
 // 273 (owner): cushions that look real — rounded, puffed in the middle along their thinnest side, soft edges and a few wrinkles (geometry cached per size)
 const CUSH = {};
@@ -1480,7 +1494,7 @@ function generic0(cat, w, d, h, it) {   // centred on (0, 0), on the floor; w al
     else if (m === 'wall') { const H = 6; box(g, w, H, 0.6, 0, H / 2, -d / 2 + 0.3, K.stone); box(g, w, 0.18, 0.9, 0, H + 0.09, -d / 2 + 0.45, K.dark); fall(w - 0.6, H - 0.1, 0.9, -d / 2 + 0.66); pool(w, d - 0.6, 0.3); }
     else if (m === 'hang') {   /* 594 (owner): hanging rain curtain — a tank on the floor + ONE header bar over it, hung from the ledge / pergola beam above (it.hang 'cj' / 'pg'), else its own slim steel frame ('own') */
       const HH = Math.max(4, +it.hh || 7.5), ss = mat('c_hss', 0xB9BCC0, { metalness: 0.8, roughness: 0.28 }), tk = Math.min(1.5, Math.max(1, d * 0.6)), td = Math.max(1.2, d);
-      box(g, w, tk, td, 0, tk / 2, 0, K.stone); box(g, w - 0.25, 0.05, td - 0.25, 0, tk - 0.04, 0, K.water);   // the tank, water inside
+      hangTank(g, w, tk, td, K);   /* 597 (owner: "rain curtain ka tank har theme ke hisab se"): the tank in the theme's own materials */
       box(g, w - 0.4, 0.22, 0.42, 0, HH - 0.11, 0, ss); box(g, w - 0.5, 0.03, 0.3, 0, HH - 0.235, 0, mat('c_hss2', 0x6E7378, { metalness: 0.6, roughness: 0.4 }));   // the header (SS channel) + its perforated bottom
       if (it.hang === 'own') { [-1, 1].forEach(a => { box(g, 0.16, HH, 0.16, a * (w / 2 - 0.25), HH / 2, -td / 2 + 0.12, ss); }); box(g, 0.12, 0.12, td / 2, -(w / 2 - 0.25), HH - 0.06, -td / 4 + 0.06, ss); box(g, 0.12, 0.12, td / 2, w / 2 - 0.25, HH - 0.06, -td / 4 + 0.06, ss); }
       else [-1, 1].forEach(a => box(g, 0.06, 0.3, 0.06, a * (w / 2 - 0.7), HH + 0.15, 0, ss));   // short hanger rods up into the ledge / beam
