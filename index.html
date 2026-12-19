@@ -1586,11 +1586,12 @@ header{position:static!important}
 .pdx{margin:48px 0 8px;padding-top:28px;border-top:1px solid var(--line,#E7DDCF)}.pdx h2{font-size:26px;margin:0 0 4px}.pdx-sub{color:#6A6258;margin:0 0 18px;font-size:14px}
 .expcats.big{grid-template-columns:repeat(6,1fr);gap:16px}.expcats.big .ec .im{aspect-ratio:4/3;border-radius:16px}.expcats.big .ec .im img{width:100%;height:100%;object-fit:cover;transition:transform .3s}.expcats.big .ec:hover .im img{transform:scale(1.05)}.expcats.big .ec span{font-size:14px;margin-top:8px;font-weight:600}
 @media(max-width:760px){.expcats.big{grid-template-columns:repeat(2,1fr);gap:10px}.expcats.big .ec span{font-size:12.5px}.pdx h2{font-size:21px}}
-/* 176: desktop photo grid + magnifier */
+/* 176: desktop photo grid + magnifier · 587: whole photo, never cropped */
+#pdp .gal-main{background:#fff}#pdp .gal-main img{object-fit:contain!important;background:#fff}
 .pdgrid{display:none}
 @media(min-width:900px){#pdp.pd-hasgrid .gal-main,#pdp.pd-hasgrid .thumbs{display:none!important}#pdp.pd-hasgrid .pdgrid{display:grid}
- .pdgrid{grid-template-columns:1fr 1fr;gap:8px;border-radius:16px;overflow:hidden}.pdgrid .gi{position:relative;cursor:zoom-in;background:var(--sand-soft,#F3EEE6);overflow:hidden}
- .pdgrid .gi img{width:100%;height:100%;object-fit:cover;display:block;aspect-ratio:1;transition:transform .35s}.pdgrid .gi:hover img{transform:scale(1.03)}
+ .pdgrid{grid-template-columns:1fr 1fr;gap:8px;border-radius:16px;overflow:hidden}.pdgrid .gi{position:relative;cursor:zoom-in;background:#fff;overflow:hidden}
+ .pdgrid .gi img{width:100%;height:100%;object-fit:contain;display:block;aspect-ratio:1;transition:transform .35s;background:#fff}.pdgrid .gi:hover img{transform:scale(1.03)}
  .pdgrid .gi:first-child{grid-column:1/-1}.pdgrid .gi:first-child img{aspect-ratio:16/11}.pdgrid.n2 .gi:nth-child(2){grid-column:1/-1}.pdgrid.n2 .gi:nth-child(2) img{aspect-ratio:16/11}.pdgrid.n4 .gi:last-child{grid-column:1/-1}.pdgrid.n4 .gi:last-child img{aspect-ratio:16/9}
  .pdgrid .more{position:absolute;right:10px;bottom:10px;background:rgba(255,255,255,.95);border-radius:99px;padding:6px 12px;font-size:12px;font-weight:700;color:#2E2E2E}
  #lbx{background:rgba(18,16,14,.9)}#lbx .lstage{inset:56px 80px 96px}#lbx img{cursor:none;border-radius:10px}
