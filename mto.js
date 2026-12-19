@@ -551,7 +551,9 @@
       if (cbOpFit(c, lay, sd2, y, y) === true && (at2 === 's' ? y.u < 0.05 : y.u + y.w > ln2 - 0.05)) keep.push(y); else x.cr = null; });
     lay.wins = keep; lay.winsz = {}; return bad; }
   function cbToV2(c, lay) {   /* 520 (owner): an old cabin's glass / door / window panels become openings in place — same spot, same size; the walls turn solid */
-    if (!lay || lay.v2 || lay.use || !lay.walls || !cbBay(c, 'puf')) return false; var bw = num(c.bay) || 4, H = cbH(lay), add = [], WS = lay.winsz || {}, trk = Math.min(4, Math.max(2, parseInt(lay.tracks || '2', 10) || 2));
+    if (!lay || lay.use || !lay.walls || !cbBay(c, 'puf')) return false;
+    if (lay.v2 && !SIDES.some(function (sd) { return arr(lay.walls[sd]).some(function (k) { return k && k !== 'puf' && k !== 'open' && k !== 'cutx' && k !== '-' && k !== 'vent'; }); })) return false;   /* 596 (owner, NIKKI): a v2 cabin that still has old glass / door panels in its walls (they couldn't be picked on the 2D) — they become openings too */
+    var bw = num(c.bay) || 4, H = cbH(lay), add = [], WS = lay.winsz || {}, trk = Math.min(4, Math.max(2, parseInt(lay.tracks || '2', 10) || 2));
     SIDES.forEach(function (sd) { var ks = arr(lay.walls[sd]).slice(), len = cbLen(c, lay, sd), i = 0, gl = null, fl = function () { if (gl) { add.push(gl); gl = null; } };
       while (i < ks.length) { var k = ks[i], b = cbBay(c, k), sp = Math.max(1, cbSpan(c, k)), a = i * bw, e = Math.min((i + sp) * bw, len);
         if (!b || k === 'open' || k === 'cutx' || k === 'vent' || k === '-' || k === 'puf') { fl(); i += sp; continue; }
@@ -2138,7 +2140,7 @@
     if ((k = t.getAttribute('data-wzop')) != null) { var qo = k.split(':');   /* 520: openings — pick a tool, pick / remove one */
       if (qo[0] === 'tool') { LK2.tool = LK2.tool === qo[1] ? '' : qo[1]; LK2.sel = null; S.sel3 = null; S.psel = null; S.v2 = true; LK2.msg = LK2.tool ? (LK2.tool === 'm' ? 'Drag the mesh onto a door, glass or window' : 'Drag along a wall to add the ' + (LK2.tool === 'g' ? 'glass' : LK2.tool === 'd' ? 'door' : 'window') + ' — or tap a wall') : ''; return true; }
       if (qo[0] === 'pick') { LK2.tool = ''; LK2.sel = 'W:' + qo[1]; S.sel3 = null; S.psel = null; S.v2 = true; return true; }
-      if (qo[0] === 'del') { var dn = +qo[1]; if (lay.wins && lay.wins[dn]) { lay.wins.splice(dn, 1); cbOpAll(c, lay); cbSync(c, lay); } LK2.sel = null; return true; }
+      if (qo[0] === 'del') { var dn = +qo[1]; if (lay.wins && lay.wins[dn]) { var wd0 = cbOpDoor(lay.wins[dn]); lay.wins.splice(dn, 1); if (wd0 && !lay.wins.some(cbOpDoor)) lay.doorOff = 1; cbOpAll(c, lay); cbSync(c, lay); } LK2.sel = null; return true; }
       return true; }
     if ((k = t.getAttribute('data-cbpar')) != null) { S.o.cpar = k === '1'; S.v3 = null; return true; }   /* 314: against the parapet / away from it */
     if ((k = t.getAttribute('data-cbuse')) != null) { if (cbUse(lay) !== k) { cbUseApply(c, lay, w, k, true); S.psel = null; S.sel3 = null; S.v3 = null; } return true; }   /* 367 */
@@ -3134,13 +3136,14 @@
   }
   window.mtoCabinFix = function (id, lay, spec) {
     var x = PRODS[id], c = x && x.cz && x.cz.cabin; if (!c || !lay || !lay.walls) return null; var l = cbClone(lay), bay = num(c.bay) || 4;
-    if (l.v2 && !l.use) {   /* 520: openings v2 — the customer placed them; only what runs into a wall / parapet comes off, and a cabin always keeps one door */
+    if (l.v2 && !l.use) { try { cbToV2(c, l); } catch (e) {}   /* 596 */  /* 520: openings v2 — the customer placed them; only what runs into a wall / parapet comes off, and a cabin always keeps one door */
       var sd2 = (spec && spec.solid) || {}, nd2 = arr(spec && spec.nodoor), inS2 = function (sd, a, e) { return arr(sd2[sd]).some(function (r) { return Math.min(e, r[1]) - Math.max(a, r[0]) > 0.3; }); };
       if (spec && spec.sill && Object.keys(spec.sill).length) l.sill = JSON.parse(JSON.stringify(spec.sill)); else delete l.sill; delete l.wide;
       l.wins = arr(l.wins).filter(function (y) { return y && !y.pair && !inS2(y.side, num(y.u), num(y.u) + num(y.w)) && !(nd2.indexOf(y.side) >= 0 && cbOpDoor(y)); });
       var mk = function (sd, m) { var ln = cbLen(c, l, sd), x = { side: sd, c: 'd', t: 'd1', m: m, u: ln / 2 - 1.5, w: 3, s: 0, h: 7 }; if (cbOpFit(c, l, sd, x, x) === true && !inS2(sd, x.u, x.u + x.w)) { l.wins.push(x); return true; } return false; };
       arr(spec && spec.join).forEach(function (sd) { if (!l.wins.some(function (y) { return y.side === sd && cbOpDoor(y); })) mk(sd, 's'); });
-      if (!l.wins.some(cbOpDoor)) ['front', 'right', 'left', 'back'].filter(function (sd) { return nd2.indexOf(sd) < 0; }).some(function (sd) { return mk(sd, cbBay(c, 'gdoor') ? 'g' : 's'); });
+      if (l.wins.some(cbOpDoor)) delete l.doorOff;   /* 596: a door put back by hand ends the 'no door' choice */
+      if (!l.wins.some(cbOpDoor) && !l.doorOff) ['front', 'right', 'left', 'back'].filter(function (sd) { return nd2.indexOf(sd) < 0; }).some(function (sd) { return mk(sd, cbBay(c, 'gdoor') ? 'g' : 's'); });
       cbOpAll(c, l); try { cbSync(c, l); } catch (e) {} return l; }
     var sol = cbBay(c, 'puf') ? 'puf' : (arr(c.bays).filter(function (b) { return b.solid && !b.door; })[0] || arr(c.bays).filter(function (b) { return !b.door; })[0] || {}).key; if (!sol) return null;   // 302: an all-glass cabin has no solid bay — its glass stands in (it used to return nothing, so no wide run / parapet sill)
     var solid = (spec && spec.solid) || {}, inS = function (sd, a, e) { return arr(solid[sd]).some(function (r) { return Math.min(e, r[1]) - Math.max(a, r[0]) > 0.3; }); };
@@ -4964,7 +4967,7 @@
   function lk2Cab(a) {
     var c = PRODS[S.id].cz.cabin, lay = S.o.layout;
     if (/^cbw:/.test(a)) { var qa = a.split(':'), n9 = +String(LK2.sel).split(':')[1], x9 = arr(lay.wins)[n9]; if (!x9) return;   /* 295: a picked window */
-      if (qa[1] === 'del') { lay.wins.splice(n9, 1); lay.wins = lay.wins.filter(function (y) { return !(y.pair && !lay.wins.some(function (z) { return z.cr && cbNextSide(z.side, z.cr === 'e') === y.side; })); }); LK2.sel = null; }
+      if (qa[1] === 'del') { var wasD = cbOpDoor(x9); lay.wins.splice(n9, 1); if (wasD && !lay.wins.some(cbOpDoor)) lay.doorOff = 1;   /* 596 (owner): the last door taken off by hand stays off — no door put back */ lay.wins = lay.wins.filter(function (y) { return !(y.pair && !lay.wins.some(function (z) { return z.cr && cbNextSide(z.side, z.cr === 'e') === y.side; })); }); LK2.sel = null; }
       else if (qa[1] === 't') { x9.t = qa[2]; if (cbOpCat(x9) === 'g' && x9.t === 'gsl' && !x9.tr) x9.tr = 2; if (cbOpCat(x9) === 'd') x9.w = x9.t === 'd2' ? Math.max(5, Math.min(8, num(x9.w))) : Math.min(3, num(x9.w)) || 3; }   /* 520 */
       else if (qa[1] === 'tr') x9.tr = +qa[2];
       else if (qa[1] === 'm') x9.m = qa[2];
