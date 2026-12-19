@@ -4,11 +4,11 @@
 // Rules: nothing goes over the parapet / boundary, nothing sits on another thing or on a block (decking is a floor: things
 // stand on it); railings / gates snap to the edge, wall-type things to the parapet or a block when near. Blocks on the roof
 // move only in step 1. Undo / redo. Saved in this browser (localStorage outrr_plan). Phase 2: pick the real design per item + cart.
-import * as S3 from './space3d.js?v=424';
+import * as S3 from './space3d.js?v=425';
 import { layUrl } from './floorlay.js?v=13';
 import * as P2 from './plan2d.js?v=78';
 import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=5';
-import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom, ADDS as CB_ADDS } from './cabin3d.js?v=413';
+import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom, ADDS as CB_ADDS } from './cabin3d.js?v=414';
 import * as TM from './terrace-match.js?v=5';
 import PCL from './vendor/pclip.js?v=1';
 try { P2.setProj(mumtyProj); } catch (e) {}   /* 590: chajja on the 2D plans */
@@ -2228,8 +2228,8 @@ const TH_FLOOR = { tropical: { tile: 'stone', lay: 'trop_field', border: { w: 1,
 const FU_TH = [['modern', 'Modern'], ['boho', 'Boho'], ['turkish', 'Traditional'], ['tropical', 'Tropical'], ['santorini', 'Santorini']], FU_MIXN = { feature: 'Teak + subway tile', fbench: 'Cane + black', cabin: 'Modern + Tropical', pergola: 'Modern + Tropical', bar: 'Modern + Subway tile', privacy: 'Cane + black', water: 'Teak + black' };   // 300 (owner): Fusion — the customer picks each element's theme
 const FU_DEF = { pergola: 'fusion', cabin: 'fusion', bar: 'fusion', privacy: 'fusion', water: 'fusion', feature: 'fusion', fbench: 'fusion' }, FU_G = [['pergola', 'Pergola'], ['feature', 'Feature wall'], ['fbench', 'Seating'], ['bar', 'Bar'], ['cabin', 'Cabin'], ['privacy', 'Screens'], ['water', 'Water feature']], FU_IN = { bar: ['bar', 'counter'] };
 function fuPick(g) { const m = (S.su || {}).fmix || {}; return m[g] || FU_DEF[g]; }
-const MPALS = { charcoal: ['Charcoal + Teak', '#2A2A2A', '#86583A', '#F1ECE3', '#B7B2AA'], oak: ['Warm White + Oak', '#7A746C', '#C49A6C', '#F8F5EF', '#DAD4CA'], lgrey: ['Light Grey + Oak', '#9C9EA0', '#C49A6C', '#F4F4F2', '#D6D7D5'], sand: ['Sand + Walnut', '#B4A288', '#7A5638', '#F6F0E6', '#DCCFBB'], sage: ['Sage + Ivory', '#9AA593', '#B89573', '#F5F3EC', '#D3D6CC'], dove: ['Dove Grey + Teak', '#A8A39C', '#86583A', '#F3F0EB', '#CFCAC3'] };   /* 421 (owner): Modern colour palettes — keep the same as space3d MPALS */
-function mpalHtml() { const su = S.su || {}; if (su.thm !== 'modern') return ''; const cur = (S.site || {}).mpal || 'charcoal';
+const MPALS = { greige: ['Warm Grey + Walnut', '#6E675F', '#7A5638', '#EEE7DC', '#BDB3A5'], charcoal: ['Charcoal + Teak', '#2A2A2A', '#86583A', '#F1ECE3', '#B7B2AA'], oak: ['Warm White + Oak', '#7A746C', '#C49A6C', '#F8F5EF', '#DAD4CA'], lgrey: ['Light Grey + Oak', '#9C9EA0', '#C49A6C', '#F4F4F2', '#D6D7D5'], sand: ['Sand + Walnut', '#B4A288', '#7A5638', '#F6F0E6', '#DCCFBB'], sage: ['Sage + Ivory', '#9AA593', '#B89573', '#F5F3EC', '#D3D6CC'], dove: ['Dove Grey + Teak', '#A8A39C', '#86583A', '#F3F0EB', '#CFCAC3'] };   /* 421 (owner): Modern colour palettes — keep the same as space3d MPALS */
+function mpalHtml() { const su = S.su || {}; if (su.thm !== 'modern') return ''; const cur = (S.site || {}).mpal || 'greige';
   return '<p class="pl-h" style="margin:14px 0 2px">Colour palette</p><p class="pl-sub" style="margin:0 0 6px">Every element — cabin, pergola, bar, seating, screens, pots — takes these colours.</p><div class="pl-mpal">' + Object.keys(MPALS).map(k => `<button type="button" data-su="mpal:${k}" class="${cur === k ? 'on' : ''}"><i>${MPALS[k].slice(1).map(c => `<s style="background:${c}"></s>`).join('')}</i><b>${MPALS[k][0]}</b></button>`).join('') + '</div>'; }
 function fuHtml() { const su = S.su || {}; if (su.thm !== 'fusion') return ''; const has = g => S.items.some(o => !o.old && (FU_IN[g] || [g]).includes(o.cat)), G = FU_G.filter(([g]) => has(g)); if (!G.length) return '';
   return '<p class="pl-h" style="margin:14px 0 2px">Mix your own</p><p class="pl-sub" style="margin:0 0 6px">Pick the look of each element — at most 3 in one theme.</p>' + G.map(([g, n]) => `<p class="pl-h" style="margin:10px 0 4px;font-size:13px">${n}</p><div class="pl-sucs">` + (FU_MIXN[g] ? [['fusion', FU_MIXN[g]]] : []).concat(FU_TH).map(([k, l]) => `<button type="button" class="pl-chip${fuPick(g) === k ? ' on' : ''}" data-su="fmx:${g}:${k}">${l}</button>`).join('') + '</div>').join(''); }
@@ -2259,7 +2259,7 @@ function flPlantsOff() { const Zs = ((S.site.floor || {}).zones || []).filter(z 
 const TH_ROLE = { tropical: { base: 'trop_field', path: 'trop_rug', rug: 'trop_rug', hub: 'turk_border', band: 'trop_rug', deck: 'trop_rug', hard: 'turk_border', chk: 'trop_chk', stone: ['#8A8882', '#9A9892', '#7E7C77'], lawn: 1 },
   turkish: { base: 'turk_base', path: 'turk_field', rug: 'turk_field', hub: 'turk_field', inlay: 'star', band: 'turk_field', deck: 'wpc_walnut', hard: 'turk_border', chk: 'turk_chk', stone: ['#D6C6A8', '#C9B79A'], edge: '#B08D57' },
   santorini: { base: 'sant_field', path: 'sant_path', rug: 'sant_enc', hub: 'sant_path', inlay: 'mosaic', band: 'sant_border', deck: 'min_rug', hard: 'sant_field', chk: 'sant_chk', stone: ['#8E9AA3', '#A6AEB3', '#7F8A93'], edge: '#1F4FA8' },
-  modern: { base: 'mod_plain', path: 'mod_rug', rug: 'mod_rug', hub: 'mod_rug', band: 'mod_border', deck: 'mod_deck', hard: 'mod_border', chk: 'mod_chk', stone: ['#3A3836', '#4A4845'], lawn: 1 },
+  modern: { base: 'mod_plain', path: 'mod_rug', rug: 'mod_rug', hub: 'mod_rug', band: 'mod_border', deck: 'mod_deck', hard: 'mod_border', chk: 'mod_chk', stone: ['#8E8780', '#9C958C'], lawn: 1 },
   fusion: { base: 'mod_field', path: 'trop_path', rug: 'trop_field', hub: 'trop_field', band: 'mod_border', deck: 'mod_deck', hard: 'mod_border', chk: 'mod_chk', stone: ['#8A8882', '#9A9892', '#7E7C77'], lawn: 1 },
   boho: { base: 'boho_field', path: 'boho_enc', rug: 'boho_rug', hub: 'boho_enc', band: 'boho_enc', deck: 'cont_rug', hard: 'boho_border', chk: 'boho_chk', stone: ['#D8C8AC', '#CBB894'], edge: '#C9A574', lawn: 1 } };
 const TH_MAT = {   /* 351 (owner's floor table): what the floor is laid in, per theme — practical, buildable floors only */
@@ -2289,7 +2289,7 @@ function propPlan() { const t = S.site, f = t.floor || {}, k = (S.su || {}).thm,
   return { site: t, items: S.items, su: S.su, name: (S.pname || '') + voNm(), pname: S.pname || '', themeName: (THEMES6.find(z => z[0] === k) || [0, ''])[1], layoutName: flMat(k)[1] + (pathOff(S.su || {}) ? '' : f.layout === 'curve' ? ', curved path' : ', straight path'), floorDesc: rows, who: (window.ACC && window.ACC.name) || '', ref: S.pid ? 'OP-' + String(S.pid).replace(/-/g, '').slice(0, 6).toUpperCase() : '' }; }
 async function propPaint() { const el = document.getElementById('ppRoot'); if (!el) return;
   if (!S._ppOk && !S.lnkp && !signedIn() && window.acRequire && !window.ASSIST && !window.outrrPropTest && (window.OUTRR_SUPA || {}).url) { el.innerHTML = '<div style="padding:24px"><p class="pl-sub">Sign in to see your proposal — prices, every line and booking.</p><button type="button" class="pl-go" data-pl="unlock">Sign in to see it</button></div>'; el.onclick = e => { if (e.target.closest('[data-pl="unlock"]')) { e.stopPropagation(); unlock(); } }; return; }   /* 496: the sign-in sheet opened under the planner (stuck on 'Working out…'); a ?p= link (lnkp) needs none */
-  S._ppOk = 1; PPM = PPM || await import('./proposal.js?v=99'); const R = await propRates(), plan = propPlan(), E = PPM.estimate(plan, R, S._side); S._E = E; propTot(E);   /* 530: total kept for the save (save used an undefined E — 'E is not defined') */
+  S._ppOk = 1; PPM = PPM || await import('./proposal.js?v=100'); const R = await propRates(), plan = propPlan(), E = PPM.estimate(plan, R, S._side); S._E = E; propTot(E);   /* 530: total kept for the save (save used an undefined E — 'E is not defined') */
   const su = S.su || (S.su = {}), PS = su.prop || (su.prop = { t: {}, s: {} }); PS.t = PS.t || {}; PS.s = PS.s || {}; S.padd = S.padd || PS.padd || {}; PS.padd = S.padd;   /* 312: add-ons are kept with the plan (the team sees the customer's picks) */   // 411 (owner): mix & match, client scope, removed — kept with the plan
   const snapSvg = sn => { try { return sn ? P2.svg(Object.assign({}, S.site, { blocks: sn.blocks, floor: null, railsOff: sn.railsOff, parOff: sn.parOff || [], hiOn: false }), { items: sn.items, road: ['front'] }) : ''; } catch (e) { return ''; } }, bef = snapSvg(liveSnap(false)), bas = rmAny() ? snapSvg(liveSnap(true)) : '';   // 284 (owner): before → base → after
   const hiT = S.phi ? PPM.things(plan).find(x => x.n === S.phi) : null, hiIdx = hiT ? hiT.idx : null;
@@ -2396,11 +2396,10 @@ const PFRONT = new Set(['swing', 'sofa', 'chair', 'bench', 'fbench', 'bar', 'cou
 function propPimg(plan) { const o = {}, P = PR(); try { PPM.things(plan).filter(z => z.n).forEach(x => { const it = x.it || {}; const cabK = it.cat === 'cabin' || /^(wroom|staffr|sroom|proom)$/.test(it.cat) || it.pod, podK = cabK && (it.pod || /^(wroom|staffr|sroom|proom)$/.test(it.cat) || /^(wash|store|staff|pantry)$/.test(((it.layout || {}).use) || '') || /wash|toilet|store|storage|staff|pantry|utility/i.test(it.nm || ''));   /* 540 (owner): pods / store / staff rooms show the solid porta cabin, every other cabin the glass one */
       let k = it.cat === 'pergola' ? pgSkuOf(it) : cabK ? (podK ? 'MTO-CB-PORTA' : 'MTO-CB-HYBRID') : null; if (k && !P[k]) k = null; if (!k) for (const c of [it.sku, it.cfgId, it.pick, it.wsku]) if (c && P[c]) { k = c; break; } if (!k) k = czSku(it); if (!k && (it.cat === 'cabin' || it.pod) && P['MTO-CB-HYBRID']) k = 'MTO-CB-HYBRID'; if (!k || !P[k] || typeof window.frontImg !== 'function') return; let u = window.frontImg(k); if (u && window.slimImg) u = window.slimImg(u, 560); if (u) o[x.n] = u; }); } catch (e) {} return o; }   /* 537 (owner): What you get shows the real product photo (Runway) of each element, not a 3D close-up */
 /* 324: Runway renders made for this design (plan_render_urls / the link's renders) — shown instead of the 3D pictures */
-function rrZr() { const R = S && S._rr; if (window.__rshot || !R || !Array.isArray(R.list) || !R.list.length) return null; const sl = u => window.slimImg ? window.slimImg(u, 1600) : u, sm = u => window.slimImg ? window.slimImg(u, 700) : u, z = { b: '', a: {}, l: [], rw: 1, sv: {} };
-  R.list.forEach(x => { if (!x.u) return; if (x.a < 0) { if (!z.b) z.b = sl(x.u); return; } if (z.a[x.a] == null && (!x.k || x.k === 'ext' || x.k === 'all')) z.a[x.a] = sm(x.u); z.l.push({ u: sl(x.u), nm: x.nm, i: x.a });
-    if (x.k === 'all') z.sv.f = z.sv.pl = sm(x.u); if (/^in/.test(x.k || '') && !z.sv.fu) z.sv.fu = sm(x.u); });   /* 326: cards = the outside view of their area; service cards from the others */
-  R.list.forEach(x => { if (x.u && x.a >= 0 && z.a[x.a] == null) z.a[x.a] = sm(x.u); });
-  if (!z.b) { const f = R.list.find(x => x.u); if (f) z.b = sl(f.u); } if (z.b) { z.sv.li = z.sv.c = z.b; if (!z.sv.fu) z.sv.fu = z.b; } return z.b ? z : null; }
+function rrZr() { const R = S && S._rr; if (window.__rshot || !R || !Array.isArray(R.list) || !R.list.length) return null; const sl = u => window.slimImg ? window.slimImg(u, 1600) : u;
+  /* 592 (owner): only the theme views (k 'th:<theme>') — one wide eye-level view per theme, the plan's own first; older area renders aren't shown */
+  const own = (S.su || {}).thm || (S.su || {}).theme, th = R.list.filter(x => x.u && /^th:/.test(x.k || '')).map(x => { const k = x.k.slice(3), T = THEMES6.find(t => t[0] === k); return { u: sl(x.u), k, nm: T ? T[1] : String(x.nm || '').replace(/ · your theme$/, ''), own: k === own }; });
+  th.sort((a, b) => b.own - a.own); return th.length ? { th, rw: 1 } : null; }
 async function rrLoad() { if (!S || S.cm || window.__rshot || !S.pid || S._rrPid === S.pid + '|' + S._pthKey) return; const k = S.pid + '|' + S._pthKey; S._rrPid = k;
   try { const r = await anonRpc('plan_render_urls', { p_id: S.pid }); if (S._rrPid !== k) return; S._rr = r || null; const z = rrZr(); if (z) { if (S._ppArgs) S._ppArgs.opt.zr = z; zrPut(z); } } catch (e) {} }
 /* 324: open the hidden shooting page for a render job (customer's request) — the renders are made on our side after it */
@@ -2413,6 +2412,7 @@ async function rshotPost(sh, err) { if (window.__rshotSent) return; window.__rsh
   try { const r = await fetch(C.url + '/functions/v1/renders', { method: 'POST', headers: { apikey: C.anon, Authorization: 'Bearer ' + C.anon, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'shots', token: tok, shots }) }), j = await r.json().catch(() => null);
     if (!r.ok) return say('error', (j && j.error) || 'Could not send the pictures'); say('done', String((j && j.n) || shots.length)); } catch (e) { say('error', String(e && e.message || e)); } }
 function zrPut(zr) { const r = document.getElementById('ppRoot'); if (!r || !PPM) return; const vw = r.querySelector('.pq-vw'); if (vw && (S.pvw || 'ph') === 'ph' && vw.querySelector('#ppv')) { const o = vw.querySelector('.pq-ss'); if (o) o.remove(); vw.insertAdjacentHTML('afterbegin', PPM.ssHtml(zr)); }   /* 544 */
+  if (zr.th) return;   /* 592: theme renders only feed the slideshow — the cards keep the planner's own pictures */
   r.querySelectorAll('img[data-pqz]').forEach(im => { const i = +im.getAttribute('data-pqz'), sv = im.getAttribute('data-pqzs'), u = zr.a[i] || (sv && zr.sv && zr.sv[sv]) || (im.hasAttribute('data-pqzb') ? zr.b : ''); if (u) im.src = u; }); }
 /* 326 (owner, 10 Dec): the render shots — every view in the evening (lights on), camera level at eye height (walls stand straight), normal lens.
    Bird's-eye (cabin roofs off) · each cabin from outside + inside from 2 corners · pergola from outside + from under it · the whole terrace from a corner.
@@ -2420,7 +2420,7 @@ function zrPut(zr) { const r = document.getElementById('ppRoot'); if (!r || !PPM
 const RS_FL = { stone: 'natural stone tiles', sand: 'sandstone paving', flag: 'grey flagstone', kota: 'kota stone', terra: 'terracotta tiles', trav: 'travertine', brick: 'brick pavers', porc: 'large porcelain tiles', field: 'porcelain tiles', bw: 'basket-weave brick', plain: 'smooth tiles', warm: 'warm grey porcelain' };
 function rsDesc(idx, extra, nofl) { const su = S.su || {}, th = THEMES6.find(t => t[0] === (su.thm || su.theme)), st = S.site || {}, fl = st.floor || {}, out = [];
   if (th) out.push(th[1] + ' theme (' + th[2] + ')');
-  if ((su.thm || su.theme) === 'modern' && st.mpal && MPALS[st.mpal]) { const m = MPALS[st.mpal]; out.push('colour palette ' + m[0] + ': dark parts ' + m[1] + ', wood ' + m[2] + ', light walls ' + m[3] + ', stone ' + m[4] + ' — keep exactly these colours'); }   /* 562: palette named in the render prompt */
+  if ((su.thm || su.theme) === 'modern') { const m = MPALS[st.mpal] || MPALS.greige; out.push('colour palette ' + m[0] + ': dark parts ' + m[1] + ', wood ' + m[2] + ', light walls ' + m[3] + ', stone ' + m[4] + ' — keep exactly these colours'); }   /* 562: palette named in the render prompt */
   const lay = String(fl.lay || fl.tile || ''), fk = Object.keys(RS_FL).find(k => lay.indexOf(k) >= 0); if (!nofl && (fk || fl.keep)) out.push('floor: ' + (fl.keep ? 'the existing floor' : RS_FL[fk]) + (fl.grass || (fl.zones || []).some(z => z.s === 'turf') ? ' with real lawn grass' : ''));
   const seen = new Set(); (idx || []).forEach(k => { const it = S.items[k]; if (!it || (it.att && it.cat !== 'pergola' && !isCab(it))) return; let t = String(it.label || it.nm || it.cat || '').replace(/^Existing /, 'existing ').slice(0, 60); if (it.cat === 'plant' || it.cat === 'planter') t = it.cat === 'plant' ? 'plants (' + t + ')' : 'planters'; if (it.cat === 'deck') t = 'WPC wooden deck'; if (t && !seen.has(t)) { seen.add(t); out.push(t); } });
   if (extra) out.push(extra); return out.slice(0, 14).join('; '); }
@@ -2456,57 +2456,27 @@ async function rshotTake(plan, small, gone) { const W = ms => new Promise(r => s
   /* how a heading looks from a spot: the depth of the view (eye + table height) and how much is right in front of the lens */
   const fan = (x, z, y, hd, fv, n, g) => { const H = HV(fv), ds = []; for (let i = 0; i < n; i++) { const a = hd - H / 2 + H * (i + 0.5) / n; ds.push([Math.cos(a), 0, Math.sin(a)]); ds.push([Math.cos(a), -0.22, Math.sin(a)]); } return RY([x, y, z], ds, 40, g); };
   const ang = (x, z, tx, tz) => Math.atan2(tz - z, tx - x);
-  /* 1. bird's-eye, roofs off — framed on the terrace */
-  try { if (S3.roofOff) S3.roofOff(true); } catch (e) {} await W(400); try { if (S3.roofOff) S3.roofOff(true); } catch (e) {} await W(150);
-  { const v = [0.5, 0.78, 0.62], L = Math.hypot(...v), D = Math.hypot(pw, pd) * 0.95 + 6; S3.setFov && S3.setFov(40); S3.look([pw / 2 + v[0] / L * D, v[1] / L * D, pd / 2 + v[2] / L * D], [pw / 2, 0, pd / 2]); S._rsBm = rsMap([0, 0, 0, 'bird']); }
-  await snap("Bird's-eye view", -1, 'bird', [rsDesc((S.items || []).map((x, k) => k)), S._rsBm].filter(Boolean).join('. '));
-  try { if (S3.roofOff) S3.roofOff(false); } catch (e) {} await W(400);
-  if (gone()) return null;
-  const Z = PPM.zoneList(plan, S._E, (S.su || {}).prop, S.padd), rect = it => rectI(it), hgt = it => +it.h || (isCab(it) || it.cat === 'pergola' ? 9.5 : 3);
-  const solids = (S.items || []).filter(it => !it.att && !/^(deck|turf|pathway)$/.test(it.cat)).map(rect).concat((st.blocks || []).map(b => ({ x: +b.x || 0, z: +b.z || 0, w: +b.w || 0, d: +b.d || 0 })));
+  /* 592 (owner, 19 Dec): the proposal's renders = one wide eye-level view of the whole terrace in each of the 6 themes (same camera for all), the plan's own theme first.
+     No bird's-eye (the 2D plan shows that), no area views (the cards keep the planner's own pictures). Each theme is put on locally and taken off again — nothing is saved. */
+  const solids = (S.items || []).filter(it => !it.att && !/^(deck|turf|pathway)$/.test(it.cat)).map(it => rectI(it)).concat((st.blocks || []).map(b => ({ x: +b.x || 0, z: +b.z || 0, w: +b.w || 0, d: +b.d || 0 })));
   const inS = (x, z, m) => solids.some(r => x > r.x - m && x < r.x + r.w + m && z > r.z - m && z < r.z + r.d + m);
-  /* outside view of a subject: candidate spots on the floor at a good distance, checked with rays — free to stand, sees the subject's corners, nothing right in front */
-  const outside = (C, pts, o) => { const fv = 42, H = HV(fv), cand = []; for (let x = 1.4; x <= pw - 1.4; x += 1.5) for (let z = 1.4; z <= pd - 1.4; z += 1.5) { if (inS(x, z, 0.7)) continue; const d = Math.hypot(x - C[0], z - C[1]); if (d < o.dmin) continue; cand.push([x, z, Math.abs(d - o.ideal)]); }
-    cand.sort((p, q) => p[2] - q[2]); let best = null, bs = -1e9;
-    let nf = 0; for (const [x, z] of cand) { if (nf >= 36) break; if (!free(x, z, 5.25)) continue; nf++; const hd = ang(x, z, C[0], C[1]);
-      const inF = pts.filter(([px, pz]) => { let a = ang(x, z, px, pz) - hd; a = Math.atan2(Math.sin(a), Math.cos(a)); return Math.abs(a) < H / 2 - 0.04; });
-      const ds = inF.map(([px, py, pz]) => [px - x, py - 5.25, pz - z]), hit = RY([x, 5.25, z], ds, 80), seen = inF.filter((q, i) => hit[i] >= Math.hypot(ds[i][0], ds[i][1], ds[i][2]) - 1.6).length;
-      const fn = fan(x, z, 5.25, hd, fv, 11, 1), near = fn.filter(v => v < 3.5).length, dep = fn.reduce((a, v) => a + Math.min(v, 40), 0) / fn.length;
-      if (!pts.length) return null; let sc = seen / pts.length * 10 + inF.length / pts.length * 5 - near * 1.5 + dep / MX * (o.dw || 2) - Math.abs(Math.hypot(x - C[0], z - C[1]) - o.ideal) * 0.12;
-      if (o.front) sc += ((x - C[0]) * o.front[0] + (z - C[1]) * o.front[1]) / Math.max(1, Math.hypot(x - C[0], z - C[1])) * 2;
-      if (sc > bs) { bs = sc; best = { p: [x, z], t: [C[0], C[1]], fv: Math.hypot(x - C[0], z - C[1]) < o.ideal * 0.7 ? 56 : 46 }; } }
-    console.info('[rshot] out', JSON.stringify({ C, cand: cand.length, nf, bs: +bs.toFixed(2), best })); return best; };
-  const ptsOf = idx => { const P = []; idx.forEach(k => { const it = S.items[k]; if (!it || (it.att && it.cat !== 'pergola' && !isCab(it))) return; const r = rect(it), h = Math.min(hgt(it), 9) * 0.75; [[r.x, r.z], [r.x + r.w, r.z], [r.x, r.z + r.d], [r.x + r.w, r.z + r.d], [r.x + r.w / 2, r.z + r.d / 2]].forEach(([a, b]) => { P.push([a, 1.5, b]); P.push([a, Math.max(1.6, h), b]); }); }); return P; };
-  const eyeShot = async (b, y, fov, nm, a, k, desc) => { if (!b) return; S3.setFov && S3.setFov(b.fv || fov); S3.look([b.p[0], y, b.p[1]], [b.t[0], y, b.t[1]]); await W(60); let mp = ''; try { if (k !== 'in1' && k !== 'in2') mp = rsMap([b.p[0], y, b.p[1], k]); } catch (e) {} await snap(nm, a, k, [desc, mp].filter(Boolean).join('. ')); };
-  /* inside a cabin: spots on a 1.5 ft grid, 16 headings; in1 = sees the room and its furniture, in2 = looks out through the glass (other side) */
-  const inside = (r) => { const fv = 56, out = []; for (let x = r.x + 1.3; x <= r.x + r.w - 1.3; x += 1.5) for (let z = r.z + 1.3; z <= r.z + r.d - 1.3; z += 1.5) { if (!free(x, z, 5.0, 0.6)) continue;
-      for (let h = 0; h < 16; h++) { const hd = h * Math.PI / 8, fn = fan(x, z, 5.0, hd, fv, 9), fg = fan(x, z, 5.0, hd, fv, 9, 1), eye = fn.filter((v, i) => !(i % 2)), low = fn.filter((v, i) => i % 2), diag = Math.hypot(r.w, r.d);
-        const near = fg.filter(v => v < 3).length, outF = eye.filter(v => v > diag + 2).length / eye.length, furn = low.filter(v => v > 3 && v < diag * 0.8).length / low.length, depth = eye.reduce((a, v) => a + Math.min(v, diag), 0) / eye.length / diag;
-        out.push({ x, z, hd, near, outF, furn, depth }); } }
-    const s1 = c => c.depth * 6 + c.furn * 6 - c.near * 1.5 - Math.max(0, c.outF - 0.35) * 8, s2 = c => c.outF * 8 + c.depth * 3 + c.furn * 2 - c.near * 1.5;
-    const b1 = out.slice().sort((p, q) => s1(q) - s1(p))[0]; if (!b1) return []; const b2 = out.filter(c => Math.abs(Math.atan2(Math.sin(c.hd - b1.hd), Math.cos(c.hd - b1.hd))) > 1.2 && Math.hypot(c.x - b1.x, c.z - b1.z) > 2).sort((p, q) => s2(q) - s2(p))[0];
-    return [b1, b2].filter(Boolean).map(c => ({ p: [c.x, c.z], t: [c.x + Math.cos(c.hd) * 20, c.z + Math.sin(c.hd) * 20] })); };
-  /* under a pergola: spots under it, the heading that looks out deepest */
-  const under = (r) => { let best = null, bs = -1e9; for (let x = r.x + 1; x <= r.x + r.w - 1; x += 1) for (let z = r.z + 1; z <= r.z + r.d - 1; z += 1) { if (!free(x, z, 5.0, 0.6)) continue;
-      for (let h = 0; h < 16; h++) { const hd = h * Math.PI / 8, fn = fan(x, z, 5.0, hd, 50, 9), dep = fn.reduce((a, v) => a + Math.min(v, 30), 0) / fn.length, near = fan(x, z, 5.0, hd, 50, 9, 1).filter(v => v < 3).length, sc = dep - near * 3; if (sc > bs) { bs = sc; best = { p: [x, z], t: [x + Math.cos(hd) * 20, z + Math.sin(hd) * 20] }; } } }
-    return best; };
-  const ext = [], late = [];
-  Z.forEach((z, i) => { if (!z.idx.length) return; const its = z.idx.map(k => S.items[k]).filter(Boolean), cab = its.filter(isCab).sort((p, q) => rect(q).w * rect(q).d - rect(p).w * rect(p).d)[0], pg = its.find(it => it.cat === 'pergola'), AR = /^Around/.test(z.nm || '');
-    if (AR) { const all = (S.items || []).map((x, k) => k); ext.push(async () => { let best = null, bs = -1e9; for (const [cx0, cz0] of [[0, 0], [pw, 0], [0, pd], [pw, pd]]) { const ox = pw - cx0, oz = pd - cz0;   /* the whole terrace from a corner, looking across its diagonal */
-        for (let u = 1.4; u <= 9; u += 1) for (let v = 1.4; v <= 9; v += 1) { const x = cx0 ? pw - u : u, z = cz0 ? pd - v : v; if (inS(x, z, 0.6) || !free(x, z, 5.25)) continue; const hd = ang(x, z, (ox + pw / 2) / 2, (oz + pd / 2) / 2), fg = fan(x, z, 5.25, hd, 50, 11, 1), dep = fg.reduce((a, q) => a + Math.min(q, 60), 0) / fg.length, near = fg.filter(q => q < 4).length, sc = dep - near * 4;
-          if (sc > bs) { bs = sc; best = { p: [x, z], t: [x + Math.cos(hd) * 30, z + Math.sin(hd) * 30], fv: 50 }; } } }
-      console.info('[rshot] around', JSON.stringify({ bs, best })); await eyeShot(best, 5.25, 50, z.nm, i, 'all', rsDesc(all)); }); return; }
-    if (cab) { const r = cabBodyR(cab), C = [r.x + r.w / 2, r.z + r.d / 2], rr = (+cab.rot || 0) * Math.PI / 180, sp = Math.max(r.w, r.d), ci = S.items.indexOf(cab);
-      ext.push(async () => eyeShot(outside(C, ptsOf([ci]), { dmin: Math.min(r.w, r.d) / 2 + 4, ideal: sp * 0.9 + 4, front: [-Math.sin(rr), Math.cos(rr)] }), 5.25, 42, z.nm, i, 'ext', rsDesc(z.idx, rsCabOut(cab) + ', the furnished room inside lit warm')));
-      if (cab.cat === 'cabin' && !cab.pod && r.w > 7 && r.d > 7) { const indesc = rsDesc([], rsCabIn(cab), true);
-        late.push(async () => { const v = inside(r); if (v[0]) await eyeShot(v[0], 5.0, 56, z.nm + ' · inside', i, 'in1', indesc); if (v[1]) await eyeShot(v[1], 5.0, 56, z.nm + ' · inside, looking out', i, 'in2', indesc); }); } return; }
-    if (pg) { const r = rect(pg), C = [r.x + r.w / 2, r.z + r.d / 2], pi = S.items.indexOf(pg);
-      ext.push(async () => eyeShot(outside(C, ptsOf([pi]), { dmin: Math.max(r.w, r.d) / 2 + 3, ideal: Math.max(r.w, r.d) * 1.1 + 4 }) || outside(C, ptsOf([pi]), { dmin: Math.min(r.w, r.d) / 2 + 1, ideal: Math.max(r.w, r.d) }), 5.25, 50, z.nm, i, 'ext', rsDesc(z.idx, 'pergola frame and roof, the seating and deck under it')));
-      late.unshift(async () => eyeShot(under(r), 5.0, 50, z.nm + ' · under the pergola', i, 'under', rsDesc(z.idx, 'standing under the pergola, its frame overhead, lights on'))); return; }
-    { let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; its.forEach(it => { const r = rect(it); x0 = Math.min(x0, r.x); z0 = Math.min(z0, r.z); x1 = Math.max(x1, r.x + r.w); z1 = Math.max(z1, r.z + r.d); });
-      ext.push(async () => eyeShot(outside([(x0 + x1) / 2, (z0 + z1) / 2], ptsOf(z.idx), { dmin: 5, ideal: Math.max(x1 - x0, z1 - z0) + 5 }), 5.25, 42, z.nm, i, 'ext', rsDesc(z.idx))); }
-  });
-  for (const f of ext.concat(late)) { if (shots.length >= 12) break; if (gone()) return null; await W(16); try { await f(); } catch (e) { console.warn('[rshot]', e); } }
+  const PTS = (S.items || []).filter(it => it && !it.att && !/^(pathway|turf|lights)$/.test(it.cat)).map(it => { const r = rectI(it); return [r.x + r.w / 2, Math.min(+it.h || 3, 7) * 0.6, r.z + r.d / 2]; });
+  const corner = () => { let best = null, bs = -1e9, H = HV(58); for (const [cx0, cz0] of [[0, 0], [pw, 0], [0, pd], [pw, pd]]) { const ox = pw - cx0, oz = pd - cz0;   /* the whole terrace from a corner, looking across its diagonal: open sky above, nothing close in front, most of the design in view */
+      for (let u = 1.2; u <= 8; u += 0.8) for (let v = 1.2; v <= 8; v += 0.8) { const x = cx0 ? pw - u : u, z = cz0 ? pd - v : v; if (inS(x, z, 0.6) || !free(x, z, 5.0)) continue; if (RY([x, 5.0, z], [[0, 1, 0]], 15)[0] < 14) continue;
+        for (const sk of [-0.25, 0, 0.25]) { const hd = ang(x, z, (ox + pw / 2) / 2, (oz + pd / 2) / 2) + sk, fg = fan(x, z, 5.0, hd, 58, 13, 1), dep = fg.reduce((a, q) => a + Math.min(q, 60), 0) / fg.length, near = fg.filter(q => q < 6).length;
+          const inF = PTS.filter(([px, , pz]) => { let a = ang(x, z, px, pz) - hd; a = Math.atan2(Math.sin(a), Math.cos(a)); return Math.abs(a) < H / 2 - 0.05; }), dd = inF.map(([px, py, pz]) => [px - x, py - 5.0, pz - z]), hit = RY([x, 5.0, z], dd, 80), seen = inF.filter((q, n) => hit[n] >= Math.hypot(...dd[n]) - 1.5).length;
+          const sc = (PTS.length ? seen / PTS.length * 20 + inF.length / PTS.length * 8 : 0) + dep / MX * 6 - near * 2.5;
+          if (sc > bs) { bs = sc; best = { p: [x, z], t: [x + Math.cos(hd) * 30, z + Math.sin(hd) * 30] }; } } } }
+    console.info('[rshot] corner', JSON.stringify({ bs, best })); return best; };
+  const su0 = S.su || {}, own = su0.thm || su0.theme, B0 = JSON.stringify({ items: S.items, site: S.site, su: S.su, bsel: S.bsel || null });
+  const put0 = () => { const b = JSON.parse(B0); S.items = b.items; S.site = b.site; S.su = b.su; S.bsel = b.bsel; };
+  const order = THEMES6.map(t => t[0]).sort((a, b) => (b === own) - (a === own)); let cam = null; const q0 = QUIET;
+  try { for (const [i, k] of order.entries()) { if (shots.length >= 6 || gone()) break; put0(); QUIET = true; try { if (k !== own || !own) themeApply(k, true); } catch (e) { console.warn('[rshot] theme', k, e); } finally { QUIET = q0; }
+      try { S3.show(vv, ppShowOpt(), { view: '3d', on: () => {} }); } catch (e) {} await W(1400); try { S3.shotSize(1600, 900); if (S3.ptagsShow) S3.ptagsShow(false); } catch (e) {} evn(); await W(450); evn(); await W(150);
+      if (!cam) cam = corner(); if (!cam) break; S3.setFov && S3.setFov(58); S3.look([cam.p[0], 5.0, cam.p[1]], [cam.t[0], 4.6, cam.t[1]]); await W(80);
+      let mp = ''; try { mp = rsMap([cam.p[0], 5.0, cam.p[1], 'all']); } catch (e) {} const T = THEMES6.find(t => t[0] === k);
+      await snap(T[1] + (k === own ? ' · your theme' : ''), i, 'th:' + k, [rsDesc((S.items || []).map((x, n) => n)), mp].filter(Boolean).join('. ')); } }
+  finally { put0(); QUIET = q0; try { S3.show(vv, ppShowOpt(), { view: '3d', on: () => {} }); } catch (e) {} }
   if (fv0) S3.setFov(fv0); try { S3.nightMode(S.night || false); } catch (e) {}
   return shots; }
 function propThumbs(plan) { const key = JSON.stringify([S.items, (S.su || {}).theme, (S.su || {}).fmix, (S.site || {}).floor, S.padd]); if (S._pthKey === key || S._pthBusy) return; S._pthBusy = 1; setTimeout(rrLoad, 0);
@@ -5098,7 +5068,7 @@ async function cmShots() { const out = [], small = u => new Promise(res => { con
   try { const a = S3.snapshot(); if (a) out.push(await small(a)); } catch (e) {}
   try { if (S3.topView) { S3.topView(true); const b = S3.snapshot(); S3.topView(false); if (b) out.push(await small(b)); } } catch (e) {}
   return out.filter(Boolean); }
-async function cmTotal() { try { PPM = PPM || await import('./proposal.js?v=99'); const R = await propRates(), E = PPM.estimate(propPlan(), R, S._side); return E && E.p0t > 0 ? Math.round(E.p0t) : null; } catch (e) { return null; } }
+async function cmTotal() { try { PPM = PPM || await import('./proposal.js?v=100'); const R = await propRates(), E = PPM.estimate(propPlan(), R, S._side); return E && E.p0t > 0 ? Math.round(E.p0t) : null; } catch (e) { return null; } }
 function cmReq() { const cm = S.cm, r = cm && cm.req; if (!r || r.at) return; let d = document.getElementById('cmReq'); if (d) d.remove(); d = document.createElement('div'); d.id = 'cmReq'; d.className = 'pl-exit';
   const cur = () => (S.su && (S.su.thm || S.su.theme)) || S.vwOwnTh || 'fusion'; if (!d._st) { d._st = 'th'; d._th = cur(); }
   const thHtml = () => `<b>Have you tried our themes?</b><p>Your proposal — the renders and the costing — will be made in the theme you pick. Tap one to see your space in it.</p><div class="cm-ths">${THEMES6.map(([k, n, ds, c]) => `<button type="button" data-th="${k}" class="${d._th === k ? 'on' : ''}"><i>${c.map(x => `<em style="background:${x}"></em>`).join('')}</i><b>${n}${k === S.vwOwnTh ? ' <small>★ your designer\'s pick</small>' : ''}</b><span>${esc(ds)}</span></button>`).join('')}</div><div><button type="button" data-x="0">Cancel</button><button type="button" class="pl-go" data-x="th">Next: ${esc((THEMES6.find(t => t[0] === d._th) || [, ''])[1])} theme →</button></div><style>.cm-ths{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 12px;max-height:52vh;overflow:auto}.cm-ths button{text-align:left;border:1.5px solid #E4DED3;border-radius:12px;padding:9px 10px;background:#fff;font:12px Inter,system-ui,sans-serif;color:#2E2E2E;display:flex;flex-direction:column;gap:3px;cursor:pointer}.cm-ths button.on{border-color:#C26445;background:#FBF3EF}.cm-ths i{display:flex;gap:3px}.cm-ths em{width:14px;height:14px;border-radius:50%;border:1px solid #0001}.cm-ths b{font-size:13px}.cm-ths small{color:#C26445;font-weight:500}.cm-ths span{color:#6B6459;font-size:11px;line-height:1.3}</style>`;

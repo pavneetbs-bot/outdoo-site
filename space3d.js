@@ -5,8 +5,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline, inDress, IN_OF, sharedMat } from './cabin3d.js?v=413';
-import { pergolaModel } from './pergola3d.js?v=382';
+import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline, inDress, IN_OF, sharedMat } from './cabin3d.js?v=414';
+import { pergolaModel } from './pergola3d.js?v=383';
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick, snappy, panOne, eveOn, eveOff, eveSky as eveSky3, EVE_SUN, skDraw } from './real3d.js?v=6';
 import { outline, sofaLayout } from './plan2d.js?v=78';
 import { plantModel, SWAY } from './plants3d.js?v=5';
@@ -19,7 +19,7 @@ import { acStudio, acSpec } from './ac3d.js?v=6';   // 309
 import { scStudio, scSpec, scModel } from './sculpt3d.js?v=4';   // 309b
 import { furnStudio, furnSpec, furnModel } from './furn3d.js?v=6';   // 310
 import { graffitiStudio, graffitiSpec, vgStudio, vgSpec, deckStudio, deckSpec } from './misc3d.js?v=6';   // 309
-import { barStudio, barSpec, barModel } from './bar3d.js?v=41';   // 295: the bar studio
+import { barStudio, barSpec, barModel } from './bar3d.js?v=42';   // 295: the bar studio
 import { fwStudio, fwModel, fwPicks } from './fw3d.js?v=7';
 import { rtsHas, rtsModel, lampShade } from './rts3d.js?v=3';   // 311: fire pits / BBQ / cane lights
 import { benchStudio, benchModel, benchCode } from './bench3d.js?v=4';
@@ -29,7 +29,8 @@ const LAYK = k => !!LSPEC[k];
 let R = null, HANDLER = null;
 const M = {};
 /* 421 (owner): Modern colour palettes — every Modern element is drawn in the picked palette. Each default colour keeps its role (dark frame / wood / light / stone) and its shade, moved onto the palette's colour for that role */
-export const MPALS = { charcoal: { n: 'Charcoal + Teak', dark: 0x2A2A2A, wood: 0x86583A, light: 0xF1ECE3, stone: 0xB7B2AA, acc: 0x55634A },
+export const MPALS = { greige: { n: 'Warm Grey + Walnut', dark: 0x6E675F, wood: 0x7A5638, light: 0xEEE7DC, stone: 0xBDB3A5, acc: 0x8E9C72 },   /* 592 (owner): Modern = greys, browns, beige, very little black — the default */
+  charcoal: { n: 'Charcoal + Teak', dark: 0x2A2A2A, wood: 0x86583A, light: 0xF1ECE3, stone: 0xB7B2AA, acc: 0x55634A },
   oak: { n: 'Warm White + Oak', dark: 0x7A746C, wood: 0xC49A6C, light: 0xF8F5EF, stone: 0xDAD4CA, acc: 0xA9B39C },
   lgrey: { n: 'Light Grey + Oak', dark: 0x9C9EA0, wood: 0xC49A6C, light: 0xF4F4F2, stone: 0xD6D7D5, acc: 0x8FA08A },
   sand: { n: 'Sand + Walnut', dark: 0xB4A288, wood: 0x7A5638, light: 0xF6F0E6, stone: 0xDCCFBB, acc: 0xA9B39C },
@@ -2494,7 +2495,7 @@ function selShow(sel) { for (const o of SELL) o.visible = o.userData.selOf === s
 function cpot(h, x, z, y0, w, d, m) { const ox = x < w / 2 ? -1 : 1, oz = z < d / 2 ? -1 : 1, px = x + ox * 0.7, pz = z + oz * 0.7, pt = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.45, 1.6, 20), m); pt.position.set(px, y0 + 0.8, pz); pt.castShadow = pt.receiveShadow = true; h.add(pt); const rim = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.05, 6, 20), m); rim.rotation.x = Math.PI / 2; rim.position.set(px, y0 + 1.6, pz); h.add(rim); const so = new THREE.Mesh(new THREE.CircleGeometry(0.58, 20), mat('pb_soil', 0x4A3A2A, { roughness: 1 })); so.rotation.x = -Math.PI / 2; so.position.set(px, y0 + 1.54, pz); h.add(so); return [px, pz]; }   // 544 (owner): a pot at the foot of every post with a creeper
 export function themePergola(th, w, d, h) { const T0 = THEME; THEME = th; try { const it = { cat: 'pergola', x: 0, z: 0, w: +w || 12, d: +d || 10, h: +h || 9, rot: 0 }; return model0(it, { site: {}, items: [it] }); } finally { THEME = T0; } }   // 543: the planner's theme pergolas as store designs (pergola3d / AR) — footprint 0..w × 0..d
 export function show(el, P, opts) {
-  opts = opts || {}; ensure(el); R.dirty = true; R.P = P; if (P.roofOff != null) R.roofOff = !!P.roofOff; R.place = !!opts.place; R.on = opts.on || null; THEME = P.theme || 'natural'; setPalette(THEME === 'modern' ? (P.mpal || (P.site || {}).mpal) : 'charcoal'); night(P.night === 'eve' ? 'eve' : !!P.night);   // 223: a screen may take the 3D's events for itself (the terrace wizard)
+  opts = opts || {}; ensure(el); R.dirty = true; R.P = P; if (P.roofOff != null) R.roofOff = !!P.roofOff; R.place = !!opts.place; R.on = opts.on || null; THEME = P.theme || 'natural'; setPalette(THEME === 'modern' ? (P.mpal || (P.site || {}).mpal || 'greige') : 'charcoal'); night(P.night === 'eve' ? 'eve' : !!P.night);   // 223: a screen may take the 3D's events for itself (the terrace wizard)
   const t = P.site || {}, key = JSON.stringify([t, P.items, P.bad, P.labels, P.measure, P.theme, P.fmix, P.ptags, !!P.creepers, !!P.vwHint]), dims = [t.kind, t.pw, t.pd].join('x');
   if (key !== R.key) {
     let G = null; R.animL = []; LIVEQ = R.animL; const SL0 = SELL; SELL = []; try { G = build(P); } catch (e) { console.error('[space3d] build failed', e && e.stack || e); } if (!G) SELL = SL0;   /* 369: a failed build used to leave an empty (blank) view */
