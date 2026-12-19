@@ -7,7 +7,7 @@ import { Reflector } from './vendor/three/Reflector.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
 import { studioFloor, wall as sWall, person } from './studio3d.js?v=10';
-import { rboxGeo, skyEnv, fxInit, fxRender, fxSize, fxNight, nightTone, nightLights, dressTick, snappy, eveOn, eveOff, LITE } from './real3d.js?v=5';   // 375: the planner's realism in the cabin studio too   // 283: the design studio setting
+import { rboxGeo, skyEnv, fxInit, fxRender, fxSize, fxNight, nightTone, nightLights, dressTick, snappy, eveOn, eveOff, LITE } from './real3d.js?v=6';   // 375: the planner's realism in the cabin studio too   // 283: the design studio setting
 
 const SIDES = ['front', 'right', 'back', 'left'];
 let R = null;   // { renderer, scene, cam, ortho, controls, key, view, group, L, W, H, raf, el }
@@ -932,7 +932,7 @@ function drawPlot(tg, t) {
 // 193j: things around the cabin (sofa, planters, a pergola…) drawn by space3d's own models, loaded the first time they're needed
 let AROUND = null, AROUND_LOADING = false;
 function aroundOn(tg, t, y) {
-  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=421').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
+  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=424').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
   try { const r = AROUND(t.around, { sel: t.asel != null ? t.asel : null, labels: !t.nolab }); r.g.position.y = y; tg.add(r.g); } catch (e) { if (window.console) console.warn(e); }
 }
 function itemAt(hits) { const h = hits[0]; if (!h) return null; let o = h.object, hd = null; while (o) { if (hd == null && o.userData && o.userData.it != null) hd = o; if (o.name === 'planitems') return hd; o = o.parent; } return null; }
@@ -1651,7 +1651,7 @@ function ensure(el) {
     const cam = new THREE.PerspectiveCamera(40, 1, 0.1, 1000), ortho = new THREE.OrthographicCamera(-10, 10, 10, -10, 0.1, 1000);
     const controls = new OrbitControls(cam, renderer.domElement); snappy(controls); controls.maxPolarAngle = Math.PI * 0.49; controls.addEventListener('change', () => { if (R && R.active === cam && cam.position.y < 1) cam.position.y = 1; });   // 266: look up from below, never under the floor
     renderer.domElement.style.cssText = 'width:100%;height:100%;display:block;touch-action:none;border-radius:16px';
-    R = { renderer, scene, cam, ortho, controls, sun, hemi, key: '', view: '', group: null, skyD: sky('#BFD8EA', '#F1EEE7'), skyN: sky('#1A2740', '#46506E'), night: false, md: false, sunDay: sun.position.clone(), fog0: scene.fog };
+    R = { renderer, scene, cam, ortho, controls, sun, hemi, key: '', view: '', group: null, skyD: sky('#BFD8EA', '#F1EEE7'), skyN: sky('#1A2740', '#46506E'), night: false, md: false, sunDay: sun.position.clone(), fog0: scene.fog }; R.skOn = () => { try { return !!(window.__skEff && window.__skCab && window.__skCab(R.renderer.domElement)); } catch (e) { return false; } };   /* 589: 3D sketch inside the planner */
     scene.background = R.skyD;
     const loop = () => { R.raf = requestAnimationFrame(loop); if (!R.el || !R.el.isConnected || R.el.offsetParent === null) return; const mv = R.controls.update() || R.pd; keepNear(); under(); dressTick(R, R.group); fxRender(R, R.scene, R.active || R.cam, mv); };   /* 375: surface detail, AO when still, bloom at night (desktop) */
     loop();

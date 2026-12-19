@@ -1,0 +1,29 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:#ddd}canvas{display:block}</style></head><body>
+<script type="module">
+import * as THREE from './vendor/three/three.module.min.js';
+const { jaliModel, jxModel } = await import('./jali3d.js?v=' + Date.now());
+const { pergolaModel } = await import('./pergola3d.js?v=' + Date.now());
+import { studioFloor, person } from './studio3d.js?v=10';
+import { skyEnv } from './real3d.js?v=5';
+const W = innerWidth, H = innerHeight, R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.setSize(W, H); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.0; R.outputColorSpace = THREE.SRGBColorSpace; document.body.appendChild(R.domElement);
+const S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(42, W / H, 0.3, 500);
+let envOk = 0; skyEnv(R, t => { S.environment = t; S.background = t; envOk = 1; });
+const hemi = new THREE.HemisphereLight(0xdfe8f0, 0x8a8070, 0.5); S.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff1dc, 2.6); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); const sc = sun.shadow.camera; sc.left = sc.bottom = -22; sc.right = sc.top = 22; sc.near = 1; sc.far = 90; sun.shadow.bias = -0.0004; S.add(sun); S.add(sun.target);
+let G = null;
+window.render = (code, o) => { o = o || {}; if (G) S.remove(G); G = new THREE.Group(); S.add(G);
+  const m = /^MTO-PG-JX/.test(code) ? jxModel(code, o) : /^MTO-PG-JL/.test(code) ? jaliModel(code, o) : pergolaModel(code, Object.assign({ l: 14, w: 11, height: '9 ft', colour: 'Black', cover: 'Open' }, o)); m.g.position.set(-m.L / 2, 0, -m.W / 2); G.add(m.g);
+  studioFloor(G, -20, -18, 40, 36); if (!o.noperson) person(G, m.L / 2 + 2.2, m.W / 2 + 1.5, -0.6);
+  sun.position.set(-12, 26, 16); sun.target.position.set(0, 0, 0);
+  const night = !!o.night; hemi.intensity = night ? 0.06 : 0.5; sun.intensity = night ? 0.05 : 2.6; S.environmentIntensity = night ? 0.05 : 0.9; S.backgroundIntensity = night ? 0.08 : 1;
+  G.traverse(x => { if (x.userData && x.userData.glow) x.visible = night; });
+  if (night) G.traverse(x => { if (x.userData && x.userData.glow) { const p = new THREE.PointLight(0xFFB86B, 30, 14, 1.6); p.position.copy(x.position).add(new THREE.Vector3(m.L / 2 > 0 ? -m.L / 2 : 0, 0, -m.W / 2)); p.position.z += 1.2; G.add(p); const p2 = p.clone(); p2.position.x += 3; G.add(p2); const p3 = p.clone(); p3.position.x -= 3; G.add(p3); } });
+  const v = o.view || 'q', L = m.L, Wd = m.W, h = m.H;
+  if (v === 'q') { cam.position.set(L * 1.25, h * 1.45, Wd * 1.95); cam.lookAt(0, h * 0.38, -0.5); }
+  else if (v === 'under') { cam.position.set(L * 0.38, 5.3, Wd * 0.75); cam.lookAt(-L * 0.1, h * 0.85, -Wd * 0.2); }
+  else if (v === 'strip') { cam.position.set(-L / 2 + 6, 4.5, Wd / 2 + 6); cam.lookAt(-L / 2 + 0.8, 3.6, Wd / 2); }
+  else if (v === 'side') { cam.position.set(-L * 1.25, h * 0.7, Wd * 0.9); cam.lookAt(0, h * 0.45, 0); }
+  R.render(S, cam); return envOk; };
+window.shot = () => { R.render(S, cam); return R.domElement.toDataURL('image/jpeg', 0.9); };
+window.ready = 1;
+</script></body></html>

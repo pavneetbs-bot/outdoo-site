@@ -60,6 +60,7 @@ export function fxCam(host, cam) { if (host && host.fx && host.fx.rp.camera !== 
 export function fxRender(host, scene, cam, moved) {
   const F = host.fx;
   const now = performance.now();
+  if (host.skOn && host.skOn()) { if (!moved && !host.dirty && now - (host._lr || 0) < 700) return; host._lr = now; host.dirty = false; skDraw(host, host.renderer, scene, cam, host.group, host.night); return; }   /* 589: 3D sketch in the planner's cabin inside view */
   if (!F || !F.on || cam.isOrthographicCamera) { if (!moved && !host.dirty && now - (host._lr || 0) < 700) return; host._lr = now; host.dirty = false; host.renderer.render(scene, cam); return; }   /* 421: draw only on change (+ a 0.7 s refresh), like the planner */
   fxCam(host, cam);
   if (moved) { F.still = 0; host.renderer.render(scene, cam); return; }   /* 421 (owner: "customiser heavy"): while the view moves, one plain draw — no post-processing passes */
@@ -137,4 +138,84 @@ export function roundSlabs(g, r) {   // every flat slab in g (thin, at least 1 f
   try { g.traverse(o => { if (!o.isMesh || o.isInstancedMesh || !o.geometry || o.geometry.type !== 'BoxGeometry') return; const q = o.geometry.parameters, w = q.width, h = q.height, d = q.depth;
     if (!(h <= 0.45 && w >= 1 && d >= 0.9 && h >= 0.04) || (o.material && o.material.transparent)) return;
     o.geometry = rboxGeo(w, h, d, r || Math.min(0.05, h * 0.3)); }); } catch (e) {}
+}
+
+/* 588 / 589: the concept-sketch (3D sketch) renderer, shared by the planner (space3d) and the cabin inside view (cabin3d). H = any object that keeps its render targets (H._sk). */
+function skNat(g) { if (!g) return; g.traverse(o => { if (!o.isMesh) return; const m = Array.isArray(o.material) ? o.material[0] : o.material; if (!m) return; let nat = !!o.isInstancedMesh; if (!nat && m.color) { const h = {}; m.color.getHSL(h); if (h.h > 0.45 && h.h < 0.58 && h.s > 0.45 && h.l > 0.3) nat = true; if (h.h > 0.2 && h.h < 0.45 && h.s > 0.35 && h.l < 0.6 && !m.map) nat = true; } if (!nat && m.emissive && (m.emissiveIntensity || 0) > 0.4 && m.emissive.r > 0.6 && m.emissive.b < 0.35) nat = true; let p = o.parent; while (!nat && p) { if (p.userData && p.userData.plant) nat = true; p = p.parent; } if (nat) o.layers.enable(1); else o.layers.disable(1); }); }
+function skInit(r) {
+  const sz = r.getDrawingBufferSize(new THREE.Vector2()), w = sz.x, h = sz.y;
+  const mk = (dep) => { const t = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType }); if (dep) { t.depthTexture = new THREE.DepthTexture(w, h); t.depthTexture.type = THREE.UnsignedIntType; } return t; };
+  const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false,
+    uniforms: { tC: { value: null }, tN: { value: null }, tD: { value: null }, tM: { value: null }, px: { value: new THREE.Vector2(1 / w, 1 / h) }, nr: { value: 0.3 }, fr: { value: 1500 }, ex: { value: 1 }, nt: { value: 0 }, dpr: { value: 1 } },
+    vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+    fragmentShader: `uniform sampler2D tC, tN, tD, tM; uniform vec2 px; uniform float nr, fr, ex, nt, dpr; varying vec2 vU;
+      vec3 aces(vec3 x){ x *= ex * 0.8; return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14), 0., 1.); }
+      vec3 cl(vec2 u){ return pow(aces(texture2D(tC, u).rgb), vec3(1./2.2)); }
+      float ld(vec2 u){ float z = texture2D(tD, u).x; return (nr*fr)/((fr-nr)*z - fr); }
+      float lu(vec3 c){ return dot(c, vec3(.299,.587,.114)); }
+      void main(){
+        vec2 o = px * 1.25 * dpr;
+        float z0 = texture2D(tD, vU).x; bool sky = z0 > 0.99999;
+        vec3 c = cl(vU); float L0 = lu(c); float L = clamp((L0 - 0.12) * 1.3, 0., 1.);
+        vec3 n0 = texture2D(tN, vU).xyz; float d0 = -ld(vU);
+        float e = 0., det = 0.;
+        for (int i = 0; i < 4; i++) { vec2 dd = i == 0 ? vec2(o.x,0.) : i == 1 ? vec2(-o.x,0.) : i == 2 ? vec2(0.,o.y) : vec2(0.,-o.y);
+          vec3 n1 = texture2D(tN, vU+dd).xyz; float d1 = -ld(vU+dd); float s1 = texture2D(tD, vU+dd).x > 0.99999 ? 1. : 0.;
+          e = max(e, smoothstep(0.25, 0.45, length(n1-n0)));
+          e = max(e, smoothstep(0.03, 0.06, abs(d1-d0)/max(d0, 1.)) * (sky && s1 > 0.5 ? 0. : 1.));
+          if (sky != (s1 > 0.5)) e = 1.;
+          det = max(det, abs(lu(cl(vU+dd*0.8)) - L0)); }
+        det = smoothstep(0.035, 0.11, det) * 0.55;
+        float m = texture2D(tM, vU).r; m = sky ? 0. : m;
+        vec2 p = gl_FragCoord.xy / dpr;
+        float h1 = step(mod(p.x + p.y*0.35, 8.), 1.15), h2 = step(mod(p.x*0.35 - p.y, 8.), 1.15);
+        float lv = floor(L*5.+.5)/5.;
+        float g = sky ? 1. : 0.34 + 0.66*mix(L, lv, 0.6);
+        float hat = (h1*clamp((0.62-L)*2.2,0.,1.)*0.7 + h2*clamp((0.3-L)*3.,0.,1.)*0.6) * 0.42;
+        if (sky) { hat = 0.; det = 0.; }
+        vec3 paper = vec3(.972,.972,.966), inkc = vec3(.11,.11,.12);
+        vec3 nat = clamp(mix(vec3(L0), c, 1.2) * 1.05, 0., 1.);
+        vec3 base = mix(vec3(g)*paper, nat, m);
+        float ink = clamp(e*0.92*(1.-m*0.4) + (det + hat)*(1.-m), 0., 1.);
+        vec3 col = mix(base, inkc, ink);
+        if (nt > 0.5) {
+          float wm = clamp((c.r - c.b)*2.5, 0., 1.) * smoothstep(0.35, 0.75, L);
+          vec3 dk = sky ? vec3(.10,.13,.22) : mix(vec3(.13,.16,.24), vec3(.30,.33,.40), smoothstep(0.05, 0.4, L));
+          vec3 nb = mix(dk, nat, max(m, 0.)) ;
+          nb = mix(nb, c*1.15, wm);
+          float inkn = clamp(e*0.6*(1.-m*0.4) + det*0.5*(1.-m), 0., 1.);
+          col = mix(nb, vec3(.78,.80,.84), inkn*(1.-wm));
+        }
+        gl_FragColor = vec4(col, 1.);
+      }` }));
+  const sc = new THREE.Scene(); sc.add(q); q.frustumCulled = false;
+  return { w, h, C: mk(true), N: mk(true), M: mk(true), q, sc, cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), nm: new THREE.MeshNormalMaterial(), bk: new THREE.MeshBasicMaterial({ color: 0x000000 }), wh: new THREE.MeshBasicMaterial({ color: 0xffffff }), g: null, gn: -1 };
+}
+export function skDraw(H, r, sc, cam, group, night) {
+  let SK = H._sk; const sz = r.getDrawingBufferSize(new THREE.Vector2());
+  if (!SK || SK.w !== sz.x || SK.h !== sz.y) { if (SK) { SK.C.dispose(); SK.N.dispose(); SK.M.dispose(); } SK = H._sk = skInit(r); }
+  let n = 0; if (group) group.traverse(() => { n++; }); if (SK.g !== group || SK.gn !== n) { skNat(group); SK.g = group; SK.gn = n; }
+  const bg = sc.background, lay = cam.layers.mask, hid = [];
+  sc.traverse(o => { if (o.isSprite && o.visible) { hid.push(o); o.visible = false; } });
+  r.setRenderTarget(SK.C); r.render(sc, cam);
+  /* 588b (owner: jali screens came out empty): cut-out materials (alphaTest + map / alphaMap) keep their holes in the normal / mask passes —
+     the scene-wide override ignores them, so the jali was one flat sheet with no lines */
+  const A = []; sc.traverse(o => { const m = o.material; if (o.isMesh && o.visible && m && !Array.isArray(m) && m.alphaTest > 0 && (m.alphaMap || m.map) && !o.layers.isEnabled(1)) { A.push(o); o.visible = false; } });
+  const cut = (o, kind) => { const m = o.material, c = SK.ac || (SK.ac = new Map()), k = m.uuid + kind; let x = c.get(k);
+    if (!x) { const t = m.alphaMap || m.map, ga = m.alphaMap ? 1 : 0; t.updateMatrix();
+      x = kind === 'n' ? new THREE.ShaderMaterial({ side: m.side, uniforms: { tx: { value: t }, ux: { value: t.matrix }, at: { value: m.alphaTest }, ga: { value: ga } },
+          vertexShader: 'uniform mat3 ux; varying vec2 vU; varying vec3 vN; void main(){ vU = (ux * vec3(uv, 1.)).xy; vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+          fragmentShader: 'uniform sampler2D tx; uniform float at, ga; varying vec2 vU; varying vec3 vN; void main(){ vec4 q = texture2D(tx, vU); float a = ga > .5 ? q.g : q.a; if (a < at) discard; vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; gl_FragColor = vec4(n * .5 + .5, 1.); }' })
+        : new THREE.MeshBasicMaterial({ color: 0x000000, map: m.map || null, alphaMap: m.alphaMap || null, alphaTest: m.alphaTest, side: m.side });
+      c.set(k, x); } return x; };
+  const cutPass = (kind) => { if (!A.length) return; const sv = A.map(o => o.material), ac0 = r.autoClear, bk0 = sc.background; r.autoClear = false; sc.background = null; sc.overrideMaterial = null;
+    A.forEach(o => { o.material = cut(o, kind); o.visible = true; o.layers.enable(3); }); cam.layers.set(3); r.render(sc, cam);
+    A.forEach((o, i) => { o.material = sv[i]; o.visible = false; o.layers.disable(3); }); cam.layers.mask = lay; r.autoClear = ac0; sc.background = bk0; };
+  sc.overrideMaterial = SK.nm; sc.background = new THREE.Color(0x000000); r.setRenderTarget(SK.N); r.render(sc, cam); cutPass('n');
+  sc.overrideMaterial = SK.bk; r.setRenderTarget(SK.M); r.render(sc, cam); cutPass('b');
+  const ac = r.autoClear; r.autoClear = false; sc.overrideMaterial = SK.wh; cam.layers.set(1); const bg2 = sc.background; sc.background = null; r.render(sc, cam);
+  r.autoClear = ac; cam.layers.mask = lay; sc.overrideMaterial = null; sc.background = bg; A.forEach(o => { o.visible = true; });
+  hid.forEach(o => { o.visible = true; });
+  const u = SK.q.material.uniforms; u.tC.value = SK.C.texture; u.tN.value = SK.N.texture; u.tD.value = SK.N.depthTexture; u.tM.value = SK.M.texture; u.px.value.set(1 / sz.x, 1 / sz.y); u.nr.value = cam.near; u.fr.value = cam.far; u.ex.value = r.toneMappingExposure || 1; u.nt.value = night ? 1 : 0; u.dpr.value = r.getPixelRatio();
+  r.setRenderTarget(null); r.render(SK.sc, SK.cam);
 }
