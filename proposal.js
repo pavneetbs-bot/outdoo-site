@@ -176,6 +176,46 @@ function cabOut(it, x, th, add) { const OF = it.ofin || {}, K = { paint: 'cab_pa
 const PIPE_RATE = { cement: 550, jali: 850, louvre: 1100, wpc: 650 }, SHAFT_RATE = { poly: 550, glass: 1500, grill: 800, louvre: 950 }, MST_RATE = { ladder: 18000, ms: 80000, spiral: 110000 };
 const PR = () => (typeof window !== 'undefined' && window.PRODS) || (typeof PRODS !== 'undefined' ? PRODS : {}) || {};
 function storePrice(it) { const id = it.sku || it.cfgId || it.pick; const p = id && PR()[id]; if (!p || p.cz) return null; const v = typeof window !== 'undefined' && window.baseP ? window.baseP(id) : p.p; return +v > 0 ? +v : null; }
+
+/* 405 (owner, 20 Dec): every proposal line is priced from an outrr design — its type rate (Item list → design), not the RATES table.
+   DMAP: proposal key → design + type for Premium [s, m] and, when Luxury is another type, [sl, ml]; x = unit factor (per m, 2 ft face → rft).
+   RATES stays only as the fallback when a design isn't loaded, and for the % lines (electrical, plumbing, design fee, freight, housekeeping). */
+export const DMAP = {
+  turf: { s: 'MTO-LS-TURF', m: 'Artificial grass', sl: 'MTO-SW-GRASS', ml: 'Natural grass with soil bed' },
+  pcc: { s: 'MTO-SW-PCC', m: 'Levelled PCC base' }, gravel: { s: 'MTO-LS-PEBBLE', m: 'Pebbles on a membrane' }, peb_border: { s: 'MTO-SW-PEB-BORDER', m: 'Civil border with pebbles' },
+  stone: { s: 'MTO-SW-STEPSTONE', m: 'Sandstone / slate', ml: 'Natural stone, cut and sealed' }, bed: { s: 'MTO-SW-PLANTER-CIVIL', m: 'Brick, plaster, waterproofed', x: 2 },
+  planter_civ: { s: 'MTO-SW-PLANTER-CIVIL', m: 'Brick, plaster, waterproofed' }, counter: { s: 'MTO-SW-COUNTER-CIVIL', m: 'With storage' },
+  lt_spike: { s: 'MTO-SW-LT-SPIKE', m: 'Warm white spike light' }, lt_strip: { s: 'MTO-SW-LT-STRIP', m: 'LED strip in aluminium profile' }, lt_oneway: { s: 'MTO-SW-LT-ONEWAY', m: 'One-way light' },
+  lt_twoway: { s: 'MTO-SW-LT-UPDOWN', m: 'Two-way wall light' }, lt_inflr: { s: 'MTO-SW-LT-INFLOOR', m: 'Flush in-ground light' }, lt_fairy: { s: 'MTO-SW-LT-FAIRY', m: 'Warm white string lights', x: 3.2808 },
+  waterproof: { s: 'MTO-SW-WP', m: 'Chemical waterproofing', ml: 'APP membrane waterproofing' }, paint: { s: 'MTO-SW-PAINT', m: 'Exterior emulsion', ml: 'Texture / premium paint' },
+  walltiles: { s: 'MTO-SW-WALLFIN', m: 'Old wall tiles off + plaster' }, cladtile: { s: 'MTO-SW-WALLFIN', m: 'Tiles laid on the walls' }, wd_stone: { s: 'MTO-SW-WALLFIN', m: 'Stone cladding' },
+  wd_brick: { s: 'MTO-SW-WALLFIN', m: 'Brick-look tiles' }, wd_fluted: { s: 'MTO-WD-CLAD', m: 'Fluted panels' }, wd_slats: { s: 'MTO-WD-CLAD', m: 'Wooden / WPC slats' },
+  seep_grout: { s: 'MTO-SW-SEEP', m: 'Grouting the floor joints' }, seep_redo: { s: 'MTO-SW-SEEP', m: 'Floor out, waterproofed, relaid', ml: 'Floor out, waterproofed, relaid — premium' },
+  seep_slab: { s: 'MTO-SW-SEEP', m: 'Dug to the slab, waterproofed', ml: 'Dug to the slab, waterproofed — premium' },
+  nitr13: { s: 'MTO-SW-HEAT', m: 'Nitrile sheet 13 mm' }, nitr19: { s: 'MTO-SW-HEAT', m: 'Nitrile sheet 19 mm' }, nitr25: { s: 'MTO-SW-HEAT', m: 'Nitrile sheet 25 mm' }, heat: { s: 'MTO-SW-HEAT' },
+  rack: { s: 'MTO-BR-RACK', m: 'Bottle rack with lights' }, mesh: { s: 'MTO-UT-MESH', m: 'Pleated mesh, aluminium frame' },
+  mist_hp: { s: 'MTO-UT-MIST', m: 'High pressure', x: 3.2808 }, mist_lp: { s: 'MTO-UT-MIST', m: 'Low pressure', x: 3.2808 },
+  shaftcover: { s: 'MTO-UT-SHAFT', m: 'Polycarbonate' }, pipecover: { s: 'MTO-UT-PIPE', m: 'Cement board' }, mstair: { s: 'MTO-UT-STAIR', m: 'MS stair' },
+  coping_stone: { s: 'MTO-SW-COPING-STONE' }, dismantle: { s: 'MTO-SW-DISMANTLE' }, takedown: { s: 'MTO-SW-DISMANTLE' }, takedown_bw: { s: 'MTO-SW-DISMANTLE' },
+  refurb: { s: 'MTO-SW-REFURB' }, refurbx: { s: 'MTO-SW-REFURB' }, stair_ref: { s: 'MTO-SW-REFURB' }, works: { s: 'MTO-SW-CIVIL-MISC' }, parcut: { s: 'MTO-SW-CIVIL-MISC' },
+  brickwall: { s: 'MTO-SW-CIVIL-MISC' }, chajja_cut: { s: 'MTO-SW-CIVIL-MISC' }, cab_slant: { s: 'MTO-SW-CIVIL-MISC' }, cab_fill: { s: 'MTO-SW-CIVIL-MISC' }, lifting: { s: 'MTO-SW-LIFT' } };
+const SHAFT_M = { poly: 'Polycarbonate', glass: 'Walk-on glass', grating: 'MS grating', louvre: 'Louvres' }, PIPE_M = { cboard: 'Cement board', jali: 'MS jali', louvre: 'Aluminium louvres', wpc: 'WPC' }, MST_M = { ladder: 'Ladder', ms: 'MS stair', spiral: 'Spiral stair' };
+// a design's type rate (selling) — from the planner's internal_designs() load (R._dsg) or a store design's own price list
+function dRate(R, sku, mat) { if (!sku || !mat || R._noDsg) return null; const d = (R._dsg || {})[sku] || ((PR()[sku] || {}).cz ? { materials: PR()[sku].cz.materials } : null); const m = d && (d.materials || []).find(x => x && x.name === mat); const v = m ? +m.rate || +m.base || 0 : 0; return v > 0 ? v : null; }
+// a planner thing that is (or defaults to) an outrr store design: priced by the design's own price engine, with its picks; Luxury = upgraded picks for a pergola
+const DCAT = new Set(['pergola', 'bar', 'feature', 'graffiti', 'vgarden', 'accover', 'railing', 'gate', 'deck', 'fbench', 'privacy', 'planter', 'counter']);
+function dsgItem(it, k, T, plan, R) { if (R._noDsg || typeof window === 'undefined' || !window.mtoPrice) return null;
+  const id = it.cfgId || it.pick || it.wsku || (k === 'pergola' ? 'MTO-PG-OV' : k === 'fbench' ? 'MTO-BN-FS' : null), p = id && PR()[id], m = p && p.cz; if (!m || m.unit === 'cabin' || !/^MTO-|^S7-/.test(id)) return null;
+  const o = JSON.parse(JSON.stringify(it.cfg || {})), u = m.unit, W = +it.w || 0, D = +it.d || 0, H = +it.h || 0; delete o.pcs;
+  if (u === 'area') { o.l = W; o.w = m.round ? W : D; } else if (u === 'length') o.l = Math.max(W, D); else if (u === 'face') { o.w = W; if (!(+o.h > 0)) o.h = H || 3; } else if (u === 'seat') o.n = Math.max(+m.min_size || 1, Math.round(W / 2)); else if (u === 'fixed' && !(m.sizes || []).some(z => z.label === o.size)) o.size = ((m.sizes || [])[0] || {}).label;
+  if (!(m.materials || []).some(x => x.name === o.material)) o.material = ((m.materials || [])[0] || {}).name;
+  o.groups = Object.assign({}, o.groups || {}); const pickG = (re, nm) => { const g = (m.groups || []).find(g => re.test(g.name)), op = g && (g.options || []).find(x => nm.test(x.name)); if (op) o.groups[g.name] = op.name; };
+  if (k === 'fbench' && it.noback) pickG(/backrest/i, /no back/i);
+  if (k === 'pergola' && T === 'l') { const rf = String(o.groups['Roof covering'] || ''); if (/open/i.test(rf)) pickG(/^ceiling/i, /louvre/i); else if (!/glass/i.test(rf)) pickG(/roof covering/i, /glass/i); pickG(/^frame/i, /4/); }
+  const pin = String((plan.site || {}).pin || plan.pin || plan.pincode || ''); Object.assign(o, { pin: /^\d{6}$/.test(pin) ? pin : '110001', zone: 'local', install: true });
+  let q = window.mtoPrice(m, o); if (!q || !q.ok) { delete o.install; o.pin = ''; q = window.mtoPrice(m, o); } if (!q || !q.ok) return null;
+  const amt = Math.round((+q.product || 0) + (+q.install_fee || 0) + (+q.delivery_fee || 0)), gp = Object.values(o.groups || {}).filter(v => v && !/^(none|no |standard)/i.test(v)).slice(0, 4);
+  return amt > 0 ? { amt, sku: id, mat: q.material, spec: [p.n, q.material].concat(gp).filter(Boolean).join(' · ') + (q.install_fee ? ' — installed' : '') } : null; }
 // 380 (owner): Luxury = the same cabin with upgraded parts — walls 75 mm, double glass (DGU), wooden planks instead of vinyl, PVC wooden instead of PVC grid ceiling, WPC 32 mm solid doors (never a downgrade)
 function cabLux(c, l0) { const l = JSON.parse(JSON.stringify(l0 || {})), A = a => Array.isArray(a) ? a : [], nm = (a, re) => (A(a).find(x => re.test(x.name)) || {}).name, up = [];
   const r60 = nm(c.roofs, /puf.*60|60.*puf/i); if (r60 && /puf/i.test(l.roof || 'puf') && l.roof !== r60) { l.roof = r60; up.push('PUF roof 60 mm'); }   /* 546: walls are 75 mm as standard now */
@@ -231,16 +271,19 @@ function lightCount(plan) { const t = plan.site || {}, lv = t.light || 'soft', f
 // the estimate for one tier
 export function calc(plan, R, tier, brandLW, dpFix) { const t = plan.site || {}, f = t.floor || {}, T = tier === 'l' ? 'l' : 'p', lines = [], th = ((plan.su || {}).thm || '').replace('contemporary', 'fusion');
   // add(key, qty, note, number, own rate, own spec): one line per key (numbered things keep their own line); a: 1 = as per actual
-  const add = (k, q, note, num, rate0, spec0, nm0) => { const rt = R.items[k]; if (!rt || !(q > 0)) return; if (rt.lw && !brandLW) return; const act = !!rt.a, rate = act ? 0 : rate0 != null ? rate0 : +rt[T] || 0, nm = nm0 || rt.n;
-    const ex = lines.find(x => x.k === k && !num && !x.num && x.rate === rate && x.n === nm); if (ex) { ex.q += q; ex.amt += q * rate; return; }
-    lines.push({ k, g: rt.g, s: secOf(k, rt.g), n: nm, u: rt.u, q, rate, amt: q * rate, spec: spec0 || rt[T + 's'], note, num, act }); };
+  const add = (k, q, note, num, rate0, spec0, nm0, src) => { const rt = R.items[k]; if (!rt || !(q > 0)) return; if (rt.lw && !brandLW) return; const dm = DMAP[k], dS = src ? src.sku : dm && (T === 'l' && dm.sl || dm.s), dT = src ? src.mat : dm && (T === 'l' ? dm.ml || dm.m : dm.m), dr = !rt.a && rate0 == null && !src ? dRate(R, T === 'l' && dm && dm.sl ? dm.sl : dm && dm.s, dT) : null;   /* 405: the design's type rate */
+    const act = !!rt.a, rate = act ? 0 : rate0 != null ? rate0 : dr != null ? Math.round(dr * ((dm && dm.x) || 1) * 100) / 100 : +rt[T] || 0, nm = nm0 || rt.n;
+    const ex = lines.find(x => x.k === k && !num && !x.num && x.rate === rate && x.n === nm && (x.sku || null) === (dS || null)); if (ex) { ex.q += q; ex.amt += q * rate; return; }
+    lines.push({ k, g: rt.g, s: secOf(k, rt.g), n: nm, u: rt.u, q, rate, amt: q * rate, spec: spec0 || rt[T + 's'], note, num, act, sku: dS || null, typ: dT || null, src: (src && !R._noDsg) || dr != null ? 'design' : act ? 'actual' : 'rates' }); };
   const lump = (k, amt, note, num, n, sp, parts) => { const rt = R.items[k]; if (!rt || !(amt > 0)) return; if (rt.lw && !brandLW) return; lines.push({ k, g: rt.g, s: secOf(k, rt.g), n: n || rt.n, u: 'lump', q: 1, rate: amt, amt, spec: sp || rt[T + 's'], note, num, parts }); };
   // terrace area (the outline less the roof's blocks)
   const pw = +t.pw || 0, pd = +t.pd || 0, out = Array.isArray(t.outline) && t.outline.length > 2 ? t.outline : [[0, 0], [pw, 0], [pw, pd], [0, pd]];
   const blocks = (t.blocks || []).filter(b => !(t.gone || []).includes(b.id)), A = Math.max(0, shoe(out) - blocks.reduce((a, b) => a + b.w * b.d, 0));
   const per = out.reduce((a, q, i) => { const n = out[(i + 1) % out.length]; return a + Math.hypot(n[0] - q[0], n[1] - q[1]); }, 0);
   things(plan).forEach(x => { const it = x.it, k = x.k, [w, d] = foot(it), L = Math.max(w, d); if (it.later) return;   /* 413: 'do it later' (phase 2) — on the plan, out of this estimate */
-    if ((k === 'bar' || k === 'counter') && it.nost) return add(k, x.q, x.size, x.n, k === 'bar' ? 9975 : 7350, (k === 'bar' ? '₹2,850' : '₹2,450') + ' / sq ft of front, without storage');
+    if ((DCAT.has(k) || /^w_/.test(k)) && !(k === 'planter' && (it.shp || it.pm || it.frp))) { const ds = dsgItem(it, k, T, plan, R); if (ds) { const qq = x.q > 0 ? x.q : 1; add(k, qq, x.size, x.n, Math.round(ds.amt / qq * 100) / 100, ds.spec, k === 'pergola' || /^w_/.test(k) ? null : x.label, { sku: ds.sku, mat: ds.mat });   /* 405: an outrr design with its picks */
+      if (k === 'pergola' && Array.isArray(it.meshS) && it.meshS.length) { const hh = +it.h || 9; add('mesh', Math.ceil(it.meshS.reduce((a, sd) => a + (sd === 'left' || sd === 'right' ? +it.d || 0 : +it.w || 0), 0) * hh), x.label + ' · ' + it.meshS.join(', ') + ' sides'); } return; } }
+    if ((k === 'bar' || k === 'counter') && it.nost) return k === 'counter' ? add(k, x.q, x.size, x.n, dRate(R, 'MTO-SW-COUNTER-CIVIL', 'Without storage') || 7350, 'Civil food counter without storage', null, { sku: 'MTO-SW-COUNTER-CIVIL', mat: 'Without storage' }) : add(k, x.q, x.size, x.n, 9975, '₹2,850 / sq ft of front, without storage');
     if (k === 'fbench' && it.noback) return add(k, x.q, x.size, x.n, 3400, 'Built-in seat without backrest — ₹6,800 per seat (2 ft)');
     if (k === 'xroom') { const xp = typeof window !== 'undefined' && window.mtoXrPrice ? window.mtoXrPrice(it.sku, it.layout, it.pmat) : null; if (xp && xp.ok && xp.total > 0) lump(k, xp.total, x.size, x.n, x.label, 'Partitions in ' + xp.mat, xp.lines); if (it.wexist === 'refurb') add('xr_wref', 1); if (it.wexist === 'redo') add('xr_wbrk', 1); return; }   /* 579 */
     if (k === 'cabin' || k === 'wroom' || k === 'staffr' || k === 'sroom' || k === 'proom') { const cp = cabPrice(it, T); if (cp) lump(k, cp.amt, x.size, x.n, x.label, cp.spec, cp.parts); else add(k, x.q, x.size, x.n); if (k === 'cabin' && !it.fillOff && +it.fillArea > 0) { const L0 = it.layout || {}, fa = Math.max(1, (+L0.L || +it.w || 1) * (+L0.W || +it.d || 1)), r = cp ? Math.round(cp.amt / fa) : null; add('cab_ext', Math.ceil(+it.fillArea), x.label, null, r, r ? 'Made in the factory to size · ₹' + r.toLocaleString('en-IN') + ' / sq ft = this cabin\'s own rate' : null); } cabOut(it, x, th, add); if (it.mesh) { const ma = cabMeshArea(it); if (ma > 0) add('mesh', Math.ceil(ma), x.label + ' · doors & windows'); } return; }   /* 493 · 494 */
@@ -257,9 +300,9 @@ export function calc(plan, R, tier, brandLW, dpFix) { const t = plan.site || {},
       return; }   /* 400: picked louvre ceiling / 4″ frame count in both tiers */
     if (k === 'feature') { const fb = FAB_FEAT[th] && !it.civil; return add(k, x.q, x.size, x.n, fb ? 1250 : 950, fb ? 'Fabricated feature wall' : 'Civil with tile / stone'); }
     if (k === 'privacy') { const S4 = [550, 590, 750, 850], r0 = it.wpc ? 550 : SCR_RATE[th] || 550, r = T === 'l' ? S4[Math.min(3, S4.indexOf(r0) + 1)] : r0;   /* 380 (owner): Luxury = one material up */ return add(k, x.q, x.size, x.n, r, ({ 550: 'WPC slats on an MS frame', 590: 'CNC-cut WPC on an MS frame', 750: 'HPL on an MS frame', 850: 'CNC-cut MS sheet' })[r] + ' — ₹' + r + ' / sq ft'); }
-    if (k === 'pipecover') return add(k, x.q, x.size, x.n, PIPE_RATE[it.pmat] || 550);
-    if (k === 'shaftcover') return add(k, x.q, x.size, x.n, (SHAFT_RATE[it.smat] || 550) - ((plan.su || {}).shaftMS === false ? 250 : 0));
-    if (k === 'mstair') { const m = t.mstair || {}; return m.state === 'refurb' ? add('stair_ref', 1, x.label, x.n) : add(k, 1, x.label, x.n, MST_RATE[m.type] || 80000); }
+    if (k === 'pipecover') { const pm = PIPE_M[it.pmat] || 'Cement board'; return add(k, x.q, x.size, x.n, dRate(R, 'MTO-UT-PIPE', pm) || PIPE_RATE[it.pmat] || 550, null, null, { sku: 'MTO-UT-PIPE', mat: pm }); }
+    if (k === 'shaftcover') { const sm = SHAFT_M[it.smat] || 'Polycarbonate'; return add(k, x.q, x.size, x.n, (dRate(R, 'MTO-UT-SHAFT', sm) || SHAFT_RATE[it.smat] || 550) - ((plan.su || {}).shaftMS === false ? 250 : 0), null, null, { sku: 'MTO-UT-SHAFT', mat: sm }); }
+    if (k === 'mstair') { const m = t.mstair || {}; const mt = MST_M[m.type] || 'MS stair'; return m.state === 'refurb' ? add('stair_ref', 1, x.label, x.n) : add(k, 1, x.label, x.n, dRate(R, 'MTO-UT-STAIR', mt) || MST_RATE[m.type] || 80000, null, null, { sku: 'MTO-UT-STAIR', mat: mt }); }
     if (/^w_/.test(k)) { add(k, x.q, x.size, x.n); const H = +it.h || 7;   // the water feature's other parts
       if (k !== 'w_geyser' && it.mech !== 'hang') add('w_back', L * H, 'behind ' + x.label); add('w_tank', L * Math.max(2, Math.min(d || 2.5, 4)), x.label); add('w_pump', 1, x.label); add('w_light', Math.max(1, Math.ceil(L / 3)), x.label); if (k === 'w_rain' && (it.mech !== 'hang' || it.hang === 'own')) add('w_frame', L + 2 * (it.mech === 'hang' ? +it.hh || 7.5 : H), x.label); return; }   /* 594: a hanging rain curtain has no wall behind it, and a frame only when nothing above holds its header */
     if (k === 'planter' && !it.frp && storePrice(it) == null && (it.shp || it.pm)) { const hh = +it.h > 0.5 ? +it.h : 2, per = it.shp && Array.isArray(it.shp.P) ? shpPer(it) : 2 * ((+it.w || 0) + (+it.d || 0)); return add('planter_civ', Math.round(per * hh * 10) / 10, x.size, x.n, null, null, x.label); }   /* 492: a built-in planter (shaped or not) = its face all round × height, not a ₹4,000 pot */
@@ -273,9 +316,9 @@ export function calc(plan, R, tier, brandLW, dpFix) { const t = plan.site || {},
   const cabA = (plan.items || []).reduce((a, it) => a + (it && !it.old && /^(cabin|wroom|staffr|sroom|proom)$/.test(it.cat) ? (+it.w || 0) * (+it.d || 0) + Math.ceil(+it.fillArea || 0) : 0), 0);   /* 428: no floor laying / PCC under a cabin or pod (its own floor + the projection deck are in its price) */
   const base = Math.max(0, A - feat - deck - turf - grav - cabA - (things(plan).filter(x => x.k === 'deck').reduce((a, x) => a + x.q, 0)));
   /* 380 (owner): floor laying is the same in both tiers — ₹95 tiles / ₹120 stone, by the floor the customer picked */
-  const stn = /sand|flag|kota|trav|stone|granite|marble|crazy|cobble|lime|boho_field/i.test(String(f.lay || '')), fb = stn ? 120 : 95, fsp = stn ? 'Stone laid with fixing material + grout (stone by you)' : 'Tiles laid with fixing material + grout (tiles by you)';
-  if (f.keep) { if (feat > 0.5) { add('floor_feat', feat, null, null, Math.round(fb * 1.3), 'Pathway laid on your kept floor'); add('pcc', feat); } }   /* 490 (owner): floor kept (Modern / Fusion) — only the paths are laid */
-  else if (f.lay) { add('floor_base', base, null, null, fb, fsp); add('floor_feat', feat, null, null, Math.round(fb * 1.3), 'Main floor + 30% for the pattern'); add('pcc', base + feat); }
+  const stn = /sand|flag|kota|trav|stone|granite|marble|crazy|cobble|lime|boho_field/i.test(String(f.lay || '')), fb = dRate(R, 'MTO-SW-FLOOR', stn ? 'Stone laying' : 'Tiles laying') || (stn ? 120 : 95), fbp = dRate(R, 'MTO-SW-FLOOR', stn ? 'Pattern — stone' : 'Pattern — tiles') || Math.round(fb * 1.3), FS = { sku: 'MTO-SW-FLOOR', mat: stn ? 'Stone laying' : 'Tiles laying' }, FP = { sku: 'MTO-SW-FLOOR', mat: stn ? 'Pattern — stone' : 'Pattern — tiles' }, fsp = stn ? 'Stone laid with fixing material + grout (stone by you)' : 'Tiles laid with fixing material + grout (tiles by you)';
+  if (f.keep) { if (feat > 0.5) { add('floor_feat', feat, null, null, fbp, 'Pathway laid on your kept floor', null, FP); add('pcc', feat); } }   /* 490 (owner): floor kept (Modern / Fusion) — only the paths are laid */
+  else if (f.lay) { add('floor_base', base, null, null, fb, fsp, null, FS); add('floor_feat', feat, null, null, fbp, 'Main floor + 30% for the pattern', null, FP); add('pcc', base + feat); }
   add('deck', deck); add('turf', turf); add('gravel', grav); add('stone', stones); add('bed', bed);
   if (rugs) add('rug', rugs); if (f.theme && th !== 'modern') add('decor', 1);   /* 445: Modern draws no lanterns / poufs (space3d cozy) — no decor line for what isn't in the design */
   // lighting: every fitting counted
