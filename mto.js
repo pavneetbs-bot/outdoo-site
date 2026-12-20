@@ -3308,7 +3308,7 @@
   };
   // 193j: things around the cabin / pergola in the designers — the planner's own things and rules (planner.js api) on a plan { site, items }; the design itself is the item marked _me
   var AR = { m: null, st: 0 };
-  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=686').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
+  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=687').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
   function arRe() { try { if (S && isPg(S.id)) p3Draw(); else mount3d(); } catch (e) {} }
   function arOn() { return !!(S && S.site && S.site.kind === 'terrace' && S.o && (isPg(S.id) || (S.studio && PRODS[S.id] && PRODS[S.id].cz.unit === 'cabin'))); }
   function arPlan() {
@@ -5556,7 +5556,7 @@
   function brKeys(id, x, o) { var k = (isCab(id) ? 'cabin' : isPg(id) ? 'pergola' : BRCOL[x.col] || 'bench').split(' '), tx = JSON.stringify(cfgOf(o || {}) || {}).toLowerCase() + ' ' + String(x.n || '').toLowerCase();
     if (/\bled\b|light|lamp|glow/.test(tx)) k.push('lt_'); if (isCab(id) && /wash|toilet|wc\b|shower/.test(JSON.stringify((o && o.layout) || (x.cz && x.cz.cabin && x.cz.cabin.layout) || {}).toLowerCase())) k.push('wroom'); return k; }
   function brFill() { var el = document.getElementById('ppBrands'); if (!el || !S) return; var id = S.id, x = PRODS[id]; if (!x) return;
-    new Function('u', 'return import(u)')('/proposal.js?v=102').then(function (m) { var el2 = document.getElementById('ppBrands'); if (!el2 || !S || S.id !== id || !m.brandGroups) return;
+    new Function('u', 'return import(u)')('/proposal.js?v=103').then(function (m) { var el2 = document.getElementById('ppBrands'); if (!el2 || !S || S.id !== id || !m.brandGroups) return;
       var g = m.brandGroups(brKeys(id, x, S.o)), tx = JSON.stringify(cfgOf(S.o) || {}).toLowerCase(); if (/glass/.test(tx) && !/no glass/.test(tx)) g.add('glass'); if (/alumin/.test(tx)) g.add('alu');
       var h = m.brandsHtml(m.brandList(g), '', true); if (!h) return;
       if (!document.getElementById('brCss')) { var st = document.createElement('style'); st.id = 'brCss'; st.textContent = m.BRAND_CSS + '#ppBrands .pq-sbt{font-size:12px;color:#8A7F73;margin:6px 0 0}'; document.head.appendChild(st); }
