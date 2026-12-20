@@ -4236,7 +4236,7 @@
     { k: 'food', t: 'Food counters', col: 'bar-counters', has: /food|buffet|kitchen|grill|bbq/i, cat: 'counter' },
     { k: 'swing', t: 'Swings', col: 'furniture', has: /swing|jhool|jhul/i, cat: 'swing' },
     { k: 'geyser', t: 'Geyser fountains', col: 'water-features', re: /^MTO-TG-/, cat: 'water' },
-    { k: 'bench', t: 'Benches', col: 'furniture', re: /^MTO-BN-/, cat: 'bench' }
+    { k: 'bench', t: 'Fixed seating & benches', col: 'fixed-seating', re: /^MTO-BN-/, cat: 'bench' }
   ];
   // which categories each studio offers, and where a piece goes first [side, how many]
   var LOOKSET = { furn: ['planters', 'plants', 'lights'], pergola: ['planters', 'furniture', 'plants', 'lights', 'firepit', 'bbq', 'feature', 'partition', 'bar', 'food', 'swing'], fw: ['plants', 'planters', 'sculptures', 'firepit', 'lights'],

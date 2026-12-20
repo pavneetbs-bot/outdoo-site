@@ -29,7 +29,7 @@
     { id:'furn', slots:['H2','C1','C4','P2','C2','H4','C3'], cols:['furniture'], img:['mto-sofa-teak','mto-chair'], bg:'#EADCC8', fg:'#2E2E2E', ac:'#C26445',
       eye:'Made to order', h:'Your frame.', em:'Your finish.', p:'Rope and wicker sofas, chairs and dining sets in MS, aluminium, steel or teak.', btn:'Shop furniture', act:'col:furniture' },
     { id:'bench', slots:['H2','C4','P2','C2','C3'], cols:['furniture'], img:['mto-bench-1','mto-bench-2'], bg:'#2F3A2C', fg:'#fff', ac:'#E9C46A',
-      eye:'Benches · made to order', h:'Sit out in', em:'the winter sun.', p:'Garden, tree-surround and planter benches in WPC and steel, made to your length.', btn:'Shop benches', act:'sub:furniture|Benches' },
+      eye:'Fixed seating · made to order', h:'Sit out in', em:'the winter sun.', p:'Garden, tree-surround and planter benches in WPC and steel, made to your length.', btn:'Shop fixed seating', act:'col:fixed-seating' },
     { id:'plant', slots:['H2','C1','C4','P2','C2','C3'], cols:['planters'], img:['cat-planters-1','cat-planters-2'], bg:'#F2E9DD', fg:'#2E2E2E', ac:'#55634A',
       eye:'Winter planting season', h:'Planters made', em:'to your size.', p:'WPC, wooden and steel planters for balconies, terraces and entrances.', btn:'Shop planters', act:'col:planters' },
     { id:'glass', slots:['C1','C4','P2','C3'], cols:['cabins'], img:['cat-cabins-2'], bg:'#1F2A24', fg:'#fff', ac:'#E9C46A',
