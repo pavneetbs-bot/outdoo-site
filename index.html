@@ -3255,6 +3255,7 @@ function openProduct(id){ window.PDID=id; try{ recentDraw(id); recentPush(id); }
   window.outrrArSync=function(id){ var b=document.getElementById('pdAr'); if(!b) return; var on=has(id)&&can(); b.hidden=!on; b.disabled=false; lab('View in your space'); var sm=b.querySelector('small'); if(sm) sm.textContent=/^MTO-PG-/.test(id||'')?'12 × 10 ft, 9 ft high — real size through your camera':'See its real size through your camera';
     if(on) setTimeout(function(){ if(window.PDID===id) prep(id).catch(function(){}); },1200); };
   var op=window.openProduct; if(typeof op==='function') window.openProduct=openProduct=function(id){ var r=op.apply(this,arguments); try{ window.outrrArSync(id); }catch(e){} return r; };
+  try{ if(window.PDID) setTimeout(function(){ window.outrrArSync(window.PDID); },0); }catch(e){}   /* 603: a product link opened before this ran (?p=) shows its button too */
 })();
 // ---- Buy This Set (089): pieces of one set are separate products sharing set_key ----
 let SETOFF={};
