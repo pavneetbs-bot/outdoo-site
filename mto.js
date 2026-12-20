@@ -242,6 +242,39 @@
         floor: nm(flo), wall_fin: wfin, deck_lights: dls, ceiling_type: nm(ceilT), wing: wout, cut: cut ? { corner: cut.corner, ax: cut.ax, bz: cut.bz } : null, wins: arr(lay.wins) } };
   }
   window.mtoRedraw = function () { if (S && S.host && S.hostK === 'pg') p3Draw(); else draw(); };   /* 446 test hook · 500: the plan's pergola panel too */
+  /* 590 (owner, Flow BOQ): a cabin's price lines → one line per item with quantity, unit and amount (MS frames made in our factory, boards / panels / roof bought in — each its own line for works done and POs); amounts add up to the cabin's price */
+  function cabItems(c, lay, lines) {
+    c = c || {}; lay = lay || {}; var out = [], neg = 0, bays = arr(c.bays), bw = num(c.bay) || 4, H = num(lay.hclear) > 6 ? num(lay.hclear) : /^10/.test(String(lay.height || '')) ? 10 : 8.5, FL = 0, r2 = function (x) { return Math.round(x * 100) / 100; };
+    var put = function (n, q, u, a, s) { a = r2(a); if (!a) return; out.push({ n: String(n).slice(0, 160), q: r2(q > 0 ? q : 1), u: q > 0 ? u : 'lump', a: a, s: s ? String(s).slice(0, 300) : null }); };
+    arr(lines).forEach(function (l) {
+      var nm = String((l && l.name) || ''), a = num(l && l.amount) || 0, wg = /^Wing · /.test(nm); nm = nm.replace(/^Wing · /, ''); var wt = wg ? ' (wing)' : '';
+      if (!a || /^Spec/.test(nm) || nm === 'Layout') return;
+      if (a < 0) { neg += a; return; }   /* wall left out where the glass / doors / an existing wall are: comes off the wall panels below */
+      var m;
+      if (/^Cabin shell/.test(nm) && (m = nm.match(/\(([\d.]+) sq ft\)/))) {
+        var fl = num(m[1]); if (!wg) FL = fl; var rf = nm.split(' · ').slice(-1)[0], ro = arr(c.roofs).filter(function (x) { return x.name === rf; })[0], sh = num(c.shell) || 0, rr = num(ro && ro.rate) || 0;
+        var aMS = fl * sh * 450 / 840, aCB = fl * sh * 110 / 840, aRF = fl * sh * 280 / 840, aRo = fl * rr, ex = a - aMS - aCB - aRF - aRo;
+        put('MS base frame — made in our factory' + wt, fl, 'sqft', aMS, 'MS 50 × 50 × 2.5 mm, powder coated'); put('Cement fibre board 18 mm (cabin floor)' + wt, fl, 'sqft', aCB, 'Bison');
+        put('MS roof frame — made in our factory' + wt, fl, 'sqft', aRF, 'MS, powder coated'); put((rf || 'Roof') + wt, fl, 'sqft', aRo); if (Math.abs(ex) >= 1) put('Extra clear height' + wt, fl, 'sqft', ex);
+        return;
+      }
+      if (/^Walls · /.test(nm)) {
+        var parts = nm.replace(/^Walls · [\d.]+ bays: ?/, '').split(', ').map(function (t) { var mm = t.match(/^(.*) × (\d+)$/); if (!mm) return null; var b = bays.filter(function (x) { return x.name === mm[1]; })[0]; return { nm: mm[1], n: +mm[2], b: b, w: (num(b && b.price) || 0) * +mm[2] }; }).filter(Boolean), W = parts.reduce(function (s9, x) { return s9 + x.w; }, 0), left = a;
+        parts.forEach(function (x, i) { var aa = i === parts.length - 1 ? left : W > 0 ? a * x.w / W : a / parts.length; left -= aa; var sp = +((x.b && x.b.sp) || 1);
+          if (x.b && x.b.key === 'puf') put('Aerocon wall panels 75 mm' + wt, x.n * bw * sp * H, 'sqft', aa, 'Birla Aerocon, tongue & groove'); else put(x.nm + wt, x.n, 'nos', aa); });
+        return;
+      }
+      var p9 = nm.split(' · '), desc = p9[0].replace(/ × \d+$/, ''), rest = p9.slice(1).join(' · ').replace(/ at ₹.*$/, '');
+      if ((m = nm.match(/·\s*([\d.,]+)\s*(sq ft|running ft|rft|ft|nos|seats?)\b/))) { var u = /^(running ft|rft|ft)$/.test(m[2]) ? 'rft' : m[2] === 'sq ft' ? 'sqft' : m[2]; put(desc + wt, +m[1].replace(/,/g, ''), u, a, rest.replace(/^[\d.,]+\s*(sq ft|running ft|rft|ft|nos)\s*·?\s*/, '')); return; }
+      if ((m = nm.match(/ × (\d+)\s*$/))) { put(desc + wt, +m[1], 'nos', a, rest); return; }
+      if (FL && !wg && /^(Floor finish|False ceiling)/.test(desc)) { put(desc, FL, 'sqft', a, rest); return; }   /* whole floor */
+      put(desc + wt, 0, 'lump', a, rest);
+    });
+    if (neg) { var wl = out.filter(function (x) { return /^Aerocon wall panels/.test(x.n); }).sort(function (x, y) { return y.a - x.a; })[0];
+      if (wl && wl.a + neg > 0) { wl.q = r2(wl.q * (wl.a + neg) / wl.a); wl.a = r2(wl.a + neg); } else put('Wall left out (openings / existing wall)', 0, 'lump', neg); }
+    return out;
+  }
+  window.mtoCabItems = cabItems;
   window.mtoCabin = function (c, l, big) { var o = CB_BIG; CB_BIG = big !== false; try { return cabin(c, l); } finally { CB_BIG = o; } };   /* 433: the planner / proposal price big cabins too */ window.mtoCbSync = function (c, l) { cbSync(c, l); return l; };   /* 270: test hook */
   function price(m, o, payPct) {
     o = o || {};
@@ -3308,7 +3341,7 @@
   };
   // 193j: things around the cabin / pergola in the designers — the planner's own things and rules (planner.js api) on a plan { site, items }; the design itself is the item marked _me
   var AR = { m: null, st: 0 };
-  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=687').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
+  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=688').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
   function arRe() { try { if (S && isPg(S.id)) p3Draw(); else mount3d(); } catch (e) {} }
   function arOn() { return !!(S && S.site && S.site.kind === 'terrace' && S.o && (isPg(S.id) || (S.studio && PRODS[S.id] && PRODS[S.id].cz.unit === 'cabin'))); }
   function arPlan() {
@@ -5556,7 +5589,7 @@
   function brKeys(id, x, o) { var k = (isCab(id) ? 'cabin' : isPg(id) ? 'pergola' : BRCOL[x.col] || 'bench').split(' '), tx = JSON.stringify(cfgOf(o || {}) || {}).toLowerCase() + ' ' + String(x.n || '').toLowerCase();
     if (/\bled\b|light|lamp|glow/.test(tx)) k.push('lt_'); if (isCab(id) && /wash|toilet|wc\b|shower/.test(JSON.stringify((o && o.layout) || (x.cz && x.cz.cabin && x.cz.cabin.layout) || {}).toLowerCase())) k.push('wroom'); return k; }
   function brFill() { var el = document.getElementById('ppBrands'); if (!el || !S) return; var id = S.id, x = PRODS[id]; if (!x) return;
-    new Function('u', 'return import(u)')('/proposal.js?v=103').then(function (m) { var el2 = document.getElementById('ppBrands'); if (!el2 || !S || S.id !== id || !m.brandGroups) return;
+    new Function('u', 'return import(u)')('/proposal.js?v=104').then(function (m) { var el2 = document.getElementById('ppBrands'); if (!el2 || !S || S.id !== id || !m.brandGroups) return;
       var g = m.brandGroups(brKeys(id, x, S.o)), tx = JSON.stringify(cfgOf(S.o) || {}).toLowerCase(); if (/glass/.test(tx) && !/no glass/.test(tx)) g.add('glass'); if (/alumin/.test(tx)) g.add('alu');
       var h = m.brandsHtml(m.brandList(g), '', true); if (!h) return;
       if (!document.getElementById('brCss')) { var st = document.createElement('style'); st.id = 'brCss'; st.textContent = m.BRAND_CSS + '#ppBrands .pq-sbt{font-size:12px;color:#8A7F73;margin:6px 0 0}'; document.head.appendChild(st); }
@@ -5569,6 +5602,20 @@
     return h.replace(/<div><b>Order<\/b>[\s\S]*?<\/div>/, '<div><b>Booking</b>Pay the booking amount — choices locked</div>');
   }
   async function bkLoad() { if (!S || !S.did || window.__cmLink) return; var id = S.id; try { var r = await authRpc('my_design_booking', { p_design: S.did }); if (S && S.id === id && r && r.id) { S.bk = r; paint(); } } catch (e) {} }
+  /* 590 (owner): a customiser booking → Flow builds its BOQ — the design as one line: its type, quantity in the design's unit, and the price split into base (spread over the design's BOQ items there), choices, installation, delivery; a cabin = one line per item */
+  function dsBoq(q, x) { try {
+    var m = x.cz || {}, u = m.unit, U = { area: 'sqft', length: 'rft', face: 'sqft', seat: 'seat', fixed: 'nos', cabin: 'lump' }[u] || 'nos', r0 = function (v) { return Math.round(+v || 0); }, tot = r0(q.total);
+    var ln = { k: u === 'cabin' ? 'cabin' : 'design', n: x.n, loc: x.n, grp: 'Structure & finishes', u: U, q: 1, rate: tot, amt: tot, act: false, tier: 'same', sku: S.id, typ: u === 'cabin' ? null : q.material || null, dq: null, spec: [x.n, u === 'cabin' ? (q.cabin || {}).size : q.material, q.size].filter(Boolean).join(' · ') };
+    if (u === 'cabin') {
+      var lay = ((arr(q.addons).filter(function (a) { return a.name === 'Layout'; })[0]) || {}).layout || S.o.layout || {}, cb = cabItems(m.cabin, lay, arr(q.addons).filter(function (a) { return a.name !== 'Layout'; }));
+      if (+q.install_fee > 0) cb.push({ n: 'Installation', q: 1, u: 'lump', a: r0(q.install_fee), s: null }); if (+q.delivery_fee > 0) cb.push({ n: 'Delivery to site', q: 1, u: 'lump', a: r0(q.delivery_fee), s: null });
+      var d = tot - cb.reduce(function (s9, c9) { return s9 + c9.a; }, 0); if (cb.length && Math.abs(d) >= 1) cb[0].a = Math.round((cb[0].a + d) * 100) / 100; ln.cb = cb; ln.spec = x.n + ' · ' + ((q.cabin || {}).size || '');
+    } else {
+      var dq = (+q.qty || 1) * (+q.pcs || 1); ln.q = Math.round(dq * 100) / 100; ln.dq = ln.q; ln.rate = Math.round(tot / ln.q * 100) / 100;
+      ln.bk = { b: r0(q.base), ad: arr(q.addons).filter(function (a) { return +a.amount > 0; }).map(function (a) { return { n: String(a.name).slice(0, 160), a: r0(a.amount) }; }), ins: r0(q.install_fee), dlv: r0(q.delivery_fee) };
+    }
+    return [ln];
+  } catch (e) { return null; } }
   async function bkGo() {
     if (!S || window.__cmLink) return; if (S.bk && S.bk.status === 'paid') { location.href = '/book/?b=' + S.bk.id; return; }
     var x = PRODS[S.id], q = priceR(S.id, x.cz, S.o, PCT); if (!q || !q.ok) return;
@@ -5580,7 +5627,7 @@
       if (!S.did) throw new Error('Could not save your design — please try again');
       b.design_id = S.did; await authRpc('proposal_save', { p: b });
       var ups = Object.keys(S.upOn || {}).map(function (k) { return S.upOn[k].lb; });
-      var r = await authRpc('design_book', { p_design: S.did, p: { total: Math.round(q.total), amount: bkAmt(q.total), brand: q.total >= 1000000 ? 'lifewall' : 'outrr', snap: { sku: S.id, cfg: cfgOf(S.o), upgrades: ups, total: Math.round(q.total), pin: S.o.pin || '' } } });
+      var r = await authRpc('design_book', { p_design: S.did, p: { total: Math.round(q.total), amount: bkAmt(q.total), brand: q.total >= 1000000 ? 'lifewall' : 'outrr', snap: { sku: S.id, cfg: cfgOf(S.o), upgrades: ups, total: Math.round(q.total), pin: S.o.pin || '', boq: dsBoq(q, x) } } });
       if (!r || !r.id) throw new Error('Could not start the booking — please try again');
       try { if (window.otrack) otrack('design_book', { sku: S.id, total: Math.round(q.total) }); } catch (e) {}
       location.href = '/book/?b=' + r.id;
