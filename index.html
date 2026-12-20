@@ -3233,8 +3233,8 @@ function openProduct(id){ window.PDID=id; try{ recentDraw(id); recentPush(id); }
 }
 /* 540: View in your space (AR) — the product's own 3D model, real size, through the phone camera. iPhone / iPad (AR Quick Look) first. */
 (function(){
-  var AR={url:{},busy:{}}, V='10';
-  var AR1=/[?&]ar=1/.test(location.search); function can(){ try{ if(AR1) return true; return document.createElement('a').relList.supports('ar'); }catch(e){ return false; } }
+  var AR={url:{},busy:{}}, V='10'; /* 605: iPhone Chrome / Firefox / Edge / Google app run on Apple's engine and open AR Quick Look, but say no to relList.supports('ar') */
+  var AR1=/[?&]ar=1/.test(location.search); function can(){ try{ if(AR1) return true; var u=navigator.userAgent||''; if((/iPhone|iPad|iPod/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1))&&/CriOS\/|FxiOS\/|EdgiOS\/|GSA\//.test(u)) return true; return document.createElement('a').relList.supports('ar'); }catch(e){ return false; } }
   function has(id){ return /^MTO-FN-[A-Z]+-(3S|2S|1S|1H|1L|T)$|^S141-|^S9-|^MTO-PG-|^MTO-CB-|^MTO-PL-[A-Z]{2}$|^S7-WP[CS]-/.test(id||''); }
   function lab(t){ var e=document.getElementById('pdArT'); if(e) e.textContent=t; }
   function prep(id,o,key){ key=key||id; if(AR.url[key]) return Promise.resolve(AR.url[key]); if(AR.busy[key]) return AR.busy[key];
