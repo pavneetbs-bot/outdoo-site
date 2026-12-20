@@ -284,6 +284,7 @@ const R = {
   'WPS-2522-T': { top: 'pill', tm: 'grey', base: 'xsled', edge: 'w' },
 };
 export const FURN_CODES = Object.keys(R);
+export const FH = { weave, cush, rod, tube, bx, cy, setDepth, mt, topGeo };   // 604: the Garden Room models (gr3d.js) use the same weaves / cushions
 function recipe(sku) { const s = String(sku || '').replace(/^S7-/, ''), m = /^(WP[CS]-\d+)(?:-(\w+))?$/.exec(s); if (!m) return null; return R[s] || R[m[1]] || null; }
 function sizeOf(label) { const s = String(label || ''), d = /dia\s*([\d.]+)\s*x\s*h\s*([\d.]+)/i.exec(s); if (d) return { W: CM(+d[1]), D: CM(+d[1]), H: CM(+d[2]), round: 1 };
   const n = s.match(/[\d.]+/g) || []; return n.length >= 3 ? { a: CM(+n[0]), b: CM(+n[1]), H: CM(+n[2]) } : null; }

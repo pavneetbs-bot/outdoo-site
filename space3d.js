@@ -5,8 +5,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline, inDress, IN_OF, sharedMat } from './cabin3d.js?v=419';
-import { pergolaModel } from './pergola3d.js?v=388';
+import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline, inDress, IN_OF, sharedMat } from './cabin3d.js?v=420';
+import { pergolaModel } from './pergola3d.js?v=389';
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick, snappy, panOne, eveOn, eveOff, eveSky as eveSky3, EVE_SUN, skDraw } from './real3d.js?v=7';
 import { outline, sofaLayout } from './plan2d.js?v=78';
 import { plantModel, SWAY } from './plants3d.js?v=5';
@@ -17,11 +17,12 @@ import { copingStudio, copingSpec } from './coping3d.js?v=2';   // 400: aluminiu
 import { gateStudio, gateSpec } from './gate3d.js?v=6';   // 309
 import { acStudio, acSpec } from './ac3d.js?v=6';   // 309
 import { scStudio, scSpec, scModel } from './sculpt3d.js?v=4';   // 309b
-import { furnStudio, furnSpec, furnModel } from './furn3d.js?v=6';   // 310
+import { furnStudio, furnSpec, furnModel } from './furn3d.js?v=8';   // 310
 import { graffitiStudio, graffitiSpec, vgStudio, vgSpec, deckStudio, deckSpec } from './misc3d.js?v=6';   // 309
 import { barStudio, barSpec, barModel } from './bar3d.js?v=45';   // 295: the bar studio
 import { fwStudio, fwModel, fwPicks } from './fw3d.js?v=7';
-import { rtsHas, rtsModel, lampShade } from './rts3d.js?v=4';   // 311: fire pits / BBQ / cane lights
+import { rtsHas, rtsModel, lampShade } from './rts3d.js?v=4';
+import { grHas, grModel } from './gr3d.js?v=2';   // 604: The Garden Room furniture   // 311: fire pits / BBQ / cane lights
 import { benchStudio, benchModel, benchCode } from './bench3d.js?v=4';
 import { fseatStudio, fseatModel, fseatSpec } from './fseat3d.js?v=7';   // 417: built-in fixed seating (MTO-BN-FS)   // 307: the bench studio + bench models for Complete the look   // 296: the feature wall studio   // 295: the bar studio
 const LAYK = k => !!LSPEC[k];
@@ -1213,6 +1214,9 @@ function generic0(cat, w, d, h, it) {   // centred on (0, 0), on the floor; w al
   const g = new THREE.Group(), K = C();
   if (cat === 'fbench' && it && it.cfgId === 'MTO-BN-FS' && it.cfg && it.cfg.groups && it.shape !== 'curve') {   // 417: a fixed seating designed in its studio — that design, the plan's length / depth (an L's arm = one straight run)
     const B = fseatModel(fseatSpec(it.cfgId, null, it.cfg, { shape: 'straight', len: w })); B.g.scale.z = d / Math.max(0.5, B.D); g.add(B.g); return g; }
+  const gsk = it && [it.sku, it.pick, it.cfgId].find(v => grHas(v));
+  if (gsk) { let lab = null; const cl = (it.cfg && it.cfg.colour) || it.colour || ''; try { lab = typeof PRODS !== 'undefined' ? ((PRODS[gsk] || {}).cz || {}).sizes : null; } catch (e) {}
+    const m = grModel(gsk, { colour: cl }, w, d, h, (lab || []).map(z => z.label)); if (m) { g.add(m); return g; } }   // 604: the real Garden Room piece, at the plan's footprint
   if (it && it.sku && rtsHas(it.sku)) { const m = rtsModel(it.sku, w, d, h); if (m) { g.add(m); (m.userData.nl || []).forEach(o => { const p = o.parent; if (p) { p.remove(o); nightOnly(o, p); } }); return g; } }   // 311: the real ready-made piece
   if (cat === 'sofa') {   // 261 (owner): a sleek rope sofa set — slim charcoal frame, woven rope back and arms, off-white cushions; pieces as ticked (sofaLayout)
     const L = sofaLayout(it && it.sconf), sx = w / (L.w || w), sz = d / (L.d || d), root = new THREE.Group(); root.scale.set(sx, 1, sz); g.add(root); const SD = 2.6;
