@@ -4,6 +4,7 @@
 // nothing to hang it from. Glows that should only show at night are listed in g.userData.nl (space3d's nightOnly takes them).
 // Sizes (ft) are in DIM — mto.js RTS_DIM keeps the same numbers for the 2D layout / clash checks.
 import * as THREE from './vendor/three/three.module.min.js';
+import { potsHas, potsModel } from './pots3d.js?v=1';   // 603: Credo planters
 
 const M = {}, T = {};
 const mt = (k, o) => M[k] || (M[k] = new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.6 }, o)));
@@ -237,9 +238,10 @@ export function lampModel(sku, h) {
   s.position.set(0, H - 0.95, 0.6); g.add(s); return g;
 }
 // ---------- the entry point ----------
-export function rtsHas(sku) { return !!(FP[sku] || isLamp(sku)); }
+export function rtsHas(sku) { return !!(FP[sku] || isLamp(sku) || potsHas(sku)); }
 export function rtsModel(sku, w, d, h) {
   if (isLamp(sku)) return lampModel(sku, h);
+  if (potsHas(sku)) return potsModel(sku, w, d, h);   // 603
   const f = FP[sku]; if (!f) return null; const g = new THREE.Group(), nl = []; g.userData.nl = nl; f(g, nl);
   const D = DIM[sku]; if (D && w && d && h) g.scale.set(w / D[0], h / D[2], d / D[1]);
   g.traverse(o => { if (o.isMesh && o.material && o.material.emissive && o.material.emissiveIntensity > 1) o.castShadow = false; });
