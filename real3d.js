@@ -144,33 +144,45 @@ export function roundSlabs(g, r) {   // every flat slab in g (thin, at least 1 f
 function skNat(g) { if (!g) return; g.traverse(o => { if (!o.isMesh) return; const m = Array.isArray(o.material) ? o.material[0] : o.material; if (!m) return; let nat = !!o.isInstancedMesh || !!(m.map && m.map.userData && m.map.userData.grass);   /* 593: grass green */ if (!nat && m.color) { const h = {}; m.color.getHSL(h); if (h.h > 0.45 && h.h < 0.58 && h.s > 0.45 && h.l > 0.3) nat = true; if (h.h > 0.2 && h.h < 0.45 && h.s > 0.35 && h.l < 0.6 && !m.map) nat = true; } if (!nat && m.emissive && (m.emissiveIntensity || 0) > 0.4 && m.emissive.r > 0.6 && m.emissive.b < 0.35) nat = true; let p = o.parent; while (!nat && p) { if (p.userData && p.userData.plant) nat = true; p = p.parent; } if (nat) o.layers.enable(1); else o.layers.disable(1); }); }
 function skInit(r) {
   const sz = r.getDrawingBufferSize(new THREE.Vector2()), w = sz.x, h = sz.y;
-  const mk = (dep) => { const t = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType }); if (dep) { t.depthTexture = new THREE.DepthTexture(w, h); t.depthTexture.type = THREE.UnsignedIntType; } return t; };
+  const ms = LITE ? 2 : 4;   /* 606: multisampled targets — the lines no longer shimmer while the view moves */
+  const mk = (dep) => { const t = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: ms }); if (dep) { t.depthTexture = new THREE.DepthTexture(w, h); t.depthTexture.type = THREE.UnsignedIntType; } return t; };
   const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false,
     uniforms: { tC: { value: null }, tN: { value: null }, tD: { value: null }, tM: { value: null }, px: { value: new THREE.Vector2(1 / w, 1 / h) }, nr: { value: 0.3 }, fr: { value: 1500 }, ex: { value: 1 }, nt: { value: 0 }, dpr: { value: 1 } },
     vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = vec4(position.xy, 0., 1.); }',
-    fragmentShader: `uniform sampler2D tC, tN, tD, tM; uniform vec2 px; uniform float nr, fr, ex, nt, dpr; varying vec2 vU;
+    fragmentShader: `#define TAPS ${LITE ? 2 : 4}
+      uniform sampler2D tC, tN, tD, tM; uniform vec2 px; uniform float nr, fr, ex, nt, dpr; varying vec2 vU;
       vec3 aces(vec3 x){ x *= ex * 0.8; return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14), 0., 1.); }
       vec3 cl(vec2 u){ return pow(aces(texture2D(tC, u).rgb), vec3(1./2.2)); }
       float ld(vec2 u){ float z = texture2D(tD, u).x; return (nr*fr)/((fr-nr)*z - fr); }
       float lu(vec3 c){ return dot(c, vec3(.299,.587,.114)); }
+      /* 606: lines worked out at several points inside each pixel and averaged, so a line slides smoothly instead of jumping pixel to pixel when the view moves */
+      vec2 edg(vec2 u, vec2 o, bool sky, float L0){
+        vec3 n0 = texture2D(tN, u).xyz; float d0 = -ld(u);
+        float e = 0., det = 0., sk = 0., i0 = 1. / max(d0, .01); vec2 iv = vec2(0.);
+        for (int i = 0; i < 4; i++) { vec2 dd = i == 0 ? vec2(o.x,0.) : i == 1 ? vec2(-o.x,0.) : i == 2 ? vec2(0.,o.y) : vec2(0.,-o.y);
+          vec3 n1 = texture2D(tN, u+dd).xyz; float d1 = -ld(u+dd); float s1 = texture2D(tD, u+dd).x > 0.99999 ? 1. : 0.;
+          e = max(e, smoothstep(0.25, 0.5, length(n1-n0)));
+          if (i < 2) iv.x += 1. / max(d1, .01); else iv.y += 1. / max(d1, .01);
+          sk = max(sk, sky != (s1 > 0.5) ? 1. : 0.);
+          det = max(det, abs(lu(cl(u+dd*0.8)) - L0)); }
+        /* depth edges from the bend of 1 / depth across the pixel (flat on any plane), so a floor or wall seen at a low angle draws no false lines that flicker */
+        float dz = max(abs(iv.x - 2.*i0), abs(iv.y - 2.*i0)) / i0;
+        if (!sky) e = max(e, smoothstep(0.02, 0.05, dz));
+        return vec2(max(e, sk), det); }
       void main(){
         vec2 o = px * 1.25 * dpr;
         float z0 = texture2D(tD, vU).x; bool sky = z0 > 0.99999;
         vec3 c = cl(vU); float L0 = lu(c); float L = clamp((L0 - 0.12) * 1.3, 0., 1.);
-        vec3 n0 = texture2D(tN, vU).xyz; float d0 = -ld(vU);
-        float e = 0., det = 0.;
-        for (int i = 0; i < 4; i++) { vec2 dd = i == 0 ? vec2(o.x,0.) : i == 1 ? vec2(-o.x,0.) : i == 2 ? vec2(0.,o.y) : vec2(0.,-o.y);
-          vec3 n1 = texture2D(tN, vU+dd).xyz; float d1 = -ld(vU+dd); float s1 = texture2D(tD, vU+dd).x > 0.99999 ? 1. : 0.;
-          e = max(e, smoothstep(0.25, 0.45, length(n1-n0)));
-          e = max(e, smoothstep(0.03, 0.06, abs(d1-d0)/max(d0, 1.)) * (sky && s1 > 0.5 ? 0. : 1.));
-          if (sky != (s1 > 0.5)) e = 1.;
-          det = max(det, abs(lu(cl(vU+dd*0.8)) - L0)); }
-        det = smoothstep(0.035, 0.11, det) * 0.55;
+        float d0 = -ld(vU);
+        vec2 ed = vec2(0.);
+        for (int k = 0; k < TAPS; k++) { vec2 q = k == 0 ? vec2(.125,.375) : k == 1 ? vec2(-.375,.125) : k == 2 ? vec2(.375,-.125) : vec2(-.125,-.375); ed += edg(vU + q * px, o, sky, L0); }
+        ed /= float(TAPS); float e = ed.x, det = ed.y;
+        det = clamp((det - 0.015) * 2.4, 0., 1.) * 0.8 * (1. - smoothstep(28., 70., d0));   /* 606: fine texture lines fade out far away — they only sparkled there */
         float m = texture2D(tM, vU).r; m = sky ? 0. : m;
         vec2 p = gl_FragCoord.xy / dpr;
         float h1 = step(mod(p.x + p.y*0.35, 8.), 1.15), h2 = step(mod(p.x*0.35 - p.y, 8.), 1.15);
         float lv = floor(L*5.+.5)/5.;
-        float g = sky ? 1. : 0.34 + 0.66*mix(L, lv, 0.6);
+        float g = sky ? 1. : 0.34 + 0.66*mix(L, lv, 0.35);
         float hat = (h1*clamp((0.62-L)*2.2,0.,1.)*0.7 + h2*clamp((0.3-L)*3.,0.,1.)*0.6) * 0.42;
         if (sky) { hat = 0.; det = 0.; }
         vec3 paper = vec3(.972,.972,.966), inkc = vec3(.11,.11,.12);
