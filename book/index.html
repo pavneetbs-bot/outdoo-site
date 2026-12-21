@@ -129,8 +129,19 @@ function paint(){
   const rg=$('#rg'),pmin=Math.ceil(mn/N*100);rg.min=pmin;rg.max=100;rg.value=Math.round(amt/N*100);$('#rlMin').textContent='Minimum '+inr(mn);
   const opts=[['min',mn,'Minimum']].concat([20,30,50].filter(p=>N*p/100>mn+1).map(p=>[p,Math.round(N*p/100),p+'%'+(p===50?' · up to drawings':'')]));
   $('#chips').innerHTML=opts.map(o=>`<button class="chip${Math.abs(amt-o[1])<2?' on':''}" data-a="${o[1]}">${o[2]}${o[0]==='min'?' · '+inr(mn):''}</button>`).join('');
+  const MP=B.ms_plan&&Array.isArray(B.ms_plan.ms)&&B.ms_plan.ms.length?B.ms_plan:null;
+  if(MP){ /* 412: indicative plan from the proposal itself — booking now, then by what is seen at site; nothing after handover */
+    let left=amt;const rows=MP.ms.map(m=>{const full=Math.round(N*(+m.share||0)),v=Math.max(0,full-left);left=Math.max(0,left-full);return [m,v]});
+    const sum=rows.reduce((t,r)=>t+r[1],0),fix=Math.round(N-amt-sum);if(rows.length)rows[rows.length-1][1]=Math.max(0,rows[rows.length-1][1]+fix);
+    $('#ms').innerHTML=`<tr class="now"><td>Now — booking<small>Books your project · counted in Milestone 1</small></td><td class="r">${inr(amt)}</td></tr>`+
+      rows.map(r=>`<tr><td>Milestone ${r[0].no}${r[0].no===1?' — balance':''}<small>${esc(r[0].when)}</small></td><td class="r">${r[1]>0?inr(r[1]):'Covered'}</td></tr>`).join('')+
+      `<tr><td><b>Project total</b></td><td class="r">${inr(N)}</td></tr>`+
+      `<tr><td colspan="2"><small style="display:block;line-height:1.5">${(MP.lots||[]).map(l=>'<b>'+esc(l.name)+'</b>: '+esc(l.items)).join(' · ')}</small>
+       <small style="display:block;line-height:1.5;margin-top:4px">Indicative payment plan. Each payment is asked only after the stage before it is visible at your site, and all payments are completed before handover. The final plan comes with your Sales Order after site measurement, for your approval.</small></td></tr>`;
+  }else{
   const cum=[[amt,'Now — booking','Books your project'],[N*.5,'Drawings approved','After you approve the final drawings & BOQ'],[N*.9,'Before dispatch','Factory work done, QC photos shared'],[N,'Handover','Walk-through, snags closed']];
   let prev=0;$('#ms').innerHTML=cum.map((c,i)=>{const v=i?Math.max(0,c[0]-Math.max(prev,amt)):amt;prev=Math.max(prev,c[0]);return `<tr class="${i?'':'now'}"><td>${c[1]}<small>${c[2]}</small></td><td class="r">${v>0?inr(v):'Covered'}</td></tr>`}).join('')+`<tr><td><b>Project total</b></td><td class="r">${inr(N)}</td></tr>`;
+  }
   $('#sN').textContent=inr(N);$('#sA').textContent=inr(amt);
   $('#dcR').innerHTML=+B.coupon_pct?`<div class="row dc"><span>Coupon ${esc(B.coupon)} (${+B.coupon_pct}%)</span><span>− ${inr(B.disc)}</span></div>`:'';
   btn();
