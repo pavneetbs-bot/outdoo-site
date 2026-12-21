@@ -713,7 +713,9 @@ function site(g, L, W) {
 // Plot coords: x across the width (0 = left), z front-to-back (0 = back, pd = front / road). t.rot = where the cabin's front
 // faces (0 road, 90 right, 180 back, 270 left); (cx, cz) = the back-left corner of the cabin's footprint on the plot.
 // 'site' (at the cabin's centre, turned) holds 'plot' (in plot coords), so every drag converts with plot.worldToLocal().
-const BH_ = { mumty: 9, lift: 11, shaft: 3, room: 9, ac: 2.4, troom: 8 };
+const BH_ = { mumty: 9, lift: 11, shaft: 3, room: 9, ac: 2.4, troom: 8, col: 3 };
+/* 608 (owner): a door can stand anywhere along its wall (b.dpos = its middle, ft from the wall's start: front / back from the left, left / right from the back); windows b.wins [{sd, u (middle, same way), w, h, s (sill)}] */
+export function blkDoorC(b, sd) { const L = sd === 'front' || sd === 'back' ? +b.w : +b.d, hw = Math.min(1.6, L / 2); return b.dpos != null && b.dpos !== '' && isFinite(+b.dpos) ? Math.max(hw, Math.min(L - hw, +b.dpos)) : L / 2; }
 // 193: a terrace may have its corners cut (t.cuts {bl|br|fl|fr: {type: notch | slant, a: ft across, b: ft deep}}; b = back, f = front / road, l / r = left / right)
 // 244: or any shape — t.outline [[x, z], …] (ft, plot coords; mid-side cuts, L / U / T / plus, penthouse roofs); it wins over cuts
 export function olPts(t) { const O = t && t.outline; if (!Array.isArray(O) || O.length < 3) return null; let P = O.map(q => [+q[0], +q[1]]), a = 0;
@@ -897,6 +899,11 @@ function drawPlot(tg, t) {
         bg.add(fan); }
       return;
     }
+    if (bk.type === 'col') {   // 608 (owner): a column left on the roof for a future floor — plain cement, bars sticking out, or a granite top
+      box(bg, bk.w, h, bk.d, x, Y + h / 2, z, P('t_colc', 0xB8B2A7));
+      if (bk.top === 'bar') { const rm = P('t_rebar', 0x5A3A28); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, c]) => { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.8, 6), rm); r.position.set(x + a * (bk.w / 2 - 0.2), Y + h + 0.9, z + c * (bk.d / 2 - 0.2)); r.rotation.z = a * 0.04; r.castShadow = true; bg.add(r); }); }
+      else if (bk.top === 'granite') box(bg, +bk.w + 0.17, 0.08, +bk.d + 0.17, x, Y + h + 0.04, z, P('t_gran', 0x2B2A29));
+      return; }
     if (bk.type === 'shaft') { const th = 0.33; box(bg, bk.w, h, th, x, Y + h / 2, z - bk.d / 2 + th / 2, plaster); box(bg, bk.w, h, th, x, Y + h / 2, z + bk.d / 2 - th / 2, plaster);
       box(bg, th, h, bk.d, x - bk.w / 2 + th / 2, Y + h / 2, z, plaster); box(bg, th, h, bk.d, x + bk.w / 2 - th / 2, Y + h / 2, z, plaster); box(bg, bk.w - 0.6, 0.05, bk.d - 0.6, x, Y + 0.3, z, dark, false); return; }
     if (bk.type === 'troom') {   // 273 (owner): a temporary room — MS posts + a sloped sheet roof, walls of net (jaal) or PVC sheet
@@ -922,8 +929,14 @@ function drawPlot(tg, t) {
     else box(bg, bk.w + 0.6, 0.35, bk.d + 0.6, x, Y + h + 0.17, z, side2);
     if (bk.type !== 'lift' && !/tank|counter|column/i.test(bk.name || '')) {   // a door on the side that faces the open terrace (382: never on a water tank / counter / column)
       const DD = { front: [0, 1], back: [0, -1], left: [-1, 0], right: [1, 0] }[bk.door], dx = DD ? DD[0] * pw : pw / 2 - x, dz = DD ? DD[1] * pd : pd / 2 - z, door = P('t_door', 0x6B4A2F);   // 221: bk.door = the side the door opens to (asked in the wizard)
-      const dh = Math.min(7, h - 1); if (dh >= 4) if (Math.abs(dx) / pw > Math.abs(dz) / pd) box(bg, 0.1, dh, Math.min(3.2, bk.d - 1), x + Math.sign(dx) * (bk.w / 2 + 0.05), Y + dh / 2, z, door); else box(bg, Math.min(3.2, bk.w - 1), dh, 0.1, x, Y + dh / 2, z + Math.sign(dz) * (bk.d / 2 + 0.05), door);
+      const dh = Math.min(7, h - 1), xs = Math.abs(dx) / pw > Math.abs(dz) / pd, dsd = xs ? (dx > 0 ? 'right' : 'left') : (dz > 0 ? 'front' : 'back'), dc = blkDoorC(bk, dsd) - (xs ? bk.d : bk.w) / 2;   /* 608: where along the wall */
+      if (dh >= 4) if (xs) box(bg, 0.1, dh, Math.min(3.2, bk.d - 1), x + Math.sign(dx) * (bk.w / 2 + 0.05), Y + dh / 2, z + dc, door); else box(bg, Math.min(3.2, bk.w - 1), dh, 0.1, x + dc, Y + dh / 2, z + Math.sign(dz) * (bk.d / 2 + 0.05), door);
     }
+    if (Array.isArray(bk.wins) && bk.wins.length) { const fr = P('t_wfr', 0x2E2E2E), gl = P('t_wgl', 0x9DB7C4);   /* 608 (owner): windows on its walls, like doors */
+      bk.wins.forEach(w => { if (!w || !w.sd) return; const xs = w.sd === 'left' || w.sd === 'right', L = xs ? +bk.d : +bk.w, ww = Math.max(1, Math.min(+w.w || 3, L - 0.6)), wh = Math.max(1, Math.min(+w.h || 3, h - 1)), sl = Math.max(0.5, Math.min(+w.s != null && w.s !== '' ? +w.s : 3, h - wh - 0.4)), u = Math.max(ww / 2 + 0.2, Math.min(L - ww / 2 - 0.2, +w.u || L / 2)) - L / 2, yc = Y + sl + wh / 2;
+        const sg = w.sd === 'right' || w.sd === 'front' ? 1 : -1, px = xs ? x + sg * (bk.w / 2 + 0.03) : x + u, pz = xs ? z + u : z + sg * (bk.d / 2 + 0.03), T = 0.12;
+        if (xs) { box(bg, 0.06, wh, ww, px, yc, pz, gl, false); box(bg, 0.12, T, ww + T, px, yc + wh / 2, pz, fr, false); box(bg, 0.12, T, ww + T, px, yc - wh / 2, pz, fr, false); box(bg, 0.12, wh, T, px, yc, pz - ww / 2, fr, false); box(bg, 0.12, wh, T, px, yc, pz + ww / 2, fr, false); box(bg, 0.12, wh, 0.06, px, yc, pz, fr, false); box(bg, 0.3, 0.08, ww + 0.3, px + sg * 0.1, yc - wh / 2 - 0.08, pz, side2, false); }
+        else { box(bg, ww, wh, 0.06, px, yc, pz, gl, false); box(bg, ww + T, T, 0.12, px, yc + wh / 2, pz, fr, false); box(bg, ww + T, T, 0.12, px, yc - wh / 2, pz, fr, false); box(bg, T, wh, 0.12, px - ww / 2, yc, pz, fr, false); box(bg, T, wh, 0.12, px + ww / 2, yc, pz, fr, false); box(bg, 0.06, wh, 0.12, px, yc, pz, fr, false); box(bg, ww + 0.3, 0.08, 0.3, px, yc - wh / 2 - 0.08, pz + sg * 0.1, side2, false); } }); }
     if (bk.type === 'mumty' && t.tanks !== false && t.tankScreen === 'existing') { const sm = P('t_tscr', 0x9C8F80), H = 4.5, y = Y + h + 0.35 + H / 2, ins = 0.4;   // 238: the screen already round the tanks (kept)
       box(bg, bk.w - ins * 2, H, 0.15, x, y, z - bk.d / 2 + ins, sm); box(bg, bk.w - ins * 2, H, 0.15, x, y, z + bk.d / 2 - ins, sm); box(bg, 0.15, H, bk.d - ins * 2, x - bk.w / 2 + ins, y, z, sm); box(bg, 0.15, H, bk.d - ins * 2, x + bk.w / 2 - ins, y, z, sm); }
     if (bk.type === 'mumty' && t.tanks !== false) { const n = Math.max(bk.w, bk.d) >= 12 ? 2 : 1, along = bk.d >= bk.w; for (let j = 0; j < n; j++) { const tk = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 1.9, 4, 20), P('t_tank', 0x1F2224)); const o = n > 1 ? (j ? 3 : -3) : 0; tk.position.set(x + (along ? 0 : o), Y + h + 2.35, z + (along ? o : 0)); tk.castShadow = true; bg.add(tk); } }
@@ -932,7 +945,7 @@ function drawPlot(tg, t) {
 // 193j: things around the cabin (sofa, planters, a pergola…) drawn by space3d's own models, loaded the first time they're needed
 let AROUND = null, AROUND_LOADING = false;
 function aroundOn(tg, t, y) {
-  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=432').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
+  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=433').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
   try { const r = AROUND(t.around, { sel: t.asel != null ? t.asel : null, labels: !t.nolab }); r.g.position.y = y; tg.add(r.g); } catch (e) { if (window.console) console.warn(e); }
 }
 function itemAt(hits) { const h = hits[0]; if (!h) return null; let o = h.object, hd = null; while (o) { if (hd == null && o.userData && o.userData.it != null) hd = o; if (o.name === 'planitems') return hd; o = o.parent; } return null; }
@@ -1875,7 +1888,7 @@ export function mstGap(t, M0) {   // 266: where the stairs onto the stairs room'
   if (G.type === 'spiral') return { sd, g0: G.a - 2.5, g1: G.a + 2.5 };
   return G.rev ? { sd, g0: G.a0 - 0.4, g1: G.a0 + 3 } : { sd, g0: G.a0 + G.run - 3, g1: G.a0 + G.run + 0.4 }; }
 export function mumtyProj(t, bk) { if (bk && bk.type === 'room' && ((+bk.h > 0 && +bk.h < 6.5) || /tank|counter|column/i.test(bk.name || ''))) return { l: 0, r: 0, b: 0, f: 0 };   /* 424: a low built thing (counter, tank, column) has no chajja */
-  const E = 0.75, P2 = 2, o = { l: P2, r: P2, b: P2, f: P2 }, B = (t.blocks || []).filter(b => b !== bk && b.type !== 'shaft' && b.type !== 'ac' && b.type !== 'mumty' || (b !== bk && b.type === 'mumty'));
+  const E = 0.75, P2 = 2, o = { l: P2, r: P2, b: P2, f: P2 }, B = (t.blocks || []).filter(b => b !== bk && b.type !== 'shaft' && b.type !== 'ac' && b.type !== 'col' && b.type !== 'mumty' || (b !== bk && b.type === 'mumty'));
   const ov = (a0, a1, b0, b1) => Math.min(a1, b1) - Math.max(a0, b0) > 0.5, X0 = +bk.x, X1 = +bk.x + +bk.w, Z0 = +bk.z, Z1 = +bk.z + +bk.d;
   B.filter(b => b.type !== 'shaft' && b.type !== 'ac').forEach(b => { const x0 = +b.x, x1 = x0 + +b.w, z0 = +b.z, z1 = z0 + +b.d;
     if (Math.abs(x1 - X0) < 0.7 && ov(z0, z1, Z0, Z1)) o.l = 0; if (Math.abs(x0 - X1) < 0.7 && ov(z0, z1, Z0, Z1)) o.r = 0; if (Math.abs(z1 - Z0) < 0.7 && ov(x0, x1, X0, X1)) o.b = 0; if (Math.abs(z0 - Z1) < 0.7 && ov(x0, x1, X0, X1)) o.f = 0; });

@@ -5,10 +5,10 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline, inDress, IN_OF, sharedMat } from './cabin3d.js?v=421';
-import { pergolaModel } from './pergola3d.js?v=390';
+import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline, inDress, IN_OF, sharedMat, blkDoorC } from './cabin3d.js?v=422';
+import { pergolaModel } from './pergola3d.js?v=391';
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick, snappy, panOne, eveOn, eveOff, eveSky as eveSky3, EVE_SUN, skDraw } from './real3d.js?v=8';
-import { outline, sofaLayout } from './plan2d.js?v=78';
+import { outline, sofaLayout } from './plan2d.js?v=79';
 import { plantModel, SWAY } from './plants3d.js?v=5';
 import { layCanvas, layPeriod, layRot, SPECS as LSPEC } from './floorlay.js?v=13';
 import { studioFloor, wall as sWall, person as sPerson } from './studio3d.js?v=10';   // 294: the design studio setting (planters)
@@ -2098,8 +2098,8 @@ function wallLights(g, t, items) { const W = curK(), gm = glow(LENS), blk = mat(
   const stepAt = (x, y, z, nx, nz) => { if (noWall(x - nx * 0.8, z - nz * 0.8) || wallBusy(items, x, z, nx, nz)) return; step(x, y, z, nx, nz); };   /* 455: no step light on a railing / open stretch or behind a thing */
   (t.blocks || []).filter(b => ['room', 'lift'].includes(b.type) && !lowB(b)).forEach(b => { const cx = b.x + b.w / 2, cz = b.z + b.d / 2, dx = t.pw / 2 - cx, dz = t.pd / 2 - cz;
     const door = b.door || (Math.abs(dx) / t.pw > Math.abs(dz) / t.pd ? (dx > 0 ? 'right' : 'left') : (dz > 0 ? 'front' : 'back')), dw = 3.4;
-    if (Math.abs(dx) / t.pw > Math.abs(dz) / t.pd) { const rt = dx > 0, x = rt ? b.x + b.w : b.x, nd = door === (rt ? 'right' : 'left'); for (let z = b.z + 1.5; z < b.z + b.d - 1; z += 5) { if (nd && Math.abs(z - cz) < dw) continue; if (wallBusy(items, x, z, rt ? 1 : -1, 0)) continue; sconce(g, x, FLY + LY, z, rt ? 1 : -1, 0); } }
-    else { const fr = dz > 0, z = fr ? b.z + b.d : b.z, nd = door === (fr ? 'front' : 'back'); for (let x = b.x + 1.5; x < b.x + b.w - 1; x += 5) { if (nd && Math.abs(x - cx) < dw) continue; if (wallBusy(items, x, z, 0, fr ? 1 : -1)) continue; sconce(g, x, FLY + LY, z, 0, fr ? 1 : -1); } } });
+    if (Math.abs(dx) / t.pw > Math.abs(dz) / t.pd) { const rt = dx > 0, x = rt ? b.x + b.w : b.x, nd = door === (rt ? 'right' : 'left'), dzc = b.z + blkDoorC(b, rt ? 'right' : 'left'); for (let z = b.z + 1.5; z < b.z + b.d - 1; z += 5) { if (nd && Math.abs(z - dzc) < dw) continue; if (wallBusy(items, x, z, rt ? 1 : -1, 0)) continue; sconce(g, x, FLY + LY, z, rt ? 1 : -1, 0); } }
+    else { const fr = dz > 0, z = fr ? b.z + b.d : b.z, nd = door === (fr ? 'front' : 'back'), dxc = b.x + blkDoorC(b, fr ? 'front' : 'back'); for (let x = b.x + 1.5; x < b.x + b.w - 1; x += 5) { if (nd && Math.abs(x - dxc) < dw) continue; if (wallBusy(items, x, z, 0, fr ? 1 : -1)) continue; sconce(g, x, FLY + LY, z, 0, fr ? 1 : -1); } } });
   const par = (+t.par || 3) - 0.9; for (let x = 4; x < t.pw - 3; x += 9) stepAt(x, par, E + 0.04, 0, 1); for (let z = 4; z < t.pd - 3; z += 9) { stepAt(E + 0.04, par, z, 1, 0); stepAt(t.pw - E - 0.04, par, z, -1, 0); } }
 // 263 (owner): down lights in the stairs room's projection by default — a warm V on its walls at night
 function mumtyLights(g, t, items) { const gm = glow(LENS); (t.blocks || []).filter(b => b.type === 'mumty').forEach(b => { const e = mumtyProj(t, b), h = +b.h > 0 ? +b.h : 9, door = b.door;
@@ -2137,8 +2137,8 @@ function sconce(g, x, y, z, nx, nz) {   /* a wall light in the theme's style, it
 function doorSconces(g, t, items) {   /* 424: both sides of the door of the stairs room, every built room and the lift — 5 ft up */
   const pw = +t.pw, pd = +t.pd; (t.blocks || []).filter(b => (b.type === 'mumty' || b.type === 'room' || b.type === 'lift') && !lowB(b)).forEach(b => { const x = +b.x + +b.w / 2, z = +b.z + +b.d / 2;
     const DD = { front: [0, 1], back: [0, -1], left: [-1, 0], right: [1, 0] }[b.door], dx = DD ? DD[0] * pw : pw / 2 - x, dz = DD ? DD[1] * pd : pd / 2 - z, xs = Math.abs(dx) / pw > Math.abs(dz) / pd;
-    const nx = xs ? Math.sign(dx) : 0, nz = xs ? 0 : Math.sign(dz), len = xs ? +b.d : +b.w, dw = Math.min(3.2, len - 1), off = dw / 2 + 0.7;
-    [-1, 1].forEach(sg => { if (off > len / 2 - 0.35) return; const fx = xs ? x + nx * (+b.w / 2) : x + sg * off, fz = xs ? z + sg * off : z + nz * (+b.d / 2); if (wallBusy(items, fx, fz, nx, nz)) return; sconce(g, fx, FLY + LY, fz, nx, nz); }); }); }
+    const nx = xs ? Math.sign(dx) : 0, nz = xs ? 0 : Math.sign(dz), len = xs ? +b.d : +b.w, dw = Math.min(3.2, len - 1), off = dw / 2 + 0.7, dc = blkDoorC(b, xs ? (nx > 0 ? 'right' : 'left') : (nz > 0 ? 'front' : 'back')) - len / 2;   /* 608: the door may stand off the middle */
+    [-1, 1].forEach(sg => { if (dc + sg * off < -len / 2 + 0.35 || dc + sg * off > len / 2 - 0.35) return; const fx = xs ? x + nx * (+b.w / 2) : x + dc + sg * off, fz = xs ? z + dc + sg * off : z + nz * (+b.d / 2); if (wallBusy(items, fx, fz, nx, nz)) return; sconce(g, fx, FLY + LY, fz, nx, nz); }); }); }
 function cornVis(hd, m, it, P) {   /* 530: a theme cornice piece shows only where its side faces open terrace (2 ft outside it: floor, no room / stairs room / lift, no other cabin) */
   const t = (P && P.site) || {}; hd.updateMatrixWorld(true); const open = (x, z) => { if (t.kind === 'terrace' && !onFlr(P, x, z, 0)) return false; if ((t.blocks || []).some(b => b.type !== 'ac' && x > +b.x - 0.2 && x < +b.x + +b.w + 0.2 && z > +b.z - 0.2 && z < +b.z + +b.d + 0.2)) return false; return !((P && P.items) || []).some(o => o !== it && !o.park && (o.cat === 'cabin' || o.pod) && (q => x > +o.x - 0.3 && x < +o.x + q[0] + 0.3 && z > +o.z - 0.3 && z < +o.z + q[1] + 0.3)(foot(o))); };
   const RM = []; m.traverse(o => { const c = o.userData && o.userData.corn; if (!c || (!c[0] && !c[1])) return; const p = o.getWorldPosition(new THREE.Vector3()), n = new THREE.Vector3(c[0], 0, c[1]).transformDirection(o.parent.matrixWorld), a = new THREE.Vector3(-c[1], 0, c[0]).transformDirection(o.parent.matrixWorld), L = c[2] || 0;
