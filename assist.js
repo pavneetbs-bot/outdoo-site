@@ -5,11 +5,13 @@
 (function () {
   var KEY = 'outrr_assist', q = null;
   try { q = new URLSearchParams(location.search).get('assist'); } catch (e) {}
-  if (q && /^[0-9a-f]{48}$/.test(q)) { try { sessionStorage.setItem(KEY, q); } catch (e) {} try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {} }
+  if (q && /^[0-9a-f]{48}$/.test(q)) { try { sessionStorage.setItem(KEY, q); sessionStorage.removeItem('outrr_as_off'); } catch (e) {} try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {} }
   var tok = null, LK = 'outrr_team_pass', carried = false; try { tok = sessionStorage.getItem(KEY); } catch (e) {}
   /* 469 (owner: "naye tab mei team mode nahi"): the last TEAM edit pass is kept on this browser till it ends — a new tab / copied
      link / bookmark opens in team mode too. Sales mode (orders for a customer) and view-only passes stay in their own tab. */
-  if (!tok) { try { var lp = JSON.parse(localStorage.getItem(LK) || 'null'); if (lp && lp.t && lp.exp > Date.now()) { tok = lp.t; carried = true; sessionStorage.setItem(KEY, tok); } else if (lp) localStorage.removeItem(LK); } catch (e) {} }
+  /* 609 (22 Dec test): a tab where Exit was tapped never takes another tab's carried pass — it reopened this tab's plan under that other lead's pass */
+  var asOff = false; try { asOff = !!sessionStorage.getItem('outrr_as_off'); } catch (e) {}
+  if (!tok && !asOff) { try { var lp = JSON.parse(localStorage.getItem(LK) || 'null'); if (lp && lp.t && lp.exp > Date.now()) { tok = lp.t; carried = true; sessionStorage.setItem(KEY, tok); } else if (lp) localStorage.removeItem(LK); } catch (e) {} }
   /* 549 (owner: customer link opened in team mode): a customer link (?p=…) always opens exactly as the customer sees it — no team pass on that page */
   try { if (!q && new URLSearchParams(location.search).get('p')) return; } catch (e) {}
   if (!tok) return;
@@ -40,7 +42,7 @@
   var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   function exit(why) { try { sessionStorage.removeItem(KEY); var lp = JSON.parse(localStorage.getItem(LK) || 'null'); if (lp && lp.t === tok) localStorage.removeItem(LK); } catch (e) {} window.ASSIST = null; var b = document.getElementById('asBar'); if (b) b.remove(); document.body.classList.remove('assist');
     if (why) alert(why); }
-  window.assistExit = function () { exit(); location.href = location.pathname; };
+  window.assistExit = function () { exit(); try { sessionStorage.setItem('outrr_as_off', '1'); sessionStorage.setItem('outrr_noreopen', '1'); } catch (e) {} location.href = location.pathname; };
   function when(t) { try { return new Date(t).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }); } catch (e) { return ''; } }
   function bar(d) {
     var css = document.createElement('style'), team = d.mode === 'team', r = d.rights || {};
