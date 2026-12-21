@@ -723,6 +723,8 @@ function site(g, L, W) {
 // 'site' (at the cabin's centre, turned) holds 'plot' (in plot coords), so every drag converts with plot.worldToLocal().
 const BH_ = { mumty: 9, lift: 11, shaft: 3, room: 9, ac: 2.4, troom: 8, col: 3 };
 /* 608 (owner): a door can stand anywhere along its wall (b.dpos = its middle, ft from the wall's start: front / back from the left, left / right from the back); windows b.wins [{sd, u (middle, same way), w, h, s (sill)}] */
+/* 614 (owner): more doors on a stairs room / room / lift — b.xd [{sd, u (middle, as blkDoorC), w, h, nw (new = cut in the design, priced), t ms | wood | glass}]; a new one only in the design views */
+export function blkXD(b, t) { return (Array.isArray(b && b.xd) ? b.xd : []).filter(d => d && d.sd && (!d.nw || !t || t.hiOn !== false)); }
 export function blkDoorC(b, sd) { const L = sd === 'front' || sd === 'back' ? +b.w : +b.d, hw = Math.min(1.6, L / 2); return b.dpos != null && b.dpos !== '' && isFinite(+b.dpos) ? Math.max(hw, Math.min(L - hw, +b.dpos)) : L / 2; }
 // 193: a terrace may have its corners cut (t.cuts {bl|br|fl|fr: {type: notch | slant, a: ft across, b: ft deep}}; b = back, f = front / road, l / r = left / right)
 // 244: or any shape — t.outline [[x, z], …] (ft, plot coords; mid-side cuts, L / U / T / plus, penthouse roofs); it wins over cuts
@@ -940,6 +942,10 @@ function drawPlot(tg, t) {
       const dh = Math.min(7, h - 1), xs = Math.abs(dx) / pw > Math.abs(dz) / pd, dsd = xs ? (dx > 0 ? 'right' : 'left') : (dz > 0 ? 'front' : 'back'), dc = blkDoorC(bk, dsd) - (xs ? bk.d : bk.w) / 2;   /* 608: where along the wall */
       if (dh >= 4) if (xs) box(bg, 0.1, dh, Math.min(3.2, bk.d - 1), x + Math.sign(dx) * (bk.w / 2 + 0.05), Y + dh / 2, z + dc, door); else box(bg, Math.min(3.2, bk.w - 1), dh, 0.1, x + dc, Y + dh / 2, z + Math.sign(dz) * (bk.d / 2 + 0.05), door);
     }
+    blkXD(bk, t).forEach(d => { const xs = d.sd === 'left' || d.sd === 'right', L = xs ? +bk.d : +bk.w, dw = Math.max(2, Math.min(+d.w || 3, L - 0.6)), dh = Math.max(4, Math.min(+d.h || 7, h - 0.6)), u = Math.max(dw / 2 + 0.2, Math.min(L - dw / 2 - 0.2, +d.u || L / 2)) - L / 2, sg = d.sd === 'right' || d.sd === 'front' ? 1 : -1;   /* 614 */
+      const m = d.t === 'glass' ? P('t_wgl', 0x9DB7C4) : d.t === 'ms' ? P('t_xdms', 0x4A4F54) : P('t_door', 0x6B4A2F), fr = P('t_wfr', 0x2E2E2E), yc = Y + dh / 2, px = xs ? x + sg * (bk.w / 2 + 0.05) : x + u, pz = xs ? z + u : z + sg * (bk.d / 2 + 0.05);
+      if (xs) { box(bg, 0.1, dh, dw, px, yc, pz, m); box(bg, 0.14, 0.12, dw + 0.24, px, Y + dh + 0.06, pz, fr, false); box(bg, 0.14, dh, 0.12, px, yc, pz - dw / 2 - 0.06, fr, false); box(bg, 0.14, dh, 0.12, px, yc, pz + dw / 2 + 0.06, fr, false); }
+      else { box(bg, dw, dh, 0.1, px, yc, pz, m); box(bg, dw + 0.24, 0.12, 0.14, px, Y + dh + 0.06, pz, fr, false); box(bg, 0.12, dh, 0.14, px - dw / 2 - 0.06, yc, pz, fr, false); box(bg, 0.12, dh, 0.14, px + dw / 2 + 0.06, yc, pz, fr, false); } });
     if (Array.isArray(bk.wins) && bk.wins.length) { const fr = P('t_wfr', 0x2E2E2E), gl = P('t_wgl', 0x9DB7C4);   /* 608 (owner): windows on its walls, like doors */
       bk.wins.forEach(w => { if (!w || !w.sd) return; const xs = w.sd === 'left' || w.sd === 'right', L = xs ? +bk.d : +bk.w, ww = Math.max(1, Math.min(+w.w || 3, L - 0.6)), wh = Math.max(1, Math.min(+w.h || 3, h - 1)), sl = Math.max(0.5, Math.min(+w.s != null && w.s !== '' ? +w.s : 3, h - wh - 0.4)), u = Math.max(ww / 2 + 0.2, Math.min(L - ww / 2 - 0.2, +w.u || L / 2)) - L / 2, yc = Y + sl + wh / 2;
         const sg = w.sd === 'right' || w.sd === 'front' ? 1 : -1, px = xs ? x + sg * (bk.w / 2 + 0.03) : x + u, pz = xs ? z + u : z + sg * (bk.d / 2 + 0.03), T = 0.12;
@@ -953,7 +959,7 @@ function drawPlot(tg, t) {
 // 193j: things around the cabin (sofa, planters, a pergola…) drawn by space3d's own models, loaded the first time they're needed
 let AROUND = null, AROUND_LOADING = false;
 function aroundOn(tg, t, y) {
-  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=435').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
+  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=436').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
   try { const r = AROUND(t.around, { sel: t.asel != null ? t.asel : null, labels: !t.nolab }); r.g.position.y = y; tg.add(r.g); } catch (e) { if (window.console) console.warn(e); }
 }
 function itemAt(hits) { const h = hits[0]; if (!h) return null; let o = h.object, hd = null; while (o) { if (hd == null && o.userData && o.userData.it != null) hd = o; if (o.name === 'planitems') return hd; o = o.parent; } return null; }
