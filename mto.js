@@ -5493,11 +5493,11 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
     var add = function (name, spec, key, num) { out.push({ name: name, spec: spec, num: num || '', img: partImg(key) }); };
     add('Posts', (sp.leg === 'pillar' ? 'on stone-clad pillar bases · ' : '') + sp.post + ' × ' + sp.post + ' mm MS SHS, ' + ftin(sp.H) + ' clear height', 'ms shs steel frame', sp.posts + ' nos');
     add('Main beams', sp.beam[0] + ' × ' + sp.beam[1] + ' mm MS RHS, around the frame', 'steel frame', (sp.rows.length * 2) + ' runs');
-    if (sp.roof === 'louvre') add('Angled louvres', 'MS / aluminium blades at about 35°, fixed', 'louvre', sp.nRaf + ' nos');
+    if (sp.roof === 'louvre') add('Angled louvres', 'MS / aluminium slats at about 35°, fixed', 'louvre', sp.nRaf + ' nos');
     else add('Rafters', sp.raf[0] + ' × ' + sp.raf[1] + ' mm, about ' + sp.gap + ' mm apart' + (sp.roof !== 'flat' ? ' (' + sp.roof + ' roof)' : ''), 'rafter', '~' + sp.nRaf + ' nos');
     if (/poly/i.test(cov)) add('Roof sheet', 'Multiwall polycarbonate, UV-protected, with sealing tape and end caps', 'polycarbonate', Math.round((sp.L + 2 * sp.over) * (sp.W + 2 * sp.bover)) + ' sq ft');
     else if (/glass/i.test(cov)) add('Roof glass', 'Toughened / laminated glass panels on purlins', 'laminated glass', Math.round(sp.L * sp.W) + ' sq ft');
-    else if (/louv/i.test(cov)) add('Louvre roof', 'Aluminium louvre blades on the rafters', 'aluminium louver', Math.round(sp.L * sp.W) + ' sq ft');
+    else if (/louv/i.test(cov)) add('Louvre roof', 'Aluminium louvre slats on the rafters', 'aluminium louver', Math.round(sp.L * sp.W) + ' sq ft');
     add('Finish', wood ? 'Zinc primer + powder coat, wood-look finish' : 'Zinc primer + oven-baked powder coat · ' + (o.colour || 'black'), 'powder coat');
     add('Base plates & anchors', 'MS base plates with chemical anchors (terrace) or RCC footings (lawn)', 'anchor', sp.posts + ' sets');
     add('Bolts & fixings', 'SS / GI bolts, washers and brackets — every part pre-drilled and numbered', 'ss bolt');
