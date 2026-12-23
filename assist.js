@@ -2,6 +2,18 @@
 // ?assist=<token>, 12 hours). 283: the same pass is the TEAM MODE opened from the admin Design studio — a lead or the Team
 // library (no lead), with the profile's rights (rights.disc / book / pay / note). Team tools on the store come only from it. Same pages, customiser and checkout; Made to Order prices open; contact details from the
 // lead; "Place order" makes the order for the customer (sales_place_order) and gives the payment link to send them.
+/* STAGING ONLY (never merged to main): /#teamplan=<plan id> → sign in with a team login → a team pass on that plan (design_start, the database checks the rights) */
+(function () {
+  if (!/^staging\.|^127\.0\.0\.1$/.test(location.hostname)) return;
+  var m = /teamplan=([0-9a-f-]{36})/.exec(String(window.__aHash || location.hash || "")); if (!m) return; var id = m[1];
+  try { sessionStorage.removeItem('outrr_as_off'); sessionStorage.removeItem('outrr_assist'); localStorage.removeItem('outrr_team_pass'); } catch (e) {}
+  var n = 0, t = setInterval(function () { if (!window.acRequire || !(window.OUTRR_SUPA || {}).url) { if (++n > 100) clearInterval(t); return; } clearInterval(t);
+    window.acRequire(async function () {
+      var S = window.OUTRR_SUPA, r = await fetch(S.url + '/rest/v1/rpc/design_start', { method: 'POST', headers: { apikey: S.anon, Authorization: 'Bearer ' + await window.acToken(), 'Content-Type': 'application/json' }, body: JSON.stringify({ p_plan: id }) }), j = await r.json().catch(function () { return null; });
+      if (!r.ok || !j || !j.token) { alert((j && j.message) || 'Could not open the plan'); return; }
+      location.replace('/?assist=' + j.token + '#splan=' + id);
+    }, 'Staging: sign in with your team email'); }, 300);
+})();
 (function () {
   var KEY = 'outrr_assist', q = null;
   try { q = new URLSearchParams(location.search).get('assist'); } catch (e) {}
