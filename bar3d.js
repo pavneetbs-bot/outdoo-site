@@ -61,8 +61,10 @@ function run(g, L, D, sp, ends) {
   if (fm.map) { fm.map.repeat.set(L / 2, (H - 0.47) / 2); }
   bx(g, L - 0.01, H - 0.47, D - 0.25, 0, 0.35 + (H - 0.47) / 2, -0.06, body);                      // the carcass
   // finished ends just outside the body (they used to share faces with the front + carcass — flickered)
-  if (ends.l) bx(g, 0.12, H - 0.47, D, -L / 2 - 0.062, 0.35 + (H - 0.47) / 2, 0, fm);
-  if (ends.r) bx(g, 0.12, H - 0.47, D, L / 2 + 0.062, 0.35 + (H - 0.47) / 2, 0, fm);
+  // their texture repeats by the end's own size (the front's repeat squeezed it into dense dark stripes that shimmered)
+  let em = fm; if (fm.map) { em = M['e_' + fm.uuid] || (M['e_' + fm.uuid] = fm.clone()); em.map = T['e_' + fm.uuid] || (T['e_' + fm.uuid] = fm.map.clone()); em.map.needsUpdate = true; em.map.repeat.set(D / 2, (H - 0.47) / 2); }
+  if (ends.l) bx(g, 0.12, H - 0.47, D, -L / 2 - 0.062, 0.35 + (H - 0.47) / 2, 0, em);
+  if (ends.r) bx(g, 0.12, H - 0.47, D, L / 2 + 0.062, 0.35 + (H - 0.47) / 2, 0, em);
   const ov = sp.ledge ? 0.15 : 0.75; bx(g, L + 0.3, 0.12, D + ov, 0, H - 0.06, ov / 2, tm);   // the top, overhanging the front
   if (sp.ledge) {                                                                               // a raised serving ledge on the customer's side
     bx(g, L, 0.55, 0.3, 0, H + 0.27, D / 2 - 0.15, fm); bx(g, L + 0.1, 0.1, 1.15, 0, H + 0.6, D / 2 + 0.2, lm);
