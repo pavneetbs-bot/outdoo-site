@@ -95,6 +95,10 @@ export function barModel(sp) {
     else { const sh = mt('shelf', { color: 0x6A645D, roughness: 0.7 }); bx(main, w - 0.04, ch, 0.02, ux + w / 2, 0.35 + 0.08 + ch / 2, D / 2 - 0.2, mt('cav', { color: 0x3A3632 }));   // open shelves: two shelves + a divider
       bx(main, w - 0.1, 0.06, D - 0.45, ux + w / 2, 0.35 + ch * 0.5, -0.05, sh); bx(main, w - 0.1, 0.06, D - 0.45, ux + w / 2, 0.45, -0.05, sh); bx(main, 0.06, ch, D - 0.45, ux + w - 0.03, 0.35 + 0.08 + ch / 2, -0.05, sh); }
     ux += w; }
+  // 425: sockets on the bartender side, under the top (white modular plates, 16 A ones a little bigger)
+  { const n = (sp.s16 || 0) + (sp.s6 || 0); for (let i = 0; i < n; i++) { const big = i < (sp.s16 || 0), sx = L / 2 - 0.6 - i * 0.7;
+    bx(main, big ? 0.42 : 0.32, big ? 0.32 : 0.26, 0.03, sx, R.H - 0.5, back - 0.14, mt('sock', { color: 0xF4F2EE, roughness: 0.4 }), false);
+    bx(main, 0.08, 0.08, 0.02, sx, R.H - 0.5, back - 0.16, mt('sockh', { color: 0x2A2A2A }), false); } }
   // bar stools in front, along the main run
   if (sp.stools > 0) { const n = sp.stools, gap = Math.max(1.55, Math.min(2.3, (L - 0.8) / n)), sy = sp.ledge ? 2.55 + 0.6 : 2.55, cs = mt('stseat', { color: 0x3B2A20, roughness: 0.6 }), fr = mt('stfr', { color: 0x1E1E1E, metalness: 0.4, roughness: 0.5 });
     for (let i = 0; i < n; i++) { const s = new THREE.Group(); s.position.set(-((n - 1) * gap) / 2 + i * gap, 0, D / 2 + 1.25); g.add(s);
@@ -132,5 +136,5 @@ export function barSpec(sku, m, o) {
     ledge: (m.groups || []).some(x => /serving ledge/i.test(x.name)), lshape: /-L$/.test(sku || ''),
     sinks: count(pick(/sink/i)), grills: count(pick(/grill|burner/i)), fridges: count(pick(/fridge|cooler/i)), stools: count(pick(/stool/i)),
     storage: /hdhmr/i.test(st) ? 'hdhmr' : /hpl/i.test(st) ? 'hpl' : /steel|ss\b/i.test(st) ? 'steel' : 'open',
-    led: has(/LED strip/i), rail: has(/foot rail/i), shelf: has(/back bar|bottle shelf/i) };
+    s16: count(pick(/16 a/i)), s6: count(pick(/6 a/i)), led: has(/LED strip/i), rail: has(/foot rail/i), shelf: has(/back bar|bottle shelf/i) };
 }
