@@ -59,10 +59,11 @@ function run(g, L, D, sp, ends) {
   bx(g, L - 0.3, 0.35, D - 0.4, 0, 0.175, -0.05, BLK());                                   // toe kick, set back
   const f = bx(g, L, H - 0.35 - 0.12, 0.12, 0, 0.35 + (H - 0.47) / 2, D / 2 - 0.06, fm);      // the front face
   if (fm.map) { fm.map.repeat.set(L / 2, (H - 0.47) / 2); }
-  bx(g, L, H - 0.47, D - 0.25, 0, 0.35 + (H - 0.47) / 2, -0.06, body);                      // the carcass
-  if (ends.l) bx(g, 0.12, H - 0.47, D, -L / 2 + 0.06, 0.35 + (H - 0.47) / 2, 0, fm);         // finished ends
-  if (ends.r) bx(g, 0.12, H - 0.47, D, L / 2 - 0.06, 0.35 + (H - 0.47) / 2, 0, fm);
-  const ov = sp.ledge ? 0.15 : 0.75; bx(g, L + 0.1, 0.12, D + ov, 0, H - 0.06, ov / 2, tm);   // the top, overhanging the front
+  bx(g, L - 0.01, H - 0.47, D - 0.25, 0, 0.35 + (H - 0.47) / 2, -0.06, body);                      // the carcass
+  // finished ends just outside the body (they used to share faces with the front + carcass — flickered)
+  if (ends.l) bx(g, 0.12, H - 0.47, D, -L / 2 - 0.062, 0.35 + (H - 0.47) / 2, 0, fm);
+  if (ends.r) bx(g, 0.12, H - 0.47, D, L / 2 + 0.062, 0.35 + (H - 0.47) / 2, 0, fm);
+  const ov = sp.ledge ? 0.15 : 0.75; bx(g, L + 0.3, 0.12, D + ov, 0, H - 0.06, ov / 2, tm);   // the top, overhanging the front
   if (sp.ledge) {                                                                               // a raised serving ledge on the customer's side
     bx(g, L, 0.55, 0.3, 0, H + 0.27, D / 2 - 0.15, fm); bx(g, L + 0.1, 0.1, 1.15, 0, H + 0.6, D / 2 + 0.2, lm);
   }
@@ -104,9 +105,10 @@ export function barModel(sp) {
 export function barStudio(sp) {
   const S = new THREE.Group(), B = barModel(sp); S.add(B.g);
   const D = B.D, wz = -D / 2 - 3 - 0.375, W = B.L + 8;
-  const bk = sp.view === 'back';   // seen from the bartender's side: the wall is left out so the storage shows
-  if (!bk) sWall(S, -W / 2, wz, W / 2, wz, 9, 0.75);
-  if (sp.shelf && !bk) { const sw = Math.min(B.L, W - 1), wood = mt('shw', { color: 0x5A3B24, roughness: 0.6 }), bot = [0x2F5D3A, 0x6B2E1F, 0xC9A45C, 0x1F3B5A, 0x8C8C8C];
+  const bk = sp.view === 'back';
+  // owner 23 Dec: no wall behind any bar design; a back-bar shelf (add-on) stands as its own unit
+  if (sp.shelf && !bk) { const sw = Math.min(B.L, W - 1); bx(S, sw + 0.3, 5.2, 0.15, 0, 3.6 + 2.6, wz + 0.3, mt('shbk', { color: 0x4A3220, roughness: 0.7 })); bx(S, sw + 0.3, 3.6, 0.6, 0, 1.8, wz + 0.6, mt('shbs', { color: 0x3A2A1C, roughness: 0.7 }));
+    const wood = mt('shw', { color: 0x5A3B24, roughness: 0.6 }), bot = [0x2F5D3A, 0x6B2E1F, 0xC9A45C, 0x1F3B5A, 0x8C8C8C];
     for (let k = 0; k < 3; k++) { const y = 4.2 + k * 1.3; bx(S, sw, 0.1, 0.8, 0, y, wz + 0.8, wood); const led = new THREE.Mesh(new THREE.BoxGeometry(sw - 0.2, 0.02, 0.02), mt('led', { color: 0xFFD9A0, emissive: 0xFFC27A, emissiveIntensity: 1.4 })); led.position.set(0, y - 0.06, wz + 1.1); S.add(led);
       for (let x = -sw / 2 + 0.35; x < sw / 2 - 0.2; x += 0.42) { const c = bot[Math.floor(Math.abs(Math.sin(x * 7 + k)) * bot.length)]; cy(S, 0.12, 0.13, 0.75, x, y + 0.42, wz + 0.75, mt('bt' + c, { color: c, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.88 }), 10); cy(S, 0.04, 0.05, 0.22, x, y + 0.9, wz + 0.75, mt('bt' + c, { color: c }), 8); } } }
   const fz0 = wz - 0.4, fz1 = D / 2 + 9;
