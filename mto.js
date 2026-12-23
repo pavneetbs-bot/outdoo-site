@@ -5539,7 +5539,7 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
       '.pg-rate{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin:2px 0 10px}.pg-rate span{font-size:12.5px;color:#7A7268}.pg-rate b{font-size:22px}.pg-rate small{font-size:13px;font-weight:600;color:#7A7268}.pg-rate em{flex-basis:100%;font-style:normal;font-size:12px;color:#8A8278}' +
       '.pg-next{margin:0;padding:0 0 0 18px;font-size:13px;color:#5d574e;line-height:1.7}.pg-next b{color:#2E2E2E}.pg-again{margin-top:10px;width:100%;border:1.5px solid #C26445;background:#FFF8F2;color:#8a3a1f;border-radius:10px;padding:10px;font:700 13px inherit;font-family:inherit;cursor:pointer}' +
       '.pp-ask{border:2px solid #C26445;border-radius:14px;padding:14px;background:#FFF8F2;margin:4px 0 10px}.pp-ask b{font-size:15px}.pp-ask p{font-size:12.5px;color:#6A6258;margin:6px 0 10px}.pp-ask button{display:block;width:100%;text-align:left;border:1px solid #E2D6C4;background:#fff;border-radius:10px;padding:10px 12px;margin:0 0 8px;font:700 13.5px inherit;font-family:inherit;cursor:pointer;color:#2E2E2E}.pp-ask small{display:block;font-weight:500;font-size:12px;color:#7A7268}' +
-      '.pp-pics.one{grid-template-columns:1fr}.pp-dws.one{grid-template-columns:minmax(0,680px)}.cu-st img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}.tr-noimg .tr-c div{padding:14px}.pdp-mto .mto-desc .trustrow{flex-wrap:wrap;overflow:visible}.pdp-mto .mto-desc .chips{flex-wrap:wrap}' +
+      '.pp-pics.one{grid-template-columns:1fr}.pp-dws.one{grid-template-columns:minmax(0,680px)}.pp-dws.bar{grid-template-columns:1fr 1fr}.cu-st img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}.tr-noimg .tr-c div{padding:14px}.pdp-mto .mto-desc .trustrow{flex-wrap:wrap;overflow:visible}.pdp-mto .mto-desc .chips{flex-wrap:wrap}' +
       '@media(max-width:760px){.pp-pics,.pp-dws,.pp-spec,.pp-parts,.pp-terms,.pp-inst{grid-template-columns:1fr}.pp-t4{grid-template-columns:1fr 1fr}.pp-steps{grid-template-columns:1fr 1fr}.pp-top h1{font-size:21px}.pp-s{padding:14px}.pp-bd{padding:12px 10px 120px}}';
     document.head.appendChild(st);
   }
@@ -6078,8 +6078,82 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
     return '<section class="mf" id="mfTrust"><h2>Factory-made for your space</h2><p class="mf-sub">Every outrr design is made to your size and checked before it leaves the factory</p><div class="tr-cards tr-noimg">' +
       C.map(function (c) { return '<div class="tr-c"><div><b>' + c[0] + esc(c[1]) + '</b><p>' + esc(c[2]) + '</p></div></div>'; }).join('') + '</div></section>';
   }
+  // 609 (owner, 23 Dec): a bar's drawing set — plan with the prep and serving widths, front / back / side with every height.
+  // Sizes follow bar3d.js run() (keep them in step): body 2 ft deep, toe kick 0.35, prep top 3.4 ft (3 ft under a serving ledge),
+  // serving ledge 0.55 ft up on a panel 0.3 ft deep, its top 1.15 ft deep; no ledge = the top overhangs the front 0.75 ft.
+  function barDrawings(m, o, sku) {
+    var gp = o.groups || {}, gname = function (re) { return Object.keys(gp).find(function (k) { return re.test(k); }); },
+      pick = function (re) { var k = gname(re); if (k) return gp[k]; var g = arr(m.groups).find(function (x) { return re.test(x.name); }); return g && g.options && g.options[0] ? g.options[0].name : ''; },
+      cnt = function (re) { var t = pick(re), q = /(\d+)\s*[×x]/.exec(t || ''); return q ? +q[1] : 0; };
+    var ledge = arr(m.groups).some(function (g) { return /serving ledge/i.test(g.name); }), Lt = Math.max(3, num(o.l) || num(m.min_size) || 6), lsh = /-L$/.test(sku || ''),
+      A = lsh ? Math.max(3, Math.min(Lt * 0.38, Lt - 4)) : 0, L = Lt - A, D = 2, H = ledge ? 3 : 3.4, toe = 0.35, tt = 0.12, ov = ledge ? 0.15 : 0.75,
+      lH = H + 0.65, lZ0 = D / 2 - 0.3, lZ1 = D / 2 + 0.775, ch = H - 0.47 - 0.15,
+      sinks = cnt(/sink/i), grills = cnt(/grill|burner/i), fr = cnt(/fridge|cooler/i), stools = cnt(/stool/i), s16 = cnt(/16 a/i), s6 = cnt(/6 a/i),
+      st = pick(/storage/i), stN = /hdhmr/i.test(st) ? 'HDHMR shutters' : /hpl/i.test(st) ? 'HPL shutters' : /steel|ss\b/i.test(st) ? 'SS shutters' : 'Open shelves';
+    var ac = '#C26445', ink = '#2E2E2E', mu = '#8A8278', fill = '#F4EEE4', fill2 = '#E7DCCB', U = Math.max(Lt, 6);
+    var sw = Math.max(0.025, U * 0.005), fs = Math.min(0.42, Math.max(0.24, U * 0.03)), tk = fs * 0.5, FT = function (v) { return v < 1 ? Math.round(v * 12) + '"' : ftin(v); };
+    var ln = function (x1, y1, x2, y2, c, w, da) { return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + (c || ink) + '" stroke-width="' + (w || sw) + '"' + (da ? ' stroke-dasharray="' + da + '"' : '') + '/>'; };
+    var rc = function (x, y, w, h, f, c) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + (f || fill) + '" stroke="' + (c || ink) + '" stroke-width="' + sw + '"/>'; };
+    var tx = function (x, y, t, o2) { o2 = o2 || {}; return '<text x="' + x + '" y="' + y + '" font-size="' + (o2.fs || fs) + '" fill="' + (o2.c || ac) + '" font-weight="' + (o2.w || 700) + '" text-anchor="' + (o2.a || 'middle') + '" dominant-baseline="middle"' + (o2.r ? ' transform="rotate(-90 ' + x + ' ' + y + ')"' : '') + '>' + esc(t) + '</text>'; };
+    // CAD dimension: line with ticks + extension lines, text in the middle
+    var dH = function (x1, x2, y, t, y0) { var r = (y0 != null ? ln(x1, y0, x1, y, mu, sw * 0.6) + ln(x2, y0, x2, y, mu, sw * 0.6) : '') + ln(x1, y, x2, y, ac, sw) + ln(x1 - tk * 0.4, y + tk * 0.4, x1 + tk * 0.4, y - tk * 0.4, ac, sw * 1.4) + ln(x2 - tk * 0.4, y + tk * 0.4, x2 + tk * 0.4, y - tk * 0.4, ac, sw * 1.4); return r + '<rect x="' + ((x1 + x2) / 2 - t.length * fs * 0.3) + '" y="' + (y - fs * 0.6) + '" width="' + t.length * fs * 0.6 + '" height="' + fs * 1.2 + '" fill="#FFFDF9"/>' + tx((x1 + x2) / 2, y, t); };
+    var dV = function (x, y1, y2, t, x0) { var r = (x0 != null ? ln(x0, y1, x, y1, mu, sw * 0.6) + ln(x0, y2, x, y2, mu, sw * 0.6) : '') + ln(x, y1, x, y2, ac, sw) + ln(x - tk * 0.4, y1 + tk * 0.4, x + tk * 0.4, y1 - tk * 0.4, ac, sw * 1.4) + ln(x - tk * 0.4, y2 + tk * 0.4, x + tk * 0.4, y2 - tk * 0.4, ac, sw * 1.4); if (t.length * fs * 0.6 > Math.abs(y2 - y1) - fs * 0.3) return r + tx(x + fs * 0.35, (y1 + y2) / 2, t, { a: 'start' }); return r + '<rect x="' + (x - fs * 0.6) + '" y="' + ((y1 + y2) / 2 - t.length * fs * 0.3) + '" width="' + fs * 1.2 + '" height="' + t.length * fs * 0.6 + '" fill="#FFFDF9"/>' + tx(x, (y1 + y2) / 2, t, { r: 1 }); };
+    var fig = function (vb, body, cap) { return '<figure class="pp-dw"><svg viewBox="' + vb.join(' ') + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="' + esc(cap) + '">' + body + '</svg><figcaption>' + esc(cap) + '</figcaption></figure>'; };
+    var out = '', b, g = fs * 2.2;
+    // 1. plan (top view): customer side at the bottom (y = depth), bartender side at the top
+    var Z = function (z) { return z + D / 2; }, pz1 = Z(ledge ? lZ1 : D / 2 + ov);
+    b = rc(0, Z(-D / 2), L + (A ? 0 : 0.3), Z(ledge ? lZ0 : D / 2 + ov), fill) ;
+    if (ledge) b += rc(0, Z(lZ0), L, lZ1 - lZ0, fill2);
+    else b += ln(0, Z(D / 2), L, Z(D / 2), mu, sw, fs * 0.4 + ' ' + fs * 0.3);
+    if (A) b += rc(L - D, Z(-D / 2) - A, D, A, fill);
+    var cx = 0.9; for (var i = 0; i < sinks; i++) { b += '<rect x="' + (cx + 0.25) + '" y="' + 0.25 + '" width="1.5" height="1.1" rx="0.15" fill="#D9DCDE" stroke="' + ink + '" stroke-width="' + sw * 0.7 + '"/>' + tx(cx + 1, 0.8, 'Sink', { fs: fs * 0.7, c: ink, w: 600 }); cx += 1.9; }
+    for (i = 0; i < grills; i++) { b += rc(cx + 0.2, 0.2, 1.9, 1.3, '#3A3A3A') + tx(cx + 1.15, 0.85, 'Grill', { fs: fs * 0.7, c: '#fff', w: 600 }); cx += 2.3; }
+    if (stools > 0) { var gap = Math.max(1.55, Math.min(2.3, (L - 0.8) / stools)); for (i = 0; i < stools; i++) b += '<circle cx="' + (L / 2 - ((stools - 1) * gap) / 2 + i * gap) + '" cy="' + Z(D / 2 + 1.25) + '" r="0.62" fill="none" stroke="' + mu + '" stroke-width="' + sw + '" stroke-dasharray="' + fs * 0.3 + ' ' + fs * 0.2 + '"/>'; }
+    b += tx(L / 2, Z(-D / 2) - fs * 0.9, 'BARTENDER SIDE', { fs: fs * 0.7, c: mu, w: 600 }) + tx(L / 2, Z(D / 2 + 2.2), 'CUSTOMER SIDE', { fs: fs * 0.7, c: mu, w: 600 });
+    b += tx(L * 0.5, Z(ledge ? (lZ0 - D / 2) / 2 : 0), ledge ? 'PREP COUNTER · ' + FT(lZ0 + D / 2) + ' wide' : 'BAR TOP · ' + FT(D + ov) + ' (' + FT(D) + ' over the cabinet + ' + FT(ov) + ' overhang)', { fs: fs * 0.75, c: ink, w: 700 });
+    if (ledge) b += tx(L * 0.5, Z((lZ0 + lZ1) / 2), 'SERVING COUNTER · ' + FT(lZ1 - lZ0) + ' wide', { fs: fs * 0.7, c: ink, w: 700 });
+    var yb = Z(D / 2 + 2.2) + g; b += dH(0, L + (A ? 0 : 0), yb, FT(L) + (A ? ' (main run)' : ''), pz1);
+    var xr = L + (A ? 0 : 0.3) + g * 0.9;
+    if (ledge) { b += dV(xr, Z(-D / 2), Z(lZ0), FT(lZ0 + D / 2), L) + dV(xr, Z(lZ0), Z(lZ1), FT(lZ1 - lZ0), L); }
+    else { b += dV(xr, Z(-D / 2), Z(D / 2), FT(D), L) + dV(xr, Z(D / 2), Z(D / 2 + ov), FT(ov), L); }
+    if (A) b += dV(L + g * 0.6, Z(-D / 2) - A, Z(-D / 2), 'Return ' + FT(A), L) + dH(L - D, L, Z(-D / 2) - A - g * 0.7, FT(D), Z(-D / 2) - A);
+    out += fig([-g * 2, Z(-D / 2) - A - g * 1.8, L + g * 2.5 + fs * 9, A + pz1 + g * 3.4 + 2.5], b, 'Plan (top view) · ' + FT(Lt) + ' running' + (A ? ' · L-shape' : '') + (ledge ? ' · prep ' + FT(lZ0 + D / 2) + ' + serving ' + FT(lZ1 - lZ0) : ' · top ' + FT(D + ov)));
+    // 2. front elevation (customer side) — every height
+    var Y = function (y) { return lH + 0.4 - y; }, top = ledge ? lH : H;
+    b = rc(0.15, Y(toe), L - 0.3, toe, '#3A3836') + rc(0, Y(H - tt), L, H - tt - toe, fill) + rc(-0.15, Y(H), L + 0.3, tt, fill2);
+    if (ledge) b += rc(0, Y(H + 0.55), L, 0.55, fill) + rc(-0.05, Y(lH), L + 0.1, 0.1, fill2);
+    b += ln(-g * 0.8, Y(0), L + g * 0.8, Y(0), mu, sw * 1.4);
+    var x1 = L + g * 0.8; b += dV(x1, Y(toe), Y(0), FT(toe), L) + dV(x1 + g * 1.05, Y(H), Y(0), FT(H), L);
+    if (ledge) b += dV(x1 + g * 2.1, Y(lH), Y(0), FT(lH), L);
+    b += dH(0, L, Y(0) + g, FT(L), Y(0));
+    var vbW = L + g * (ledge ? 4.6 : 3.6);
+    out += fig([-g, Y(top) - g * 0.6, vbW + g, top + g * 2.4], b, 'Front (customer side) · heights from the floor: toe kick ' + FT(toe) + (ledge ? ', prep counter ' + FT(H) + ', serving counter ' + FT(lH) : ', bar top ' + FT(H)));
+    // 3. back elevation (bartender side) — bays, sockets, under-counter height
+    b = rc(0.15, Y(toe), L - 0.3, toe, '#3A3836') + rc(0, Y(H - tt), L, H - tt - toe, '#EDE6DA') + rc(-0.15, Y(H), L + 0.3, tt, fill2);
+    if (ledge) b += rc(0, Y(H + 0.55), L, 0.55, fill, mu);
+    var ux = 0.25, ue = L - 0.25, by0 = Y(toe + 0.08 + ch), bh = ch;
+    for (i = 0; i < fr && ux + 2 <= ue; i++) { b += rc(ux, by0, 1.9, bh, '#D9DCDE') + tx(ux + 0.95, by0 + bh / 2, 'Fridge', { fs: fs * 0.7, c: ink, w: 600 }); ux += 2; }
+    while (ux + 1.4 <= ue) { var w2 = Math.min(2, ue - ux); b += rc(ux + 0.02, by0, w2 - 0.04, bh, '#fff', mu) + tx(ux + w2 / 2, by0 + bh / 2, stN.split(' ')[0], { fs: fs * 0.6, c: mu, w: 600 }); ux += w2; }
+    var so = []; for (i = 0; i < s16; i++) so.push('16A'); for (i = 0; i < s6; i++) so.push('6A');
+    so.forEach(function (k, j) { var sx = L - 0.55 - j * 0.75; b += rc(sx - 0.3, Y(H - 0.02), 0.6, 0.3, '#fff') + tx(sx, Y(H - 0.17), k, { fs: fs * 0.62, c: ink, w: 700 }); });
+    b += ln(-g * 0.8, Y(0), L + g * 0.8, Y(0), mu, sw * 1.4) + dV(L + g * 0.8, by0, by0 + bh, FT(ch), L) + dV(L + g * 1.85, Y(H), Y(0), FT(H), L) + dH(0, L, Y(0) + g, FT(L), Y(0));
+    out += fig([-g, Y(top) - g * 0.6, L + g * 4.2, top + g * 2.4], b, 'Back (bartender side) · under-counter ' + FT(ch) + ' clear · ' + [fr ? fr + ' fridge bay' + (fr > 1 ? 's' : '') : '', stN, so.length ? so.length + ' socket' + (so.length > 1 ? 's' : '') + ' (' + [s16 ? s16 + ' × 16 A' : '', s6 ? s6 + ' × 6 A' : ''].filter(Boolean).join(', ') + ')' : ''].filter(Boolean).join(' · '));
+    // 4. side section (left / right): depths + heights together — small drawing, its own text size
+    fs = 0.15; tk = fs * 0.5; sw = 0.018; g = fs * 2.2;
+    var X = function (z) { return z + D / 2; }, zEnd = ledge ? lZ1 : D / 2 + ov;
+    b = rc(X(-D / 2 + 0.2), Y(toe), D - 0.4, toe, '#3A3836') + rc(X(-D / 2), Y(H - tt), D, H - tt - toe, fill) + rc(X(-D / 2), Y(H), (ledge ? D + 0.15 : D + ov), tt, fill2);
+    if (ledge) b += rc(X(lZ0), Y(H + 0.55), 0.3, 0.55, fill) + rc(X(lZ0 - 0.15 + 0.0), Y(lH), lZ1 - lZ0, 0.1, fill2);
+    b += ln(-g * 0.6, Y(0), X(zEnd) + g, Y(0), mu, sw * 1.4);
+    var xs = X(zEnd) + g * 0.7; b += dV(xs, Y(H), Y(0), FT(H), X(zEnd)) + (ledge ? dV(xs + g * 1.05, Y(lH), Y(0), FT(lH), X(zEnd)) : '') + dV(-g * 0.4, Y(toe), Y(0), FT(toe), 0);
+    b += dH(X(-D / 2), X(D / 2), Y(0) + g, 'Cabinet ' + FT(D), Y(0)) + dH(X(-D / 2), X(zEnd), Y(0) + g * 2, (ledge ? 'Overall ' : 'Top ') + FT(zEnd + D / 2), Y(0));
+    if (ledge) b += dH(X(-D / 2), X(lZ0), Y(H) - g * 0.6, 'Prep ' + FT(lZ0 + D / 2), Y(H)) + dH(X(lZ0 - 0.15), X(lZ1 - 0.15), Y(lH) - g * 0.6, 'Serving ' + FT(lZ1 - lZ0), Y(lH));
+    else b += dH(X(D / 2), X(zEnd), Y(H) - g * 0.6, 'Overhang ' + FT(ov), Y(H));
+    out += fig([-g * 2.2, Y(top) - g * 2, X(zEnd) + g * 6, top + g * 5], b, 'Side section · bartender side left, customer side right (both ends the same)');
+    return out;
+  }
   function genDrawings(x, m, o) {   // indicative drawings with sizes, by how the design is sized
     var u = m.unit, ac = '#C26445', ink = '#2E2E2E', mu = '#9A9184';
+    if (isBar(S.id)) { try { return barDrawings(m, o, S.id); } catch (e) { if (window.console) console.warn(e); } }   /* 609 */
     if (u === 'cabin' && m.cabin && o.layout) { var c = m.cabin, lay = o.layout, fig = function (svg, cap) { return '<figure class="pp-dw">' + svg + '<figcaption>' + cap + '</figcaption></figure>'; };
       try { if ((lay.wing && cbWing(c, lay)) || cbCut(c, lay)) { var pv = cbPlanSvg(c, lay); if (pv) return fig(pv, 'Plan (top view) · ' + (lay.wing ? (lay.wing.shape || 'L') + '-shape' : 'cut corner')) + fig(wzIso(c, lay), '3D sketch (main box)'); }   /* 361 */
         var ins = arr(lay.places).length || arr(lay.racks).length || lay.use || (lay.inside && lay.inside.furn && lay.inside.furn.on), lv = '';   /* 370: the inside layout — rooms, racks, furniture, AC — on the proposal */
@@ -6119,7 +6193,7 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
     h += '<section class="pp-s pp-top"><h1>' + esc(nm) + '</h1><div class="meta">' + esc([szT, o.colour, mat && mats.length > 1 ? mat.name : ''].filter(Boolean).join(' · ')) + ' · ' + esc(today) + ' · SKU ' + esc(S.id) + ' · outrr in-house design</div>' +
       '<div class="pp-pics' + (S.snap && cab ? '' : ' one') + '">' + (S.snap && cab ? '<figure><img src="' + S.snap + '" alt="Your design in 3D"><figcaption>Your design (3D)</figcaption></figure>' : '') + '<figure><img src="' + esc(refPhoto(x)) + '" alt="' + esc(x.alt || nm) + '"><figcaption>' + esc(nm) + ' (reference photo' + (cab ? ', for the look' : ' — made to your size and finish') + ')</figcaption></figure></div></section>';
     var dw = genDrawings(x, m, o);
-    if (dw) h += '<section class="pp-s"><h2>' + (cab ? 'Plan &amp; views' : 'Drawing') + '</h2><p class="sub">Your size, in feet. The maker sends the full working drawing for your approval before making starts.</p><div class="pp-dws' + (cab ? '' : ' one') + '">' + dw + '</div><p class="pp-note">Indicative drawing — confirmed on the approval drawing after a site check.</p></section>';
+    if (dw) h += '<section class="pp-s"><h2>' + (cab || isBar(S.id) ? 'Plan &amp; views' : 'Drawing') + '</h2><p class="sub">Your size, in feet. The maker sends the full working drawing for your approval before making starts.</p><div class="pp-dws' + (cab ? '' : isBar(S.id) ? ' bar' : ' one') + '">' + dw + '</div><p class="pp-note">Indicative drawing — confirmed on the approval drawing after a site check.</p></section>';
     var grp = {}; rest.forEach(function (s) { var g = s.group || 'Details'; (grp[g] = grp[g] || []).push(s); });
     h += '<section class="pp-s"><h2>Specifications</h2><p class="sub">Everything you chose, in one place</p><div class="pp-spec"><h3>Design</h3>' + row('Design', nm) + row('SKU', S.id) + row('Designed by', 'outrr (in-house design)') + row('Made by', 'A verified outrr factory partner') +
       '<h3>Your choices</h3>' + row('Size', szT) + (cab ? (function () { var q0 = null; try { q0 = price(m, o, PCT); } catch (e) {} return q0 && q0.ok ? arr(q0.addons).filter(function (a) { return a.name && a.name !== 'Layout' && !/^(Wall left out|Existing wall used)/.test(a.name); }).map(function (a) { return row('Includes', a.name); }).join('') : ''; })() : row((m.labels && m.labels.material) || 'Finish', mat && mat.name)) + row((m.labels && m.labels.colour) || 'Colour', o.colour) +
