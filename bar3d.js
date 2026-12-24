@@ -83,11 +83,11 @@ function run(g, L, D, sp, ends) {
       // 435 (owner 24 Dec): no LED profile under the ledge — the onyx front has its own light; plain black underside
     } else {
       bx(g, L, 0.55, 0.3, 0, H + 0.27, D / 2 - 0.15, fm);
-      bx(g, L + 0.1, 0.1, 1.15, 0, H + 0.6, D / 2 + 0.2, lm);
+      bx(g, L + 0.1, 0.1, 1, 0, H + 0.6, D / 2 + 0.125, lm)   /* 436: 12″ */;
     }
   }
   const topY = sp.ledge ? H + 0.65 : H;
-  if (sp.led) { const s = new THREE.Mesh(new THREE.BoxGeometry(L - 0.2, 0.03, 0.03), mt('led', { color: 0xFFD9A0, emissive: 0xFFC27A, emissiveIntensity: 1.4 })); s.position.set(0, (sp.ledge ? (/onyx/i.test(sp.ledgeTop || '') ? H + 0.425 : H + 0.5) : H - 0.14), D / 2 + (sp.ledge ? (/onyx/i.test(sp.ledgeTop || '') ? 0.4 : 0.7) : 0.7)); g.add(s); }
+  if (sp.led) { const s = new THREE.Mesh(new THREE.BoxGeometry(L - 0.2, 0.03, 0.03), mt('led', { color: 0xFFD9A0, emissive: 0xFFC27A, emissiveIntensity: 1.4 })); s.position.set(0, (sp.ledge ? (/onyx/i.test(sp.ledgeTop || '') ? H + 0.425 : H + 0.5) : H - 0.14), D / 2 + (sp.ledge ? (/onyx/i.test(sp.ledgeTop || '') ? 0.4 : 0.55) : 0.7)); g.add(s); }
   if (sp.rail) { const r = cy(g, 0.05, 0.05, L - 0.6, 0, 0.75, D / 2 + 0.5, SS(), 10); r.rotation.z = Math.PI / 2; for (let x = -L / 2 + 0.6; x <= L / 2 - 0.5; x += Math.max(2, (L - 1.2) / Math.max(1, Math.round((L - 1.2) / 3)))) { bx(g, 0.06, 0.06, 0.5, x, 0.75, D / 2 + 0.25, SS()); } }
   return { H, topY };
 }
