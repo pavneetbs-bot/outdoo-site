@@ -74,10 +74,11 @@ const PAGES = {
 <p>Write to <a href="mailto:${CO.email}">${CO.email}</a> with your order number (starts with OD).</p>`,
   },
   returns: {
-    title: 'Returns, Refunds & Cancellations', desc: `Cancel free before dispatch, report damage within ${CO.damageHours} hours, return within ${CO.returnDays} days. How outrr refunds work.`,
+    title: 'Returns, Refunds & Cancellations', desc: `Cancel ready-made products free before dispatch, report damage within ${CO.damageHours} hours, return within ${CO.returnDays} days. How outrr refunds work.`,
     body: `
 <h2>Cancel an order</h2>
-<p>You can cancel <b>free of charge</b> any time before the order is dispatched. Write to <a href="mailto:${CO.email}">${CO.email}</a> or reply on WhatsApp with your order number.</p>
+<p>You can cancel <b>ready-made products free of charge</b> any time before the order is dispatched. Write to <a href="mailto:${CO.email}">${CO.email}</a> or reply on WhatsApp with your order number.</p>
+<p><b>Made to Order designs</b> are made only for you. Once you have paid the advance or the full amount, the order can't be cancelled, refunded or changed. If it arrives damaged or with a making fault, we repair or replace it. If we can't make or deliver it, you get back what you paid.</p>
 <h2 id="damage">Damage-free promise</h2>
 <p>If something arrives <b>damaged, defective or different</b> from what you ordered, tell us within <b>${CO.damageHours} hours of delivery</b> with photos (and the unboxing video if you have it). We'll arrange a free replacement or a full refund — your choice, subject to stock.</p>
 <h2>Change of mind</h2>
@@ -171,8 +172,8 @@ const PAGES = {
 <p>An order is confirmed once its payment is received. Payment is made online at checkout. Made to Order designs: paid in full when ordered if the Made to Order part of the order (with its delivery and installation) is under ₹75,000; otherwise 50% with the order and the rest before dispatch. We may cancel orders we can't deliver, suspected fake orders, or bulk orders meant for resale.</p>
 <h2 id="made-to-order">Made to Order designs</h2>
 <ul><li><b>What you approve:</b> your proposal shows the size, the drawing, the items and their finishes, and the price. Your payment approves them. For pergolas and cabins we also send a working drawing, and making starts only after you approve it.</li>
-<li><b>Payment:</b> under ₹75,000 (with delivery and installation) the full amount is paid when you order. From ₹75,000 it is 50% when you order and 50% when it is ready, before dispatch. Where your booking page shows other stages, those stages apply.</li>
-<li><b>Changes after you pay:</b> a change is a new add-on with its own price. An item we have already started buying or making stays in the order and is charged.</li>
+<li><b>Payment:</b> under ₹75,000 (with delivery and installation) the full amount is paid when you order. From ₹75,000 it is 50% when you order and 50% when it is ready, before dispatch. Pergolas and cabins are paid in the stages shown on your booking page. Projects of ₹10 lakh and above follow their own signed contract.</li>
+<li><b>After you pay:</b> the order can't be changed, cancelled or refunded, because it is made only for you. Anything extra is a new order with its own price. If we can't make or deliver it, you get back what you paid.</li>
 <li><b>Materials:</b> stone, wood and onyx are natural or patterned, so the veins and shade of your piece will differ from the picture. An equal brand is used if one is out of stock.</li>
 <li><b>At your site:</b> we measure before making, and tell you first if a size has to change. You leave the power, water and drain points where your proposal's drawing shows them. Wiring and plumbing up to those points is by you.</li>
 <li><b>Floor and lift:</b> the price of taking it up is worked out from the floor and lift details you give us on the proposal.</li>

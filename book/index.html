@@ -88,7 +88,7 @@ function render(){
   <input type="range" id="rg" step="1"><div class="rl"><span id="rlMin"></span><span>Up to the full amount</span></div>
   <div class="chips" id="chips"></div>
   <table class="ms" id="ms"></table>
-  <div class="note">${lw?(B.own_min?'A booking amount agreed for your project by LifeWall.':'Booking = 10% of the total, at least ₹2,00,000.'):B.adv?'Your payment approves the design, its items and finishes. A change after this is an add-on.':'Booking = 10% of the total.'} ${B.adv?'':'Pay more now and the next payments get smaller.'}</div>
+  <div class="note">${lw?(B.own_min?'A booking amount agreed for your project by LifeWall.':'Booking = 10% of the total, at least ₹2,00,000.'):B.adv?'Your payment approves everything in your proposal. It is made for you, so after this it can’t be changed, cancelled or refunded. Damage or a making fault is ours to fix.':'Booking = 10% of the total. It is made for you, so after booking it can’t be cancelled or refunded.'} ${B.adv?'':'Pay more now and the next payments get smaller.'}</div>
   <div class="cp"><input id="cpI" placeholder="Coupon code" value="${esc(B.coupon||'')}"><button class="btn sec" id="cpB">${B.coupon?'Remove':'Apply'}</button><span class="ok" id="cpOk">${B.coupon?'✓ '+(+B.coupon_pct)+'% off applied':''}</span></div><div class="err" id="cpE"></div>
  </div>
  <div class="card"><div class="h"><span class="num">2</span><h2>Your details</h2></div><p class="sb">We have filled what we know — check them and fill what is missing.</p>
@@ -119,7 +119,7 @@ function render(){
  <div class="row"><span>Proposal total</span><span>${inr(B.total)}</span></div><div id="dcR"></div>
  <div class="row tt"><span>Project total</span><span id="sN"></span></div><div style="font-size:11.5px;color:var(--mut)">+ GST as applicable</div>
  <div class="row bk"><span>Pay now</span><span id="sA"></span></div>
- <div class="tr">${B.adv?'<div>✓ <span><b>Items and finishes</b> as in your proposal</span></div><div>✓ <span><b>Size check at your site</b> before we make it</span></div>':'<div>✓ <span><b>Site visit &amp; measurements</b> right after you book</span></div><div>✓ <span><b>Drawings for your approval</b> — nothing is made before you sign off</span></div>'}${lw?'<div>✓ <span><b>Daily progress on LifeWall Flow</b> — your login comes by email</span></div>':''}</div>
+ <div class="tr">${B.adv?'<div>✓ <span><b>Everything</b> as in your proposal</span></div><div>✓ <span><b>Size check at your site</b> before we make it</span></div>':'<div>✓ <span><b>Site visit &amp; measurements</b> right after you book</span></div><div>✓ <span><b>Drawings for your approval</b> — nothing is made before you sign off</span></div>'}${lw?'<div>✓ <span><b>Daily progress on LifeWall Flow</b> — your login comes by email</span></div>':''}</div>
 </div></aside></div>`;
   wire();paint();
 }
@@ -140,7 +140,7 @@ function paint(){
       `<tr><td colspan="2"><small style="display:block;line-height:1.5">${(MP.lots||[]).map(l=>'<b>'+esc(l.name)+'</b>: '+esc(l.items)).join(' · ')}</small>
        <small style="display:block;line-height:1.5;margin-top:4px">Indicative payment plan. Each payment is asked only after the stage before it is visible at your site, and all payments are completed before handover. The final plan comes with your Sales Order after site measurement, for your approval.</small></td></tr>`;
   }else if(B.adv){ /* 434: advance now, the rest before dispatch */
-    const rest=Math.round(N-amt);$('#ms').innerHTML=`<tr class="now"><td>Now<small>${rest>0?'Advance. Design, items and finishes approved':'Full payment. Design, items and finishes approved'}</small></td><td class="r">${inr(amt)}</td></tr>`+(rest>0?`<tr><td>Before dispatch<small>When it is ready, photos shared</small></td><td class="r">${inr(rest)}</td></tr>`:'')+`<tr><td><b>Total</b></td><td class="r">${inr(N)}</td></tr>`;
+    const rest=Math.round(N-amt);$('#ms').innerHTML=`<tr class="now"><td>Now<small>${rest>0?'Advance. Your proposal is approved':'Full payment. Your proposal is approved'}</small></td><td class="r">${inr(amt)}</td></tr>`+(rest>0?`<tr><td>Before dispatch<small>When it is ready, photos shared</small></td><td class="r">${inr(rest)}</td></tr>`:'')+`<tr><td><b>Total</b></td><td class="r">${inr(N)}</td></tr>`;
   }else{
   const cum=[[amt,'Now — booking','Books your project'],[N*.5,'Drawings approved','After you approve the final drawings & BOQ'],[N*.9,'Before dispatch','Factory work done, QC photos shared'],[N,'Handover','Walk-through, snags closed']];
   let prev=0;$('#ms').innerHTML=cum.map((c,i)=>{const v=i?Math.max(0,c[0]-Math.max(prev,amt)):amt;prev=Math.max(prev,c[0]);return `<tr class="${i?'':'now'}"><td>${c[1]}<small>${c[2]}</small></td><td class="r">${v>0?inr(v):'Covered'}</td></tr>`}).join('')+`<tr><td><b>Project total</b></td><td class="r">${inr(N)}</td></tr>`;
