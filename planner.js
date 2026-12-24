@@ -11,7 +11,7 @@ import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=5';
 import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom, ADDS as CB_ADDS, blkDoorC, blkXD } from './cabin3d.js?v=429';
 import * as TM from './terrace-match.js?v=5';
 import PCL from './vendor/pclip.js?v=1';
-import * as BQ from './boq.js?v=5';
+import * as BQ from './boq.js?v=6';
 try { P2.setProj(mumtyProj); } catch (e) {}   /* 590: chajja on the 2D plans */
 
 const KEY = 'outrr_plan', PAR = 0.75;
@@ -3973,8 +3973,8 @@ function bqSend(it) { const g = bqGet(it), X = BQ.resolve(BQK, it, g.E, g.booked
 /* 622: Finishes tab — what the customer approved comes from LifeWall Flow, the designer's picks go there (Edge Function "book") */
 const bqFlow = () => BQ.flow(assistTok(), { plan: S.pid });
 function bqFin() { const pid = S.pid; bqFlow().state().then(v => { if (S.pid !== pid) return; const was = JSON.stringify(BQFN); BQFN = v; if (S.bq && JSON.stringify(v) !== was) suPaint(); }).catch(e => { console.warn(e); if (S.pid === pid && S.bq) { BQFN = { ...(BQFN || {}), err: 1 }; suPaint(); } }); }
-function bqFinSend(it) { const V = BQV(), g = bqGet(it), X = BQ.resolve(BQK, it, g.E, g.booked), L = BQ.sendItems(BQK, it, X, g.E, BQFN), pid = S.pid; if (!L.length || V.sending) return; V.sending = true;
-  bqFlow().send(it.bqid, L).then(v => { V.sending = false; if (S.pid !== pid) return; BQFN = v; suPaint(); suToast(v.refused ? BQ.WHY[v.refused] || 'LifeWall Flow could not take it' : v.sent ? 'Sent to the customer for approval' : 'Saved', !!v.refused); }).catch(e => { V.sending = false; suPaint(); suToast(String(e.message || e).slice(0, 160), true); }); }
+function bqFinSend(it) { const V = BQV(), g = it && bqGet(it), L = it ? BQ.sendItems(BQK, it, BQ.resolve(BQK, it, g.E, g.booked), g.E, BQFN) : BQ.sendAll(BQK, bqEls(), bqGet, BQFN).els, pid = S.pid; if (!L.length || V.sending) return; V.sending = true; suPaint();
+  (it ? bqFlow().send(it.bqid, L) : bqFlow().sendAll(L)).then(v => { V.sending = false; if (S.pid !== pid) return; BQFN = v; suPaint(); suToast(v.refused ? BQ.WHY[v.refused] || 'LifeWall Flow could not take it' : v.sent ? 'Sent to the customer for approval' : 'Saved', !!v.refused); }).catch(e => { V.sending = false; suPaint(); suToast(String(e.message || e).slice(0, 160), true); }); }
 // an item, size or colour the team adds on the outrr Item list shows here by itself
 function bqFresh() { if (!BQK || !S || !S.bq || !S.pid) return; const k = BQF; anonRpc('boq_kit', { p_token: assistTok(), p_plan: S.pid }).then(v => { if (!v || !v.items || BQF !== k || !BQK) return; const z = JSON.stringify([v.items, v.vars, v.recipes]); if (z === BQK.sig) return; v.sig = z; BQK = v; if (S.bq) BQ.keepFocus(suPaint); }).catch(() => {}); }
 window.addEventListener('focus', () => { if (S && S.bq) { bqFin(); bqFresh(); } });
@@ -3982,7 +3982,7 @@ setInterval(() => { if (S && S.bq && document.visibilityState === 'visible') bqF
 function bqPick(i) { const V = BQV(), e = bqEls().find(z => z.i === i || grpOf(z.i).includes(i)); if (!e) return; if (V.el !== e.i) V.open = null; V.el = e.i; V.add = false; S.sel = e.i; }
 function bqOn() { S.bq = true; S.sel = null; S.suMv = false; S.tk = null; S.rb = null; S.fpk = null; S.msel = null; S.suMenu = false; S.urMin = false; S.su.q = SUQ.indexOf('plan'); S.su3 = 'plan'; if (innerWidth <= 900) S.ulh = 40; bqLoad(); const f = bqEls().find(z => z.ok); if (f) bqPick(f.i); }
 function bqAct(a) { if (a[1] === 'on') { if (bqCan()) bqOn(); return; } if (a[1] === 'off') { S.bq = false; S.sel = null; return; } if (!BQK) return; if (a[1] === 'el') { bqPick(+a[2]); return; } if (a[1] === 'tab') { const V = BQV(); V.tab = a[2] === 'fin' ? 'fin' : 'boq'; V.open = null; V.add = false; if (V.tab === 'fin') bqFin(); return; }
-  const V = BQV(), it = S.items[V.el]; if (!it) return; if (a[1] === 'send') { bqSend(it); return; } if (a[1] === 'fsend') { bqFinSend(it); return; }
+  const V = BQV(), it = S.items[V.el]; if (!it) return; if (a[1] === 'send') { bqSend(it); return; } if (a[1] === 'fsend') { bqFinSend(it); return; } if (a[1] === 'fsendall') { bqFinSend(null); return; }
   if (a[1] === 'fstart') { const pid = S.pid; bqFlow().start(it.bqid, a[2]).then(v => { if (S.pid !== pid) return; BQFN = v; suPaint(); suToast('Locked. This finish can’t be changed now.'); }).catch(e => suToast(String(e.message || e).slice(0, 160), true)); return; }
   if (a[1] === 'flink') { BQ.copy((BQFN || {}).url || '').then(ok => ok && suToast('Link copied')); return; }
   { const no = BQ.guard(BQFN, it, a); if (no) { setTimeout(() => suToast(no, true), 40); return; } } if (BQ.act(BQK, a, it, V, bqGet, bqMk)) { save(); if (a[1] === 'done') bqSend(it); }
