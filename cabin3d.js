@@ -961,7 +961,7 @@ function drawPlot(tg, t) {
 // 193j: things around the cabin (sofa, planters, a pergola…) drawn by space3d's own models, loaded the first time they're needed
 let AROUND = null, AROUND_LOADING = false;
 function aroundOn(tg, t, y) {
-  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=448').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
+  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=449').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
   try { const r = AROUND(t.around, { sel: t.asel != null ? t.asel : null, labels: !t.nolab }); r.g.position.y = y; tg.add(r.g); } catch (e) { if (window.console) console.warn(e); }
 }
 function itemAt(hits) { const h = hits[0]; if (!h) return null; let o = h.object, hd = null; while (o) { if (hd == null && o.userData && o.userData.it != null) hd = o; if (o.name === 'planitems') return hd; o = o.parent; } return null; }
@@ -1444,6 +1444,24 @@ function poolK(len) { const g = F(), w = len / 2, F8 = mat(0x2E6B4A), W8 = mat(0
   [0xF2F2F2, 0xC0392B, 0xF1C40F, 0x2E4E8C, 0x1E1E1E].forEach((col, k) => { const b = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 8), mat(col)); b.position.set(len * 0.2 + (k % 3) * 0.22, 2.96, (k - 2) * 0.13); g.add(b); }); const cue = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.04, 4.8, 8), mat('oak')); cue.rotation.z = Math.PI / 2 - 0.05; cue.position.set(-len * 0.1, 2.95, w * 0.3); g.add(cue); return g; }
 function ttK(len) { const g = F(), w = len === 9 ? 5 : 3, T8 = mat(0x1F4E7A); box(g, len, 0.1, w, 0, 2.5, 0, T8); box(g, len, 0.012, 0.03, 0, 2.56, 0, mat('linen'), false); box(g, 0.03, 0.012, w, 0, 2.56, 0, mat('linen'), false); box(g, 0.04, 0.5, w + 0.3, 0, 2.8, 0, mat('linen'));
   [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => box(g, 0.12, 2.45, 0.12, a * (len / 2 - 0.6), 1.22, b * (w / 2 - 0.4), mat('blk'))); return g; }
+export const JAC_SZ = { 2: [6.5, 5], 4: [7, 7], 6: [7.5, 7.5] };
+export const jacSz = v => JAC_SZ[Math.round(v)] || (v > 5 ? JAC_SZ[6] : v > 3 ? JAC_SZ[4] : JAC_SZ[2]);
+function jacK(w, d, D) {   /* 445 (owner): a jacuzzi inside the cabin — teak skirting, white acrylic shell + rim, seats, headrests, water with jets, one step in front; its back against the wall (z0) */
+  const g = F(), z0 = -D / 2, cz = z0 + d / 2, H = 2.8, rim = 0.5, iw = w - 2 * rim, id = d - 2 * rim, B = H - 1.2;
+  const acr = M.jacr || (M.jacr = new THREE.MeshStandardMaterial({ color: 0xF4F4F2, roughness: 0.25 })), sk = M.jsk || (M.jsk = new THREE.MeshStandardMaterial({ color: 0x6E4B33, roughness: 0.8 })), sk2 = M.jsk2 || (M.jsk2 = new THREE.MeshStandardMaterial({ color: 0x5A3C28, roughness: 0.8 }));
+  const wat = M.jwat || (M.jwat = new THREE.MeshStandardMaterial({ color: 0x5FC4D9, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.82, emissive: 0x0E5B6A, emissiveIntensity: 0.25 }));
+  box(g, w - 0.1, B, d - 0.1, 0, B / 2, cz, sk); box(g, w, 0.12, d, 0, 0.06, cz, sk2);
+  [[w, 'z', d / 2], [w, 'z', -d / 2], [d, 'x', w / 2], [d, 'x', -w / 2]].forEach(([L, ax, o]) => { if (ax === 'z') box(g, L, H - 0.15, 0.06, 0, (H - 0.15) / 2, cz + o, sk, false); else box(g, 0.06, H - 0.15, L, o, (H - 0.15) / 2, cz, sk, false);
+    const n = Math.max(3, Math.round(L / 0.45)); for (let k = 1; k < n; k++) { const u = -L / 2 + L * k / n; if (ax === 'z') box(g, 0.04, H - 0.45, 0.04, u, (H - 0.2) / 2, cz + o + Math.sign(o) * 0.04, sk2, false); else box(g, 0.04, H - 0.45, 0.04, o + Math.sign(o) * 0.04, (H - 0.2) / 2, cz + u, sk2, false); } });
+  box(g, w + 0.06, 0.12, rim, 0, H + 0.02, cz - d / 2 + rim / 2, acr); box(g, w + 0.06, 0.12, rim, 0, H + 0.02, cz + d / 2 - rim / 2, acr); box(g, rim, 0.12, id, -w / 2 + rim / 2, H + 0.02, cz, acr); box(g, rim, 0.12, id, w / 2 - rim / 2, H + 0.02, cz, acr);
+  box(g, iw, 0.04, id, 0, B + 0.02, cz, acr, false);
+  const sd = Math.min(1.3, id * 0.3); box(g, iw, 0.45, sd, 0, B + 0.225, cz - id / 2 + sd / 2, acr, false); box(g, sd, 0.45, id - sd, -iw / 2 + sd / 2, B + 0.225, cz + sd / 2, acr, false); box(g, sd * 1.6, 0.2, sd, iw / 2 - sd * 0.8, B + 0.1, cz + id / 2 - sd / 2, acr, false);
+  box(g, iw - 0.02, 0.05, id - 0.02, 0, H - 0.42, cz, wat, false).castShadow = false;
+  const hr = mat(0x3A3A3A); [[-iw / 4, cz - d / 2 + rim / 2, 1, 0.4], [iw / 4, cz - d / 2 + rim / 2, 1, 0.4], [-w / 2 + rim / 2, cz + id / 6, 0.4, 1]].forEach(([x, z, a, b]) => { box(g, a, 0.14, b, x, H + 0.14, z, hr).castShadow = false; });
+  const fo = M.jfoam || (M.jfoam = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.9, transparent: true, opacity: 0.85 })); for (let k = 0; k < 14; k++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.05 + (k % 3) * 0.03, 8, 6), fo); b.position.set(Math.sin(k * 2.3) * 0.42 * iw, H - 0.38, cz + Math.cos(k * 1.7) * 0.4 * id); g.add(b); }
+  box(g, 0.7, 0.08, 0.35, w / 2 - rim / 2, H + 0.02, cz + d / 2 - rim / 2, mat(0x1E1E1E), false);
+  if (D - d > 1) box(g, Math.min(3, w * 0.5), H * 0.4, 0.8, 0, H * 0.2, cz + d / 2 + 0.4, sk);
+  return g; }
 function foosK() { const g = F(), W8 = mat(0x6B4A33); box(g, 4.6, 0.25, 2.5, 0, 2.2, 0, W8); [-1, 1].forEach(sg => { box(g, 4.6, 0.75, 0.12, 0, 2.65, sg * 1.19, W8); box(g, 0.12, 0.75, 2.5, sg * 2.24, 2.65, 0, W8); }); box(g, 4.3, 0.04, 2.25, 0, 2.34, 0, mat(0x2E7D4A)); box(g, 0.04, 0.01, 2.2, 0, 2.37, 0, mat('linen'), false); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => box(g, 0.3, 2.2, 0.3, a * 2.1, 1.1, b * 1.05, W8));
   for (let k = 0; k < 8; k++) { const x = -1.9 + k * 0.54, r = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 4.2, 8), mat('steel')); r.rotation.x = Math.PI / 2; r.position.set(x, 2.75, 0); g.add(r); const h = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.45, 10), mat('blk')); h.rotation.x = Math.PI / 2; h.position.set(x, 2.75, k % 2 ? 2.3 : -2.3); g.add(h); for (let m = 0; m < 3; m++) box(g, 0.12, 0.4, 0.12, x, 2.55, -0.7 + m * 0.7, mat(k % 2 ? 0xC0392B : 0x2E4E8C)); }
   return g; }
@@ -1466,7 +1484,8 @@ export const ADDS = [   // [key, name, group, sizes [[value, label]…] | null, 
   ['wc', 'WC (floor)', 'Washroom', null], ['wcw', 'WC (wall-hung)', 'Washroom', null], ['basin', 'Basin + vanity', 'Washroom', null], ['shower', 'Shower area', 'Washroom', [[3, '3′ × 3′'], [3.5, '3′ 6″ × 3′ 6″'], [4, '4′ × 4′']], 3], ['wmach', 'Washing machine', 'Washroom', null], ['mcab', 'Mirror cabinet', 'Washroom', [[2, '2′'], [3, '3′']], 2], ['tstore', 'Tall storage', 'Washroom', null],
   ['fcab', 'Counter + wall cabinets', 'Kitchen & bar', [[4, '4′'], [6, '6′'], [8, '8′']], 6], ['fchim', 'Counter + hob + chimney', 'Kitchen & bar', [[4, '4′'], [6, '6′'], [8, '8′']], 6], ['fridge', 'Fridge', 'Kitchen & bar', null],
   ['pool', 'Pool table', 'Games', [[6, '6 ft'], [7, '7 ft'], [8, '8 ft']], 7], ['tt', 'Table tennis', 'Games', [[9, 'Full size'], [6, 'Mini']], 9], ['foos', 'Foosball', 'Games', null],
-  ['tread', 'Treadmill', 'Gym', null], ['cycle', 'Exercise cycle', 'Gym', null], ['weights', 'Weights rack + bench', 'Gym', null], ['ymat', 'Yoga mat', 'Gym', null]];
+  ['tread', 'Treadmill', 'Gym', null], ['cycle', 'Exercise cycle', 'Gym', null], ['weights', 'Weights rack + bench', 'Gym', null], ['ymat', 'Yoga mat', 'Gym', null],
+  ['jac', 'Jacuzzi', 'Spa', [[2, '2 seater'], [4, '4 seater'], [6, '6 seater']], 4]];   /* 445 (owner): a jacuzzi inside the cabin */
 const BEDSZ = [[3, 'Single'], [4.5, 'Double'], [5, 'Queen'], [6, 'King']], DINSZ = [[2, '2 seats'], [4, '4 seats'], [6, '6 seats'], [8, '8 seats']];
 export function addSizes(k, st) { if (/^tvb?$/.test(k) && st === 'tv') return TVSZ; const a = ADDS.find(q => q[0] === k); if (!a) return null; return a[3] === 'bed' ? BEDSZ : a[3] === 'din' ? DINSZ : a[3]; }
 export function addDef(k, st) { if (/^tvb?$/.test(k) && st === 'tv') return 4.7; const a = ADDS.find(q => q[0] === k); if (!a) return null; return a[3] === 'bed' ? BEDW[k] : a[3] === 'din' ? +k.slice(3) : a[4]; }
@@ -1493,6 +1512,7 @@ const ADD_T = {
   pool: v => [[() => poolK(v), v + 0.6 + 6, v / 2 + 0.6 + 6, 'c'], [() => poolK(v), v + 0.6 + 4, v / 2 + 0.6 + 4, 'c']],
   tt: v => [[() => ttK(v), v + 6, (v === 9 ? 5 : 3) + 4, 'c']],
   foos: () => [[() => foosK(), 5.4, 7.5, 'c']],
+  jac: v => { const [jw, jd] = jacSz(v); return [[() => jacK(jw, jd, jd + 2.4), jw + 0.1, jd + 2.4, true], [() => jacK(jw, jd, jd + 2.4), jw + 0.1, jd + 2.4, false], [() => jacK(jw, jd, jd + 0.6), jw + 0.1, jd + 0.6, true]]; },
   wc: () => [[behind(() => wc3(), -1.25), 2.6, 4.7]], wcw: () => [[behind(() => wcWall(), -1.22), 2.6, 4.7]], basin: () => [[behind(() => basin3(), -1.25), 2.4, 4]],
   shower: v => [[() => showerK(v), v + 0.2, v + 2.2, true]], wmach: () => [[() => { const g = F(); box(g, 1.95, 2.8, 1.95, 0, 1.4, -1.2, mat('white')); const dr = new THREE.Mesh(new THREE.CircleGeometry(0.55, 28), mat(0x9FB3BC)); dr.position.set(0, 1.3, -0.2); g.add(dr); return g; }, 2.2, 4.4]],
   mcab: v => [[() => { const g = F(); box(g, v, 2.3, 0.5, 0, 5, -0.6, mat(0xEDE7DC)); box(g, v - 0.15, 2.1, 0.03, 0, 5, -0.33, M.mir || (M.mir = new THREE.MeshStandardMaterial({ color: 0xCFD8DC, roughness: 0.04, metalness: 0.95 }))); return g; }, v, 1.7]],
@@ -1888,7 +1908,7 @@ export function panMode(on) { if (!R) return; R.pan = !!on; buttons(); }
 export function home() { if (R && R.group) setView(R.vreq || R.view, false); }
 export function resize() { if (R && R.el) size(); }
 export function snapshot() { if (R && R.fx) { R.dirty = true; fxRender(R, R.scene, R.active || R.cam, false); } return R ? (window.outrrWMShot ? window.outrrWMShot(R.renderer.domElement, 'image/png') : R.renderer.domElement.toDataURL('image/png')) : null; }   /* 459 */
-window.Cabin3D = { extSides, partSides, ADDS, addSizes, addDef, furnMig, show, snapshot, onEvent, zoom, resize, panMode, home, furnOut: () => FURN.slice(), furnFor: (c, lay) => { build(c, lay, { bare: true }); return FURN.slice(); }, furnMiss: () => MISS.slice(), furnMissSz: () => Object.assign({}, MISSZ), acOut: () => ACS.slice(), artOut: () => ART.slice(), artSides: () => ARTSIDE.slice(), artPlan: (c, lay) => artPlan(c, lay).slice(), _r: () => R };
+window.Cabin3D = { extSides, partSides, ADDS, jacSz, addSizes, addDef, furnMig, show, snapshot, onEvent, zoom, resize, panMode, home, furnOut: () => FURN.slice(), furnFor: (c, lay) => { build(c, lay, { bare: true }); return FURN.slice(); }, furnMiss: () => MISS.slice(), furnMissSz: () => Object.assign({}, MISSZ), acOut: () => ACS.slice(), artOut: () => ART.slice(), artSides: () => ARTSIDE.slice(), artPlan: (c, lay) => artPlan(c, lay).slice(), _r: () => R };
 // 192: for the space planner — the cabin alone (x 0..L, z 0..W, floor at y 0) and a terrace in plot coords (slab at y -0.6)
 export function cabinModel(c, lay) { return build(c, lay, { bare: true }); }
 export function plotModel(t) { const tg = new THREE.Group(); tg.name = 'plot'; drawPlot(tg, t); return tg; }
