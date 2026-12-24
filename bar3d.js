@@ -70,7 +70,7 @@ function run(g, L, D, sp, ends) {
   const ov = sp.ledge ? 0.15 : 0.75; bx(g, L + 0.3, 0.12, D + ov, 0, H - 0.06, ov / 2, tm);   // the top, overhanging the front
   if (sp.ledge) {                                                                               // a raised serving ledge on the customer's side
     const onx = /onyx/i.test(sp.ledgeTop || '');
-    if (onx) {   // 428 / 429 (owner): no brackets — MS posts inside the upstand carry a 20 × 20 frame that runs 6″ out (cantilever); 20 mm onyx on 10 mm toughened glass, lit by a 12 mm edge-lit LED panel (even light, no dark patches); underside closed by a black sheet with an LED profile; ~2½″ black steel edge on the front + ends
+    if (onx) {   // 428 / 429 (owner): no brackets — MS posts inside the upstand carry a 20 × 20 frame that runs 6″ out (cantilever); 20 mm onyx on 10 mm toughened glass, lit by a 12 mm edge-lit LED panel (even light, no dark patches); underside closed by a plain black sheet (no LED, 435); ~2½″ black steel edge on the front + ends
       const F = D / 2, zb = F - 0.375, zf = F + 0.625, dz = zf - zb, zc = (zb + zf) / 2, W = L + 0.1, st = mt('blksteel', { color: 0x1A1A1A, metalness: 0.55, roughness: 0.4 }), gl = mt('ledgeglass', { color: 0xBFD3CF, roughness: 0.15, transparent: true, opacity: 0.6 }), lp = mt('ledpanel', { color: 0xFFF3DC, emissive: 0xFFE1A8, emissiveIntensity: 0.6 });
       bx(g, L, 0.44, 0.28, 0, H + 0.22, F - 0.16, tm); bx(g, L, 0.44, 0.02, 0, H + 0.22, F - 0.01, fm);   // 430: the upstand = granite (bartender side) with an onyx skin only on the customer's face
       bx(g, W - 0.04, 0.01, dz - 0.02, 0, H + 0.445, zc - 0.01, st);                            // underside sheet
@@ -80,7 +80,7 @@ function run(g, L, D, sp, ends) {
       bx(g, W - 0.04, 0.066, dz - 0.02, 0, H + 0.617, zc - 0.01, lm);                           // 20 mm onyx
       bx(g, W, 0.21, 0.02, 0, H + 0.545, zf - 0.01, st);                                        // steel edge — front
       bx(g, 0.02, 0.21, dz, -W / 2 + 0.01, H + 0.545, zc, st); bx(g, 0.02, 0.21, dz, W / 2 - 0.01, H + 0.545, zc, st);
-      bx(g, W - 0.3, 0.025, 0.05, 0, H + 0.428, zf - 0.12, mt('ledprof', { color: 0xFFD9A0, emissive: 0xFFC27A, emissiveIntensity: 1.4 }), false);   // LED profile in the underside sheet — washes the onyx front below
+      // 435 (owner 24 Dec): no LED profile under the ledge — the onyx front has its own light; plain black underside
     } else {
       bx(g, L, 0.55, 0.3, 0, H + 0.27, D / 2 - 0.15, fm);
       bx(g, L + 0.1, 0.1, 1.15, 0, H + 0.6, D / 2 + 0.2, lm);
