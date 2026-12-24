@@ -3054,7 +3054,7 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
       if (S.prop) propCta(q);
       return;
     }
-    el.innerHTML = '<div class="rw"><span>' + (m.unit === 'fixed' ? esc(q.size) + (q.rate || arr(m.materials).length > 1 ? ' + ' + esc(q.material) : '') : m.unit === 'seat' ? q.qty + '-seat bench' : q.panels ? q.panels.width + ' ft × ' + esc(o.h) + ' ft high, ' + esc(q.material) : q.qty + ' ' + UW(m.unit) + ' × ' + rs(q.rate)) + (q.min_charge_used ? ' (minimum)' : '') + '</span><span>' + rs(q.base) + '</span></div>' +
+    el.innerHTML = '<div class="rw"><span>' + (m.unit === 'fixed' ? esc(q.size) + (q.rate || arr(m.materials).length > 1 ? ' + ' + esc(q.material) : '') : m.unit === 'seat' ? q.qty + '-seat bench' : q.panels ? q.panels.width + ' ft × ' + esc(o.h) + ' ft high, ' + esc(q.material) : (function () { var bq = S && barSq(S.id); return bq ? (Math.round(q.qty * bq.fh * 10) / 10) + ' sq ft of front × ' + rs(q.rate / bq.fh) : q.qty + ' ' + UW(m.unit) + ' × ' + rs(q.rate); })()) + (q.min_charge_used ? ' (minimum)' : '') + '</span><span>' + rs(q.base) + '</span></div>' +
       (q.panels ? '<div class="rw" style="font-size:12.5px;color:#6A6258"><span>' + esc(panelsText(q.panels)) + '</span><span></span></div>' : '') +
       q.addons.map(function (a) { return '<div class="rw"><span>' + esc(a.name) + '</span><span>' + (a.amount ? rs(a.amount) : 'Included') + '</span></div>'; }).join('') +
       (ins || (q.install && q.install.pending) ? instRows(q, 'rw') : '') +
@@ -6002,7 +6002,8 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
     var u = m.unit; if (u === 'cabin') return o.layout ? fLW(o.layout.L, o.layout.W) : '';
     if (u === 'area') return num(o.l) && num(o.w) ? (m.round ? o.l + ' ft across' : o.l + ' × ' + o.w + ' ft') + (m.hr && num(o.h) ? ', ' + o.h + ' ft high' : '') + (num(o.pcs) > 1 ? ' · ' + o.pcs + ' pieces' : '') : '';
     if (u === 'face') return num(o.w) ? o.w + (num(o.h) ? ' × ' + o.h : '') + ' ft' + (num(o.h) ? '' : ' wide') : '';
-    if (u === 'length') return num(o.l) ? o.l + ' running ft' + (num(o.h) ? ', ' + o.h + ' ft high' : '') : '';
+    if (u === 'length') { var bq0 = S && /^MTO-BR-/.test(S.id) && barSq(S.id); if (bq0 && num(o.l)) return o.l + ' ft long · ' + (Math.round(o.l * bq0.fh * 10) / 10) + ' sq ft of front';   /* 635 */
+      return num(o.l) ? o.l + ' running ft' + (num(o.h) ? ', ' + o.h + ' ft high' : '') : ''; }
     if (u === 'seat') return o.n ? o.n + ' seats' : ''; return o.size || '';
   }
   function optForm(x, m, o, part) {   // the design's choices (same fields as the old product-page form) — prices only when signed in; 294: part = size | look | extras (one studio stage)
