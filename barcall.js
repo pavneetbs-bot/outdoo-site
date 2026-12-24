@@ -1,10 +1,14 @@
 // outrr.in — "what goes where": a bar's drawing with an arrow to every material, socket and light, and the power / water points to leave at the site (440, owner 24 Dec).
 // The numbers are the numbers of the "Items and finishes" list. Sizes come from mto.js barDrawings (G), the look from img/tx (CC0 textures, ambientCG).
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const FAM = [[/onyx/i, 'onyx'], [/granite/i, 'granite'], [/quartz/i, 'quartz'], [/marble/i, 'marble'], [/terrazzo/i, 'terrazzo'], [/mosaic/i, 'mosaic'], [/subway/i, 'subway'], [/kota/i, 'kota'], [/microcement/i, 'micro'], [/stacked/i, 'stack'], [/pu stone/i, 'pu'], [/brass/i, 'brass'], [/ss 304|stainless/i, 'ss'], [/teak|wpc|hpl|hdhmr|board|plank/i, 'wood'], [/^ms /i, 'coat']];
-const HAVE = { onyx: 'honey white', granite: 'black grey', quartz: 'white grey black', marble: 'black', terrazzo: 'beige white grey', mosaic: 'black white green', subway: 'white black green', kota: 'green', micro: 'beige grey', stack: 'beige grey', pu: 'beige grey', brass: 'brushed', ss: 'brushed', wood: 'walnut teak charcoal', coat: 'black charcoal white grey bronze champagne' };
+import { FIN } from './finishes.js?v=2';
+const FAM = [[/onyx/i, 'onyx'], [/granite/i, 'granite'], [/quartz/i, 'quartz'], [/marble/i, 'marble'], [/terrazzo/i, 'terrazzo'], [/mosaic/i, 'mosaic'], [/subway/i, 'subway'], [/kota/i, 'kota'], [/microcement/i, 'micro'], [/stacked/i, 'stack'], [/pu stone/i, 'pu'], [/brass/i, 'brass'], [/ss 304|stainless/i, 'ss'], [/fluted/i, 'flute'], [/teak board/i, 'teak'], [/teak|wpc|hpl|hdhmr|board|plank/i, 'wood'], [/^(ms|aluminium) /i, 'coat'], [/emulsion|paint|putty/i, 'paint']];
+const slug = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), fam = n => /cement fibre|backlight panel|sink/i.test(n || '') ? '' : (FAM.find(z => z[0].test(n || '')) || [])[1] || '';
 // the real material in this colour ('' = none: the caller shows the plain colour)
-export function tx(name, colour) { if (/cement fibre/i.test(name || '')) return ''; if (/backlight panel/i.test(name || '')) return '/img/tx/led-panel.jpg'; if (/sink/i.test(name || '')) return '/img/tx/ss-brushed.jpg'; const f = (FAM.find(z => z[0].test(name || '')) || [])[1], c = String(colour || '').toLowerCase(); return f && HAVE[f].split(' ').includes(c) ? '/img/tx/' + f + '-' + c + '.jpg' : ''; }
+export function tx(name, colour) { if (/backlight panel/i.test(name || '')) return '/img/tx/led-panel.jpg'; if (/sink/i.test(name || '')) return '/img/tx/ss-brushed.jpg'; const f = fam(name), c = slug(colour); return f && FIN[f][c] ? '/img/tx/' + f + '-' + c + '.jpg' : ''; }
+// 626: the big picture + what this shade is
+export const txBig = u => /^\/img\/tx\/[^/]+\.jpg$/.test(u || '') && !/led-panel/.test(u) ? u.replace('/tx/', '/tx/lg/').replace('.jpg', '.webp') : u;
+export const about = (name, colour) => { const f = fam(name); return (f && FIN[f][slug(colour)]) || ''; };
 const INK = '#2E2E2E', AC = '#A8482B', MU = '#8A8278', W = 400;
 let N = 0;
 /* rows = [{id 'slot.option.line', n, num, img, hex}], xt = [[name, group]] numbered after them, G = the bar's sizes, P = {pw 'l'|'m'|'r', flip} as seen from behind the counter */
