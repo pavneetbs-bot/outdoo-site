@@ -36,7 +36,7 @@ function frontMat(k) {
     case 'slats': case 'louver': return mt('f_' + k, { map: ctex('t_' + k, 256, (c, n) => { c.fillStyle = '#2E2B28'; c.fillRect(0, 0, n, n); for (let x = 4; x < n; x += 32) { c.fillStyle = k === 'louver' ? '#8C6A4A' : '#9A6F48'; c.fillRect(x, 0, 22, n); } }), roughness: 0.6 });
     case 'terrazzo': return mt('f_terrazzo', { map: ctex('t_terr', 256, (c, n) => { c.fillStyle = '#E8E2D8'; c.fillRect(0, 0, n, n); const r = rnd(11); for (let i = 0; i < 420; i++) { c.fillStyle = ['#B8AFA2', '#7E766B', '#C9A37A', '#5E5A54', '#D9D2C6'][Math.floor(r() * 5)]; c.beginPath(); c.ellipse(r() * n, r() * n, 2 + r() * 7, 2 + r() * 5, r() * 3, 0, 7); c.fill(); } }), roughness: 0.35 });
     case 'ledge': return mt('f_ledge', { map: ctex('t_ledge', 256, (c, n) => { const r = rnd(5); for (let y = 0; y < n; y += 12) { let x = -r() * 40; while (x < n) { const w = 24 + r() * 60; c.fillStyle = ['#8A8279', '#9C948A', '#6F6861', '#B0A79B', '#7C756D'][Math.floor(r() * 5)]; c.fillRect(x, y, w - 2, 10); x += w; } } }), roughness: 0.95 });
-    case 'pustone': return mt('f_pustone', { map: ctex('t_pus', 256, (c, n) => { const r = rnd(9); c.fillStyle = '#A59B8E'; c.fillRect(0, 0, n, n); for (let i = 0; i < 60; i++) { c.fillStyle = `rgba(${90 + r() * 60},${85 + r() * 55},${75 + r() * 50},.5)`; c.fillRect(r() * n, r() * n, 20 + r() * 70, 10 + r() * 30); } }), roughness: 0.9 });
+    case 'pustone': return mt('f_pustone', { map: ctex('t_pus2', 256, (c, n) => blocks(c, n, n, 64, 5)), roughness: 0.9 });   // 629: beige stone blocks (was colourful patches)
     case 'mirror': return mt('f_mirror', { color: 0xC9CED3, metalness: 0.9, roughness: 0.08 });
     case 'designer': return mt('f_designer', { map: ctex('t_des', 256, (c, n) => { c.fillStyle = '#2C2A28'; c.fillRect(0, 0, n, n); c.fillStyle = '#B08D57'; for (let x = 0; x < n; x += 64) c.fillRect(x, 0, 4, n); c.fillStyle = '#3B3835'; for (let x = 10; x < n; x += 64) c.fillRect(x, 10, 48, n - 20); c.strokeStyle = '#B08D57'; c.lineWidth = 2; c.strokeRect(18, 30, 32, 60); }), roughness: 0.4, metalness: 0.15 });
     case 'wood': return mt('f_wood', { map: ctex('t_wood', 256, (c, n) => { const r = rnd(13); for (let x = 0; x < n; x += 32) { c.fillStyle = ['#8A5A36', '#94633D', '#7E5230'][Math.floor(r() * 3)]; c.fillRect(x, 0, 31, n); c.strokeStyle = 'rgba(60,35,18,.25)'; for (let i = 0; i < 6; i++) { c.beginPath(); c.moveTo(x + r() * 30, 0); c.lineTo(x + r() * 30, n); c.stroke(); } } }), roughness: 0.6 });
@@ -54,17 +54,65 @@ function topMat(name) { for (const [re, f] of TOPS) if (re.test(name || '')) ret
 const count = s => { const m = /(\d+)\s*[×x]/.exec(s || ''); return m ? +m[1] : /^no\b/i.test(s || '') ? 0 : 0; };
 const SS = () => mt('ss', { color: 0xC4C7CA, metalness: 0.9, roughness: 0.3 }), BLK = () => mt('blk', { color: 0x1A1A1A, roughness: 0.6 });
 
+// 629 (owner 24 Dec, bar audit): each design's own front as in its photo — used while the customer keeps the design's own
+// front finish (its first material). Drawn once over the whole front (feet → canvas), plus the colour of the finished ends.
+const LC = { blk: '#1C1B1A', cream: '#E9DFCF', terra: '#C0643F', olive: '#8D9A6E', sage: '#A9B394', wood: '#9A6638', woodD: '#6E4626', brass: '#B08D57', char: '#2A2A2C', white: '#F1EEE7', grey: '#C9C7C2', green: '#2F6B49' };
+const LOOKS = {
+  'MTO-BR-ARCH': { ends: LC.blk, d(c, W, H, f) { fill(c, LC.cream, 0, 0, W, H); const n = Math.max(2, Math.round(W / f / 3)), w = W / n; for (let i = 0; i < n; i++) arch(c, LC.terra, i * w + w * 0.18, H * 0.12, w * 0.64, H * 0.88); fill(c, LC.terra, 0, 0, W, H * 0.06); } },
+  'MTO-BR-BLACKSUBWAY': { ends: LC.blk, d(c, W, H, f) { tiles(c, W, H, f * 0.25, f * 0.75, ['#1D1D1E', '#232325', '#18181A'], '#3C3B39', 0, 1); fill(c, LC.brass, 0, H * 0.82, W, f * 0.08); } },
+  'MTO-BR-BLOCKS': { ends: LC.blk, d(c, W, H, f) { const p = [['m', ['#C9643C', '#E08A5A', '#F0D9BF', '#B5532E']], ['s', LC.sage], ['m', ['#2F7A5A', '#3E9070', '#9FC9A9', '#1E5C40']]]; const w = W / 3; p.forEach(([k, v], i) => { if (k === 's') fill(c, v, i * w, 0, w, H); else mosaic(c, i * w, 0, w, H, f / 6, v, i * 7 + 3); }); } },
+  'MTO-BR-CEMENT': { ends: LC.blk, d(c, W, H, f) { fill(c, '#D2CFC8', 0, 0, W, H); const n = Math.max(2, Math.round(W / f / 1.6)), w = W / n; c.strokeStyle = '#A8A49C'; c.lineWidth = 2; for (let i = 0; i < n; i++) { c.strokeRect(i * w + 1, 1, w - 2, H - 2); c.fillStyle = '#5A5853'; for (const yy of [0.12, 0.5, 0.88]) for (const xx of [0.1, 0.9]) { c.beginPath(); c.arc(i * w + w * xx, H * yy, 2.5, 0, 7); c.fill(); } } } },
+  'MTO-BR-CHEVRON': { ends: LC.blk, d(c, W, H, f) { fill(c, '#B8703F', 0, 0, W, H); const s = f * 0.5; c.strokeStyle = '#7E4422'; c.lineWidth = s * 0.28; for (let y = -s; y < H + s; y += s * 0.75) { c.beginPath(); for (let x = 0; x <= W + s; x += s) c.lineTo(x, y + ((x / s) % 2 ? s * 0.4 : 0)); c.stroke(); } } },
+  'MTO-BR-COLOURBLOCK': { ends: LC.blk, d(c, W, H) { fill(c, LC.terra, 0, 0, W * 0.3, H); fill(c, LC.cream, W * 0.3, 0, W * 0.32, H); fill(c, LC.olive, W * 0.62, 0, W * 0.38, H); } },
+  'MTO-BR-DIAG': { ends: LC.blk, d(c, W, H) { fill(c, LC.blk, 0, 0, W, H); woodTri(c, W, H, LC.wood); } },
+  'MTO-BR-DIAGPAINT': { ends: LC.blk, d(c, W, H) { fill(c, LC.blk, 0, 0, W, H); woodTri(c, W, H, LC.cream); } },
+  'MTO-BR-EMERALD': { ends: LC.blk, d(c, W, H, f) { slatsV(c, 0, 0, W, H, f * 0.22, LC.wood, LC.woodD); diamond(c, W * 0.1, H * 0.12, W * 0.8, H * 0.76, f / 5, ['#2E7D55', '#9CCB8A', '#C7DE9F', '#1F5C3E']); fill(c, LC.brass, W * 0.1, H * 0.1, W * 0.8, 3); } },
+  'MTO-BR-GREENTILE': { ends: LC.blk, d(c, W, H, f) { tiles(c, W, H, f * 0.25, f * 0.75, ['#2E6B47', '#357552', '#28603F'], '#E7E2D6', 0, 1); fill(c, LC.brass, 0, H - f * 0.1, W, f * 0.1); } },
+  'MTO-BR-HERRING': { ends: LC.blk, d(c, W, H, f) { herring(c, W, H, f * 0.3, ['#F1EDE4', '#E9E3D8', '#F6F3EC'], '#CFC8BB'); } },
+  'MTO-BR-LOUVER': { ends: LC.cream, d(c, W, H, f) { fill(c, LC.cream, 0, 0, W, H); slatsV(c, W * 0.3, 0, W * 0.32, H, f * 0.2, '#262422', '#111'); } },
+  'MTO-BR-LOUVERMIRROR': { ends: LC.blk, d(c, W, H, f) { fill(c, LC.cream, 0, 0, W, H); for (const [a, b] of [[0.04, 0.28], [0.58, 0.82]]) slatsV(c, W * a, 0, W * (b - a), H, f * 0.2, LC.wood, LC.woodD); } },
+  'MTO-BR-MIRROR': { ends: LC.blk, d(c, W, H, f) { slatsV(c, 0, 0, W, H, f * 0.25, '#2C2B2A', '#1A1918'); fill(c, '#151515', W * 0.42, 0, W * 0.16, H); } },
+  'MTO-BR-MIRRORSTRIP': { ends: LC.char, d(c, W, H, f) { fill(c, LC.char, 0, 0, W, H); for (const a of [0.36, 0.56]) mirror(c, W * a, 0, f * 0.35, H); } },
+  'MTO-BR-PEARL': { ends: LC.blk, d(c, W, H, f) { terr(c, 0, 0, W, H, '#ECE6DB', 9); } },
+  'MTO-BR-PU-STONE': { ends: '#BDB3A3', d(c, W, H, f) { blocks(c, W, H, f, 5) } }, 'MTO-BR-DL-PU': { ends: '#C8C1B4', d(c, W, H, f) { blocks(c, W, H, f, 6) } }, 'MTO-BR-DL-POOL': { ends: '#C8C1B4', d(c, W, H, f) { blocks(c, W, H, f, 7) } },
+  'MTO-BR-SLATPAINT': { ends: LC.char, d(c, W, H, f) { fill(c, LC.char, 0, 0, W, H); slatsV(c, W * 0.42, H * 0.1, W * 0.34, H * 0.8, f * 0.2, LC.wood, LC.woodD); } },
+  'MTO-BR-SLATS': { ends: '#BDB3A3', d(c, W, H, f) { blocks(c, W, H, f, 8); diagSlats(c, W * 0.34, 0, W * 0.3, H, f * 0.22); } },
+  'MTO-BR-SMOKE': { ends: '#E6E0D5', d(c, W, H, f) { terr(c, 0, 0, W, H, '#E6E0D5', 4); mosaic(c, W * 0.12, 0, W * 0.76, H, f / 6, ['#1E1F22', '#3A3C40', '#5A5D62', '#D8D9DB'], 5); } },
+  'MTO-BR-STRIPE': { ends: LC.terra, d(c, W, H, f) { const s = f * 0.5; for (let x = 0, i = 0; x < W; x += s, i++) fill(c, i % 2 ? LC.white : LC.terra, x, 0, s, H); } },
+  'MTO-BR-SUBWAY': { ends: LC.wood, d(c, W, H, f) { tiles(c, W, H, f * 0.75, f * 0.25, ['#F2F0EA', '#ECE9E1', '#F6F4EF'], '#BDB8AE', 1, 0); } },
+  'MTO-BR-TERRAZZO': { ends: LC.blk, d(c, W, H, f) { const n = Math.max(2, Math.round(W / f / 2.6)), w = W / n; terr(c, 0, 0, W, H, '#ECE6DB', 2); for (let i = 0; i <= n; i++) fill(c, LC.blk, Math.min(W - f * 0.35, Math.max(0, i * w - f * 0.17)), 0, f * 0.35, H); } },
+  'MTO-BR-TWOTONE': { ends: LC.cream, d(c, W, H) { fill(c, LC.terra, 0, 0, W * 0.26, H); fill(c, LC.sage, W * 0.26, 0, W * 0.06, H); fill(c, LC.cream, W * 0.32, 0, W * 0.68, H); } },
+  'MTO-BR-ONYXBOX': { ends: LC.blk, d(c, W, H, f) { slatsV(c, 0, 0, W, H, f * 0.18, '#232220', '#111'); const g = c.createLinearGradient(0, 0, W * 0.25, H); g.addColorStop(0, '#F7E3B5'); g.addColorStop(1, '#E7B970'); c.fillStyle = g; c.fillRect(0, 0, W * 0.25, H); } },
+};
+function fill(c, col, x, y, w, h) { c.fillStyle = col; c.fillRect(x, y, w, h); }
+function arch(c, col, x, y, w, h) { const b = y + h, t = y + w / 2; c.fillStyle = col; c.beginPath(); c.moveTo(x, b); c.lineTo(x, t); c.arc(x + w / 2, t, w / 2, Math.PI, 0); c.lineTo(x + w, b); c.closePath(); c.fill(); }   // round top, standing on the floor
+function tiles(c, W, H, tw, th, pal, jc, horiz, stagger) { const r = rnd(5); fill(c, jc, 0, 0, W, H); for (let y = 0, j = 0; y < H; y += th, j++) for (let x = (stagger && !horiz ? 0 : (j % 2 ? -tw / 2 : 0)); x < W; x += tw) { c.fillStyle = pal[Math.floor(r() * pal.length)]; const oy = stagger && !horiz && (Math.round(x / tw) % 2) ? th / 2 : 0; c.fillRect(x + 1.5, y + 1.5 - oy, tw - 3, th - 3); if (oy) c.fillRect(x + 1.5, y + th - oy + 1.5, tw - 3, th - 3); } }
+function mosaic(c, x0, y0, w, h, s, pal, seed) { const r = rnd(seed || 3); fill(c, '#D9D4CA', x0, y0, w, h); for (let y = y0; y < y0 + h; y += s) for (let x = x0; x < x0 + w; x += s) { c.fillStyle = pal[Math.floor(r() * pal.length)]; c.fillRect(x + 1, y + 1, Math.min(s, x0 + w - x) - 2, Math.min(s, y0 + h - y) - 2); } }
+function diamond(c, x0, y0, w, h, s, pal) { mosaic(c, x0, y0, w, h, s / 2, [pal[0], pal[3]], 4); c.save(); c.beginPath(); c.rect(x0, y0, w, h); c.clip(); for (let y = y0 - s; y < y0 + h + s; y += s * 1.4) for (let x = x0 - s; x < x0 + w + s; x += s * 1.4) { c.fillStyle = pal[1]; c.beginPath(); c.moveTo(x, y - s * 0.6); c.lineTo(x + s * 0.6, y); c.lineTo(x, y + s * 0.6); c.lineTo(x - s * 0.6, y); c.fill(); c.fillStyle = pal[2]; c.fillRect(x - s * 0.15, y - s * 0.15, s * 0.3, s * 0.3); } c.restore(); }
+function slatsV(c, x0, y0, w, h, s, a, b) { fill(c, b, x0, y0, w, h); for (let x = x0 + s * 0.12; x < x0 + w - s * 0.3; x += s) fill(c, a, x, y0, s * 0.72, h); }
+function diagSlats(c, x0, y0, w, h, s) { fill(c, '#2A2420', x0, y0, w, h); c.save(); c.beginPath(); c.rect(x0, y0, w, h); c.clip(); c.strokeStyle = LC.wood; c.lineWidth = s * 0.6; for (let x = x0 - h; x < x0 + w + h; x += s) { c.beginPath(); c.moveTo(x, y0 + h); c.lineTo(x + h, y0); c.stroke(); } c.restore(); }
+function woodTri(c, W, H, col) { c.fillStyle = col; c.beginPath(); c.moveTo(W * 0.35, H); c.lineTo(W, 0); c.lineTo(W, H); c.closePath(); c.fill(); if (col === LC.wood) { c.strokeStyle = 'rgba(70,40,20,.35)'; c.lineWidth = 2; for (let x = W * 0.4; x < W; x += 9) { c.beginPath(); c.moveTo(x, H); c.lineTo(x, H - (x - W * 0.35) / (W * 0.65) * H); c.stroke(); } } }
+function herring(c, W, H, s, pal, jc) { const r = rnd(8); fill(c, jc, 0, 0, W, H); for (let y = -s * 2; y < H + s * 2; y += s) for (let x = -s * 2, k = 0; x < W + s * 2; x += s, k++) { c.save(); c.translate(x, y + (k % 2) * s / 2); c.rotate(k % 2 ? Math.PI / 4 : -Math.PI / 4); c.fillStyle = pal[Math.floor(r() * pal.length)]; c.fillRect(-s * 0.7, -s * 0.17, s * 1.4 - 2, s * 0.34 - 2); c.restore(); } }
+function mirror(c, x, y, w, h) { const g = c.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, '#9EA5AB'); g.addColorStop(0.5, '#E8ECEF'); g.addColorStop(1, '#8E959B'); c.fillStyle = g; c.fillRect(x, y, w, h); }
+function terr(c, x0, y0, w, h, bg, seed) { const r = rnd(seed); fill(c, bg, x0, y0, w, h); for (let i = 0; i < w * h / 90; i++) { c.fillStyle = ['#B8AFA2', '#7E766B', '#C9A37A', '#5E5A54', '#9A8F80', '#3E3B37'][Math.floor(r() * 6)]; c.beginPath(); c.ellipse(x0 + r() * w, y0 + r() * h, 1.5 + r() * 4.5, 1.2 + r() * 3, r() * 3, 0, 7); c.fill(); } }
+function blocks(c, W, H, f, seed) { const r = rnd(seed); fill(c, '#9F978A', 0, 0, W, H); const bh = H / 3; for (let y = 0, j = 0; y < H; y += bh, j++) for (let x = j % 2 ? -f * 0.9 : 0; x < W; x += f * 1.8) { const t = 190 + r() * 30 | 0; c.fillStyle = `rgb(${t},${t - 6},${t - 16})`; c.fillRect(x + 2, y + 2, f * 1.8 - 4, bh - 4); for (let i = 0; i < 40; i++) { c.fillStyle = `rgba(110,100,85,${r() * 0.18})`; c.fillRect(x + r() * f * 1.8, y + r() * bh, 2 + r() * 6, 1 + r() * 3); } } }
+function lookMat(sku, L, H) { const lk = LOOKS[sku]; if (!lk) return null; const k = 'lk_' + sku + '_' + L.toFixed(2) + '_' + H.toFixed(2); if (M[k]) return M[k];
+  const f = Math.max(24, Math.min(64, Math.floor(2048 / L))), cv = document.createElement('canvas'); cv.width = Math.max(64, Math.round(L * f)); cv.height = Math.max(32, Math.round(H * f));
+  const c = cv.getContext('2d'); lk.d(c, cv.width, cv.height, f);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return (M[k] = new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 })); }
+const lookEnds = sku => LOOKS[sku] ? mt('le_' + sku, { color: LOOKS[sku].ends, roughness: 0.7 }) : null;
+
 // one straight run of counter, `L` long, centred on x = 0, customer side +z. spec = the picks.
 function run(g, L, D, sp, ends) {
-  const H = sp.ledge ? 3 : 3.4, fm = frontMat(sp.front), tm = topMat(sp.top), lm = topMat(sp.ledgeTop || sp.top), body = mt('body', { color: 0x3A3836, roughness: 0.8 });
+  const H = sp.ledge ? 3 : 3.4, lkm = sp.look && lookMat(sp.look, L, H - 0.47), fm = lkm || frontMat(sp.front), tm = topMat(sp.top), lm = topMat(sp.ledgeTop || sp.top), body = mt('body', { color: 0x3A3836, roughness: 0.8 });
   bx(g, L - 0.3, 0.35, D - 0.4, 0, 0.175, -0.05, BLK());                                   // toe kick, set back
   const f = bx(g, L, H - 0.35 - 0.12, 0.12, 0, 0.35 + (H - 0.47) / 2, D / 2 - 0.06, fm);      // the front face
-  if (fm.map) { fm.map.repeat.set(L / 2, (H - 0.47) / 2); }
+  if (fm.map && !lkm) { fm.map.repeat.set(L / 2, (H - 0.47) / 2); }
   if (ends.hollow) bx(g, L - 0.01, 0.06, D - 0.25, 0, 0.38, -0.06, body);                         // 429: open storage — the carcass is hollow (bottom board only; shelves + dividers come from barModel)
   else bx(g, L - 0.01, H - 0.47, D - 0.25, 0, 0.35 + (H - 0.47) / 2, -0.06, body);                      // the carcass
   // finished ends just outside the body (they used to share faces with the front + carcass — flickered)
   // their texture repeats by the end's own size (the front's repeat squeezed it into dense dark stripes that shimmered)
-  let em = fm; if (fm.map) { em = M['e_' + fm.uuid] || (M['e_' + fm.uuid] = fm.clone()); em.map = T['e_' + fm.uuid] || (T['e_' + fm.uuid] = fm.map.clone()); em.map.needsUpdate = true; em.map.repeat.set(D / 2, (H - 0.47) / 2); }
+  let em = fm; if (lkm) em = lookEnds(sp.look); else if (fm.map) { em = M['e_' + fm.uuid] || (M['e_' + fm.uuid] = fm.clone()); em.map = T['e_' + fm.uuid] || (T['e_' + fm.uuid] = fm.map.clone()); em.map.needsUpdate = true; em.map.repeat.set(D / 2, (H - 0.47) / 2); }
   if (sp.ledge && /onyx/i.test(sp.ledgeTop || '')) em = tm;   // 430 (owner): onyx only on the serving top + the customer's front face — ends are granite like the counter
   if (ends.l) bx(g, 0.12, H - 0.47, D, -L / 2 - 0.062, 0.35 + (H - 0.47) / 2, 0, em);
   if (ends.r) bx(g, 0.12, H - 0.47, D, L / 2 + 0.062, 0.35 + (H - 0.47) / 2, 0, em);
@@ -83,7 +131,7 @@ function run(g, L, D, sp, ends) {
       bx(g, 0.02, 0.21, dz, -W / 2 + 0.01, H + 0.545, zc, st); bx(g, 0.02, 0.21, dz, W / 2 - 0.01, H + 0.545, zc, st);
       // 435 (owner 24 Dec): no LED profile under the ledge — the onyx front has its own light; plain black underside
     } else {
-      bx(g, L, 0.55, 0.3, 0, H + 0.27, D / 2 - 0.15, fm);
+      bx(g, L, 0.55, 0.3, 0, H + 0.27, D / 2 - 0.15, lkm ? lookEnds(sp.look) : fm);
       bx(g, L + 0.1, 0.1, 1, 0, H + 0.6, D / 2 + 0.125, lm)   /* 436: 12″ */;
     }
   }
@@ -154,7 +202,7 @@ export function barSpec(sku, m, o) {
   const pick = re => gp[gname(re)] || first(re);
   const st = pick(/storage/i);
   return {
-    L: Math.max(3, +o.l || +(m.min_size) || 6), D: 2, front: frontKind(mat.name), top: pick(/^top$/i), ledgeTop: pick(/serving ledge/i),
+    L: Math.max(3, +o.l || +(m.min_size) || 6), D: 2, front: frontKind(mat.name), look: LOOKS[sku] && mat === mats[0] ? sku : null, top: pick(/^top$/i), ledgeTop: pick(/serving ledge/i),
     ledge: (m.groups || []).some(x => /serving ledge/i.test(x.name)), lshape: /-L$/.test(sku || ''),
     sinks: count(pick(/sink/i)), grills: count(pick(/grill|burner/i)), fridges: count(pick(/fridge|cooler/i)), stools: count(pick(/stool/i)),
     storage: /hdhmr/i.test(st) ? 'hdhmr' : /hpl/i.test(st) ? 'hpl' : /steel|ss\b/i.test(st) ? 'steel' : 'open',
