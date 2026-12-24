@@ -118,7 +118,7 @@ function render(){
 </main>
 <aside><div class="card"><h3 style="font-size:16px">Your project</h3><p class="sb" style="margin:2px 0 8px">${esc(B.plan)}${B.theme?' · '+esc(B.theme.replace(/^\w/,c=>c.toUpperCase())):''}</p>
  <div class="row"><span>Proposal total</span><span>${inr(B.total)}</span></div><div id="dcR"></div>
- <div class="row tt"><span>Project total</span><span id="sN"></span></div><div style="font-size:11.5px;color:var(--mut)">+ GST as applicable</div>
+ <div class="row tt"><span>Project total</span><span id="sN"></span></div><div style="font-size:11.5px;color:var(--mut)">${B.gst&&!lw?'GST 18% is in this total':'+ GST as applicable'}</div>
  <div class="row bk"><span>Pay now</span><span id="sA"></span></div>
  <div class="tr">${B.adv?'<div>✓ <span><b>Everything</b> as in your proposal</span></div><div>✓ <span><b>Size check at your site</b> before we make it</span></div>':'<div>✓ <span><b>Site visit &amp; measurements</b> right after you book</span></div><div>✓ <span><b>Drawings for your approval</b> — nothing is made before you sign off</span></div>'}${lw?'<div>✓ <span><b>Daily progress on LifeWall Flow</b> — your login comes by email</span></div>':''}</div>
 </div></aside></div>`;

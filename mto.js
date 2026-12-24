@@ -17,7 +17,7 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
   // 206: Made to Order orders under ₹75,000 (all designs + their delivery / installation) are paid in full when ordered — the limit is company_settings.mto_full_below
   var FULLB = 75000;
   (function () { try { var S0 = window.OUTRR_SUPA || {}; if (!S0.url) return; fetch(S0.url + '/rest/v1/rpc/company_public', { method: 'POST', headers: { apikey: S0.anon, 'Content-Type': 'application/json' }, body: '{}' })
-    .then(function (r) { return r.json(); }).then(function (j) { if (j && j.mto_full_below != null && isFinite(+j.mto_full_below)) FULLB = +j.mto_full_below; if (j && j.gmaps_key) window.OUTRR_GMK = j.gmaps_key; /* 249 */ }).catch(function () {}); } catch (e) {} })();
+    .then(function (r) { return r.json(); }).then(function (j) { if (j && j.mto_full_below != null && isFinite(+j.mto_full_below)) FULLB = +j.mto_full_below; if (j && j.mto_gst_from && !GSTP) { GSTF = Date.parse(j.mto_gst_from) || 0; try { if (S && S.id) paint(); } catch (e) {} } if (j && j.gmaps_key) window.OUTRR_GMK = j.gmaps_key; /* 249 */ }).catch(function () {}); } catch (e) {} })();
   // 249: 🛰 See my roof from above (roofmap.js, loaded on first use)
   function roofMap(o) { if (!window.OUTRR_GMK) return; if (window.outrrRoofMap) return window.outrrRoofMap(o); var sc = document.createElement('script'); sc.src = '/roofmap.js?v=1'; sc.onload = function () { window.outrrRoofMap && window.outrrRoofMap(o); }; document.head.appendChild(sc); }
   window.outrrRoofMapOpen = roofMap;
@@ -2955,10 +2955,21 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
     call('mto_quote', { p_product: x.pid, p_opts: rqOpts(o) }).then(function (r) { RQ[key] = r || false; }, function () { RQ[key] = false; })
       .then(function () { try { if (S && S.id === id) paint(); mRepaint(id); } catch (e) {} });
   }
-  function priceR(id, m, o, pct) {   /* 434: our team's item changes + the advance rule sit on top of the design's price */
+  /* 446 (owner, 24 Dec): outrr's own designs (MTO-*) are priced without GST, 18% is its own row on top. Starts at company_settings.mto_gst_from (the database starts at the same moment). */
+  var GSTF = /[?&]gst=1\b/.test(location.search) ? 1 : 0, GSTP = GSTF === 1;   // ?gst=1 = a look before it starts (no payment)
+  function gstX(id) { var x = PRODS[id]; return !!(GSTF && Date.now() >= GSTF && x && x.cz && /^MTO-/.test(id)); }
+  function gT(id) { return gstX(id || (S && S.id)) ? '+ 18% GST' : 'incl. GST'; }
+  function nt(q) { return q && q.gx ? q.gx.net : q.total; }
+  function LWB() { return S && gstX(S.id) ? 1180000 : 1000000; }   // the ₹10 lakh line is without GST
+  function gAdd(v) { return Math.round((+v || 0) * 0.18); }
+  function priceR(id, m, o, pct) { var q = priceR1(id, m, o, pct); if (!q || !q.ok || !gstX(id)) return q;
+    q = Object.assign({}, q); var n = Math.round(q.total), g = gAdd(n), pn = Math.round((+q.pay_now || 0) * 1.18); q.gx = { net: n, pct: 18, amt: g }; q.total = n + g; q.pay_now = Math.min(pn, q.total); q.before_dispatch = q.total - q.pay_now;
+    if (S && o === S.o && S.id === id && dzOn() && dzNew(q.total)) { q.pay_now = dzAdv(q.total); q.before_dispatch = q.total - q.pay_now; } return q; }
+  function gstRow(q, cls) { return q && q.gx ? '<div class="' + (cls || 'rw') + '"><span>GST 18%</span><span>' + rs(q.gx.amt) + '</span></div>' : ''; }
+  function priceR1(id, m, o, pct) {   /* 434: our team's item changes + the advance rule sit on top of the design's price */
     var q = priceR0(id, m, o, pct); if (!q || !q.ok || !S || o !== S.o || S.id !== id || !dzOn()) return q;
     q = Object.assign({}, q); var B = S.bq; if (B && B.dx) { if (B.ck && B.ck !== dzKey()) dzReset(); else { q.addons = arr(q.addons).concat([{ name: 'Changes in items', amount: Math.round(B.dx) }]); q.total += Math.round(B.dx); } }
-    if (q.total < 1000000) { q.pay_now = dzAdv(q.total); q.before_dispatch = q.total - q.pay_now; } return q; }
+    if (q.total < LWB()) { q.pay_now = dzAdv(q.total); q.before_dispatch = q.total - q.pay_now; } return q; }
   /* 434 (owner, 24 Dec): designs with a BOQ recipe (bars now, never cabins) — items + finishes final before the money. S.bq = {fin, slot, ed, add, ok, dx, lines, ck} goes with the design as cfg._bq */
   var DZK = {}, DZM = null, DZV = '/boq.js?v=12';
   function dzCol(id) { return !!PRODS[id] && PRODS[id].col === 'bar-counters' && (PRODS[id].cz || {}).unit !== 'cabin'; }
@@ -2971,7 +2982,7 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
   function dzKey() { return JSON.stringify([S.o.material, S.o.groups, arr(S.o.addons), num(S.o.l)]); }
   function dzReset() { var f = S.bq && S.bq.fin; S.bq = f ? { fin: f } : null; if (window.toast) toast('The design changed, so the item changes were taken off'); }
   function dzAdv(t) { t = Math.round(+t || 0); return fullPay(t) ? t : Math.ceil(t * 0.5); }
-  function dzNew(t) { return (dzOn() || adOn()) && t < 1000000; }
+  function dzNew(t) { return (dzOn() || adOn()) && t < LWB(); }
   function adOn() { return !!(S && noAp(S.id) && !dzCol(S.id) && !S.lkChild && S.fromPlan == null && !S.host); }   /* 443 (owner, 24 Dec): every design whose drawing is final here pays by the ₹75,000 rule (not pergolas / cabins) — recipe or not */
   function dzPick(t) { var v = t.getAttribute('data-bf'); if (!v || !dzOn()) return false; var i = v.lastIndexOf(':'), k = v.slice(0, i); S.bq = Object.assign({}, S.bq || {}); S.bq.fin = Object.assign({}, S.bq.fin || {}); S.bq.fin[k] = { c: v.slice(i + 1) }; try { czSave(); } catch (e) {} return true; }
   function dzMore() { var out = []; arr(PRODS[S.id].cz.groups).forEach(function (g) { if (/^(top|serving ledge top|back storage|sink)$/i.test(g.name)) return; var v = String((S.o.groups || {})[g.name] || (arr(g.options)[0] || {}).name || '').replace(/ \(as shown\)$/, ''); if (v && !/^(no |none|open )/i.test(v)) out.push([v, g.name]); }); return out; }
@@ -3031,7 +3042,7 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
     if (m.unit === 'cabin') {   // 156
       el.innerHTML = q.addons.filter(function (a) { return a.name !== 'Layout'; }).map(function (a) { return a.amount ? '<div class="rw"><span>' + esc(a.name) + '</span><span>' + rs(a.amount) + '</span></div>' : '<div class="rw" style="font-size:12.5px"><span>' + esc(a.name) + '</span><span></span></div>'; }).join('') +
         (q.install && (q.install.available || q.install.pending) ? instRows(q, 'rw') : '<div class="rw"><span>Installation + transport</span><span>' + (/^\d{6}$/.test(o.pin) ? 'Not available' : 'Enter your pincode') + '</span></div>') +
-        '<div class="rw tt"><span>Total</span><span>' + rs(q.total) + '</span></div>' +
+        gstRow(q) + '<div class="rw tt"><span>Total' + (q.gx ? ' with GST' : '') + '</span><span>' + rs(q.total) + '</span></div>' +
         (fullPay(q.total) ? '<div class="mto-pay"><div>Pay now (in full)<b>' + rs(q.total) + '</b></div><div>Later<b>Nothing</b></div></div><p class="mto-note" style="margin:4px 0 0;font-size:12px;color:#7A7268">Made to Order ' + fullTxt() + ' is paid in full when you order.</p>' : '<div class="mto-pay"><div>Pay now (' + PCT + '%)<b>' + rs(q.pay_now) + '</b></div><div>Later (dispatch + delivery)<b>' + rs(q.before_dispatch) + '</b></div></div>') +
         (S.prop ? '' : '<button class="mto-go" type="button" data-act="order"' + (closed || !q.install || !q.install.available ? ' disabled' : '') + '>' + (closed ? 'Orders open soon' : !(q.install && q.install.available) ? 'Enter your pincode' : 'Order now · pay ' + rs(q.pay_now)) + '</button>' + addBtn(closed || !q.install || !q.install.available));
       if (S.prop) propCta(q);
@@ -3042,7 +3053,7 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
       q.addons.map(function (a) { return '<div class="rw"><span>' + esc(a.name) + '</span><span>' + (a.amount ? rs(a.amount) : 'Included') + '</span></div>'; }).join('') +
       (ins || (q.install && q.install.pending) ? instRows(q, 'rw') : '') +
       '<div class="rw"><span>Delivery' + dlvNote(q) + '</span><span>' + dlvTxt(q) + '</span></div>' +
-      '<div class="rw tt"><span>Total</span><span>' + rs(q.total) + '</span></div>' +
+      gstRow(q) + '<div class="rw tt"><span>Total' + (q.gx ? ' with GST' : '') + '</span><span>' + rs(q.total) + '</span></div>' +
       (fullPay(q.total) ? '<div class="mto-pay"><div>Pay now (in full)<b>' + rs(q.total) + '</b></div><div>Later<b>Nothing</b></div></div><p class="mto-note" style="margin:4px 0 0;font-size:12px;color:#7A7268">Made to Order ' + fullTxt() + ' is paid in full when you order.</p>' : '<div class="mto-pay"><div>Pay now (' + PCT + '%)<b>' + rs(q.pay_now) + '</b></div><div>Before dispatch' + (ins ? ' (rest + installation)' : '') + '<b>' + rs(q.before_dispatch) + '</b></div></div>') +
       (o.install && q.install && !q.install.available && /^\d{6}$/.test(o.pin) ? '<p class="mto-err" style="margin:10px 0 0">Installation isn’t available at ' + esc(o.pin) + ' yet: untick it to order without.</p>' : '') +
       (S.prop ? '' : '<button class="mto-go" type="button" data-act="order"' + (needOk || closed || needPin || (o.install && q.install && !q.install.available) ? ' disabled' : '') + '>' + (closed ? 'Orders open soon' : needPin ? 'Enter your pincode' : needOk ? 'Confirm your size above' : 'Order now · pay ' + rs(q.pay_now)) + '</button>' + addBtn(needOk || closed || needPin || (o.install && q.install && !q.install.available)) +
@@ -3525,7 +3536,7 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
       .then(function () { try { if (isOn('checkout')) { siteDraw(); mCoPaint(); } else if (isOn('cart')) renderCart(); } catch (e) {} }); }
     if (r === null || r === undefined) { if (call) s.pend = true; return; }
     if (!r || !r.ok || !r.share) return;
-    L.forEach(function (l, i) { var sh = r.share[String(i)]; if (sh == null) return; var q = l.q, d = (+sh || 0) - (+q.delivery_fee || 0);
+    L.forEach(function (l, i) { var sh = r.share[String(i)]; if (sh == null) return; var q = l.q, d = (+sh || 0) - (+q.delivery_fee || 0), d0 = d; if (q.gx) { d = Math.round((+sh || 0) * 1.18) - Math.round((+q.delivery_fee || 0) * 1.18); q.gx.net += d0; q.gx.amt += d - d0; }
       q.delivery = Object.assign({}, q.delivery, { fee: +sh, shared: r.trips }); q.delivery_fee = +sh; q.total += d; q.before_dispatch += d; s.total += d; s.later += d; });
   }
   function short(n) { return String(n || '').replace(/ — .*$/, ''); }
@@ -3537,7 +3548,7 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
     var x = l.x, q = l.q, o = l.c.o;
     return '<div class="cline mline"><div class="im"><img src="' + esc(IMGS[x.img] || '') + '" alt=""></div><div class="inf"><div class="nm">' + esc(x.n) + ' <span class="mto-badge" style="font-size:9px;padding:3px 7px">Made to Order</span></div>' +
       '<div class="vlab">' + esc(specOf(x, o)) + '</div><div class="vlab">' + (o.drawing ? 'Drawing to approve before production' : 'Made to the size you confirmed') + (o.install || (x.cz.install && x.cz.install.required) ? ' · with installation' : '') + '</div>' +
-      '<div class="pr">' + (q.ok ? rs(q.total) : '<span class="mto-err">' + esc(q.error) + '</span>') + '</div>' + (q.ok ? '<div class="vlab">' + (l.full ? 'Paid in full now (Made to Order ' + fullTxt() + ')' : l.maybe ? 'Enter your pincode to see what you pay now (Made to Order ' + fullTxt() + ' with delivery is paid in full)' : 'Pay ' + rs(q.pay_now) + ' now · ' + rs(q.before_dispatch) + ' before dispatch') + '</div>' : '') +
+      '<div class="pr">' + (q.ok ? rs(q.total) + (q.gx ? ' <small style="font-weight:400;font-size:11.5px">incl. 18% GST</small>' : '') : '<span class="mto-err">' + esc(q.error) + '</span>') + '</div>' + (q.ok ? '<div class="vlab">' + (l.full ? 'Paid in full now (Made to Order ' + fullTxt() + ')' : l.maybe ? 'Enter your pincode to see what you pay now (Made to Order ' + fullTxt() + ' with delivery is paid in full)' : 'Pay ' + rs(q.pay_now) + ' now · ' + rs(q.before_dispatch) + ' before dispatch') + '</div>' : '') +
       '<div class="row2"><span class="rm" onclick="mtoCartEdit(\'' + l.c.k + '\')">Edit design</span><span class="rm" onclick="mtoCartRm(\'' + l.c.k + '\')">Remove</span></div></div></div>';
   }
   function payLine(rts, s) {
@@ -3558,7 +3569,7 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
     var L = mLive(); if (!L.length) return { product: 0, combo: 0, set: 0 };
     var cols = CART.filter(function (c) { return !c.mto && PRODS[c.id]; }).map(function (c) { return PRODS[c.id].col; }), s = mSum(), p = 0, cb = 0;
     var st = {}, sd = 0;
-    s.lines.forEach(function (l) { if (!l.q.ok) return; var g = +l.q.product || 0; p += g; if (window.comboOk && comboOk(cols, l.x.col)) cb += Math.round(g * (+(window.OFFER || {}).combo || 0) / 100);
+    s.lines.forEach(function (l) { if (!l.q.ok) return; var g = Math.round((+l.q.product || 0) * (l.q.gx ? 1.18 : 1)); p += g; if (window.comboOk && comboOk(cols, l.x.col)) cb += Math.round(g * (+(window.OFFER || {}).combo || 0) / 100);
       var f = fnSet(l.c.id); if (f) { var e = st[f.k] || (st[f.k] = { s: 0, t: false, g: 0 }); e.s += f.s * (num(l.o.pcs) || 1); e.t = e.t || f.t; e.g += g; } });
     Object.keys(st).forEach(function (k) { var e = st[k]; if (e.s >= setSeats() && e.t) sd += Math.round(e.g * setPct() / 100); });   // 382: a full furniture set
     return { product: p, combo: cb, set: sd, sets: st };
@@ -3627,7 +3638,7 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
       if (!q.ok) return R(esc(short(l.x.n)), '<span class="mto-err">' + esc(q.error) + '</span>');
       var h = R(esc(short(l.x.n)) + (s.n > 1 ? ' (' + esc(specOf(l.x, l.c.o).split(' · ')[0]) + ')' : ' (design)'), rs(q.product)) + (q.delivery ? R('· Delivery' + dlvNote(q), dlvTxt(q)) : '');
       if (o.install || o.lift) h += q.install && (q.install.available || q.install.pending || q.install.parts) ? instRows(q, 'r') : R(o.install ? '· Installation' : '· Lifting', /^\d{6}$/.test(o.pin) ? 'Not available here' : 'Enter pincode');
-      return h; }).join('');
+      return h + (q.gx ? R('· GST 18%', rs(q.gx.amt)) : ''); }).join('');
     var tot = document.getElementById('coTot'); if (tot) tot.textContent = s.ok || s.total ? rs(t.total) : '—';
     if (window.offPaint) offPaint(t);   // 214
     var sp = document.getElementById('coSplit'); if (sp) sp.innerHTML = window.coSplitHTML(t);
@@ -3646,7 +3657,7 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
   };
 
   // 185: checkout — site details for installation / lifting, asked once for every design. Mandatory ones come pre-ticked.
-  var FLOORS = ['Ground'].concat(Array.from({ length: 30 }, function (_, i) { return 'Floor ' + (i + 1); }));
+  var FLOORS = ['Ground'].concat(Array.from({ length: 50 }, function (_, i) { return 'Floor ' + (i + 1); }));
   function siteBox(anchor) {
     if (!anchor) return;
     if (!document.getElementById('mtoSiteCss')) { var st = document.createElement('style'); st.id = 'mtoSiteCss';
@@ -4332,7 +4343,7 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
     if (!DS_SOLO && S.fromPlan != null && (k === 'extras' || k === 'around')) return sv;
     if (DS_SOLO && k !== 'around') {   /* 388: from the plan too — Back | Save & view in plan | Next */   // 297: price line + Back | Next, like the planner
       var dq = p3Q(k), last = k === PG_ORD[PG_ORD.length - 1] && dq.i >= dq.n - 1, first = k === 'size' && dq.i === 0, pr = '';
-      if (mtoOk()) { var pz = null; try { pz = priceR(S.id, PRODS[S.id].cz, S.o, PCT); } catch (e) {} if (pz && pz.ok) { var lt = lookTot(); pr = '<div class="ds-fpr"><span>' + (lt ? 'Design + look' : 'Your price so far') + '</span><b>' + rs(pz.total + lt) + '</b><small>' + (lt ? 'design ' + rs(pz.total) + ' · look ' + rs(lt) + ' · ' : '') + 'incl. GST' + (pz.install && pz.install.amount ? ' + installation' : '') + '</small></div>'; } } else pr = '<div class="ds-fpr"><button type="button" class="ds-lock" data-p3="unlock">🔒 Sign in to see your price</button></div>';   // 390
+      if (mtoOk()) { var pz = null; try { pz = priceR(S.id, PRODS[S.id].cz, S.o, PCT); } catch (e) {} if (pz && pz.ok) { var lt = lookTot(); pr = '<div class="ds-fpr"><span>' + (lt ? 'Design + look' : 'Your price so far') + '</span><b>' + rs((lt ? pz.total : nt(pz)) + lt) + '</b><small>' + (lt ? 'design ' + rs(pz.total) + ' · look ' + rs(lt) + ' · incl. GST' : gT()) + (pz.install && pz.install.amount ? ' + installation' : '') + '</small></div>'; } } else pr = '<div class="ds-fpr"><button type="button" class="ds-lock" data-p3="unlock">🔒 Sign in to see your price</button></div>';   // 390
       var toCtl = !last && dq.i >= dq.n - 1, nxT = toCtl ? { look: 'Look', extras: 'Extras', ctl: 'Complete the look' }[PG_ORD[PG_ORD.indexOf(k) + 1]] || '' : '';   /* 392: Next says where it goes */
       if (S.fromPlan != null) return pr + '<div class="ds-ft">' + (first ? '' : '<button type="button" class="ds-bk" data-p3="back">Back</button>') + (last ? '<button type="button" data-p3="toplan">✓ Done — back to my plan</button>' : '<button type="button" data-p3="next">' + (nxT ? 'Next: ' + nxT + ' →' : 'Next →') + '</button>') + '</div>';
       return pr + '<div class="ds-ft">' + (first ? '' : '<button type="button" class="ds-bk" data-p3="back">Back</button>') + (last ? '<button type="button" data-p3="done">' + (lookArr().length ? 'See my proposal →' : 'Skip & see my proposal →') + '</button>' : '<button type="button" data-p3="next">' + (nxT ? 'Next: ' + nxT + ' →' : 'Next →') + '</button>') + '</div>'; }
@@ -4475,7 +4486,7 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
   function lookAmt(e) {   // what one line of the look costs (incl. GST): ready-made = price × how many; Made to Order = its own price at the size set × how many
     var x = PRODS[e.id], n = Math.max(1, +e.n || 1); if (!x || (!x.cz && lookSoon(x))) return null;   // a Made to Order piece is priced at its size even before its orders open (like the designer)
     if (!x.cz) return num(x.p) > 0 ? Math.round(num(x.p) * n) : null;
-    if (!e.o || !mtoOk()) return null; var q = null; try { q = price(x.cz, JSON.parse(JSON.stringify(e.o)), PCT); } catch (er) {} return q && q.ok ? Math.round(q.total * n) : null;
+    if (!e.o || !mtoOk()) return null; var q = null; try { q = price(x.cz, JSON.parse(JSON.stringify(e.o)), PCT); } catch (er) {} return q && q.ok ? Math.round(q.total * n * (gstX(e.id) ? 1.18 : 1)) : null;
   }
   function lookTxt(e) { var x = PRODS[e.id], m = x.cz;
     if (m) return [e.o ? sizeTxt(m, e.o).replace(/\d+\.\d+/g, function (v) { return fiS(+v); }) : 'Not customised yet', e.o && e.o.colour, e.n > 1 ? e.n + ' pieces' : ''].filter(Boolean).join(' · ');
@@ -5370,7 +5381,7 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
     if (!DS_SOLO) h += '<div class="ts-qh"><span>' + (c.i + 1) + ' of ' + c.n + '</span><i>' + L.map(function (z, i) { return '<b class="' + (i === c.i ? 'on' : i < c.i ? 'dn' : '') + '"></b>'; }).join('') + '</i></div>';
     else if (c.n > 1) h += '<div class="pg3-note" style="margin:0;font-size:11.5px;color:#8a857c">Question ' + (c.i + 1) + ' of ' + c.n + '</div>';
     h += '<h4 class="pg3-sh">' + esc(cur[0]) + '</h4>' + (cur[1] ? '<p class="pg3-note" style="margin-top:0">' + cur[1] + '</p>' : '') + cur[2];
-    if (ok && !DS_SOLO) { var pq = null; try { pq = priceR(S.id, m, o, PCT); } catch (e) {} if (pq && pq.ok) h += '<div class="pg3-pr">Your price so far <b>' + rs(pq.total) + '</b><small>incl. GST' + (pq.install && pq.install.amount ? ' and installation' : '') + ' · delivery as per pincode</small></div>'; }
+    if (ok && !DS_SOLO) { var pq = null; try { pq = priceR(S.id, m, o, PCT); } catch (e) {} if (pq && pq.ok) h += '<div class="pg3-pr">Your price so far <b>' + rs(nt(pq)) + '</b><small>' + gT() + (pq.install && pq.install.amount ? ' and installation' : '') + ' · delivery as per pincode</small></div>'; }
     h += (k === 'size' && c.i === 0 || DS_SOLO ? '' : '<button type="button" class="pg3-bk" data-p3="back">← Back</button>');
     if (!DS_SOLO) return h;
     var q0 = pgOpts(), ad = arr(o.addons).length, SUM = { size: q0.l + ' × ' + q0.w + ' ft · ' + q0.height + (q0.layout ? ' · ' + String(q0.layout).split(' (')[0] : ''),
@@ -5529,7 +5540,7 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
   function pgPdpInfo(x, m) {   // under the Customise button on the product page: the base rate and what happens next
     propCss();
     var mats = arr(m.materials).filter(function (y) { return y.name && +y.rate; }), lo = mats.length ? Math.min.apply(null, mats.map(function (y) { return +y.rate; })) : 0;
-    return (lo ? '<div class="pg-rate"><span>Starts at</span><b>' + rs(lo) + ' <small>/ sq ft</small></b><em>incl. GST · ' + esc(mats.filter(function (y) { return +y.rate === lo; })[0].name) + ', open roof</em></div>' : '') +
+    return (lo ? '<div class="pg-rate"><span>Starts at</span><b>' + rs(lo) + ' <small>/ sq ft</small></b><em>' + gT() + ' · ' + esc(mats.filter(function (y) { return +y.rate === lo; })[0].name) + ', open roof</em></div>' : '') +
       '<ol class="pg-next"><li><b>Customise in 3D</b> — size, finish, colour, roof, height, layout and add-ons</li><li><b>Get your proposal</b> — price, plan &amp; elevation drawings, specifications</li><li><b>Add to cart</b> — pay ' + PCT + '% now, the rest before dispatch</li></ol>' +
       (S.prop0 ? '<button type="button" class="pg-again" onclick="mtoProposal(true)">See your proposal →</button>' : '');
   }
@@ -5605,8 +5616,8 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
   /* 574 (owner): once a design's proposal is sent its rates stay as they were for its validity (design_rates = rate_snap, migration 346) */
   var FRZ0 = {};
   function frzApply(id, snap) { var x = PRODS[id]; if (!x || !x.cz) return;
-    if (snap && snap.m && typeof snap.m === 'object') { if (!FRZ0[id]) FRZ0[id] = x.cz; var o0 = FRZ0[id], c = Object.assign({}, snap.m); ['specs', 'faqs', 'parts'].forEach(function (k) { if (o0[k] != null) c[k] = o0[k]; }); x.cz = c; x.frzTill = snap.till || null; }
-    else if (FRZ0[id]) { x.cz = FRZ0[id]; delete FRZ0[id]; x.frzTill = null; } }
+    if (snap && snap.m && typeof snap.m === 'object') { if (!FRZ0[id]) FRZ0[id] = x.cz; var o0 = FRZ0[id], c = Object.assign({}, snap.m); ['specs', 'faqs', 'parts'].forEach(function (k) { if (o0[k] != null) c[k] = o0[k]; }); x.cz = c; x.frzTill = snap.till || null; x.frzAt = snap.at || null; }
+    else if (FRZ0[id]) { x.cz = FRZ0[id]; delete FRZ0[id]; x.frzTill = null; x.frzAt = null; } }
   async function frzLoad() { var id = S && S.id; if (!id) return; var fid = S.did || (window.__cmLink && window.__cmLink.did); if (!fid) return frzApply(id, null); var A = window.OUTRR_SUPA || {};
     try { var r = await fetch(A.url + '/rest/v1/rpc/design_rates', { method: 'POST', headers: { apikey: A.anon, Authorization: 'Bearer ' + A.anon, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_id: fid }) }); var v = r.ok ? await r.json() : null; frzApply(id, v && v.till && new Date(v.till) > new Date() ? v : null); } catch (e) {} }
   function frzLine() { var x = S && PRODS[S.id]; return x && x.frzTill ? ' · rates fixed till ' + new Date(x.frzTill).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : ''; }
@@ -5622,7 +5633,7 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
       ov.addEventListener('input', function (e) { if (e.target.getAttribute && e.target.getAttribute('data-lf')) return; onInput(e); }); ov.addEventListener('change', function (e) { var u = e.target.closest && e.target.closest('[data-up]'); if (u) return upToggle(u.getAttribute('data-up'), u.checked); if (e.target.getAttribute && e.target.getAttribute('data-lf') && lfSet(e.target)) return; onChange(e); }); ov.addEventListener('click', propClick);
       bar = document.createElement('div'); bar.id = 'ppBar'; bar.className = 'pp-bar'; document.body.appendChild(bar); bar.addEventListener('click', propClick); }
     dzLoad(S.id); S.prop = true; S.prop0 = true; S.propAdded = false; var x = PRODS[S.id];
-    ov.setAttribute('aria-label', 'Your proposal — ' + x.n); S.upOn = {}; S.bk = null; ov.innerHTML = bkFix(propHTML()); bkLoad(); brFill();
+    ov.setAttribute('aria-label', 'Your proposal — ' + x.n); S.upOn = {}; S.bk = null; ov.innerHTML = bkFix(propHTML()); ppOrg(ov); bkLoad(); brFill();
     ov.classList.add('open'); bar.classList.add('open'); document.body.classList.add('pp-on'); var bd = ov.querySelector('.pp-bd'); if (bd) bd.scrollTop = 0;
     paint(); propSave();
     try { if (window.otrack) otrack('view_proposal', { sku: S.id }); } catch (e) {}
@@ -5646,7 +5657,7 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
       others.map(function (g) { return row(g.name, grpVal(g)); }).join('') + row('Add-ons', arr(o.addons).length ? o.addons.join(', ') : 'None') +
       '<h3>Build &amp; service</h3>' + row('Structure', specOf(/structure/i)) + row('Lighting', specOf(/light/i)) + row('Fixing', specOf(/fixing/i)) + row('Made in', (daysTxt(m.make_days) || '15–25 days') + ' after you approve the drawing') + row('Warranty', '10 years on the steel frame') + row('Installation', 'Your choice below — outrr installer or install yourself') + '</div></section>';
     // 4. price
-    h += '<section class="pp-s pp-price"><h2>Price</h2><p class="sub">Incl. GST · delivery and installation for your pincode (enter it below)' + frzLine() + '</p><div class="mto-sum lt" id="mtoSum"></div><div class="pp-up" id="ppUp"></div></section>' + lookProp();
+    h += '<section class="pp-s pp-price"><h2>Price</h2><p class="sub">' + (gstX(S.id) ? 'GST 18% is its own row' : 'Incl. GST') + ' · delivery and installation for your pincode (enter it below)' + frzLine() + '</p><div class="mto-sum lt" id="mtoSum"></div><div class="pp-up" id="ppUp"></div></section>' + lookProp();
     // 5. what goes into it + 6. technical specifications
     var parts = pgParts(S.id, q, m, sp);
     h += '<section class="pp-s"><h2>What goes into it</h2><p class="sub">Every part of your ' + esc(nm.toLowerCase()) + ', for this size</p><div class="pp-parts">' + parts.map(function (p) { return '<div class="pp-part">' + (p.img ? '<img src="' + esc(p.img) + '" alt="" loading="lazy">' : '<i>' + esc(p.name.charAt(0)) + '</i>') + '<div><b>' + esc(p.name) + (p.num ? ' <em>' + esc(p.num) + '</em>' : '') + '</b><small>' + esc(p.spec) + '</small></div></div>'; }).join('') + '</div></section>';
@@ -5674,15 +5685,80 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
   function propCta(q, noSave) {   /* 568 (owner): a design's proposal is booked like a plan proposal — booking page, no cart */
     var el = document.getElementById('ppCta'), bar = document.getElementById('ppBar'); if (!el || !S) return; var x = PRODS[S.id], o = S.o;
     var cab = x.cz.unit === 'cabin', closed = x.oo === false, needPin = q && q.ok && (cab ? !(q.install && q.install.available) : q.delivery && q.delivery.fee == null), noInst = q && q.ok && o.install && q.install && !q.install.available && /^\d{6}$/.test(o.pin || ''), needOk = !o.drawing && !o.size_ok && x.cz.drawing !== 'always';
-    var off = !(q && q.ok) || needPin || noInst || needOk || (o.install && !/^\d{6}$/.test(o.pin || '')) || (!!window.__cmLink && !(q && q.ok && dzNew(q.total) && window.__cmLink.what === 'proposal'));
-    upPaint(q); dzPaint(); lfPaint(q); ptDraw(); if (dzCol(S.id)) dzTidy(); if (q && q.ok) dzTerms(q.total);
+    var hi = lfBad(q), off = hi || !(q && q.ok) || needPin || noInst || needOk || (o.install && !/^\d{6}$/.test(o.pin || '')) || (!!window.__cmLink && !(q && q.ok && dzNew(q.total) && window.__cmLink.what === 'proposal'));
+    upPaint(q); dzPaint(); lfPaint(q); ptDraw(); if (dzCol(S.id)) dzTidy(); if (q && q.ok) dzTerms(q.total); ppSync(q);
     var B = S.bk, paid = B && B.status === 'paid', bk = q && q.ok ? bkAmt(q.total) : 0, dz = !!(q && q.ok && dzNew(q.total)), wt = dzCol(S.id) && !dzOn() && !!DZK[S.id] && !DZK[S.id].no; if (wt) off = true;
     if (dz) { var stB = document.querySelector('#mtoProp .pp-steps div'); if (stB) stB.innerHTML = '<b>' + (fullPay(q.total) ? 'Payment' : 'Advance') + '</b>' + (dzCol(S.id) ? 'Design, items and finishes approved' : 'Design and choices approved'); }
-    var lab = paid ? '✓ Booked · ' + B.booking_no : window.__cmLink && !dz && !wt ? 'Talk to your designer to book' : !(q && q.ok) ? (q && q.error) || 'Choose your size' : needPin || (o.install && !/^\d{6}$/.test(o.pin || '')) ? 'Enter your pincode' : noInst ? 'Installation not available here — pick “Install it yourself”' : needOk ? 'Confirm your size above' : wt ? 'Loading…' : dz ? (fullPay(q.total) ? 'Pay ' : 'Pay advance · ') + rs(bk) : 'Book now · pay ' + rs(bk);
+    var lab = paid ? '✓ Booked · ' + B.booking_no : window.__cmLink && !dz && !wt ? 'Talk to your designer to book' : !(q && q.ok) ? (q && q.error) || 'Choose your size' : needPin || (o.install && !/^\d{6}$/.test(o.pin || '')) ? 'Enter your pincode' : noInst ? 'Installation not available here — pick “Install it yourself”' : needOk ? 'Confirm your size above' : hi ? 'Too big for the lift: talk to us first' : wt ? 'Loading…' : dz ? (fullPay(q.total) ? 'Pay ' : 'Pay advance · ') + rs(bk) : 'Book now · pay ' + rs(bk);
     el.innerHTML = '<button type="button" class="mto-go" data-pp="book"' + (off && !paid ? ' disabled' : '') + '>' + esc(lab) + '</button><button type="button" class="pp-more" data-pp="plan">+ Add more elements to your space</button>' +
-      '<p class="pp-mail">' + (paid ? 'Booking <b>' + esc(B.booking_no) + '</b> is paid — our team calls you for the site visit.' : dz ? (fullPay(q.total) ? 'Full payment, as the order is ' + fullTxt() + '. ' : 'The rest, ' + rs(q.total - bk) + ', before dispatch. ') : (q && q.ok ? 'Booking amount ' + rs(bk) + ' (' + (q.total >= 1000000 ? '10%, at least ₹2,00,000' : '10%') + ') — you can pay more on the booking page. ' : '')) + (S.propNo ? ' <b>Proposal ' + esc(S.propNo) + '</b> stays saved in <b>My account → Proposals</b>.' : '') + '</p>';
+      '<p class="pp-mail">' + (paid ? 'Booking <b>' + esc(B.booking_no) + '</b> is paid — our team calls you for the site visit.' : dz ? (fullPay(q.total) ? 'Full payment, as the order is ' + fullTxt() + '. ' : 'The rest, ' + rs(q.total - bk) + ', before dispatch. ') : (q && q.ok ? 'Booking amount ' + rs(bk) + ' (' + (q.total >= LWB() ? '10%, at least ₹2,00,000' : '10%') + ') — you can pay more on the booking page. ' : '')) + (S.propNo ? ' <b>Proposal ' + esc(S.propNo) + '</b> stays saved in <b>My account → Proposals</b>.' : '') + '</p>';
     if (!noSave && q && q.ok) propSave();
-    if (bar) bar.innerHTML = '<div class="in"><div class="t">' + (q && q.ok ? 'Total incl. GST<b>' + rs(q.total) + '</b>' : 'Your design') + '</div><button type="button" data-pp="' + (paid ? 'book' : off ? 'site' : 'book') + '">' + (paid ? '✓ Booked' : off ? 'Delivery & installation ↓' : (dz ? 'Pay ' : 'Book now · ') + rs(bk)) + '</button></div>';
+    if (bar) bar.innerHTML = '<div class="in"><div class="t">' + (q && q.ok ? (q.gx ? 'Total with GST<b>' : 'Total incl. GST<b>') + rs(q.total) + '</b>' : 'Your design') + '</div><button type="button" data-pp="' + (paid ? 'book' : off ? 'site' : 'book') + '">' + (paid ? '✓ Booked' : off ? 'Delivery & installation ↓' : (dz ? 'Pay ' : 'Book now · ') + rs(bk)) + '</button></div>';
+  }
+  /* 446 (owner, 24 Dec): the proposal in short — photos + drawings to swipe, summary, floor + pincode, short price; the rest opens on a tap. First on one bar (PN), then every design */
+  function ppNew(id) { return /^MTO-BR-DL-ONYX$/.test(id) || /[?&]pn=1\b/.test(location.search); }
+  function pnCss() { if (document.getElementById('pnCss')) return; var st = document.createElement('style'); st.id = 'pnCss';
+    st.textContent = '.pn-tr{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;margin:12px -20px 0;padding:0 20px;scroll-padding:0 20px;scrollbar-width:none;align-items:stretch}.pn-tr::-webkit-scrollbar{display:none}.pn-tr>figure{flex:0 0 min(88%,560px);scroll-snap-align:start;margin:0;border-radius:12px;overflow:hidden;position:relative;background:#FFFDF9;border:1px solid #EFE7DA;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;cursor:zoom-in}.pn-tr>figure>img{width:100%;height:100%;min-height:240px;max-height:420px;object-fit:cover;display:block}.pn-tr>figure.bc-f{padding:10px 10px 8px}.pn-tr>figure.bc-f svg{width:100%;height:auto;max-height:350px;display:block;margin:auto 0;font-family:Inter,system-ui,sans-serif}.pn-tr>figure.bc-f figcaption{font-size:12.5px;color:#5d574e;font-weight:600;margin-top:6px}.pn-tr>figure.ph figcaption{position:absolute;left:10px;bottom:10px;right:10px;font-size:12px}.pn-tr>figure.ph figcaption span{display:inline-block;background:rgba(255,255,255,.94);border-radius:8px;padding:5px 9px;font-weight:600;line-height:1.35}' +
+      '.pn-nv{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px;color:#6A6258}.pn-nv span{flex:1}.pn-nv button{width:44px;height:44px;border-radius:50%;border:1px solid #DDD5C8;background:#fff;font-size:18px;line-height:1;cursor:pointer;color:#2E2E2E}.pn-nv button:disabled{opacity:.35}' +
+      '.pn-f{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 16px;margin:14px 0 0;padding:12px 0 0;border-top:1px solid #EFE7DA}.pn-f small{display:block;font-size:12.5px;color:#7A7268}.pn-f b{display:block;font-size:15px;line-height:1.35}' +
+      '.pn-px .l{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px solid #F0EAE1;font-size:15px}.pn-px .l span:last-child{font-weight:600;white-space:nowrap}.pn-px .l small{display:block;font-size:12.5px;color:#7A7268;font-weight:400;line-height:1.4}.pn-px .t{display:flex;justify-content:space-between;gap:14px;padding:12px 0 4px;font-size:19px;font-weight:700}.pn-px .py{margin:4px 0 0;font-size:14px;color:#2E2E2E;line-height:1.5}.pn-br{margin:10px 0 0}.pn-br>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;font-size:14px;color:#8a3a1f;list-style:none}.pn-br>summary::-webkit-details-marker{display:none}.pn-br>summary:after{content:"";width:8px;height:8px;border-right:2px solid;border-bottom:2px solid;transform:rotate(45deg);margin:-4px 0 0 10px}.pn-br[open]>summary:after{transform:rotate(225deg);margin-top:4px}.pn-br .mto-pay,.pn-br .mto-sum>.mto-note{display:none}' +
+      '.pn-no{font-size:13.5px;line-height:1.5;margin:12px 0 0;padding:10px 12px;border-left:3px solid #C26445;background:#FBF6EE;color:#2E2E2E}' +
+      '.pn-x{padding:0!important;overflow:hidden}.pn-x[data-cx=items] .pp-s>h2,.pn-x[data-cx=faq] .pp-s>h2{display:none}.pn-one .pp-mail{display:none}.pn-x>summary{list-style:none;cursor:pointer;padding:15px 20px;display:flex;align-items:center;gap:12px;min-height:44px;box-sizing:border-box}.pn-x>summary::-webkit-details-marker{display:none}.pn-x>summary span{flex:1;min-width:0}.pn-x>summary b{display:block;font-size:16.5px}.pn-x>summary small{display:block;font-size:13px;color:#7A7268;margin-top:1px;line-height:1.4}.pn-x>summary:after{content:"";flex:none;width:9px;height:9px;border-right:2px solid #6A6258;border-bottom:2px solid #6A6258;transform:rotate(45deg);margin-top:-5px}.pn-x[open]>summary:after{transform:rotate(225deg);margin-top:5px}.pn-x .pp-s{border:0;border-top:1px solid #EFE7DA;border-radius:0;margin:0}.pn-x .up-h:first-child{margin-top:0}.pn-up{padding:0 20px 14px}.pn-up .up-yd,.pn-up .up-bk,.pn-up .up-h{display:none}.pn-up:not(.all) .up-r:nth-of-type(n+4):not(.on){display:none}.pn-up .pp-more{width:100%}#ppSite .pp-cta{margin-top:12px}' +
+      '.pn-z{position:fixed;inset:0;z-index:400;background:rgba(24,20,16,.94);display:flex;flex-direction:column}.pn-z>div{flex:1;overflow:auto;display:flex}.pn-z>div>*{margin:auto;max-width:none}.pn-z img{max-width:100%;max-height:100%;object-fit:contain}.pn-z svg{width:max(100%,860px);height:auto;background:#FFFDF9;font-family:Inter,system-ui,sans-serif}.pn-z button{align-self:flex-end;margin:10px;min-height:44px;padding:0 18px;border-radius:99px;border:0;background:#fff;font:600 14px inherit;font-family:inherit;color:#2E2E2E}' +
+      '@media(min-width:761px){body.pp-on .cm-talk{bottom:84px!important}}body.cm-dsg .pn-px,body.cm-dsg .pn-f .m,body.cm-dsg .pn-x[data-cx=up]{display:none!important}@media(max-width:760px){.pn-tr{margin:12px -14px 0;padding:0 14px;scroll-padding:0 14px}.pn-f{grid-template-columns:1fr 1fr}.pn-x>summary{padding:14px}.pn-up{padding:0 14px 14px}.pp-bar .in{gap:10px}}';
+    document.head.appendChild(st); }
+  function pnSec(ov, re) { return [].filter.call(ov.querySelectorAll('.pp-w>.pp-s'), function (e) { var h = e.querySelector('h2'); return h && re.test(h.textContent); })[0]; }
+  function ppOrg(ov) {
+    if (!S || !ppNew(S.id)) return; pnCss(); var w = ov.querySelector('.pp-w'), x = PRODS[S.id], top = w && w.querySelector('.pp-top'); if (!top) return; var cab = x.cz.unit === 'cabin';
+    // 1. photos and drawings to swipe
+    var pics = top.querySelector('.pp-pics'), tr = document.createElement('div'); tr.className = 'pn-tr'; tr.id = 'pnTr'; tr.setAttribute('role', 'region'); tr.setAttribute('aria-label', 'Photos and drawings'); tr.tabIndex = 0;
+    if (pics) { [].forEach.call(pics.children, function (f) { f.classList.add('ph'); var c = f.querySelector('figcaption'); if (c) c.innerHTML = '<span>' + c.innerHTML + '</span>'; }); while (pics.firstChild) tr.appendChild(pics.firstChild); pics.replaceWith(tr); } else top.appendChild(tr);
+    var have = [].map.call(tr.querySelectorAll('img'), function (i) { return i.getAttribute('src'); }), more = []; try { more = (window.cardPics ? window.cardPics(S.id) : []).filter(function (u) { return u && have.indexOf(u) < 0; }).slice(0, 5); } catch (e) {}
+    more.forEach(function (u) { var f = document.createElement('figure'); f.className = 'ph'; f.innerHTML = '<img src="' + esc(u) + '" alt="' + esc(short(x.n)) + '" loading="lazy"><figcaption><span>Reference photo</span></figcaption>'; tr.appendChild(f); });
+    tr.insertAdjacentHTML('afterend', '<div class="pn-nv"><span id="pnNo"></span><button type="button" data-pn="prev" aria-label="Previous picture">‹</button><button type="button" data-pn="next" aria-label="Next picture">›</button></div><div class="pn-f" id="pnF"></div>');
+    var tk = 0; tr.addEventListener('scroll', function () { if (tk) return; tk = 1; setTimeout(function () { tk = 0; pnNo(); }, 90); }, { passive: true });
+    // 2. floor + pincode, then the short price
+    var site = ov.querySelector('#ppSite'), price = ov.querySelector('.pp-price'), sum = ov.querySelector('#mtoSum'), up = ov.querySelector('#ppUp'), cta = ov.querySelector('#ppCta');
+    if (site) { top.after(site); var sh = site.querySelector('h2'), ss = site.querySelector('.sub'); if (sh) sh.textContent = 'Where does it go?'; if (ss) ss.textContent = 'Your pincode and floor set the delivery, lifting and installation price'; }
+    if (price) { (site || top).after(price); var ps = price.querySelector('.sub'); if (sum) { var br = document.createElement('details'); br.className = 'pn-br'; br.innerHTML = '<summary>See the full breakup</summary>'; var bx = document.createElement('div'); bx.className = 'pn-px'; bx.id = 'pnPx'; sum.before(bx); bx.after(br); br.appendChild(sum); }
+      if (cta) price.appendChild(cta); var no = document.createElement('p'); no.className = 'pn-no'; no.id = 'pnRule'; price.appendChild(no); if (ps) ps.textContent = frzLine().replace(/^ · r/, 'R') || (daysTxt(x.cz.make_days) ? 'Made in ' + daysTxt(x.cz.make_days) + (cab || isPg(S.id) ? ' after you approve the drawing' : ' after your payment') : ''); }
+    // 3. the rest opens on a tap
+    var last = null, box = function (k, t, sub, els) { els = els.filter(Boolean); if (!els.length) return; var d = document.createElement('details'); d.className = 'pp-s pn-x'; d.setAttribute('data-cx', k); d.innerHTML = '<summary><span><b>' + t + '</b><small>' + sub + '</small></span></summary>'; if ((S.pnO || {})[k]) d.open = true; els.forEach(function (e) { d.appendChild(e); }); d.addEventListener('toggle', function () { (S.pnO = S.pnO || {})[k] = d.open; }); w.appendChild(d); last = d; };
+    var it = ov.querySelector('#ppItems') || pnSec(ov, /^What goes into it/), upw = null; if (up) { upw = document.createElement('div'); upw.className = 'pn-up'; upw.id = 'pnUp'; up.classList.remove('pp-up'); upw.appendChild(up); upw.insertAdjacentHTML('beforeend', '<button type="button" class="pp-more" data-pn="ups">Show all upgrades</button>'); }
+    var pts = null; if (dzCol(S.id) || ov.querySelector('#ppPts')) { pts = document.createElement('section'); pts.className = 'pp-s'; pts.id = 'pnPts'; }
+    box('items', dzCol(S.id) ? 'Items and finishes' : 'What goes into it', 'What it is made of, part by part', [it]);
+    box('up', 'Upgrades', 'Add one and the price changes at once', [upw]);
+    box('spec', 'Size drawings and specifications', 'Plan, views and every choice', [pnSec(ov, /^(Plan|Drawing)/), pnSec(ov, /^Specifications/), pnSec(ov, /^Technical/)]);
+    if (pts) box('pts', 'Points at your site', 'Where to leave power and water', [pts]);
+    box('pay', 'Payment, making and brands', 'Payment terms, how it is made, brands we use', [ov.querySelector('#ppTerms'), pnSec(ov, /^How your order/), ov.querySelector('#ppBrands')]);
+    box('faq', 'Questions', 'Installation, changes, returns', [pnSec(ov, /^Questions/)]);
+    if (!tr._w) { tr._w = 1; ov.querySelector('.pp-bd').addEventListener('click', pnClick); }
+    setTimeout(pnNo, 60);
+  }
+  function pnNo() { var tr = document.getElementById('pnTr'), n = document.getElementById('pnNo'); if (!tr || !n) return; var c = tr.children, l = tr.scrollLeft, i = 0, b = 1e9; [].forEach.call(c, function (f, k) { var d = Math.abs(f.offsetLeft - c[0].offsetLeft - l); if (d < b) { b = d; i = k; } }); if (l + tr.clientWidth >= tr.scrollWidth - 4) i = c.length - 1; n.textContent = (i + 1) + ' of ' + c.length; tr._i = i; var bt = document.querySelectorAll('#mtoProp .pn-nv button'); if (bt[0]) bt[0].disabled = !i; if (bt[1]) bt[1].disabled = i >= c.length - 1; }
+  function pnClick(e) {
+    var b = e.target.closest('[data-pn]'), tr = document.getElementById('pnTr'); if (b) { var a = b.getAttribute('data-pn'); if (a === 'ups') { var u = document.getElementById('pnUp'); u.classList.toggle('all'); b.textContent = u.classList.contains('all') ? 'Show fewer' : 'Show all upgrades'; return; }
+      var i = (tr._i || 0) + (a === 'next' ? 1 : -1), f0 = tr.children[Math.max(0, Math.min(tr.children.length - 1, i))]; tr.scrollTo({ left: f0.offsetLeft - tr.children[0].offsetLeft, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); return; }
+    var f = e.target.closest('#pnTr>figure'); if (!f) return; var g = f.querySelector('img,svg'); if (!g) return; var z = document.createElement('div'); z.className = 'pn-z'; z.setAttribute('role', 'dialog'); z.setAttribute('aria-modal', 'true'); z.setAttribute('aria-label', 'Picture'); z.innerHTML = '<button type="button">Close</button><div></div>'; z.lastChild.appendChild(g.cloneNode(true)); document.body.appendChild(z);
+    var off = function () { z.remove(); document.removeEventListener('keydown', kd, true); }, kd = function (ev) { if (ev.key === 'Escape') { ev.stopPropagation(); off(); } }; z.addEventListener('click', function (ev) { if (ev.target.tagName !== 'svg' && !ev.target.closest('svg')) off(); }); document.addEventListener('keydown', kd, true); z.firstChild.focus(); }
+  function ppSync(q) {
+    var tr = document.getElementById('pnTr'); if (!tr || !S) return; var x = PRODS[S.id], m = x.cz, o = S.o, it = document.getElementById('ppItems');
+    if (it) { var bc = it.querySelector('.bc'); if (bc) { [].forEach.call(tr.querySelectorAll('.bc-f,.pn-df'), function (e) { e.remove(); }); [].slice.call(bc.children).forEach(function (e) { if (e.tagName.toLowerCase() === 'svg') { e.classList.add('pn-df'); tr.parentElement.appendChild(e); } else tr.appendChild(e); }); [].slice.call(tr.parentElement.querySelectorAll('.pn-df')).slice(0, -1).forEach(function (e) { e.remove(); }); bc.remove(); pnNo(); }
+      var pb = it.querySelector('.pt-b'), pp = document.getElementById('pnPts'); if (pb && pp) { pp.innerHTML = ''; pp.appendChild(pb); } }
+    var p1 = document.getElementById('ppPts'), p2 = document.getElementById('pnPts'); if (p1 && p2 && p1.parentElement !== p2) p2.appendChild(p1);
+    var pd = document.querySelector('#mtoProp .pn-x[data-cx=pts]'); if (pd && !it) pd.hidden = !(p1 && p1.innerHTML);
+    var f = document.getElementById('pnF'), c = function (k, v, cl) { return v ? '<div' + (cl ? ' class="' + cl + '"' : '') + '><small>' + k + '</small><b>' + v + '</b></div>' : ''; }, ok = q && q.ok, nw = ok && dzNew(q.total), B = document.getElementById('pnPx'), site = /^\d{6}$/.test(o.pin || '');
+    if (f) f.innerHTML = c('Size', esc(sizeTxt(m, o))) + c('Finish', esc(short(String(o.material || '')).slice(0, 46))) + c('Ready in', esc(daysTxt(m.make_days) || '')) + (ok ? c('Total' + (q.gx ? ' with GST' : ''), rs(q.total), 'm') + c(nw ? (fullPay(q.total) ? 'Pay now' : 'Advance') : 'Booking amount', rs(bkAmt(q.total)), 'm') + (nw && !fullPay(q.total) ? c('Before dispatch', rs(q.total - bkAmt(q.total)), 'm') : '') : '');
+    var ru = document.getElementById('pnRule'); if (ru) { ru.hidden = !!(S.bk && S.bk.status === 'paid'); ru.innerHTML = '<b>Once you have paid, it can’t be changed, cancelled or refunded.</b> It is made for you. Damage or a making fault is ours to fix.'; }
+    var nu = document.querySelectorAll('#pnUp .up-r').length, ux = document.querySelector('#mtoProp .pn-x[data-cx=up]'), ub = document.querySelector('#pnUp [data-pn=ups]'); if (ux) { ux.hidden = !nu; var us = ux.querySelector('summary small'), on = Object.keys(S.upOn || {}).length; if (us) us.textContent = on ? on + ' added' : nu + ' to choose from. Add one and the price changes at once'; } if (ub) ub.hidden = nu <= 3;
+    var pr = document.querySelector('#mtoProp .pp-price'); if (pr) pr.classList.toggle('pn-one', !!(nw && !(S.bk && S.bk.status === 'paid'))); var iT = document.getElementById('mtoInstTxt'); if (iT && ok && q.install && q.install.available) iT.textContent = q.install.city || '';   // the price row has the amount
+    if (!B) return; if (!ok) { B.innerHTML = '<p class="mto-err" style="margin:0">' + esc((q && q.error) || 'Choose your size') + '</p>'; return; }
+    var I = q.install || {}, L = I.parts && I.parts.lifting, li = L ? +L.amount || 0 : 0, dl = q.delivery, R = function (a, b, s2) { return '<div class="l"><span>' + a + (s2 ? '<small>' + s2 + '</small>' : '') + '</span><span>' + b + '</span></div>'; }, dx = nt(q) - (+q.install_fee || 0) - (+q.delivery_fee || 0), h = R(m.unit === 'cabin' ? 'Your cabin' : 'Your design', rs(dx), esc([sizeTxt(m, o), 'finishes and options you chose'].filter(Boolean).join(', ')));
+    if (I.pending) h += R('Installation', 'Working it out…'); else if (o.install || (m.install && m.install.required)) h += R('Installation', !site ? 'Enter your pincode' : I.available ? rs((+q.install_fee || 0) - li) : 'Not available here', site && I.available ? 'Our team, travel included' : '');
+    if (L) h += R('Taking it up to floor ' + L.floor, lfBad(q) ? 'Ask us' : li ? rs(li) : 'Free', L.method === 'lift' ? 'Every piece fits in the lift' : '');
+    h += R('Delivery', dl ? dlvTxt(q) : 'Included', dl && dl.trip && dl.trip.name ? esc(dl.trip.name) + ', ' + dl.trip.km + ' km' : '');
+    if (q.gx) h += R('GST 18%', rs(q.gx.amt));
+    B.innerHTML = h + '<div class="t"><span>Total' + (q.gx ? ' with GST' : '') + '</span><span>' + rs(q.total) + '</span></div>' + '<p class="py">' + (q.gx ? '' : 'GST is included. ') + (nw ? (fullPay(q.total) ? 'Paid in full now.' : rs(bkAmt(q.total)) + ' now, ' + rs(q.total - bkAmt(q.total)) + ' when it is ready, before dispatch.') : rs(bkAmt(q.total)) + ' books it. The rest as your project moves.') + '</p>';
   }
   /* 570 (owner): Brands we use on every outrr design's proposal — only the brands of what this design is made of (proposal.js brandGroups) */
   var BRCOL = { cabins: 'cabin', shade: 'pergola', 'bar-counters': 'bar', 'water-features': 'w_pump w_light', 'feature-walls': 'feature', 'privacy-screens': 'privacy', railings: 'railing', gates: 'gate', decking: 'deck', 'vertical-gardens': 'vgarden', graffiti: 'graffiti', 'ac-covers': 'accover', planters: 'bench', sculptures: 'bench', furniture: 'bench', 'parapet-coping': 'coping' };
@@ -5694,7 +5770,7 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
       var h = m.brandsHtml(m.brandList(g), '', true); if (!h) return;
       if (!document.getElementById('brCss')) { var st = document.createElement('style'); st.id = 'brCss'; st.textContent = m.BRAND_CSS + '#ppBrands .pq-sbt{font-size:12px;color:#8A7F73;margin:6px 0 0}'; document.head.appendChild(st); }
       el2.innerHTML = '<h2>Brands we use</h2><p class="sub">Materials from these brand partners go into this design</p>' + h; el2.hidden = false; }, function () {}); }
-  function bkAmt(t) { t = Math.round(+t || 0); if (dzNew(t)) return dzAdv(t); return t >= 1000000 ? Math.min(t, Math.max(Math.ceil(t * 0.10), 200000)) : Math.ceil(t * 0.10); }
+  function bkAmt(t) { t = Math.round(+t || 0); if (dzNew(t)) return dzAdv(t); return t >= LWB() ? Math.min(t, Math.max(Math.ceil(t * 0.10), 200000)) : Math.ceil(t * 0.10); }
   // the proposal's payment terms + steps = the booking (10 / 40 / 40 / 10, like the plan proposal)
   function bkFix(h) {
     var T = '<section class="pp-s"><h2>Payment terms</h2><p class="sub">Book with the booking amount; the rest as your project moves</p><div class="pp-terms pp-t4"><div><b>10%</b><small>Booking — your project is booked (₹2,00,000 at least on ₹10 lakh+)</small></div><div><b>40%</b><small>Drawings approved</small></div><div><b>40%</b><small>Before dispatch</small></div><div><b>10%</b><small>Handover</small></div></div><p class="pp-note">Online (UPI, cards, netbanking) or bank transfer / UPI / cheque to our team. Price fixed for 7 days; the site visit after booking confirms the measurements. Once you have paid, it can’t be cancelled or refunded.</p></section>';
@@ -5709,7 +5785,7 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
   function bqOpen() { var id = S.id, x = PRODS[id], it; try { it = cuCat(x, id) ? cuItem().it : null; } catch (e) {} it = it || { cat: 'design', pick: id, cfgId: id, w: num(S.o.l), d: num(S.o.w) };
     new Function('u', 'return import(u)')(BQV).then(function (m) { var pre = null;
       if (!BQD.b) { var q0 = priceR(id, x.cz, S.o, PCT), dx0 = (S.bq && S.bq.dx) || 0; if (!q0.ok) return toast(q0.error || 'Choose your size'); it = dzItem();   /* 434: before the money — our team picks items + finishes on the same screen */
-        pre = { sku: id, E: Object.assign({}, S.bq || {}, { fin: DZM.filled(dzKit(), it, S.bq).fin }), booked: { q: num(S.o.l) || 1, u: 'rft', amt: q0.total - dx0 },
+        pre = { sku: id, E: Object.assign({}, S.bq || {}, { fin: DZM.filled(dzKit(), it, S.bq).fin }), booked: { q: num(S.o.l) || 1, u: 'rft', amt: nt(q0) - dx0 },
           save: function (E, X) { S.bq = Object.assign({}, E, { dx: X.d, ck: dzKey(), lines: X.lines.map(function (l) { return { id: l.id, i: l.i, v: l.v, vars: l.vars, u: l.u, q: l.q }; }) }); if (!X.d && !Object.keys(E.slot || {}).length && !Object.keys(E.ed || {}).length && !arr(E.add).length) { delete S.bq.dx; delete S.bq.lines; delete S.bq.ck; } czSave(); if (CU.open) cuDraw(); if (S.prop) paint(); } }; }
       m.desk({ pre: pre, tok: window.ASSIST.token, design: S.did, nm: String(x.n || 'Your design').replace(/ — .*$/, ''), it: it }); }, function () { toast('The BOQ could not be opened — check your internet'); }); }
   function bqTick() { var on = bqTeam(), k = on ? S.did : ''; if (BQD.did !== k) { BQD.did = k; BQD.b = null; if (k) authRpc('my_design_booking', { p_design: k }).then(function (r) { if (BQD.did === k && r && r.status === 'paid') { BQD.b = r; bqTick(); } }).catch(function () {}); }
@@ -5718,7 +5794,7 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-bqd]'); if (!b) return; e.preventDefault(); e.stopPropagation(); if ((BQD.b || dzOn()) && bqTeam()) bqOpen(); }, true);
   setInterval(function () { try { if (window.ASSIST && window.ASSIST.token) bqTick(); } catch (e) {} }, 1000);
   function dsBoq(q, x) { try {
-    var m = x.cz || {}, u = m.unit, U = { area: 'sqft', length: 'rft', face: 'sqft', seat: 'seat', fixed: 'nos', cabin: 'lump' }[u] || 'nos', r0 = function (v) { return Math.round(+v || 0); }, tot = r0(q.total);
+    var m = x.cz || {}, u = m.unit, U = { area: 'sqft', length: 'rft', face: 'sqft', seat: 'seat', fixed: 'nos', cabin: 'lump' }[u] || 'nos', r0 = function (v) { return Math.round(+v || 0); }, tot = r0(nt(q));
     var ln = { k: u === 'cabin' ? 'cabin' : 'design', n: x.n, loc: x.n, grp: 'Structure & finishes', u: U, q: 1, rate: tot, amt: tot, act: false, tier: 'same', sku: S.id, typ: u === 'cabin' ? null : q.material || null, dq: null, spec: [x.n, u === 'cabin' ? (q.cabin || {}).size : q.material, q.size].filter(Boolean).join(' · ') };
     if (u === 'cabin') {
       var lay = ((arr(q.addons).filter(function (a) { return a.name === 'Layout'; })[0]) || {}).layout || S.o.layout || {}, cb = cabItems(m.cabin, lay, arr(q.addons).filter(function (a) { return a.name !== 'Layout'; }));
@@ -5732,13 +5808,13 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
     return out;
   } catch (e) { return null; } }
   async function bkGo() {
-    if (!S) return; if (S.bk && S.bk.status === 'paid') { location.href = '/book/?b=' + S.bk.id; return; }
+    if (!S) return; if (GSTP) return toast('This is a preview of the new prices — open the link without gst=1 to pay'); if (S.bk && S.bk.status === 'paid') { location.href = '/book/?b=' + S.bk.id; return; }
     var x = PRODS[S.id], q = priceR(S.id, x.cz, S.o, PCT); if (!q || !q.ok) return;
     var lk = window.__cmLink, bq = dzOn() ? DZM.filled(dzKit(), dzItem(), S.bq) : undefined; if (lk && !(dzNew(q.total) && lk.what === 'proposal')) return;   /* 434 */
     if (!lk && !window.ASSIST && !(window.acToken && await window.acToken())) { if (window.acRequire) window.acRequire(function () { bkGo(); }, 'Sign in to book your project'); return; }
     var btn = document.querySelector('#ppCta [data-pp="book"]'); if (btn) { btn.disabled = true; btn.textContent = 'Opening the payment page…'; }
     try {
-      var bp = { total: Math.round(q.total), amount: bkAmt(q.total), brand: q.total >= 1000000 ? 'lifewall' : 'outrr', snap: { sku: S.id, cfg: cfgOf(S.o), upgrades: Object.keys(S.upOn || {}).map(function (k) { return S.upOn[k].lb; }), total: Math.round(q.total), pin: S.o.pin || '', boq: dsBoq(q, x), bq: bq, adv: dzNew(q.total) ? 1 : undefined } };
+      var lwb = q.total >= LWB(), bp = { total: Math.round(lwb ? nt(q) : q.total), amount: bkAmt(q.total), brand: lwb ? 'lifewall' : 'outrr', snap: { gst: q.gx || undefined, sku: S.id, cfg: cfgOf(S.o), upgrades: Object.keys(S.upOn || {}).map(function (k) { return S.upOn[k].lb; }), total: Math.round(lwb ? nt(q) : q.total), pin: S.o.pin || '', boq: dsBoq(q, x), bq: bq, adv: dzNew(q.total) ? 1 : undefined } };
       if (lk) { var A9 = window.OUTRR_SUPA || {}, r9 = await fetch(A9.url + '/rest/v1/rpc/design_link_book', { method: 'POST', headers: { apikey: A9.anon, Authorization: 'Bearer ' + A9.anon, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_token: lk.tok, p: bp }) }), j9 = await r9.json().catch(function () { return null; }); if (!r9.ok || !j9 || !j9.id) throw new Error((j9 && j9.message) || 'Could not open the payment. Please try again'); bkBack(j9.id); return; }
       var b = propBody(); delete b._q;
       if (!S.did) { var b0 = Object.assign({}, b); delete b0.pin; var r0 = await authRpc('design_save', { p_id: null, p: b0 }); if (r0 && r0.id) { S.did = r0.id; S.drev = r0.rev; S.dname = r0.name; } }
@@ -5785,9 +5861,9 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
     var key = S.id + JSON.stringify(cfgOf(S.o)) + JSON.stringify(Object.keys(S.upOn || {}));
     if (S.upKey !== key) { S.upKey = key; S.upList = upCands(); }
     var on = S.upOn || {}, ks = Object.keys(on), add = ks.reduce(function (a, k) { return a + (on[k].d || 0); }, 0), list = ks.map(function (k) { return on[k]; }).concat(S.upList.filter(function (u) { return !on[u.k] && !ks.some(function (k) { return on[k].path.join('.') === u.path.join('.'); }); }));
-    el.innerHTML = '<div class="up-yd"><div><span>Your design</span><b>' + rs(q.total - add) + '</b></div><div><span>Upgrades (' + ks.length + ')</span><b>' + (add ? '+ ' + rs(add) : '—') + '</b></div><div class="tt"><span>Total incl. GST</span><b>' + rs(q.total) + '</b></div></div>' +
+    el.innerHTML = '<div class="up-yd"><div><span>Your design</span><b>' + rs(nt(q) - add) + '</b></div><div><span>Upgrades (' + ks.length + ')</span><b>' + (add ? '+ ' + rs(add) : '—') + '</b></div>' + (q.gx ? '<div><span>GST 18%</span><b>' + rs(q.gx.amt) + '</b></div>' : '') + '<div class="tt"><span>Total ' + (q.gx ? 'with' : 'incl.') + ' GST</span><b>' + rs(q.total) + '</b></div></div>' +
       (list.length ? '<h3 class="up-h">Upgrades for this design</h3><p class="up-sub">Tick one to add it to your design — the price above changes at once.</p>' + list.map(function (u) { var o2 = !!on[u.k]; return '<label class="up-r' + (o2 ? ' on' : '') + '"><input type="checkbox" data-up="' + esc(u.k) + '"' + (o2 ? ' checked' : '') + '><span><b>' + esc(u.lb) + '</b>' + (u.sub ? '<small>' + esc(u.sub) + '</small>' : '') + '</span><em>+ ' + rs(u.d) + '</em></label>'; }).join('') : '') +
-      '<div class="up-bk"><span>' + (dzNew(q.total) ? (fullPay(q.total) ? 'Pay now' : 'Advance') : 'Booking amount') + '</span><b>' + rs(bkAmt(q.total)) + '</b><small>' + (dzNew(q.total) ? (fullPay(q.total) ? 'Full payment, orders ' + fullTxt() : '50% now, 50% before dispatch') : (q.total >= 1000000 ? '10% of the total, ₹2,00,000 at least' : '10% of the total') + ' — pay more if you like on the booking page') + '</small></div>';
+      '<div class="up-bk"><span>' + (dzNew(q.total) ? (fullPay(q.total) ? 'Pay now' : 'Advance') : 'Booking amount') + '</span><b>' + rs(bkAmt(q.total)) + '</b><small>' + (dzNew(q.total) ? (fullPay(q.total) ? 'Full payment, orders ' + fullTxt() : '50% now, 50% before dispatch') : (q.total >= LWB() ? '10% of the total, ₹2,00,000 at least' : '10% of the total') + ' — pay more if you like on the booking page') + '</small></div>';
   }
   function upToggle(k, onIt) {
     S.upOn = S.upOn || {};
@@ -5847,7 +5923,7 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
       return { _q: q, sku: S.id, name: short(x.n) + (szT ? ' · ' + szT : ''), cfg: cfg, pin: o.pin || '',
         summary: pg ? { size: szT, area: Math.round(sp.L * sp.W), height: pgOpts().height, finish: o.material, colour: o.colour, cover: String(pgOpts().cover || '').split(' (')[0], layout: String(pgOpts().layout || '').split(' (')[0], addons: arr(o.addons), posts: sp.posts }
           : { size: szT, finish: x.cz.unit === 'cabin' ? '' : o.material, colour: o.colour, addons: arr(o.addons), options: Object.keys(o.groups || {}).map(function (k) { return k + ': ' + String(o.groups[k]).split(' (')[0]; }) },
-        price: q && q.ok ? { total: Math.round(q.total), pay_now: Math.round(q.pay_now), later: Math.round(q.before_dispatch || 0), install: !!o.install } : null,
+        price: q && q.ok ? { total: Math.round(q.total), net: q.gx ? q.gx.net : undefined, pay_now: Math.round(q.pay_now), later: Math.round(q.before_dispatch || 0), install: !!o.install } : null,
         around: ar.slice(0, 30).map(function (it) { return { cat: it.cat, label: it.label || '', w: it.w, d: it.d, h: it.h || null, pick: it.pick || null }; }) };
   }
 
@@ -5859,9 +5935,9 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
   function unitWord(m) { if (m.pcs) return ''; return m.unit === 'length' ? 'running ft' : m.unit === 'area' || m.unit === 'face' ? 'sq ft' : ''; }
   function propInfo(x, m, btn) {   // the card: the starting rate (public), the Customise button, what happens next
     propCss(); var mats = arr(m.materials).filter(function (y) { return y.name; }), uw = unitWord(m), line = '';
-    if (uw) { var lo = Math.min.apply(null, mats.map(function (y) { return +y.rate || Infinity; })); if (isFinite(lo) && lo > 0) line = '<div class="pg-rate"><span>Starts at</span><b>' + rs(lo) + ' <small>/ ' + uw + '</small></b><em>incl. GST · ' + esc((mats.filter(function (y) { return +y.rate === lo; })[0] || {}).name || '') + '</em></div>'; }
-    else if (m.pcs && +PRODS[S.id].p > 0) line = '<div class="pg-rate"><span>Starts at</span><b>' + rs(+PRODS[S.id].p) + '</b><em>incl. GST · smallest size, one piece</em></div>';
-    else if (m.unit === 'fixed') { var best = Infinity; arr(m.sizes).forEach(function (z) { mats.slice(0, 6).forEach(function (mt) { var v = fixedAt(m, mt, z); if (+v > 0 && v < best) best = v; }); }); if (isFinite(best)) line = '<div class="pg-rate"><span>Starts at</span><b>' + rs(best) + '</b><em>incl. GST · ' + esc((arr(m.sizes)[0] || {}).label || 'smallest size') + '</em></div>'; }
+    if (uw) { var lo = Math.min.apply(null, mats.map(function (y) { return +y.rate || Infinity; })); if (isFinite(lo) && lo > 0) line = '<div class="pg-rate"><span>Starts at</span><b>' + rs(lo) + ' <small>/ ' + uw + '</small></b><em>' + gT() + ' · ' + esc((mats.filter(function (y) { return +y.rate === lo; })[0] || {}).name || '') + '</em></div>'; }
+    else if (m.pcs && +PRODS[S.id].p > 0) line = '<div class="pg-rate"><span>Starts at</span><b>' + rs(+PRODS[S.id].p) + '</b><em>' + gT() + ' · smallest size, one piece</em></div>';
+    else if (m.unit === 'fixed') { var best = Infinity; arr(m.sizes).forEach(function (z) { mats.slice(0, 6).forEach(function (mt) { var v = fixedAt(m, mt, z); if (+v > 0 && v < best) best = v; }); }); if (isFinite(best)) line = '<div class="pg-rate"><span>Starts at</span><b>' + rs(best) + '</b><em>' + gT() + ' · ' + esc((arr(m.sizes)[0] || {}).label || 'smallest size') + '</em></div>'; }
     var cab = m.unit === 'cabin', inst = m.install && m.install.offered;
     return '<ol class="pg-next"><li><b>Customise' + (cab || isPg(S.id) ? ' in 3D' : '') + '</b> — ' + (cab ? 'size, doors, rooms, roof and finishes' : isPg(S.id) ? 'size, finish, colour, roof, height, layout and add-ons' : 'size, finish, colour and options') + '</li><li><b>Get your proposal</b> — price, drawings with sizes, specifications</li><li><b>Add to cart</b> — pay ' + PCT + '% now, the rest before dispatch' + (inst ? (m.install.required ? ' · installed by outrr' : ' · installed by outrr or by you') : '') + '</li></ol>' +
       (btn || '') + (S.prop0 ? '<button type="button" class="pg-again" onclick="mtoProposal(true)">See your proposal →</button>' : '');
@@ -5874,7 +5950,7 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
     return v ? '<span class="mfrom">Starts at</span> ' + rs(v) + (uw && m.unit !== 'cabin' ? '<span class="mrplab">/ ' + uw + '</span>' : '') : '';
   };
   window.mtoPdpPrice = function (id, el, br) { var h = window.mtoRateHTML(id); if (h == null) return false; el.innerHTML = h; if (br) br.innerHTML = '';
-    var tl = document.querySelector('#pdp .taxline'); if (tl) { tl.style.display = ''; tl.textContent = 'Incl. GST · your exact price comes on the proposal after you customise'; } return true; };
+    var tl = document.querySelector('#pdp .taxline'); if (tl) { tl.style.display = ''; tl.textContent = (gstX(S.id) ? '+ 18% GST' : 'Incl. GST') + ' · your exact price comes on the proposal after you customise'; } return true; };
   function sizeTxt(m, o) {
     var u = m.unit; if (u === 'cabin') return o.layout ? fLW(o.layout.L, o.layout.W) : '';
     if (u === 'area') return num(o.l) && num(o.w) ? (m.round ? o.l + ' ft across' : o.l + ' × ' + o.w + ' ft') + (m.hr && num(o.h) ? ', ' + o.h + ' ft high' : '') + (num(o.pcs) > 1 ? ' · ' + o.pcs + ' pieces' : '') : '';
@@ -5913,7 +5989,7 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
   }
   function cuPrice(q) { var el = document.getElementById('cuPr'); if (!el) return; if (!mtoOk()) { el.innerHTML = S && S.lkChild ? '' : '<button type="button" class="ds-lock" data-cu="unlock">🔒 Sign in to see your price</button>'; return; }   /* 390: like the planner */
     var lt = S.lkChild ? 0 : lookTot();
-    el.innerHTML = q && q.ok ? '<div class="pg3-pr">' + (lt ? 'Design + look' : 'Your price') + ' <b>' + rs(q.total + lt) + '</b><small>' + (lt ? 'design ' + rs(q.total) + ' · look ' + rs(lt) + ' · ' : '') + 'incl. GST' + (q.install && q.install.amount ? ' and installation' : '') + ' · delivery as per pincode</small></div>' : q && q.error ? '<p class="mto-err" style="margin:14px 0 0">' + esc(q.error) + '</p>' : ''; }
+    el.innerHTML = q && q.ok ? '<div class="pg3-pr">' + (lt ? 'Design + look' : 'Your price') + ' <b>' + rs((lt ? q.total : nt(q)) + lt) + '</b><small>' + (lt ? 'design ' + rs(q.total) + ' · look ' + rs(lt) + ' · incl. GST' : gT()) + (q.install && q.install.amount ? ' and installation' : '') + ' · delivery as per pincode</small></div>' : q && q.error ? '<p class="mto-err" style="margin:14px 0 0">' + esc(q.error) + '</p>' : ''; }
   window.cuOpen = function (on) {
     var ov = document.getElementById('cuOv');
     if (on === false) { if (ov) ov.classList.remove('open'); document.body.classList.remove('pg3-on'); CU.open = false; return; }
@@ -6188,15 +6264,17 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
   // floor + lift (the same choices the cart asks)
   function lfOn(m) { return !!(m.install && m.install.offered) || tripOn(m); }
   function lfAsk() { return !!(S && PRODS[S.id] && lfOn(PRODS[S.id].cz) && !S.o.floorOk && !num(S.o.floor)); }
+  function lfHigh() { return !!S && (+S.o.floor || 0) > 12; }   /* 446: no crane / chain pulley above floor 12 — it goes up by the lift, or our team is asked */
+  function lfBad(q) { var L = q && q.install && q.install.parts && q.install.parts.lifting; return !!(lfHigh() && L && L.method !== 'lift'); }
   function lfHtml(q) { var o = S.o, m = PRODS[S.id].cz, fl = num(o.floor) || 0, ans = o.floorOk || fl, L = q && q.install && q.install.parts && q.install.parts.lifting, O = function (v, t, on) { return '<option value="' + v + '"' + (on ? ' selected' : '') + '>' + t + '</option>'; }, lt = o.lift_type || 'none', inst = o.install || (m.install && m.install.required);
     return '<h3>Getting it up to your floor</h3><div class="lf-g"><label>Which floor does it go on?<select data-lf="floor">' + (ans ? '' : O('', 'Choose the floor', true)) + FLOORS.map(function (f, i) { return O(i, i ? f + (i === 1 ? ' (one above ground)' : '') : 'Ground / garden', ans && i === fl); }).join('') + '</select></label>' +
-      (fl ? '<label>Is there a lift?<select data-lf="lift_type">' + [['none', 'No lift, only stairs'], ['small', 'Passenger lift'], ['big', 'Service / stretcher lift'], ['custom', 'Yes, I know its size']].map(function (t) { return O(t[0], t[1], lt === t[0]); }).join('') + '</select></label>' : '') + '</div>' +
+      (fl ? '<label>Is there a lift?<select data-lf="lift_type">' + (fl > 12 ? [] : [['none', 'No lift, only stairs']]).concat([['small', 'Passenger lift'], ['big', 'Service / stretcher lift'], ['custom', 'Yes, I know its size']]).map(function (t) { return O(t[0], t[1], lt === t[0]); }).join('') + '</select></label>' : '') + '</div>' +
       (fl && lt === 'custom' ? '<div class="lf-g t" style="margin-top:10px">' + [['lift_w', 'Door width, ft'], ['lift_h', 'Door height, ft'], ['lift_d', 'Inside depth, ft']].map(function (f) { return '<label>' + f[1] + '<input inputmode="decimal" data-lf="' + f[0] + '" value="' + esc(o[f[0]] || '') + '"></label>'; }).join('') + '</div>' : '') +
       (fl && !inst ? '<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13.5px;color:#2E2E2E"><input type="checkbox" data-lf="lift"' + (o.lift ? ' checked' : '') + ' style="width:20px;height:20px">Bring it up to floor ' + fl + ' (untick = we leave it on the ground floor)</label>' : '') +
-      (L && arr(L.options).length > 1 ? '<label style="margin-top:10px">How should it go up?<select data-lf="lift_by">' + L.options.map(function (k) { return O(k, { labour: 'By labour, up the stairs', hydra: 'By crane (hydra) from outside', chain: 'By chain pulley from outside' }[k] || k, L.method === k); }).join('') + '</select></label>' : '') +
-      '<p>' + (!ans ? 'Tell us the floor so the price includes taking it up.' : !fl ? 'Ground level: nothing to lift.' : !L ? 'Working out the lifting…' : L.method === 'lift' ? 'Every piece fits in the lift, so there is no lifting charge.' : 'Taking it up costs ' + rs(L.amount) + ' (about ' + Math.round(L.weight_kg) + ' kg' + (L.required ? ', too big or too high for the stairs' : '') + '). It is in your total.') + '</p>'; }
+      (L && fl <= 12 && arr(L.options).length > 1 ? '<label style="margin-top:10px">How should it go up?<select data-lf="lift_by">' + L.options.map(function (k) { return O(k, { labour: 'By labour, up the stairs', hydra: 'By crane (hydra) from outside', chain: 'By chain pulley from outside' }[k] || k, L.method === k); }).join('') + '</select></label>' : '') +
+      '<p>' + (!ans ? 'Tell us the floor so the price includes taking it up.' : !fl ? 'Ground level: nothing to lift.' : !L ? 'Working out the lifting…' : L.method === 'lift' ? 'Every piece fits in the lift, so there is no lifting charge.' : fl > 12 ? 'It does not fit in this lift, and a crane does not reach this floor. Talk to us first: we can make it in smaller pieces.' : 'Taking it up costs ' + rs(L.amount) + ' (about ' + Math.round(L.weight_kg) + ' kg' + (L.required ? ', too big or too high for the stairs' : '') + '). It is in your total.') + '</p>'; }
   function lfPaint(q) { ptCss(); var el = document.getElementById('ppLift'); if (!el || !S) return; var o = S.o, k = JSON.stringify([o.floor, o.floorOk, o.lift_type, o.lift_by, o.lift, o.install, q && q.install && q.install.parts && q.install.parts.lifting, q && q.install && q.install.pending]); if (el._k === k || (document.activeElement && el.contains(document.activeElement) && document.activeElement.tagName === 'INPUT' && document.activeElement.type !== 'checkbox')) return; el._k = k; el.innerHTML = lfHtml(q); if (!lfAsk()) el.classList.remove('ask'); }
-  function lfSet(t) { var k = t.getAttribute('data-lf'), o = S && S.o; if (!k || !o) return false; if (k === 'floor') { if (t.value === '') return true; o.floor = +t.value; o.floorOk = 1; o.lift = !!o.floor; if (!o.floor) { o.lift_type = 'none'; delete o.lift_by; } } else if (k === 'lift') o.lift = t.checked; else o[k] = t.value; if (k === 'lift_type') delete o.lift_by; try { t.blur(); } catch (e) {} try { czSave(); } catch (e) {} paint(); return true; }
+  function lfSet(t) { var k = t.getAttribute('data-lf'), o = S && S.o; if (!k || !o) return false; if (k === 'floor') { if (t.value === '') return true; o.floor = +t.value; o.floorOk = 1; o.lift = !!o.floor; if (!o.floor) { o.lift_type = 'none'; delete o.lift_by; } if (o.floor > 12 && (o.lift_type || 'none') === 'none') o.lift_type = 'small'; } else if (k === 'lift') o.lift = t.checked; else o[k] = t.value; if (k === 'lift_type') delete o.lift_by; try { t.blur(); } catch (e) {} try { czSave(); } catch (e) {} paint(); return true; }
   function lfStop() { if (!lfAsk()) return false; var el = document.getElementById('ppLift'); if (!el) return false; el.classList.add('ask'); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); if (window.toast) toast('Which floor does it go on? Pick it first'); return true; }
   // back from the payment page = this proposal again
   function bkBack(id) { var A = window.ASSIST, u = window.__cmLink ? '/?p=' + window.__cmLink.tok : S.did ? (A && A.token ? '/#sdesign=' : '/#proposal=') + S.did : ''; if (u) { try { history.replaceState(history.state, '', u); sessionStorage.setItem('outrr_bk_back', JSON.stringify({ b: id, u: u })); } catch (e) {} } location.href = '/book/?b=' + id; }
@@ -6325,7 +6403,7 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
       arr(m.groups).filter(function (g) { return g.name && arr(g.options).length; }).map(function (g) { return row(g.name, String((o.groups || {})[g.name] || (arr(g.options)[0] || {}).name || '').split(' (')[0]); }).join('') + (arr(m.addons).length ? row('Add-ons', arr(o.addons).length ? o.addons.join(', ') : 'None') : '') +
       Object.keys(grp).map(function (g) { return '<h3>' + esc(g) + '</h3>' + grp[g].map(function (s) { return row(s.label, s.value); }).join(''); }).join('') +
       '<h3>Making &amp; installation</h3>' + row('Made in', (daysTxt(m.make_days) || '15–25 days') + (cab ? ' after you approve the drawing' : ' after your payment')) + row('Installation', m.install && m.install.offered ? (m.install.required ? 'Included — by your nearest outrr installer' : 'Your choice below — outrr installer or install yourself') : 'By you, with the fixing guide') + '</div></section>';
-    h += '<section class="pp-s pp-price"><h2>Price</h2><p class="sub">Incl. GST · delivery' + (m.install && m.install.offered ? ' and installation' : '') + ' for your pincode (enter it below)' + frzLine() + '</p><div class="mto-sum lt" id="mtoSum"></div><div class="pp-up" id="ppUp"></div></section>' + lookProp();
+    h += '<section class="pp-s pp-price"><h2>Price</h2><p class="sub">' + (gstX(S.id) ? 'GST 18% is its own row' : 'Incl. GST') + ' · delivery' + (m.install && m.install.offered ? ' and installation' : '') + ' for your pincode (enter it below)' + frzLine() + '</p><div class="mto-sum lt" id="mtoSum"></div><div class="pp-up" id="ppUp"></div></section>' + lookProp();
     if (dz) h += '<section class="pp-s" id="ppItems"><h2>Items and finishes</h2><p class="sub">Loading the items…</p></section>';
     if (parts.length && !dz) h += '<section class="pp-s"><h2>What goes into it</h2><p class="sub">Every part of your ' + esc(nm.toLowerCase()) + '</p><div class="pp-parts">' + parts.map(function (p) { var im = p.img || partImg(p.name + ' ' + p.spec); return '<div class="pp-part">' + (im ? '<img src="' + esc(im) + '" alt="" loading="lazy">' : '<i>' + esc(String(p.name).charAt(0)) + '</i>') + '<div><b>' + esc(p.name) + '</b>' + (p.brand ? '<small>' + esc(p.brand) + '</small>' : '') + '<small>' + esc(p.spec) + '</small></div></div>'; }).join('') + '</div></section>';
     var tech = dz ? [] : rest.filter(function (s) { return /\d/.test(s.value); });
