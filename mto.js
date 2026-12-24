@@ -5669,7 +5669,7 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
   async function bkLoad() { if (!S || !S.did || window.__cmLink) return; var id = S.id; try { var r = await authRpc('my_design_booking', { p_design: S.did }); if (S && S.id === id && r && r.id) { S.bk = r; paint(); } } catch (e) {} }
   /* 590 (owner): a customiser booking → Flow builds its BOQ — the design as one line: its type, quantity in the design's unit, and the price split into base (spread over the design's BOQ items there), choices, installation, delivery; a cabin = one line per item */
   /* 622 (owner, 23 Dec): a booked customiser design has the planner's BOQ + Finishes (boq.js desk) — a button in every designer's header and on its proposal, only with a team pass that may edit */
-  var BQD = { did: '', b: null }, BQV = '/boq.js?v=5';
+  var BQD = { did: '', b: null }, BQV = '/boq.js?v=6';
   function bqTeam() { var A = window.ASSIST; return !!(A && A.token && !(A.rights || {}).ro && S && S.did && !S.host && !S.lkChild && S.fromPlan == null && !window.__cmLink); }
   function bqOpen() { var id = S.id, x = PRODS[id], it; try { it = cuCat(x, id) ? cuItem().it : null; } catch (e) {} it = it || { cat: 'design', pick: id, cfgId: id, w: num(S.o.l), d: num(S.o.w) };
     new Function('u', 'return import(u)')(BQV).then(function (m) { m.desk({ tok: window.ASSIST.token, design: S.did, nm: String(x.n || 'Your design').replace(/ — .*$/, ''), it: it }); }, function () { toast('The BOQ could not be opened — check your internet'); }); }
