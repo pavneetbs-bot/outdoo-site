@@ -59,7 +59,8 @@ function run(g, L, D, sp, ends) {
   bx(g, L - 0.3, 0.35, D - 0.4, 0, 0.175, -0.05, BLK());                                   // toe kick, set back
   const f = bx(g, L, H - 0.35 - 0.12, 0.12, 0, 0.35 + (H - 0.47) / 2, D / 2 - 0.06, fm);      // the front face
   if (fm.map) { fm.map.repeat.set(L / 2, (H - 0.47) / 2); }
-  bx(g, L - 0.01, H - 0.47, D - 0.25, 0, 0.35 + (H - 0.47) / 2, -0.06, body);                      // the carcass
+  if (ends.hollow) bx(g, L - 0.01, 0.06, D - 0.25, 0, 0.38, -0.06, body);                         // 429: open storage — the carcass is hollow (bottom board only; shelves + dividers come from barModel)
+  else bx(g, L - 0.01, H - 0.47, D - 0.25, 0, 0.35 + (H - 0.47) / 2, -0.06, body);                      // the carcass
   // finished ends just outside the body (they used to share faces with the front + carcass — flickered)
   // their texture repeats by the end's own size (the front's repeat squeezed it into dense dark stripes that shimmered)
   let em = fm; if (fm.map) { em = M['e_' + fm.uuid] || (M['e_' + fm.uuid] = fm.clone()); em.map = T['e_' + fm.uuid] || (T['e_' + fm.uuid] = fm.map.clone()); em.map.needsUpdate = true; em.map.repeat.set(D / 2, (H - 0.47) / 2); }
@@ -67,14 +68,25 @@ function run(g, L, D, sp, ends) {
   if (ends.r) bx(g, 0.12, H - 0.47, D, L / 2 + 0.062, 0.35 + (H - 0.47) / 2, 0, em);
   const ov = sp.ledge ? 0.15 : 0.75; bx(g, L + 0.3, 0.12, D + ov, 0, H - 0.06, ov / 2, tm);   // the top, overhanging the front
   if (sp.ledge) {                                                                               // a raised serving ledge on the customer's side
-    bx(g, L, 0.55, 0.3, 0, H + 0.27, D / 2 - 0.15, fm);
-    if (/onyx/i.test(sp.ledgeTop || '')) {   // 428 (owner): onyx only on the ledge's top + the front; its front edge and ends = 1¼″ black granite nosing (onyx chips / can't be lit at the edge)
-      const gm = topMat('granite'), e = 0.105; bx(g, L + 0.1 - 2 * e, 0.1, 1.15 - e, 0, H + 0.6, D / 2 + 0.2 - e / 2, lm);
-      bx(g, L + 0.1, 0.13, e, 0, H + 0.585, D / 2 + 0.775 - e / 2, gm); bx(g, e, 0.13, 1.15 - e, -(L + 0.1) / 2 + e / 2, H + 0.585, D / 2 + 0.2 - e / 2, gm); bx(g, e, 0.13, 1.15 - e, (L + 0.1) / 2 - e / 2, H + 0.585, D / 2 + 0.2 - e / 2, gm);
-    } else bx(g, L + 0.1, 0.1, 1.15, 0, H + 0.6, D / 2 + 0.2, lm);
+    const onx = /onyx/i.test(sp.ledgeTop || '');
+    if (onx) {   // 428 / 429 (owner): no brackets — MS posts inside the upstand carry a 20 × 20 frame that runs 6″ out (cantilever); 20 mm onyx on 10 mm toughened glass, lit by a 12 mm edge-lit LED panel (even light, no dark patches); underside closed by a black sheet with an LED profile; ~2½″ black steel edge on the front + ends
+      const F = D / 2, zb = F - 0.375, zf = F + 0.5, dz = zf - zb, zc = (zb + zf) / 2, W = L + 0.1, st = mt('blksteel', { color: 0x1A1A1A, metalness: 0.55, roughness: 0.4 }), gl = mt('ledgeglass', { color: 0xBFD3CF, roughness: 0.15, transparent: true, opacity: 0.6 }), lp = mt('ledpanel', { color: 0xFFF3DC, emissive: 0xFFE1A8, emissiveIntensity: 0.6 });
+      bx(g, L, 0.44, 0.3, 0, H + 0.22, F - 0.15, fm);                                            // the upstand (front face, onyx)
+      bx(g, W - 0.04, 0.01, dz - 0.02, 0, H + 0.445, zc - 0.01, st);                            // underside sheet
+      bx(g, W - 0.04, 0.066, dz - 0.02, 0, H + 0.483, zc - 0.01, st);                           // 20 × 20 MS frame (as one box; the inside is hidden)
+      bx(g, W - 0.04, 0.04, dz - 0.02, 0, H + 0.531, zc - 0.01, lp);                            // 12 mm LED light panel
+      bx(g, W - 0.04, 0.033, dz - 0.02, 0, H + 0.5675, zc - 0.01, gl);                          // 10 mm toughened glass
+      bx(g, W - 0.04, 0.066, dz - 0.02, 0, H + 0.617, zc - 0.01, lm);                           // 20 mm onyx
+      bx(g, W, 0.21, 0.02, 0, H + 0.545, zf - 0.01, st);                                        // steel edge — front
+      bx(g, 0.02, 0.21, dz, -W / 2 + 0.01, H + 0.545, zc, st); bx(g, 0.02, 0.21, dz, W / 2 - 0.01, H + 0.545, zc, st);
+      bx(g, W - 0.3, 0.025, 0.05, 0, H + 0.428, zf - 0.12, mt('ledprof', { color: 0xFFD9A0, emissive: 0xFFC27A, emissiveIntensity: 1.4 }), false);   // LED profile in the underside sheet — washes the onyx front below
+    } else {
+      bx(g, L, 0.55, 0.3, 0, H + 0.27, D / 2 - 0.15, fm);
+      bx(g, L + 0.1, 0.1, 1.15, 0, H + 0.6, D / 2 + 0.2, lm);
+    }
   }
   const topY = sp.ledge ? H + 0.65 : H;
-  if (sp.led) { const s = new THREE.Mesh(new THREE.BoxGeometry(L - 0.2, 0.03, 0.03), mt('led', { color: 0xFFD9A0, emissive: 0xFFC27A, emissiveIntensity: 1.4 })); s.position.set(0, (sp.ledge ? H + 0.5 : H - 0.14), D / 2 + (sp.ledge ? 0.7 : 0.7)); g.add(s); }
+  if (sp.led) { const s = new THREE.Mesh(new THREE.BoxGeometry(L - 0.2, 0.03, 0.03), mt('led', { color: 0xFFD9A0, emissive: 0xFFC27A, emissiveIntensity: 1.4 })); s.position.set(0, (sp.ledge ? (/onyx/i.test(sp.ledgeTop || '') ? H + 0.425 : H + 0.5) : H - 0.14), D / 2 + (sp.ledge ? (/onyx/i.test(sp.ledgeTop || '') ? 0.4 : 0.7) : 0.7)); g.add(s); }
   if (sp.rail) { const r = cy(g, 0.05, 0.05, L - 0.6, 0, 0.75, D / 2 + 0.5, SS(), 10); r.rotation.z = Math.PI / 2; for (let x = -L / 2 + 0.6; x <= L / 2 - 0.5; x += Math.max(2, (L - 1.2) / Math.max(1, Math.round((L - 1.2) / 3)))) { bx(g, 0.06, 0.06, 0.5, x, 0.75, D / 2 + 0.25, SS()); } }
   return { H, topY };
 }
@@ -82,12 +94,13 @@ function run(g, L, D, sp, ends) {
 // the whole bar for a spec: { L, D, front, top, ledgeTop, ledge, lshape, sinks, grills, fridges, stools, storage, led, rail, shelf }
 export function barModel(sp) {
   const g = new THREE.Group(), D = sp.D || 2, A = sp.lshape ? Math.max(3, Math.min(sp.L * 0.38, sp.L - 4)) : 0, L = sp.L - A;
-  const main = new THREE.Group(); g.add(main); const R = run(main, L, D, sp, { l: true, r: !A });
+  const main = new THREE.Group(); g.add(main); const R = run(main, L, D, sp, { l: true, r: !A, hollow: sp.storage === 'open' });
   if (A) { const ret = new THREE.Group(); ret.rotation.y = Math.PI / 2; ret.position.set(L / 2 - D / 2, 0, -A / 2 - D / 2 + 0.06); g.add(ret); run(ret, A, D, sp, { l: true, r: false }); }
   // the bartender's side (−z): sinks + grills cut into the top, fridge bays + storage under it
   const back = -D / 2, wy = R.H, prep = sp.ledge ? R.H : R.H;
   let x = -L / 2 + 1.1;
-  for (let i = 0; i < sp.sinks; i++) { bx(main, 1.5, 0.02, 1.1, x + 0.5, wy + 0.005, back + 0.75, mt('sinkb', { color: 0x8E9296, metalness: 0.8, roughness: 0.35 })); bx(main, 1.3, 0.03, 0.9, x + 0.5, wy + 0.01, back + 0.75, mt('sinkd', { color: 0x4C5054, metalness: 0.7, roughness: 0.4 }));
+  const sinkX = [];   // 429: the bays under a sink stay empty (pipes + waste trap)
+  for (let i = 0; i < sp.sinks; i++) { sinkX.push([x - 0.25, x + 1.25]); bx(main, 1.5, 0.02, 1.1, x + 0.5, wy + 0.005, back + 0.75, mt('sinkb', { color: 0x8E9296, metalness: 0.8, roughness: 0.35 })); bx(main, 1.3, 0.03, 0.9, x + 0.5, wy + 0.01, back + 0.75, mt('sinkd', { color: 0x4C5054, metalness: 0.7, roughness: 0.4 }));
     const t = cy(main, 0.04, 0.04, 0.9, x + 0.5, wy + 0.45, back + 0.2, SS(), 10); const sp2 = cy(main, 0.035, 0.035, 0.5, x + 0.5, wy + 0.88, back + 0.42, SS(), 10); sp2.rotation.x = Math.PI / 2; x += 1.9; }
   for (let i = 0; i < sp.grills; i++) { bx(main, 1.9, 0.03, 1.3, x + 0.8, wy + 0.01, back + 0.8, SS()); bx(main, 1.6, 0.04, 1.0, x + 0.8, wy + 0.02, back + 0.8, BLK()); for (let k = 0; k < 4; k++) bx(main, 1.5, 0.05, 0.05, x + 0.8, wy + 0.05, back + 0.45 + k * 0.23, mt('grate', { color: 0x2A2A2A, metalness: 0.6, roughness: 0.5 })); x += 2.2; }
   const ch = R.H - 0.47 - 0.15;                                                                  // under-counter height
@@ -96,8 +109,10 @@ export function barModel(sp) {
   const sm = { hdhmr: mt('sh_hd', { map: frontMat('wood').map, color: 0xB9B2A8, roughness: 0.55 }), hpl: mt('sh_hpl', { map: frontMat('wood').map, roughness: 0.45 }), steel: SS() }[sp.storage];
   while (ux + 1.4 <= ue) { const w = Math.min(2, ue - ux);
     if (sm) { bx(main, w - 0.04, ch, 0.06, ux + w / 2, 0.35 + 0.08 + ch / 2, back - 0.03, sm); bx(main, 0.05, 0.5, 0.05, ux + w - 0.2, 0.35 + ch * 0.6, back - 0.08, sp.storage === 'steel' ? BLK() : SS()); }
-    else { const sh = mt('shelf', { color: 0x6A645D, roughness: 0.7 }); bx(main, w - 0.04, ch, 0.02, ux + w / 2, 0.35 + 0.08 + ch / 2, D / 2 - 0.2, mt('cav', { color: 0x3A3632 }));   // open shelves: two shelves + a divider
-      bx(main, w - 0.1, 0.06, D - 0.45, ux + w / 2, 0.35 + ch * 0.5, -0.05, sh); bx(main, w - 0.1, 0.06, D - 0.45, ux + w / 2, 0.45, -0.05, sh); bx(main, 0.06, ch, D - 0.45, ux + w - 0.03, 0.35 + 0.08 + ch / 2, -0.05, sh); }
+    else { const sh = mt('shelf', { color: 0x6A645D, roughness: 0.7 }), us = sinkX.some(([a, b]) => ux < b && ux + w > a); bx(main, w - 0.04, ch, 0.02, ux + w / 2, 0.35 + 0.08 + ch / 2, D / 2 - 0.2, mt('cav', { color: 0x3A3632 }));   // open shelves: two shelves + a divider (no middle shelf under a sink — its trap + pipes are there)
+      if (us) { const pv = mt('pvc', { color: 0xD8D6D0, roughness: 0.5 }); for (const [a, b] of sinkX) if (ux < b && ux + w > a) { const cx = Math.max(ux + 0.3, Math.min(ux + w - 0.3, (a + b) / 2)); cy(main, 0.06, 0.06, ch - 0.25, cx, 0.45 + (ch - 0.25) / 2 + 0.1, -0.2, pv, 12); cy(main, 0.1, 0.1, 0.25, cx, R.H - 0.55, -0.2, pv, 12); } }
+      else bx(main, w - 0.1, 0.06, D - 0.45, ux + w / 2, 0.35 + ch * 0.5, -0.05, sh);
+      bx(main, w - 0.1, 0.06, D - 0.45, ux + w / 2, 0.45, -0.05, sh); bx(main, 0.06, ch, D - 0.45, ux + w - 0.03, 0.35 + 0.08 + ch / 2, -0.05, sh); }
     ux += w; }
   // 425: sockets on the bartender side, under the top (white modular plates, 16 A ones a little bigger)
   { const n = (sp.s16 || 0) + (sp.s6 || 0); for (let i = 0; i < n; i++) { const big = i < (sp.s16 || 0), sx = L / 2 - 0.6 - i * 0.7;
