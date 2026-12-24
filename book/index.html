@@ -111,6 +111,7 @@ function render(){
  </div>
  <div class="card"><div class="h"><span class="num">4</span><h2>Confirm</h2></div>
   <label class="tc"><input type="checkbox" id="tc"${B.terms?' checked':''}> <span>I have read and agree to the <a href="#" id="ctr">${lw?'LifeWall project contract':'terms of sale'}</a>${lw?' (with my name, site and this project)':''} and the payment terms above.</span></label>
+  ${lw?'<div class="note" style="margin:0 0 12px">After you pay, the booking can’t be cancelled and the booking amount is not refunded, except as your project contract says.</div>':''}
   <button class="btn" id="go" disabled></button><div class="err" id="gErr"></div>
   <div style="text-align:center;font-size:11.5px;color:var(--mut);margin-top:10px">🔒 Online payments are processed by Razorpay. We never see your card details.</div>
  </div>
