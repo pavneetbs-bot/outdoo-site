@@ -81,13 +81,13 @@ function f(k,label,ph,full,mode2){const v=B._d[k]||'',miss=!v;return `<div class
 function render(){
   const lw=B.brand==='lifewall',reps=(I.reps||[]),d=B.details||{},g=d.gst||{};
   app.innerHTML=`<div class="wrap"><main>
- <div class="card"><div class="eb">${lw?'Book your LifeWall project':'Book your project'}</div><h1 style="font-size:26px;margin:4px 0 2px">${esc(B.plan)}</h1><p class="sb" style="margin:0">Booking ${esc(B.booking_no)}${B.option?' · '+esc(B.option):''}${B.designer?' · designed with '+esc(B.designer):''}</p></div>
- <div class="card"><div class="h"><span class="num">1</span><h2>Payment terms</h2></div><p class="sb">Pay the booking amount now — it is adjusted in your final price. You may pay more if you like.</p>
-  <div class="amt"><div><small>Booking amount</small><br><b id="bkA"></b></div><label class="amti">₹<input id="amI" inputmode="numeric" aria-label="Booking amount"></label></div>
+ <div class="card"><div class="eb">${lw?'Book your LifeWall project':B.adv?'Your order':'Book your project'}</div><h1 style="font-size:26px;margin:4px 0 2px">${esc(B.plan)}</h1><p class="sb" style="margin:0">Booking ${esc(B.booking_no)}${B.option?' · '+esc(B.option):''}${B.designer?' · designed with '+esc(B.designer):''}</p></div>
+ <div class="card"><div class="h"><span class="num">1</span><h2>Payment terms</h2></div><p class="sb">${B.adv?(+B.min>=net()-1?'This order is paid in full now.':'Pay the advance now and the rest when it is ready, before dispatch. You may pay more if you like.'):'Pay the booking amount now — it is adjusted in your final price. You may pay more if you like.'}</p>
+  <div class="amt"><div><small>${B.adv?'Pay now':'Booking amount'}</small><br><b id="bkA"></b></div><label class="amti">₹<input id="amI" inputmode="numeric" aria-label="Booking amount"></label></div>
   <input type="range" id="rg" step="1"><div class="rl"><span id="rlMin"></span><span>Up to the full amount</span></div>
   <div class="chips" id="chips"></div>
   <table class="ms" id="ms"></table>
-  <div class="note">${lw?(B.own_min?'A booking amount agreed for your project by LifeWall.':'Booking = 10% of the total, at least ₹2,00,000.'):'Booking = 10% of the total.'} Pay more now and the next payments get smaller.</div>
+  <div class="note">${lw?(B.own_min?'A booking amount agreed for your project by LifeWall.':'Booking = 10% of the total, at least ₹2,00,000.'):B.adv?'Your payment approves the design, its items and finishes. A change after this is an add-on.':'Booking = 10% of the total.'} ${B.adv?'':'Pay more now and the next payments get smaller.'}</div>
   <div class="cp"><input id="cpI" placeholder="Coupon code" value="${esc(B.coupon||'')}"><button class="btn sec" id="cpB">${B.coupon?'Remove':'Apply'}</button><span class="ok" id="cpOk">${B.coupon?'✓ '+(+B.coupon_pct)+'% off applied':''}</span></div><div class="err" id="cpE"></div>
  </div>
  <div class="card"><div class="h"><span class="num">2</span><h2>Your details</h2></div><p class="sb">We have filled what we know — check them and fill what is missing.</p>
@@ -95,7 +95,7 @@ function render(){
   <div class="tg${gstOn?' on':''}" id="gstT"><span class="sw"></span> I need a GST invoice (B2B)</div>
   <div class="fg gst${gstOn?' on':''}" id="gst"><div class="f"><label>Company name</label><input data-g="company" value="${esc(g.company||'')}" placeholder="As on the GST certificate"></div><div class="f"><label>GSTIN</label><input data-g="gstin" value="${esc(g.gstin||'')}" placeholder="15 characters" style="text-transform:uppercase"></div><div class="f full"><label>Billing address</label><input data-g="address" value="${esc(g.address||'')}" placeholder="Same as the site address if left empty"></div></div>
  </div>
- <div class="card"><div class="h"><span class="num">3</span><h2>Payment mode</h2></div><p class="sb">How are you paying the booking amount?</p>
+ <div class="card"><div class="h"><span class="num">3</span><h2>Payment mode</h2></div><p class="sb">How are you paying?</p>
   <div class="pm${mode==='online'?' on':''}" data-m="online"><span class="rd"></span><div><b>Pay online</b><small>UPI, cards, net banking, wallets — secured by Razorpay</small><div class="logos"><span>UPI</span><span>GPay</span><span>PhonePe</span><span>VISA</span><span>Mastercard</span><span>RuPay</span><span>Net banking</span></div></div></div>
   ${lw&&reps.length?`<div class="pm${mode==='other'?' on':''}" data-m="other"><span class="rd"></span><div style="flex:1"><b>Paid to the LifeWall team</b><small>Bank transfer, UPI to the company account, cheque or another way — collected by a LifeWall person</small>
    <div class="oth${mode==='other'?' on':''}" id="oth">
@@ -118,7 +118,7 @@ function render(){
  <div class="row"><span>Proposal total</span><span>${inr(B.total)}</span></div><div id="dcR"></div>
  <div class="row tt"><span>Project total</span><span id="sN"></span></div><div style="font-size:11.5px;color:var(--mut)">+ GST as applicable</div>
  <div class="row bk"><span>Pay now</span><span id="sA"></span></div>
- <div class="tr"><div>✓ <span><b>Site visit &amp; measurements</b> right after you book</span></div><div>✓ <span><b>Drawings for your approval</b> — nothing is made before you sign off</span></div>${lw?'<div>✓ <span><b>Daily progress on LifeWall Flow</b> — your login comes by email</span></div>':''}</div>
+ <div class="tr">${B.adv?'<div>✓ <span><b>Items and finishes</b> as in your proposal</span></div><div>✓ <span><b>Size check at your site</b> before we make it</span></div>':'<div>✓ <span><b>Site visit &amp; measurements</b> right after you book</span></div><div>✓ <span><b>Drawings for your approval</b> — nothing is made before you sign off</span></div>'}${lw?'<div>✓ <span><b>Daily progress on LifeWall Flow</b> — your login comes by email</span></div>':''}</div>
 </div></aside></div>`;
   wire();paint();
 }
@@ -127,7 +127,7 @@ function paint(){
   const N=net(),mn=Math.min(+B.min||0,N);amt=Math.min(Math.max(amt,mn),N);
   $('#bkA').textContent=inr(amt);const ai=$('#amI');if(document.activeElement!==ai)ai.value=Math.round(amt).toLocaleString('en-IN');
   const rg=$('#rg'),pmin=Math.ceil(mn/N*100);rg.min=pmin;rg.max=100;rg.value=Math.round(amt/N*100);$('#rlMin').textContent='Minimum '+inr(mn);
-  const opts=[['min',mn,'Minimum']].concat([20,30,50].filter(p=>N*p/100>mn+1).map(p=>[p,Math.round(N*p/100),p+'%'+(p===50?' · up to drawings':'')]));
+  const opts=[['min',mn,'Minimum']].concat([20,30,50].filter(p=>N*p/100>mn+1&&!B.adv).map(p=>[p,Math.round(N*p/100),p+'%'+(p===50?' · up to drawings':'')]));
   $('#chips').innerHTML=opts.map(o=>`<button class="chip${Math.abs(amt-o[1])<2?' on':''}" data-a="${o[1]}">${o[2]}${o[0]==='min'?' · '+inr(mn):''}</button>`).join('');
   const MP=B.ms_plan&&Array.isArray(B.ms_plan.ms)&&B.ms_plan.ms.length?B.ms_plan:null;
   if(MP){ /* 412: indicative plan from the proposal itself — booking now, then by what is seen at site; nothing after handover */
@@ -138,6 +138,8 @@ function paint(){
       `<tr><td><b>Project total</b></td><td class="r">${inr(N)}</td></tr>`+
       `<tr><td colspan="2"><small style="display:block;line-height:1.5">${(MP.lots||[]).map(l=>'<b>'+esc(l.name)+'</b>: '+esc(l.items)).join(' · ')}</small>
        <small style="display:block;line-height:1.5;margin-top:4px">Indicative payment plan. Each payment is asked only after the stage before it is visible at your site, and all payments are completed before handover. The final plan comes with your Sales Order after site measurement, for your approval.</small></td></tr>`;
+  }else if(B.adv){ /* 434: advance now, the rest before dispatch */
+    const rest=Math.round(N-amt);$('#ms').innerHTML=`<tr class="now"><td>Now<small>${rest>0?'Advance. Design, items and finishes approved':'Full payment. Design, items and finishes approved'}</small></td><td class="r">${inr(amt)}</td></tr>`+(rest>0?`<tr><td>Before dispatch<small>When it is ready, photos shared</small></td><td class="r">${inr(rest)}</td></tr>`:'')+`<tr><td><b>Total</b></td><td class="r">${inr(N)}</td></tr>`;
   }else{
   const cum=[[amt,'Now — booking','Books your project'],[N*.5,'Drawings approved','After you approve the final drawings & BOQ'],[N*.9,'Before dispatch','Factory work done, QC photos shared'],[N,'Handover','Walk-through, snags closed']];
   let prev=0;$('#ms').innerHTML=cum.map((c,i)=>{const v=i?Math.max(0,c[0]-Math.max(prev,amt)):amt;prev=Math.max(prev,c[0]);return `<tr class="${i?'':'now'}"><td>${c[1]}<small>${c[2]}</small></td><td class="r">${v>0?inr(v):'Covered'}</td></tr>`}).join('')+`<tr><td><b>Project total</b></td><td class="r">${inr(N)}</td></tr>`;
@@ -146,7 +148,7 @@ function paint(){
   $('#dcR').innerHTML=+B.coupon_pct?`<div class="row dc"><span>Coupon ${esc(B.coupon)} (${+B.coupon_pct}%)</span><span>− ${inr(B.disc)}</span></div>`:'';
   btn();
 }
-function btn(){const go=$('#go');if(!go)return;go.textContent=busy?'Please wait…':mode==='online'?`Pay ${inr(amt)} & book`:`Confirm booking · ${inr(amt)} paid to ${rep?rep.name:'the LifeWall team'}`;
+function btn(){const go=$('#go');if(!go)return;go.textContent=busy?'Please wait…':mode==='online'?B.adv?`Pay ${inr(amt)}`:`Pay ${inr(amt)} & book`:`Confirm booking · ${inr(amt)} paid to ${rep?rep.name:'the LifeWall team'}`;
   go.disabled=busy||!$('#tc').checked||(mode==='other'&&codeVal().length<6)}
 function codeVal(){return [...document.querySelectorAll('#code input')].map(x=>x.value).join('')}
 function details(){const d={};document.querySelectorAll('[data-k]').forEach(i=>d[i.dataset.k]=i.value.trim());if(gstOn){d.gst={};document.querySelectorAll('[data-g]').forEach(i=>d.gst[i.dataset.g]=i.value.trim());d.gst.gstin=(d.gst.gstin||'').toUpperCase()}return d}
@@ -209,9 +211,9 @@ function done(){stp(3);const lw=B.brand==='lifewall',first=String((B.details&&B.
   const dt=B.paid_at?new Date(B.paid_at).toLocaleString('en-IN',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'}):'';
   const oth=paid&&B.mode==='other';
   app.innerHTML=`<div class="cnt"><div class="tick">${paid?'✓':'…'}</div><div class="eb">${oth?'Booking received':paid?'Booking confirmed':'Confirming your payment'}</div><h1>${oth?'Thank you'+(first?', '+esc(first):'')+'!':paid?'Congratulations'+(first?', '+esc(first):'')+'!':'Almost there'}</h1>
-  ${oth?`<div class="pnote"><b>This is not a payment confirmation.</b> Our accounts team will check your payment against our bank records and confirm it to you separately. We have emailed you the same.</div>`:''}<p class="lead">${oth?`We have recorded your booking. Our team will call you within 24 hours to fix the site visit.`:paid?`Your project is booked. Our team will call you within 24 hours to fix the site visit.`:`We received your payment and are confirming it with the bank. This page updates by itself — please don't pay again.`}</p>
+  ${oth?`<div class="pnote"><b>This is not a payment confirmation.</b> Our accounts team will check your payment against our bank records and confirm it to you separately. We have emailed you the same.</div>`:''}<p class="lead">${oth?`We have recorded your booking. Our team will call you within 24 hours to fix the site visit.`:paid?`${B.adv?'Your order is in, with the items and finishes of your proposal approved. Our team will call you within 24 hours to fix the size check at your site.':'Your project is booked. Our team will call you within 24 hours to fix the site visit.'}`:`We received your payment and are confirming it with the bank. This page updates by itself — please don't pay again.`}</p>
   <div class="kv"><div class="row"><span>Booking no.</span><b>${esc(B.booking_no)}</b></div><div class="row"><span>${oth?'Booking amount (to be confirmed)':'Amount paid'}</span><b>${inr(B.paid_amount||B.amount)}</b></div>${B.pay_ref?`<div class="row"><span>Reference</span><b>${esc(B.pay_ref)}</b></div>`:''}${dt?`<div class="row"><span>${oth?'Recorded on':'Paid on'}</span><b>${dt}</b></div>`:''}<div class="row"><span>Project</span><b>${esc(B.plan)}${B.option?' · '+esc(B.option):''}</b></div></div>
-  <div class="next"><div><i>1</i><span><b>Site visit &amp; measurements</b><small>Your design consultant calls you to fix a time.</small></span></div>${lw?`<div><i>2</i><span><b>Your LifeWall Flow login</b><small>${B.mode==='other'?'Our team sends your Flow login once they have checked the payment.':'Sent to your email — sign in with a code, set your PIN and follow your project every day.'}</small></span></div>`:''}<div><i>${lw?3:2}</i><span><b>Drawings for your approval</b><small>The next payment only after you approve them.</small></span></div></div>
+  <div class="next"><div><i>1</i><span><b>${B.adv?'Size check at your site':'Site visit &amp; measurements'}</b><small>Our team calls you to fix a time.</small></span></div>${lw?`<div><i>2</i><span><b>Your LifeWall Flow login</b><small>${B.mode==='other'?'Our team sends your Flow login once they have checked the payment.':'Sent to your email — sign in with a code, set your PIN and follow your project every day.'}</small></span></div>`:''}<div><i>${lw?3:2}</i><span><b>${B.adv?'We make it':'Drawings for your approval'}</b><small>${B.adv?(+B.total-(+B.paid_amount||+B.amount)>1?'The rest is paid when it is ready, before dispatch.':'Photos shared before dispatch.'):'The next payment only after you approve them.'}</small></span></div></div>
   <div class="prom"><div><small>outrr · a LifeWall Group company</small><b>Furniture, plants &amp; decor${th?' for your '+esc(th)+' design':''}</b><span>Picked to match your space — sofas, planters, lights and more, delivered.</span></div><a href="https://outrr.in/?utm_source=booking&utm_medium=web&utm_campaign=booked" target="_blank" rel="noopener">Shop the look →</a></div></div>`;
   scrollTo(0,0);if(!paid)setTimeout(async()=>{await refresh();done()},6000)}
 
