@@ -4,11 +4,11 @@
 // Rules: nothing goes over the parapet / boundary, nothing sits on another thing or on a block (decking is a floor: things
 // stand on it); railings / gates snap to the edge, wall-type things to the parapet or a block when near. Blocks on the roof
 // move only in step 1. Undo / redo. Saved in this browser (localStorage outrr_plan). Phase 2: pick the real design per item + cart.
-import * as S3 from './space3d.js?v=451';
+import * as S3 from './space3d.js?v=452';
 import { layUrl } from './floorlay.js?v=13';
 import * as P2 from './plan2d.js?v=83';
 import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=5';
-import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom, bstGeom, ADDS as CB_ADDS, blkDoorC, blkXD } from './cabin3d.js?v=440';
+import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom, bstGeom, ADDS as CB_ADDS, blkDoorC, blkXD } from './cabin3d.js?v=441';
 import * as TM from './terrace-match.js?v=5';
 import PCL from './vendor/pclip.js?v=1';
 import * as BQ from './boq.js?v=12';

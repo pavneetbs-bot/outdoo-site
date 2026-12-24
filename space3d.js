@@ -5,8 +5,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline, inDress, IN_OF, sharedMat, blkDoorC, blkXD } from './cabin3d.js?v=440';
-import { pergolaModel } from './pergola3d.js?v=409';
+import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline, inDress, IN_OF, sharedMat, blkDoorC, blkXD } from './cabin3d.js?v=441';
+import { pergolaModel } from './pergola3d.js?v=410';
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick, snappy, panOne, eveOn, eveOff, eveSky as eveSky3, EVE_SUN, skDraw } from './real3d.js?v=8';
 import { outline, sofaLayout } from './plan2d.js?v=83';
 import { plantModel, SWAY } from './plants3d.js?v=5';
@@ -19,7 +19,7 @@ import { acStudio, acSpec } from './ac3d.js?v=6';   // 309
 import { scStudio, scSpec, scModel } from './sculpt3d.js?v=4';   // 309b
 import { furnStudio, furnSpec, furnModel } from './furn3d.js?v=8';   // 310
 import { graffitiStudio, graffitiSpec, vgStudio, vgSpec, deckStudio, deckSpec } from './misc3d.js?v=6';   // 309
-import { barStudio, barSpec, barModel } from './bar3d.js?v=65';   // 295: the bar studio
+import { barStudio, barSpec, barModel } from './bar3d.js?v=69';   // 295: the bar studio
 import { fwStudio, fwModel, fwPicks } from './fw3d.js?v=7';
 import { rtsHas, rtsModel, lampShade } from './rts3d.js?v=4';
 import { grHas, grModel } from './gr3d.js?v=2';   // 604: The Garden Room furniture   // 311: fire pits / BBQ / cane lights
@@ -288,14 +288,26 @@ const DECK_H = 5 / 12, deckTop = o => o && o.ef ? Math.max(0, +o.lvl || 0) : Mat
 /* 465 (owner: "deck pergola ke niche ho to post ke bahar har open side 6 inch"): a deck under a pergola runs 6″ past the posts on every open side (not into the parapet, a block or a built thing); local {l, r, b, f} for the item's own turn */
 const DK_STOP = new Set(['cabin', 'feature', 'water', 'vgarden', 'graffiti', 'bar', 'counter', 'fbench', 'bwall', 'jacuzzi', 'rack', 'wroom', 'staffr', 'sroom', 'proom']);
 function pgOver(it, P) { const [fw, fd] = foot(it), x0 = +it.x, z0 = +it.z, A = fw * fd; return (P.items || []).find(o => o !== it && o.cat === 'pergola' && (q => Math.max(0, Math.min(x0 + fw, +o.x + q[0]) - Math.max(x0, +o.x)) * Math.max(0, Math.min(z0 + fd, +o.z + q[1]) - Math.max(z0, +o.z)) > A * 0.6)(foot(o))); }
-function deckExt(it, P, me) { const E = 0.5, t = P.site || {}, [fw, fd] = foot(it), x0 = +it.x, z0 = +it.z, x1 = x0 + fw, z1 = z0 + fd, ter = t.kind === 'terrace', pw = +t.pw || 1e3, pd = +t.pd || 1e3, PA = ter ? 0.75 : 0;
-  const hit = r => { if (r[0] < PA - 0.01 || r[1] < PA - 0.01 || r[2] > pw - PA + 0.01 || r[3] > pd - PA + 0.01) return true; const ov = q => Math.min(r[2], q[2]) - Math.max(r[0], q[0]) > 0.05 && Math.min(r[3], q[3]) - Math.max(r[1], q[1]) > 0.05;
-    if ((t.blocks || []).some(b => ov([+b.x, +b.z, +b.x + +b.w, +b.z + +b.d]))) return true;
-    return (P.items || []).some(o => o && o !== it && o !== me && !o.segs && (DK_STOP.has(o.cat) || o.pod) && (q => ov([+o.x, +o.z, +o.x + q[0], +o.z + q[1]]))(foot(o))); };
-  const W = { l: hit([x0 - E, z0, x0, z1]) ? 0 : E, r: hit([x1, z0, x1 + E, z1]) ? 0 : E, b: hit([x0, z0 - E, x1, z0]) ? 0 : E, f: hit([x0, z1, x1, z1 + E]) ? 0 : E };
-  const out = { l: 0, r: 0, b: 0, f: 0 }, a = (+it.rot || 0) * Math.PI / 180, Y = new THREE.Vector3(0, 1, 0);
-  [['l', -1, 0], ['r', 1, 0], ['b', 0, -1], ['f', 0, 1]].forEach(([k, dx, dz]) => { if (!W[k]) return; const v = new THREE.Vector3(dx, 0, dz).applyAxisAngle(Y, a); const lk = Math.abs(v.x) > 0.5 ? (v.x < 0 ? 'l' : 'r') : (v.z < 0 ? 'b' : 'f'); out[lk] = W[k]; });
-  return out; }
+function sideGaps(it, obs, max) { const [fw, fd] = foot(it), x0 = +it.x, z0 = +it.z, x1 = x0 + fw, z1 = z0 + fd, G = { l: { g: max, k: '' }, r: { g: max, k: '' }, b: { g: max, k: '' }, f: { g: max, k: '' } };   /* 446: the nearest thing past each side of a footprint (world sides) */
+  const put = (sd, g, k) => { g = Math.max(0, g); if (g < G[sd].g) G[sd] = { g, k }; };
+  obs.forEach(([a, b, c, d, k]) => { const oz = Math.min(z1, d) - Math.max(z0, b), ox = Math.min(x1, c) - Math.max(x0, a);
+    const cx = (a + c) / 2, cz = (b + d) / 2;   /* a thing that runs into the footprint counts on the side its middle is (gap 0) */
+    if (oz > 0.05) { if (c <= x0 + 0.05 || cx < x0) put('l', x0 - c, k); else if (a >= x1 - 0.05 || cx > x1) put('r', a - x1, k); }
+    if (ox > 0.05) { if (d <= z0 + 0.05 || cz < z0) put('b', z0 - d, k); else if (b >= z1 - 0.05 || cz > z1) put('f', b - z1, k); } });
+  return G; }
+function sideLocal(it, W) { const out = { l: 0, r: 0, b: 0, f: 0 }, a = (+it.rot || 0) * Math.PI / 180, Y = new THREE.Vector3(0, 1, 0);   /* world side → the model's own side (l = −x, r = +x, b = −z, f = +z) */
+  [['l', -1, 0], ['r', 1, 0], ['b', 0, -1], ['f', 0, 1]].forEach(([k, dx, dz]) => { const v = new THREE.Vector3(dx, 0, dz).applyAxisAngle(Y, a); const lk = Math.abs(v.x) > 0.5 ? (v.x < 0 ? 'l' : 'r') : (v.z < 0 ? 'b' : 'f'); out[lk] = W[k]; }); return out; }
+function pgReach(it, P) {   /* 446 (owner: 'pergola mumty aur cabin ke projection ke aage ja raha'): how far the roof may overhang on each side — up to a stairs room / room / lift's chajja, a cabin's projection or another pergola */
+  const t = P.site || {}, top = +it.h || 9, obs = [];
+  (t.blocks || []).forEach(b => { if (!(+b.h >= top - 1.2)) return; let e = { l: 0, r: 0, b: 0, f: 0 }; try { e = mumtyProj(t, b) || e; } catch (x) {} obs.push([+b.x - (+e.l || 0), +b.z - (+e.b || 0), +b.x + +b.w + (+e.r || 0), +b.z + +b.d + (+e.f || 0), 'blk']); });
+  (P.items || []).forEach(o => { if (!o || o === it || o.later || !((o.cat === 'cabin' || o.pod || o.cat === 'pergola'))) return; const q = foot(o); obs.push([+o.x, +o.z, +o.x + q[0], +o.z + q[1], 'it']); });
+  const G = sideGaps(it, obs, 9), W = {}; ['l', 'r', 'b', 'f'].forEach(k => { W[k] = G[k].g < 2 ? G[k].g : null; }); return sideLocal(it, W); }
+function deckExt(it, P, me) { const E = 0.5, t = P.site || {}, ter = t.kind === 'terrace', pw = +t.pw || 1e3, pd = +t.pd || 1e3, PA = ter ? 0.75 : 0, obs = [];   /* 465: 6″ past the posts on open sides; 446 (owner: 'deck mumty ke niche floor pe wall tak nahi jata'): a stairs room / room / lift or a cabin wall within 4 ft → the deck runs right up to it (under the chajja / projection) */
+  if (ter) obs.push([-1e3, -1e3, PA, 1e3, 'par'], [pw - PA, -1e3, 1e3, 1e3, 'par'], [-1e3, -1e3, 1e3, PA, 'par'], [-1e3, pd - PA, 1e3, 1e3, 'par']);
+  (t.blocks || []).forEach(b => obs.push([+b.x, +b.z, +b.x + +b.w, +b.z + +b.d, 'blk']));
+  (P.items || []).forEach(o => { if (!o || o === it || o === me || o.segs || o.later) return; if (o.cat === 'cabin' || o.pod) { const r = cabBodyW(o); obs.push([r.x, r.z, r.x + r.w, r.z + r.d, 'blk']); } else if (DK_STOP.has(o.cat)) { const q = foot(o); obs.push([+o.x, +o.z, +o.x + q[0], +o.z + q[1], 'it']); } });
+  const G = sideGaps(it, obs, 50), W = {}; ['l', 'r', 'b', 'f'].forEach(k => { const { g, k: kd } = G[k]; W[k] = kd === 'blk' && g <= 4 ? g : kd === 'par' && g <= 1.5 ? g : g >= E ? E : 0; });
+  return sideLocal(it, W); }
 function deckBoardsX(g, w, d, lv, cx, cz, K1, K2, x) { if (!x) return deckBoards(g, w, d, lv, cx, cz, K1, K2); return deckBoards(g, w + x.l + x.r, d + x.b + x.f, lv, cx + (x.r - x.l) / 2, cz + (x.f - x.b) / 2, K1, K2); }
 let ROPE_TX = null;const ROPE_M = {};
 function ropeMat(pw, ph) {   // 261: woven rope (vertical cords with gaps) as a cut-out texture, repeated ~7 cords a foot
@@ -1834,6 +1846,7 @@ const SHPK = new Set(['deck', 'pergola', 'planter']);
 function shpPtsL(P, C, st) { st = st || 0.5; const o = []; P.forEach((a, m) => { const b = P[(m + 1) % P.length], s0 = +(C && C[m]) || 0; o.push([a[0], a[1]]); if (Math.abs(s0) < 0.02) return; const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz); if (L < 0.05) return; const nx = dz / L, nz = -dx / L, cx = (a[0] + b[0]) / 2 + nx * 2 * s0, cz = (a[1] + b[1]) / 2 + nz * 2 * s0, n = Math.max(6, Math.ceil((L + Math.abs(s0) * 2) / st)); for (let k = 1; k < n; k++) { const t = k / n, u = 1 - t; o.push([u * u * a[0] + 2 * u * t * cx + t * t * b[0], u * u * a[1] + 2 * u * t * cz + t * t * b[1]]); } }); return o; }
 function scanIv(Q, z) { const xs = []; for (let i = 0; i < Q.length; i++) { const a = Q[i], b = Q[(i + 1) % Q.length]; if ((a[1] <= z && z < b[1]) || (b[1] <= z && z < a[1])) xs.push(a[0] + (z - a[1]) * (b[0] - a[0]) / (b[1] - a[1])); } xs.sort((p, q) => p - q); const iv = []; for (let k = 0; k + 1 < xs.length; k += 2) if (xs[k + 1] - xs[k] > 0.05) iv.push([xs[k], xs[k + 1]]); return iv; }
 function shpSlab(Q, y0, t, m) { const sh = new THREE.Shape(); Q.forEach((p, i) => i ? sh.lineTo(p[0], -p[1]) : sh.moveTo(p[0], -p[1])); const gm = new THREE.ExtrudeGeometry(sh, { depth: t, bevelEnabled: false, curveSegments: 4 }); gm.rotateX(-Math.PI / 2); const me = new THREE.Mesh(gm, m); me.position.y = y0; me.castShadow = me.receiveShadow = true; return me; }
+function shpBox(it) { const S = it.shp || {}, Q = S.P || [], C = S.C || []; if (Q.length !== 4 || C.some(c => Math.abs(+c || 0) > 0.01) || +it.rot) return false; const xs = Q.map(q => +q[0]), zs = Q.map(q => +q[1]), [fw, fd] = foot(it); return Q.every(q => (Math.abs(q[0] - Math.min(...xs)) < 0.02 || Math.abs(q[0] - Math.max(...xs)) < 0.02) && (Math.abs(q[1] - Math.min(...zs)) < 0.02 || Math.abs(q[1] - Math.max(...zs)) < 0.02)) && Math.abs(Math.max(...xs) - Math.min(...xs) - fw) < 0.05 && Math.abs(Math.max(...zs) - Math.min(...zs) - fd) < 0.05 && Math.abs(Math.min(...xs)) < 0.05 && Math.abs(Math.min(...zs)) < 0.05; }
 function shapedModel(it, P) { const g = new THREE.Group(), K = C(), Q = shpPtsL(it.shp.P, it.shp.C), zs = Q.map(q => q[1]), z0 = Math.min(...zs), z1 = Math.max(...zs), h = +it.h || 3;
   const seg = (a, b, y, th, ht, m) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 0.02) return; const me = new THREE.Mesh(new THREE.BoxGeometry(L + th * 0.6, ht, th), m); me.position.set((a[0] + b[0]) / 2, y, (a[1] + b[1]) / 2); me.rotation.y = -Math.atan2(b[1] - a[1], b[0] - a[0]); me.castShadow = me.receiveShadow = true; g.add(me); };
   if (it.cat === 'deck') { const lv = deckTop(it), th = 0.12; g.add(shpSlab(Q, 0, Math.max(0.02, lv - th), K.wood)); const n = Math.max(1, Math.round((z1 - z0) / 0.47)), bd = (z1 - z0) / n;
@@ -1854,7 +1867,7 @@ function xrDress(g, lay) { const pl = mat('c_xr_pl', 0xE6E0D5, { roughness: 0.95
   const R = g.getObjectByName('roof'); if (R) { const bb = new THREE.Box3().setFromObject(R); R.children.slice().forEach(c => R.remove(c)); if (isFinite(bb.min.y)) { const L = +lay.L || 10, Wd = +lay.W || 10, sz = bb.getSize(new THREE.Vector3()), ct = bb.getCenter(new THREE.Vector3()); const s0 = new THREE.Mesh(new THREE.BoxGeometry(Math.max(L, sz.x), 0.5, Math.max(Wd, sz.z)), sl); s0.position.set(ct.x, bb.min.y + 0.25, ct.z); s0.castShadow = s0.receiveShadow = true; R.add(s0); } }
   ['proj', 'ext', 'decklight', 'pdeck'].forEach(n => { const o = g.getObjectByName(n); if (o && o.parent) o.parent.remove(o); }); }
 function model0(it, P) {   // the inner model, footprint w × d from (0, 0) to (w, d)
-  if (it.shp && Array.isArray(it.shp.P) && SHPK.has(it.cat) && !it.old && !(P.thTry && it.cat === 'pergola')) return shapedModel(it, P);   /* 588 (owner, option b): a theme being tried shows that theme's pergola on a chosen design too — view only, the price stays the design's */
+  if (it.shp && Array.isArray(it.shp.P) && SHPK.has(it.cat) && !it.old && !(P.thTry && it.cat === 'pergola') && !shpBox(it)) return shapedModel(it, P);   /* 446: a 'shape' that is just the plain box draws as the normal deck / pergola (its overhang / deck rules apply) */   /* 588 (owner, option b): a theme being tried shows that theme's pergola on a chosen design too — view only, the price stays the design's */
   if (it.cat === 'xroom' && P.cabinCfg && P.cabinCfg(it)) { const l0 = P.cabinLay(it), b = cabinModel(P.cabinCfg(it), l0); inLights(b.g); { const lb = b.g.getObjectByName('labels'); if (lb) lb.visible = false; } b.g.userData.lay = l0; try { xrDress(b.g, l0); } catch (e) { console.warn('xrDress', e); } try { roofTag(b.g, l0, it); } catch (e) {} return b.g; }   /* 579: an existing room with new work inside — its own walls (plaster) and RCC roof, the new partitions / doors / fittings inside */
   if ((it.cat === 'cabin' || it.pod) && P.cabinCfg && P.cabinCfg(it)) { let c0 = P.cabinCfg(it), l0 = P.cabinLay(it); if (themeKey() === 'tropical') { c0 = Object.assign({}, c0, { shades: [{ name: 'TropGrey', hex: '#6E6C68' }].concat(c0.shades || []) }); { const sl = l0.sill || {}, wf = {}; [['front', { shade: 'TropGrey' }], ['back', { shade: 'TropGrey' }], ['right', { shade: 'TropGrey' }], ['left', { fin: 'wpc' }]].forEach(([k, v]) => { if (!(+sl[k] > 0)) wf[k] = v; else wf[k] = Object.assign({}, (P.cabinLay(it).wall_fin || {})[k] || {}, { shade: (((P.cabinLay(it).wall_fin || {})[k] || {}).shade) || ((P.cabinCfg(it).shades || [])[0] || {}).name || 'none' }); }); l0 = Object.assign({}, l0, { wall_fin: wf }); } }   /* 334: walls on the parapet keep their plain shade */   // 292: tropical cabin = grey textured walls + a dark-wood clad side
     if (+it.hcap > 6) l0 = Object.assign({}, l0, { hcap: +it.hcap });   /* 351 */
@@ -1943,7 +1956,7 @@ function model0(it, P) {   // the inner model, footprint w × d from (0, 0) to (
       const nb = w > 13 ? 4 : w > 8 ? 3 : 2; for (let k = 0; k < nb; k++) { const x = w * (k + 0.5) / nb, len = d - 0.1, cz = d / 2;   /* 469 (owner: 'Modern pergola normal, nikle hue dande nahi'): bars stay inside the frame */ box(h, 0.2, 0.32, len, x, y0 + H + 0.44, cz, ch); box(h, 0.05, 0.03, len - 0.2, x, y0 + H + 0.27, cz, L, false); }
       const nl = Math.max(1, Math.round(d / 7)); for (let k = 0; k < nl; k++) { const z = d * (k + 0.5) / nl, lw = Math.min(w * 0.55, 8); [-1, 1].forEach(e => { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 1.4, 4), mat('c_cord', 0x222222)); c.position.set(w / 2 + e * lw * 0.4, y0 + H - 0.9, z); h.add(c); }); box(h, lw, 0.1, 0.12, w / 2, y0 + H - 1.65, z, ch); box(h, lw - 0.1, 0.02, 0.07, w / 2, y0 + H - 1.71, z, L, false); } }
     h.userData.pg = { top: H + y0 }; return h; }
-  if (it.cat === 'pergola') { try { const b = pergolaModel(/^MTO-PG-/.test(it.cfgId || it.pick || '') ? (it.cfgId || it.pick) : (P.pergolaSku || 'MTO-PG-OV'), pgO(it)), h = new THREE.Group(), y0 = it.deck ? 0.6 : 0;   // 193d: on a deck as high as a porta cabin's
+  if (it.cat === 'pergola') { try { const b = pergolaModel(/^MTO-PG-/.test(it.cfgId || it.pick || '') ? (it.cfgId || it.pick) : (P.pergolaSku || 'MTO-PG-OV'), Object.assign(pgO(it), { oh: pgReach(it, P) })), h = new THREE.Group(), y0 = it.deck ? 0.6 : 0;   // 193d: on a deck as high as a porta cabin's
     b.g.position.y = y0; const dkU = it.deck || (P.items || []).some(o => o.cat === 'deck' && !o.ef && pgOver(o, P) === it); b.g.traverse(o => { if (o.userData && o.userData.plate) { o.position.y = 0.025; if (dkU) o.visible = false; } });   /* 424: base plates sit on the floor; 465: none on a deck */ h.add(b.g); if (it.deck && !deckUnder(it, P)) { const [fw0, fd0] = foot(it); DK_HOLES = deckHolesFor(P, +it.x + fw0 / 2, +it.z + fd0 / 2, it.rot, it.w / 2, it.d / 2); try { deckBoardsX(h, it.w, it.d, 0.6, it.w / 2, it.d / 2, mat('c_pdeck', 0x8B6A4A), mat('c_pdeck2', 0x7A5C40), deckExt(it, P, it)); } finally { DK_HOLES = null; } }
     h.userData.pg = { top: (+it.h || 8) + y0 }; return h; } catch (e) { /* fall back to a box */ } }
   const g = generic(it.cat, it.w, it.d, it.h, it); g.position.set(it.w / 2, 0, it.d / 2); const h = new THREE.Group(); h.add(g); return h;

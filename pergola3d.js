@@ -5,7 +5,7 @@ import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { jaliAddon, jxModel, JX_DESIGNS } from './jali3d.js?v=2';   // 357
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { plotModel } from './cabin3d.js?v=440';
+import { plotModel } from './cabin3d.js?v=441';
 import { studioFloor, person } from './studio3d.js?v=10';
 import { LT, skyEnv, fxInit, fxRender, fxSize, fxNight, nightTone, nightLights, dressTick, snappy, panOne, eveOn, eveOff, LITE } from './real3d.js?v=8';   // 375: the planner's realism in the pergola studio too   // 283: the design studio setting (shared with every designer)
 
@@ -109,11 +109,11 @@ function build(sku, o, bare) {   // 192: bare = the pergola alone (space planner
   if (leg === 'gate') { const s = MM(150), x = cols[cols.length - 1]; box(g, s, s, rows[rows.length - 1] - rows[0] + s, x, top + BH + 2.5 - s / 2, W / 2, F.frame); }
   if (r.roof === 'float') for (const x of cols) for (const z of rows) box(g, MM(50), 0.8, MM(50), x, top - 0.4, z, F.frame);
   // ---- main beams along the length (front / back), a ledger on the wall
-  const y0 = top, eL = -bover + inset, eR = L + bover - inset;
+  const y0 = top, OH = o.oh || {}, eL = Math.max(-bover + inset, OH.l != null ? -Math.max(0, OH.l) : -1e3), eR = Math.min(L + bover - inset, OH.r != null ? L + Math.max(0, OH.r) : 1e3);   /* 446 (owner): an overhang never runs past a stairs-room chajja / a cabin's projection — the planner passes how much room each side has */
   const beamAt = (z, y = y0) => box(g, eR - eL, BH, BW, (eL + eR) / 2, y + BH / 2, z, F.frame);
   // LED profile under the inside face of each beam
   const led = (z, y = y0) => box(g, eR - eL - 1, MM(20), MM(30), L / 2, y - MM(10), z + (z < W / 2 ? BW / 2 : -BW / 2), X.led);
-  const ry = y0 + BH, R0 = wall ? -P / 2 : -over + inset, R1 = W + over - inset;
+  const ry = y0 + BH, R0 = wall ? -P / 2 : Math.max(-over + inset, OH.b != null ? -Math.max(0, OH.b) : -1e3), R1 = Math.min(W + over - inset, OH.f != null ? W + Math.max(0, OH.f) : 1e3);
   const rafters = (yAt, z0 = R0, z1 = R1, m = F.roof) => {   // rafters across the width, spaced along the length
     const n = Math.max(2, Math.round((L + 2 * bover) / (gap + RW))), list = [];
     for (let i = 0; i <= n; i++) { if (r.groups && i % (r.groups + 1) === r.groups) continue; const x = eL + (eR - eL) * i / n; list.push(x); }
@@ -297,7 +297,7 @@ export function show(el, sku, o, opts) {
   const t = opts.site && opts.site.kind === 'terrace' ? opts.site : null;
   const wantAr = t && Array.isArray(t.around) && t.around.some(Boolean);   // 193j: the plan's other things around it
   const LK = !t && opts.studio && opts.look && (opts.look.items.length || opts.look.pend) ? opts.look : null;   // 296: Complete the look
-  if ((opts.furn || wantAr || (LK && (LK.items.length || LK.ps))) && !FURN && !FURN_LOADING) { FURN_LOADING = true; import('./space3d.js?v=451').then(m => { FURN = m.generic; ITEMS = m.itemsGroup; LAMP = m.lampShade; R.key = ''; show.apply(null, LAST); }).catch(() => {}); }
+  if ((opts.furn || wantAr || (LK && (LK.items.length || LK.ps))) && !FURN && !FURN_LOADING) { FURN_LOADING = true; import('./space3d.js?v=452').then(m => { FURN = m.generic; ITEMS = m.itemsGroup; LAMP = m.lampShade; R.key = ''; show.apply(null, LAST); }).catch(() => {}); }
   const key = sku + '|' + JSON.stringify(o) + '|' + JSON.stringify(t) + '|' + (opts.deck ? 'd' + JSON.stringify(opts.deck) : '') + (opts.furn || '') + (FURN ? 'F' : '') + (LK ? JSON.stringify(LK) : '');
   if (key !== R.key) {
     const L0 = Math.max(6, +o.l || 12), W0 = Math.max(6, +o.w || 10), mode = t ? (t.place ? 'place' : 'site') : 'lawn';
@@ -368,7 +368,7 @@ function ptr() {
 export function resize() { size(); }
 window.Pergola3D = { show, resize, onEvent, view, _r: () => R };
 const THPG = { 'MTO-PG-TRO': 'tropical', 'MTO-PG-TUR': 'turkish', 'MTO-PG-SAN': 'santorini', 'MTO-PG-IBZ': 'boho', 'MTO-PG-FUS': 'fusion' };   // 543
-let TP = null, TPL = null; export function pgTheme() { if (!TPL) TPL = import('./space3d.js?v=451').then(m => { TP = m.themePergola; if (R && LAST) { R.key = ''; show.apply(null, LAST); } }).catch(() => {}); return TPL; }
+let TP = null, TPL = null; export function pgTheme() { if (!TPL) TPL = import('./space3d.js?v=452').then(m => { TP = m.themePergola; if (R && LAST) { R.key = ''; show.apply(null, LAST); } }).catch(() => {}); return TPL; }
 export function pgThemed(sku) { return !!THPG[sku]; }
 export function pergolaModel(sku, o) { return build(sku, o, true); }   // 192: x 0..L, z 0..W, ground at y 0
 export const PERGOLA_SKUS = Object.keys(D).concat(Object.keys(THPG), Object.keys(JX_DESIGNS));
