@@ -342,9 +342,10 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
         dlv = rnd((dr || 0) * qty) * pcs; delivery = { zone: o.zone, fee: dlv };
       } else delivery = { zone: null, fee: null };
     }
+    var dOld = null; if (tripOn(m)) { dOld = { delivery: delivery, dlv: dlv }; delivery = { zone: o.zone || null, fee: null, trip: true }; dlv = 0; }   // 426: delivery by vehicle, worked out by the server (old per-unit rate = fallback)
     var payNow = rnd(product * (payPct == null ? 50 : payPct) / 100);
     return { pcs: pcs, h: h, panels: pn, delivery: delivery, delivery_fee: dlv, seats: u === 'seat' ? qty : null, ok: true, unit: u, qty: qty, rate: rate, base: base, min_charge_used: minUsed, material: mat.name, colour: col ? col.name : null, size: sz ? sz.label : null,
-      addons: addons, product: product, install: install, install_fee: instFee, total: product + instFee + dlv, pay_now: payNow, before_dispatch: product - payNow + instFee + dlv };
+      addons: addons, product: product, install: install, install_fee: instFee, total: product + instFee + dlv, pay_now: payNow, before_dispatch: product - payNow + instFee + dlv, dOld: dOld };
   }
   window.mtoPrice = price;
   // 147: a finish's price at one size (its own price when set, else size price + extra)
@@ -357,7 +358,7 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
     if (a.state && b.state && a.state === b.state) return 'state';
     return 'india';
   }
-  var hasDlv = function (m) { var D = m.delivery || {}; return [D.local, D.state, D.india].some(function (v) { return num(v) != null; }); };
+  var hasDlv = function (m) { var D = m.delivery || {}; return tripOn(m) || [D.local, D.state, D.india].some(function (v) { return num(v) != null; }); };   // 426: designs that go by vehicle ask the pincode too
 
   // ------------------------------------------------------------ styles
   var css = '' +
@@ -2940,7 +2941,9 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
   // (installer rates are private, so the store asks mto_quote; the local price() still gives the design price instantly)
   var RQ = {};
   function rqKey(id, o) { return id + '|' + JSON.stringify([o.l, o.w, o.h, o.n, o.size, o.material, o.colour, o.groups, o.addons, o.layout || null, o.pin, !!o.install, !!o.lift, +o.floor || 0, o.lift_type || 'none', o.lift_w || '', o.lift_h || '', o.lift_d || '', o.lift_by || '']); }
-  function siteOn(m, o) { return /^\d{6}$/.test(o.pin || '') && ((m.install && m.install.offered && (o.install || m.install.required)) || (+o.floor > 0 && !!o.lift)); }
+  function tripOn(m) { return !!m && /^[1-9]\d{5}$/.test(String(m.ships_from || '')) && (arr(m.pieces).length > 0 || (m.pieces_size && typeof m.pieces_size === 'object')); }   // 426
+  function instOn(m, o) { return (m.install && m.install.offered && (o.install || m.install.required)) || (+o.floor > 0 && !!o.lift); }
+  function siteOn(m, o) { return /^\d{6}$/.test(o.pin || '') && (instOn(m, o) || tripOn(m)); }
   function rqOpts(o) { var r = {}, k; for (k in o) if (o[k] !== undefined && o[k] !== '') r[k] = o[k]; r.floor = +o.floor || 0; return r; }
   function fetchRQ(id, o, key) {
     var x = PRODS[id], call = window._supaRpc;
@@ -2952,11 +2955,17 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
     var q = price(m, o, pct); if (!q.ok || !siteOn(m, o)) return q;
     var key = rqKey(id, o), r = RQ[key];
     if (r === undefined) { RQ[key] = null; fetchRQ(id, o, key); }
-    if (r === false) return q;   // no server (preview): the design's own city price
-    if (!r) { q.install = Object.assign({}, q.install || {}, { pending: true }); return q; }
+    if (r === false) { if (q.dOld) { q.delivery = q.dOld.delivery; q.delivery_fee = q.dOld.dlv; q.total += q.dOld.dlv; q.before_dispatch += q.dOld.dlv; } return q; }   // no server (preview): the design's own city price
+    if (!r) { if (instOn(m, o)) q.install = Object.assign({}, q.install || {}, { pending: true }); if (q.delivery && q.delivery.trip) q.delivery = Object.assign({}, q.delivery, { pending: true }); return q; }
     if (!r.ok) return r;
-    q.install = r.install; q.install_fee = r.install_fee; q.total = r.total; q.before_dispatch = r.before_dispatch; return q;
+    q.install = r.install; q.install_fee = r.install_fee; q.total = r.total; q.before_dispatch = r.before_dispatch;
+    if (r.delivery !== undefined) { q.delivery = r.delivery; q.delivery_fee = +r.delivery_fee || 0; }   // 426: the vehicle trip
+    return q;
   }
+  // 426: "Tata Ace · 79 km" / "Part-load courier · 2318 km" (shared = one vehicle for every design in the order)
+  function dlvTxt(q) { var d = q && q.delivery; if (!d) return 'Included'; if (d.fee == null) return d.pending ? 'Working it out…' : 'Enter your pincode'; return rs(q.delivery_fee); }
+  function dlvNote(q) { var d = q && q.delivery, t = d && (d.shared ? d.shared[0] : d.trip); if (!t || typeof t !== 'object') return ''; var n = d.shared ? d.shared.length : 1;
+    return ' <small style="color:#8A8278;font-weight:400">(' + esc(t.name) + (t.trips > 1 ? ' × ' + t.trips : '') + ' · ' + t.km + ' km' + (d.shared ? ' · one trip for your designs' : '') + (n > 1 ? ' +' + (n - 1) : '') + ')</small>'; }
   // the installation / lifting rows of the summary (cls = row class: 'rw' on the design page, 'r' at checkout)
   function instRows(q, cls) {
     var i = q.install || {}, pt = i.parts, R = function (a, b, st) { return '<div class="' + cls + '"' + (st ? ' style="' + st + '"' : '') + '><span>' + a + '</span><span>' + b + '</span></div>'; };
@@ -2997,7 +3006,7 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
       (q.panels ? '<div class="rw" style="font-size:12.5px;color:#6A6258"><span>' + esc(panelsText(q.panels)) + '</span><span></span></div>' : '') +
       q.addons.map(function (a) { return '<div class="rw"><span>' + esc(a.name) + '</span><span>' + (a.amount ? rs(a.amount) : 'Included') + '</span></div>'; }).join('') +
       (ins || (q.install && q.install.pending) ? instRows(q, 'rw') : '') +
-      '<div class="rw"><span>Delivery</span><span>' + (!q.delivery ? 'Included' : q.delivery.fee == null ? 'Enter your pincode' : rs(q.delivery_fee)) + '</span></div>' +
+      '<div class="rw"><span>Delivery' + dlvNote(q) + '</span><span>' + dlvTxt(q) + '</span></div>' +
       '<div class="rw tt"><span>Total</span><span>' + rs(q.total) + '</span></div>' +
       (fullPay(q.total) ? '<div class="mto-pay"><div>Pay now (in full)<b>' + rs(q.total) + '</b></div><div>Later<b>Nothing</b></div></div><p class="mto-note" style="margin:4px 0 0;font-size:12px;color:#7A7268">Made to Order ' + fullTxt() + ' is paid in full when you order.</p>' : '<div class="mto-pay"><div>Pay now (' + PCT + '%)<b>' + rs(q.pay_now) + '</b></div><div>Before dispatch' + (ins ? ' (rest + installation)' : '') + '<b>' + rs(q.before_dispatch) + '</b></div></div>') +
       (o.install && q.install && !q.install.available && /^\d{6}$/.test(o.pin) ? '<p class="mto-err" style="margin:10px 0 0">Installation isn’t available at ' + esc(o.pin) + ' yet: untick it to order without.</p>' : '') +
@@ -3439,7 +3448,7 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
   window.mtoEstimate = function (id, o0, pin) {
     var x = PRODS[id]; if (!x || !x.cz || !/^\d{6}$/.test(pin || '')) return Promise.resolve(null); var m = x.cz, o = Object.assign({}, o0, { pin: pin });
     o.zone = zoneOf(m.ships_from, pin); if (m.install && (m.install.required || m.install.offered)) o.install = true;
-    return new Promise(function (res) { var n = 0; (function poll() { var q = null; try { q = priceR(id, m, o, PCT); } catch (e) {} if (q && q.install && q.install.pending && n++ < 40) return setTimeout(poll, 250); res(q); })(); });
+    return new Promise(function (res) { var n = 0; (function poll() { var q = null; try { q = priceR(id, m, o, PCT); } catch (e) {} if (q && ((q.install && q.install.pending) || (q.delivery && q.delivery.pending)) && n++ < 40) return setTimeout(poll, 250); res(q); })(); });
   };
   window.mtoOpenCart = function () { try { openCart(); } catch (e) {} };
   window.mtoAddCart = function () { if (!S) return; if (!mtoOk() && PRODS[S.id].cz.unit !== 'cabin') return window.mtoUnlock(S.id); addM(false); };
@@ -3463,12 +3472,26 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
       if (!q.ok) return bad(short(x.n) + ': ' + q.error);
       if (x.oo === false) bad(short(x.n) + ': orders open soon');
       if (q.install && q.install.pending) s.pend = true;
-      if (q.delivery && q.delivery.fee == null) { s.needPin = true; bad('Enter your pincode'); }
+      if (q.delivery && q.delivery.fee == null) { if (q.delivery.pending) s.pend = true; else { s.needPin = true; bad('Enter your pincode'); } }
       if ((o.install || o.lift) && q.install && !q.install.available && !q.install.pending && /^\d{6}$/.test(o.pin)) bad((o.install ? 'Installation' : 'Lifting') + ' for ' + short(x.n) + ' isn’t available at ' + o.pin + '. Untick it or use another address.');
       s.total += q.total; s.now += q.pay_now; s.later += q.before_dispatch; s.inst += q.install_fee || 0; });
+    tripShare(s);   // 426: one vehicle for every design from the same factory
     s.full = !s.needPin && fullPay(s.total); s.maybe = s.needPin && fullPay(s.total); if (s.full) { s.now = s.total; s.later = 0; }   // 206
     s.lines.forEach(function (l) { l.full = s.full; l.maybe = s.maybe; });
     return s;
+  }
+  // 426: two or more designs going to one pincode share the trip (server: mto_trip_quote); each line pays its share
+  var TQ = {};
+  function tripShare(s) {
+    var L = s.lines.filter(function (l) { return l.q.ok && l.q.delivery && l.q.delivery.trip && typeof l.q.delivery.trip === 'object' && /^\d{6}$/.test(l.o.pin || ''); });
+    if (L.length < 2 || L.some(function (l) { return l.o.pin !== L[0].o.pin; })) return;
+    var items = L.map(function (l) { var o = rqOpts(l.o); delete o.zone; delete o.pin; return { sku: l.c.id, o: o }; }), key = L[0].o.pin + '|' + JSON.stringify(items), r = TQ[key], call = window._supaRpc;
+    if (r === undefined && call) { TQ[key] = null; call('mto_trip_quote', { p_items: items, p_pin: L[0].o.pin }).then(function (x) { TQ[key] = x || false; }, function () { TQ[key] = false; })
+      .then(function () { try { if (isOn('checkout')) { siteDraw(); mCoPaint(); } else if (isOn('cart')) renderCart(); } catch (e) {} }); }
+    if (r === null || r === undefined) { if (call) s.pend = true; return; }
+    if (!r || !r.ok || !r.share) return;
+    L.forEach(function (l, i) { var sh = r.share[String(i)]; if (sh == null) return; var q = l.q, d = (+sh || 0) - (+q.delivery_fee || 0);
+      q.delivery = Object.assign({}, q.delivery, { fee: +sh, shared: r.trips }); q.delivery_fee = +sh; q.total += d; q.before_dispatch += d; s.total += d; s.later += d; });
   }
   function short(n) { return String(n || '').replace(/ — .*$/, ''); }
   function specOf(x, o) {
@@ -3567,7 +3590,7 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
     var box = document.getElementById('coMtoR');
     if (box) box.innerHTML = s.lines.map(function (l) { var q = l.q, o = l.o, R = function (a, b) { return '<div class="r"><span>' + a + '</span><span>' + b + '</span></div>'; };
       if (!q.ok) return R(esc(short(l.x.n)), '<span class="mto-err">' + esc(q.error) + '</span>');
-      var h = R(esc(short(l.x.n)) + (s.n > 1 ? ' (' + esc(specOf(l.x, l.c.o).split(' · ')[0]) + ')' : ' (design)'), rs(q.product)) + (q.delivery ? R('· Delivery', q.delivery.fee == null ? 'Enter pincode' : rs(q.delivery_fee)) : '');
+      var h = R(esc(short(l.x.n)) + (s.n > 1 ? ' (' + esc(specOf(l.x, l.c.o).split(' · ')[0]) + ')' : ' (design)'), rs(q.product)) + (q.delivery ? R('· Delivery' + dlvNote(q), dlvTxt(q)) : '');
       if (o.install || o.lift) h += q.install && (q.install.available || q.install.pending || q.install.parts) ? instRows(q, 'r') : R(o.install ? '· Installation' : '· Lifting', /^\d{6}$/.test(o.pin) ? 'Not available here' : 'Enter pincode');
       return h; }).join('');
     var tot = document.getElementById('coTot'); if (tot) tot.textContent = s.ok || s.total ? rs(t.total) : '—';
@@ -3578,7 +3601,7 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
   window.placeOrder = async function () {
     var L = mLive(); if (!L.length) return _po();
     var s = mSum();
-    if (/^\d{6}$/.test(coPin())) { if (s.pend) return toast('Working out the installation charge — try again in a moment'); if (!s.ok) return toast(s.err); }
+    if (/^\d{6}$/.test(coPin())) { if (s.pend) return toast('Working out the delivery / installation charge — try again in a moment'); if (!s.ok) return toast(s.err); }
     var keep = CART;
     CART = keep.filter(function (c) { return !c.mto; }).concat(s.lines.map(function (l) { var o = {}, k; for (k in l.o) if (k !== 'zone' && k !== 'pin') o[k] = l.o[k]; return { id: l.c.id, q: 1, mto: o }; }));
     try { await _po(); } finally {
