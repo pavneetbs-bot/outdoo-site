@@ -11,7 +11,7 @@ import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=5';
 import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom, ADDS as CB_ADDS, blkDoorC, blkXD } from './cabin3d.js?v=428';
 import * as TM from './terrace-match.js?v=5';
 import PCL from './vendor/pclip.js?v=1';
-import * as BQ from './boq.js?v=3';
+import * as BQ from './boq.js?v=4';
 try { P2.setProj(mumtyProj); } catch (e) {}   /* 590: chajja on the 2D plans */
 
 const KEY = 'outrr_plan', PAR = 0.75;

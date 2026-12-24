@@ -28,7 +28,7 @@ function picked(sl, it) { const sku = it.cfgId || it.pick, D = sku && typeof win
   else { const re = new RegExp(sl.from, 'i'), G = C.groups || {}, k = Object.keys(G).find(x => re.test(x)); nm = k ? G[k] : (g => g && g.options && g.options[0] ? g.options[0].name : '')(m && (m.groups || []).find(g => re.test(g.name))); }
   const o = nm && sl.opts.find(o => o.rx && new RegExp(o.rx, 'i').test(nm)); return { k: o ? o.k : sl.def, known: !!o || !sl.need }; }
 
-export function resolve(kit, it, E, booked) { index(kit); const R = kit.recipes[COL[it.cat]]; if (!R) return null; E = E || {}; const L1 = len(it), L0 = booked && booked.u === 'rft' && +booked.q > 0 ? +booked.q : L1, ed = E.ed || {};
+export function resolve(kit, it, E, booked) { index(kit); const R = kit.recipes[COL[it.cat]]; if (!R) return null; E = E || {}; const L1 = len(it), FH = { bar: 3.5, counter: 3 }, L0 = booked && booked.u === 'rft' && +booked.q > 0 ? +booked.q : booked && booked.u === 'sqft' && FH[it.cat] && +booked.q > 0 ? +booked.q / FH[it.cat] : L1   /* 623: a bar / counter is booked in sq ft of front now */, ed = E.ed || {};
   const slots = R.slots.map(sl => { const p = picked(sl, it), on = (E.slot || {})[sl.k]; return { ...sl, p, on: on || p.k, miss: !on && !p.known }; });
   const mk = (l, id, L) => ({ id, i: l.rate_id || null, v: l.var_id || null, vars: (l.vars || []).slice(), u: l.unit, role: l.role, q: l.f * L + l.x });
   const lines = [], ofs = (so, k) => (so.opts.find(o => o.k === k) || { lines: [] }).lines.map(l => [l, so.k + '.' + k + '.' + l.id]);
