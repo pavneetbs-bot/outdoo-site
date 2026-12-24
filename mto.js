@@ -2941,7 +2941,7 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
   // (installer rates are private, so the store asks mto_quote; the local price() still gives the design price instantly)
   var RQ = {};
   function rqKey(id, o) { return id + '|' + JSON.stringify([o.l, o.w, o.h, o.n, o.size, o.material, o.colour, o.groups, o.addons, o.layout || null, o.pin, !!o.install, !!o.lift, +o.floor || 0, o.lift_type || 'none', o.lift_w || '', o.lift_h || '', o.lift_d || '', o.lift_by || '']); }
-  function tripOn(m) { return !!m && /^[1-9]\d{5}$/.test(String(m.ships_from || '')) && (arr(m.pieces).length > 0 || (m.pieces_size && typeof m.pieces_size === 'object')); }   // 426
+  function tripOn(m) { return !!m && /^[1-9]\d{5}$/.test(String(m.ships_from || '')) && (m.unit === 'cabin' || arr(m.pieces).length > 0 || (m.pieces_size && typeof m.pieces_size === 'object')); }   // 426; 427 cabins: frame from the factory + each vendor's own vehicle
   function instOn(m, o) { return (m.install && m.install.offered && (o.install || m.install.required)) || (+o.floor > 0 && !!o.lift); }
   function siteOn(m, o) { return /^\d{6}$/.test(o.pin || '') && (instOn(m, o) || tripOn(m)); }
   function rqOpts(o) { var r = {}, k; for (k in o) if (o[k] !== undefined && o[k] !== '') r[k] = o[k]; r.floor = +o.floor || 0; return r; }
@@ -2965,6 +2965,8 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
   // 426: "Tata Ace · 79 km" / "Part-load courier · 2318 km" (shared = one vehicle for every design in the order)
   function dlvTxt(q) { var d = q && q.delivery; if (!d) return 'Included'; if (d.fee == null) return d.pending ? 'Working it out…' : 'Enter your pincode'; return rs(q.delivery_fee); }
   function dlvNote(q) { var d = q && q.delivery, t = d && (d.shared ? d.shared[0] : d.trip); if (!t || typeof t !== 'object') return ''; var n = d.shared ? d.shared.length : 1;
+    var vs = arr(d.shared || d.trips).filter(function (x) { return x && x.vend; });   // 427: a cabin's vendors come in their own vehicles
+    if (vs.length) return ' <small style="color:#8A8278;font-weight:400">(frame from our factory + ' + esc(vs.map(function (x) { return String(x.vend).toLowerCase(); }).join(', ')) + ' from their makers · ' + (vs.length + 1) + ' vehicles)</small>';
     return ' <small style="color:#8A8278;font-weight:400">(' + esc(t.name) + (t.trips > 1 ? ' × ' + t.trips : '') + ' · ' + t.km + ' km' + (d.shared ? ' · one trip for your designs' : '') + (n > 1 ? ' +' + (n - 1) : '') + ')</small>'; }
   // the installation / lifting rows of the summary (cls = row class: 'rw' on the design page, 'r' at checkout)
   function instRows(q, cls) {
