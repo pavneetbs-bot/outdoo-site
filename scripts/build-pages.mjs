@@ -169,6 +169,15 @@ const PAGES = {
 <li>If a price or detail is listed wrongly, we may cancel the order and refund anything paid.</li></ul>
 <h2>Orders and payment</h2>
 <p>An order is confirmed once its payment is received. Payment is made online at checkout. Made to Order designs: paid in full when ordered if the Made to Order part of the order (with its delivery and installation) is under ₹75,000; otherwise 50% with the order and the rest before dispatch. We may cancel orders we can't deliver, suspected fake orders, or bulk orders meant for resale.</p>
+<h2 id="made-to-order">Made to Order designs</h2>
+<ul><li><b>What you approve:</b> your proposal shows the size, the drawing, the items and their finishes, and the price. Your payment approves them. For pergolas and cabins we also send a working drawing, and making starts only after you approve it.</li>
+<li><b>Payment:</b> under ₹75,000 (with delivery and installation) the full amount is paid when you order. From ₹75,000 it is 50% when you order and 50% when it is ready, before dispatch. Where your booking page shows other stages, those stages apply.</li>
+<li><b>Changes after you pay:</b> a change is a new add-on with its own price. An item we have already started buying or making stays in the order and is charged.</li>
+<li><b>Materials:</b> stone, wood and onyx are natural or patterned, so the veins and shade of your piece will differ from the picture. An equal brand is used if one is out of stock.</li>
+<li><b>At your site:</b> we measure before making, and tell you first if a size has to change. You leave the power, water and drain points where your proposal's drawing shows them. Wiring and plumbing up to those points is by you.</li>
+<li><b>Floor and lift:</b> the price of taking it up is worked out from the floor and lift details you give us on the proposal.</li>
+<li><b>Coupons:</b> a code given to you by our team is entered on the booking page.</li>
+<li><b>Returns:</b> items made to your size can't be returned. Damage or a making fault is covered: see <a href="/returns/">Returns, Refunds & Cancellations</a>.</li></ul>
 <h2>Delivery, returns and refunds</h2>
 <p>See <a href="/shipping/">Shipping & Delivery</a> and <a href="/returns/">Returns, Refunds & Cancellations</a>.</p>
 <h2>Use of the site</h2>

@@ -4,14 +4,22 @@
 // Rules: nothing goes over the parapet / boundary, nothing sits on another thing or on a block (decking is a floor: things
 // stand on it); railings / gates snap to the edge, wall-type things to the parapet or a block when near. Blocks on the roof
 // move only in step 1. Undo / redo. Saved in this browser (localStorage outrr_plan). Phase 2: pick the real design per item + cart.
-import * as S3 from './space3d.js?v=446';
+import * as S3 from './space3d.js?v=447';
 import { layUrl } from './floorlay.js?v=13';
-import * as P2 from './plan2d.js?v=80';
+import * as P2 from './plan2d.js?v=81';
 import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=5';
-import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom, ADDS as CB_ADDS, blkDoorC, blkXD } from './cabin3d.js?v=435';
+import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom, ADDS as CB_ADDS, blkDoorC, blkXD } from './cabin3d.js?v=436';
 import * as TM from './terrace-match.js?v=5';
 import PCL from './vendor/pclip.js?v=1';
-import * as BQ from './boq.js?v=11';
+import * as BQ from './boq.js?v=12';
+try { P2.setPts(o => ptOf(o)); } catch (e) {}   /* 442 */
+/* 442 (owner, 24 Dec): the electrical / water point each element needs at the site and at which end — picked here or in its customiser (cfg.pts), shown on the proposal's 2D plan.
+   Pergolas and cabins: on their own approval drawing. Bars: as you stand behind the counter, the rest: as you face it. */
+const PTN = { bar: 'p', counter: 'p', water: 'pw', feature: 'p', jacuzzi: 'pw', vgarden: 'w', gate: '' };
+function ptOf(o) { if (!o || o.old || o.later || o.park || o.arm) return null; let n = null; const id = o.cfgId || o.pick; try { if (id && o.cfg && window.mtoPtNeed) { const v = window.mtoPtNeed(id, o.cfg); if (v) n = (v.pw ? 'p' : '') + (v.wt ? 'w' : ''); } } catch (e) {} if (n == null) n = PTN[o.cat] || ''; if (!n) return null;
+  const p = (o.cfg && o.cfg.pts) || o.pts || {}, wt = n.includes('w') ? p.wt || 'r' : ''; return { bar: o.cat === 'bar' || o.cat === 'counter', wt, pw: n.includes('p') ? p.pw || (wt === 'l' ? 'r' : 'l') : '' }; }
+function ptBlock(o) { const p = ptOf(o); if (!p) return ''; const N9 = { l: 'Left', m: 'Middle', r: 'Right' }, row = (k, t, ks) => `<p class="pl-pkh">${t}</p><div class="pl-tb pl-tbp">` + ks.map(v => `<button type="button" data-su="spt:${k}:${v}" class="${p[k] === v ? 'on' : ''}" aria-pressed="${p[k] === v}">${N9[v]}</button>`).join('') + '</div>';
+  return (p.pw ? row('pw', 'Power point comes at its', ['l', 'm', 'r']) : '') + (p.wt ? row('wt', p.bar ? 'Sink, water and drain at its' : 'Water point comes at its', ['l', 'r']) : '') + `<p class="pl-pvn" style="margin:4px 0 10px">${p.bar ? 'Left and right as you stand behind the counter.' : 'Left and right as you face it.'} Shown on your proposal for the electrician${p.wt ? ' and plumber' : ''}.</p>`; }
 try { P2.setProj(mumtyProj); } catch (e) {}   /* 590: chajja on the 2D plans */
 
 const KEY = 'outrr_plan', PAR = 0.75;
@@ -2052,7 +2060,7 @@ function suPlan() { const h = suPlan0(); try { const k = hdSvg(); return k ? h.r
 function suPlan0() { const su = S.su, t = S.site, rd = ['front'].concat(t.road_back ? ['back'] : [], t.corner ? [t.corner] : []).filter(x => t.road_front !== false || x !== 'front');
   const el = SUQ[su.q] === 'eplan';   // 266 (owner): round 2 shows only the big pieces
   const bv = befView(SUQ[su.q]); if (bv) return P2.svg(bv.site, { items: S.items.map(o => o.old ? o : null), measure: !!su.meas, sel: S.tk != null || (S.rb != null && S.sel == null) ? { k: 'blk', i: S.tk != null ? S.tk : S.rb } : S.sel != null && S.items[S.sel] && S.items[S.sel].old ? { k: 'it', i: S.sel } : null, grp: msOn() ? msG() : S.sel != null ? grpOf(S.sel) : null, wl: S.sel != null && !S.suMv && !msOn() && !ugOn(S.sel) ? S.sel : null, north: su.north, road: rd });
-  return P2.svg(t, { items: el ? S.items.map(o => isDecor(o) ? null : o) : S.items, measure: !!su.meas, sel: S.tk != null || (S.rb != null && S.sel == null) ? { k: 'blk', i: S.tk != null ? S.tk : S.rb } : S.sel != null ? { k: 'it', i: S.sel } : null, grp: msOn() ? msG() : S.sel != null ? grpOf(S.sel) : null, wl: S.sel != null && !S.suMv && !msOn() && !ugOn(S.sel) ? S.sel : null, wlab: S.sel != null && S.suSz && S.items[S.sel] && S.items[S.sel].cat === 'cabin' ? (L => ['L ' + (+L.L || 12) + "'", 'W ' + (+L.W || 10) + "'"])(cabinLay(S.items[S.sel])) : null, north: su.north, road: rd }); }
+  return P2.svg(t, { items: el ? S.items.map(o => isDecor(o) ? null : o) : S.items, measure: !!su.meas, sel: S.tk != null || (S.rb != null && S.sel == null) ? { k: 'blk', i: S.tk != null ? S.tk : S.rb } : S.sel != null ? { k: 'it', i: S.sel } : null, grp: msOn() ? msG() : S.sel != null ? grpOf(S.sel) : null, wl: S.sel != null && !S.suMv && !msOn() && !ugOn(S.sel) ? S.sel : null, wlab: S.sel != null && S.suSz && S.items[S.sel] && S.items[S.sel].cat === 'cabin' ? (L => ['L ' + (+L.L || 12) + "'", 'W ' + (+L.W || 10) + "'"])(cabinLay(S.items[S.sel])) : null, pts: S.sel != null ? S.sel : null, north: su.north, road: rd }); }
 function rccSync() { const t = S.site; if (!t) return; const R = []; (t.blocks || []).forEach(b => { if (b.type !== 'mumty' || !b.pj) return; try { const e = mumtyProj(t, b); if (Math.max(e.l, e.r, e.b, e.f) <= 2.01) return; R.push({ x: +b.x - e.l, z: +b.z - e.b, w: +b.w + e.l + e.r, d: +b.d + e.b + e.f, cols: mumtyCols(t, b) }); } catch (er) {} }); if (R.length) t.rcc = R; else delete t.rcc; }   /* 349e */
 function pxFt() { try { const v = SUEL && SUEL.querySelector('.pl-su2d svg'), m = v && v.getScreenCTM(); if (m && m.a > 0) { const o = S._pxft; S._pxft = Math.abs(m.a); if (!o || Math.abs(o - S._pxft) / S._pxft > 0.25) { const h = v.querySelector('.p2hd'); if (h && S.sel != null) { const k = hdSvg(); if (k) h.outerHTML = k; } } } } catch (e) {} }
 /* 475 (owner: "2D zoom karta hu to plan khisak jata hai, click karo to aur zyada; 3D blink karti hai"): every repaint used to put a new 2D plan / 3D box in the page —
@@ -2353,7 +2361,7 @@ async function propPaint() { const el = document.getElementById('ppRoot'); if (!
   const su = S.su || (S.su = {}), PS = su.prop || (su.prop = { t: {}, s: {} }); PS.t = PS.t || {}; PS.s = PS.s || {}; S.padd = S.padd || PS.padd || {}; PS.padd = S.padd;   /* 312: add-ons are kept with the plan (the team sees the customer's picks) */   // 411 (owner): mix & match, client scope, removed — kept with the plan
   const snapSvg = sn => { try { return sn ? P2.svg(Object.assign({}, S.site, { blocks: sn.blocks, floor: null, railsOff: sn.railsOff, parOff: sn.parOff || [], hiOn: false }), { items: sn.items, road: ['front'] }) : ''; } catch (e) { return ''; } }, bef = snapSvg(liveSnap(false)), bas = rmAny() ? snapSvg(liveSnap(true)) : '';   // 284 (owner): before → base → after
   const hiT = S.phi ? PPM.things(plan).find(x => x.n === S.phi) : null, hiIdx = hiT ? hiT.idx : null;
-  let aft = ''; try { aft = P2.svg(S.site, { items: S.items, north: su.north, road: ['front'], sel: hiIdx != null ? { k: 'it', i: hiIdx } : {} }); } catch (e) {}
+  let aft = ''; try { aft = P2.svg(S.site, { items: S.items, north: su.north, road: ['front'], sel: hiIdx != null ? { k: 'it', i: hiIdx } : {}, pts: true }); if (S.items.some(o => ptOf(o))) aft += '<p class="pl-ptn" style="margin:8px 0 0;font:500 12.5px/1.45 Inter,sans-serif;color:#5d574e"><b style="color:#8A5F00">E</b> = power point, <b style="color:#1F5F8F">W</b> = water point, to be left at the site before we install.</p>'; } catch (e) {}
   let fimg = ''; try { const fl = (S.site.floor || {}).lay; if (fl) fimg = layUrl(fl); } catch (e) {}
   const opt = { ico: P2.ico, pimg: propPimg(plan), add: S.padd, view: S.pvw || 'ph', zr: rrZr() || S._pzr || null, hi: S.phi || 0, thumbs: S._pth || {}, big: S._pbig || {}, before: bef, base: bas, after: aft, floorImg: fimg };
   /* 283 (owner): team tools only with a team pass (admin Design studio / CRM) and only the rights in it — a staff login on the store gets nothing extra */
@@ -2608,6 +2616,7 @@ async function propBook(plan, E) { if (S._bking || (S._bk && S._bk.status === 'p
     S._bk = v; ev_('plan_book', String(b.amount));
     if (v.status === 'paid') return done('This plan is already booked');
     if (t) { done(); return bkLinkBox(v); }
+    if (S.cm) { try { history.replaceState(history.state, '', '/?p=' + S.cm.tok); } catch (e) {} } try { sessionStorage.setItem('outrr_bk_back', JSON.stringify({ b: v.id, u: S.cm ? '/?p=' + S.cm.tok : '/' })); } catch (e) {}   /* 442: back = this proposal */
     location.href = '/book/?b=' + v.id;   /* 564: the booking page — terms, details, contract, payment */
   } catch (e) { done(e.message || 'Could not book — try again'); } }
 function bkLinkBox(v) { const u = location.origin + '/book/?b=' + v.id, old = document.getElementById('plExit'); if (old) old.remove();
@@ -2633,7 +2642,7 @@ async function propPdf(plan, R, E) { const w = window.open('', '_blank'); if (!w
 function propPack(plan) { const w = window.open('', '_blank'); if (!w) { if (window.toast) window.toast('Allow pop-ups to download the design package'); return; }   /* 378 (owner): free design package, no prices */
   w.document.write('<!doctype html><title>Preparing your design package…</title><p style="font:15px sans-serif;padding:24px">Preparing your design package…</p>');
   const imgs = []; try { const a = S3.snapshot(); if (a) imgs.push(a); S3.topView(true); const b = S3.snapshot(); if (b) imgs.push(b); S3.topView(false); } catch (e) {}
-  const su = S.su || {}; let p2 = '', bef = ''; try { p2 = P2.svg(S.site, { items: S.items, north: su.north, road: ['front'], measure: true }); } catch (e) {}
+  const su = S.su || {}; let p2 = '', bef = ''; try { p2 = P2.svg(S.site, { items: S.items, north: su.north, road: ['front'], measure: true, pts: true }); } catch (e) {}
   try { const sb = liveSnap(false); bef = P2.svg(Object.assign({}, S.site, { blocks: sb.blocks, floor: null, railsOff: false, parOff: [], hiOn: false }), { items: sb.items, road: ['front'] }); } catch (e) {}
   const nm = String(plan.name || (S.site.kind === 'ground' ? 'Lawn plan' : 'Terrace plan')).replace(/[<>]/g, '');
   w.document.open(); w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Design package — ${nm}</title><style>body{margin:0;background:#fff}${PPM.CSS}@page{size:A4;margin:14mm}@media print{.pp{width:auto;min-height:0;margin:0;padding:0;border:0;box-shadow:none}}</style></head><body><div class="pp">${PPM.pack(plan, { imgs, plan: p2, before: bef })}</div><script>setTimeout(function(){print()},500)<\/script></body></html>`); w.document.close(); ev_('plan_pack', S.site.kind || 'terrace'); }
@@ -3404,6 +3413,7 @@ function suClick0(e) { const b = e.target.closest('[data-su]'); if (!b || b.disa
       if (ADDQ[k] && SUQ.includes(ADDQ[k])) { S.bsel[k] = (S.bsel[k] || 0) + 1; if (k === 'bar') S.bsel.stool = S.bsel.stool || 1; su.addK = k; su.addRet = su.q; su.addD = [!!su.dirty, !!su.ddirty]; su.q = SUQ.indexOf(ADDQ[k]); break; }   // 260 (owner): the same questions as in the setup, then it is added
       const n0 = S.items.length; addItem(k); if (S.sel != null) { S.suMv = true; S.bsel[k] = (S.bsel[k] || 0) + 1; suToast('Added — move it where you want it'); } else suToast(S.msg || 'No free room for it', 1); suSigNow(); cabFixAll(); draw(true); break; }
     case 'csz': { const it = S.sel != null ? S.items[S.sel] : null; if (!it || it.cat !== 'cabin') break; const L = cabinLay(it), l0 = +L.L || 12, w0 = +L.W || 10, d = /^[FI]/.test(a[2] || '') ? fiStep(a[1] === 'L' ? l0 : w0, a[2]) : +a[2] || 0; S.msg = ''; cabinSize(it, a[1] === 'L' ? l0 + d : l0, a[1] === 'W' ? w0 + d : w0); draw(true); break; }
+    case 'spt': { const it = S.sel != null ? S.items[S.sel] : null, p0 = it && ptOf(it); if (!p0) break; const p = Object.assign({}, (it.cfg && it.cfg.pts) || it.pts || {}); p[a[1]] = a[2]; if (p0.bar && a[1] === 'wt' && (p.pw || p0.pw) === a[2]) p.pw = a[2] === 'l' ? 'r' : 'l'; it.pts = p; if (it.cfg) it.cfg = Object.assign({}, it.cfg, { pts: p }); draw(true); break; }   /* 442 */
     case 'csh': { const it = S.sel != null ? S.items[S.sel] : null; if (!it || it.cat !== 'counter') break; const k = a[1], keep = JSON.stringify(it);   /* 429 (owner): food counter Straight / L / U */
       if (k === 'L') Object.assign(it, { shape: 'L', w: Math.max(+it.w || 6, 6), d: Math.max(it.shape ? +it.d || 6 : 6, 5), label: 'Food counter (L)' }); else if (k === 'U') Object.assign(it, { shape: 'U', w: Math.max(+it.w || 8, 8), d: Math.max(it.shape ? +it.d || 6 : 6, 5), label: 'Food counter (U)' }); else { delete it.shape; delete it.flip; it.d = 2.5; it.label = 'Food counter'; }
       if (!placeFree(it, S.sel, null, 3)) { Object.keys(it).forEach(q => delete it[q]); Object.assign(it, JSON.parse(keep)); suToast('No room for that shape here — move it to an open spot first', true); break; }
@@ -5698,6 +5708,7 @@ function ipBody(it) { if (!it) return ''; const i = S.sel; let h = '';
     h += '<p class="pl-pkh">Level</p><div class="pl-efl">' + (window.szcHtml ? window.szcHtml('data-su', 'eflv', iv, { unit: 'in', mode: 'in', min: -48, max: 48, lbl: 'Level' }) : '') + `<small>${iv < 0 ? 'Below' : 'Above'} the roof floor · minus = sunken. What stands on it goes with it.</small></div>`
       + `<button type="button" class="pc-b" data-su="cshp"><i>✏</i><span><b>Shape · corners</b><small>${it.shp ? 'Change its shape' : 'Drag its corners, add corners, curve a side'}</small></span></button>` + (it.shp ? '<button type="button" class="pc-b" data-su="fpbox0"><i>▭</i><span><b>Back to a plain box</b></span></button>' : ''); }
   h += hangHtml(it);
+  if (!it.old && !it.lock) h += ptBlock(it);   /* 442 */
   h += wrapHtml();
   if (S.suMv && !it.park) { try { const mv = suMvHtml(); if (mv) h += '<p class="pl-pkh">Where it stands</p>' + mv; } catch (e) {} }
   try { h += cabDoorNote(); } catch (e) {}

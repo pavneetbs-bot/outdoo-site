@@ -106,6 +106,7 @@ function pebNear(t, items) { const out = [], E = 0.75, b = 0.6, cl = r => { cons
     else if (it.cat === 'feature') { const f = { 0: [x, z + sd, sw, b], 180: [x, z - b, sw, b], 90: [x - b, z, b, sd], 270: [x + sw, z, b, sd] }[rot % 360]; const c = f && cl(f); if (c) out.push(c); } });
   return out; }
 let SVGN = 0, PJ = null;
+let PTS = null; export function setPts(fn) { PTS = typeof fn === 'function' ? fn : null; }   /* 442: which electrical / water points a thing needs, and at which end */
 export function setProj(fn) { PJ = typeof fn === 'function' ? fn : null; }   /* 590: the planner passes cabin3d's mumtyProj — the chajja drawn as a CAD dashed line */
 const fiS = v => { const t = Math.round(v * 12), f = Math.floor(t / 12), i = t - f * 12; return f + '′' + (i ? ' ' + i + '″' : ''); };
 function layDefs(fl, U) {   // 276: the floor's laid patterns as small images (floorlay.js), one pattern per recipe used
@@ -258,6 +259,9 @@ export function svg(t, opts) { const U = 'u' + (++SVGN);   // 276c: own pattern 
   else if (opts.wl != null && items[opts.wl] && !items[opts.wl].segs) { const it = items[opts.wl], f = foot(it), x = +it.x, z = +it.z, tw = (+it.rot || 0) % 180 === 0;   // 254: which side is W and which is L, on the plan itself
     const fi = v => { const t = Math.round(v * 12), f = Math.floor(t / 12), i = t - f * 12; return f + '′' + (i ? ' ' + i + '″' : ''); }, W = opts.wlab ? opts.wlab[0] : 'W ' + fi(+it.w), L = opts.wlab ? opts.wlab[1] : 'L ' + fi(+it.d);   /* 412: feet + inches */   // 259: a cabin's arrows say its own L × W (= the size panel)
     h += tw ? dim(x, z, x + f[0], z, s * 2, W, s * 0.95) + dim(x + f[0], z, x + f[0], z + f[1], -s * 2, L, s * 0.95) : dim(x, z, x + f[0], z, s * 2, L, s * 0.95) + dim(x + f[0], z, x + f[0], z + f[1], -s * 2, W, s * 0.95); }
+  if (PTS && opts.pts !== undefined && opts.pts !== null) { (opts.items || []).forEach((it, i) => { if (!it || (opts.pts !== true && opts.pts !== i)) return; const p = PTS(it); if (!p) return; const f = foot(it), rr = (+it.rot || 0) * Math.PI / 180, w = +it.w || f[0], d = +it.d || f[1], R = Math.max(0.42, Math.min(0.62, s * 0.55));
+    const at = (k, c, t) => { const lx = k === 'm' ? 0 : (w / 2 - Math.min(0.8, w * 0.2)) * ((k === 'l') === !!p.bar ? 1 : -1), lz = p.bar ? -d / 2 + 0.3 : 0, cx = +it.x + f[0] / 2 + lx * Math.cos(rr) - lz * Math.sin(rr), cz = +it.z + f[1] / 2 + lx * Math.sin(rr) + lz * Math.cos(rr); h += `<g pointer-events="none"><circle cx="${cx.toFixed(2)}" cy="${cz.toFixed(2)}" r="${R}" fill="${c}" stroke="#fff" stroke-width="${R * 0.18}"/><text x="${cx.toFixed(2)}" y="${cz.toFixed(2)}" font-size="${R * 1.25}" font-weight="700" fill="#fff" text-anchor="middle" dominant-baseline="central">${t}</text></g>`; };
+    if (p.wt) at(p.wt, '#2C7BB6', 'W'); if (p.pw) at(p.pw, '#B47C00', 'E'); }); }   /* 442: E = electrical point, W = water point */
   return h + '</svg>';
 }
 function dims(t, items, s) {

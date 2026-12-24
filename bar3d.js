@@ -8,6 +8,7 @@ import { studioFloor, wall as sWall, person } from './studio3d.js?v=10';
 
 const M = {}, T = {};
 const mt = (k, o) => M[k] || (M[k] = new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.75 }, o)));
+const bx0 = (...a) => bx(...a), cy0 = (...a) => cy(...a);
 function bx(g, w, h, d, x, y, z, m, sh = true) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = sh; b.receiveShadow = true; g.add(b); return b; }
 function cy(g, r1, r2, h, x, y, z, m, seg = 18) { const c = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, seg), m); c.position.set(x, y, z); c.castShadow = c.receiveShadow = true; g.add(c); return c; }
 // a canvas texture, cached, repeating every `per` feet
@@ -99,6 +100,7 @@ export function barModel(sp) {
   if (A) { const ret = new THREE.Group(); ret.rotation.y = Math.PI / 2; ret.position.set(L / 2 - D / 2, 0, -A / 2 - D / 2 + 0.06); g.add(ret); run(ret, A, D, sp, { l: true, r: false }); }
   // the bartender's side (−z): sinks + grills cut into the top, fridge bays + storage under it
   const back = -D / 2, wy = R.H, prep = sp.ledge ? R.H : R.H;
+  const FX = sp.flip ? -1 : 1, bx = (g9, w, h, d, x9, ...r9) => bx0(g9, w, h, d, x9 * FX, ...r9), cy = (g9, a, b, h, x9, ...r9) => cy0(g9, a, b, h, x9 * FX, ...r9);   // 442: the sink end picked on the other side — sinks, grills, fridge bays and sockets swap ends
   let x = -L / 2 + 1.1;
   const sinkX = [];   // 429: the bays under a sink stay empty (pipes + waste trap)
   for (let i = 0; i < sp.sinks; i++) { sinkX.push([x - 0.25, x + 1.25]); bx(main, 1.5, 0.02, 1.1, x + 0.5, wy + 0.005, back + 0.75, mt('sinkb', { color: 0x8E9296, metalness: 0.8, roughness: 0.35 })); bx(main, 1.3, 0.03, 0.9, x + 0.5, wy + 0.01, back + 0.75, mt('sinkd', { color: 0x4C5054, metalness: 0.7, roughness: 0.4 }));
@@ -156,5 +158,5 @@ export function barSpec(sku, m, o) {
     ledge: (m.groups || []).some(x => /serving ledge/i.test(x.name)), lshape: /-L$/.test(sku || ''),
     sinks: count(pick(/sink/i)), grills: count(pick(/grill|burner/i)), fridges: count(pick(/fridge|cooler/i)), stools: count(pick(/stool/i)),
     storage: /hdhmr/i.test(st) ? 'hdhmr' : /hpl/i.test(st) ? 'hpl' : /steel|ss\b/i.test(st) ? 'steel' : 'open',
-    s16: count(pick(/16 a/i)), s6: count(pick(/6 a/i)), led: has(/LED strip/i), rail: has(/foot rail/i), shelf: has(/back bar|bottle shelf/i) };
+    s16: count(pick(/16 a/i)), s6: count(pick(/6 a/i)), flip: ((o.pts || {}).wt === 'l') && count(pick(/sink/i)) > 0, led: has(/LED strip/i), rail: has(/foot rail/i), shelf: has(/back bar|bottle shelf/i) };
 }
