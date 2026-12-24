@@ -1,7 +1,7 @@
 // outrr.in — "what goes where": a bar's drawing with an arrow to every material, socket and light, and the power / water points to leave at the site (440, owner 24 Dec).
 // The numbers are the numbers of the "Items and finishes" list. Sizes come from mto.js barDrawings (G), the look from img/tx (CC0 textures, ambientCG).
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-import { FIN } from './finishes.js?v=2';
+import { FIN } from './finishes.js?v=3';
 const FAM = [[/onyx/i, 'onyx'], [/granite/i, 'granite'], [/quartz/i, 'quartz'], [/marble/i, 'marble'], [/terrazzo/i, 'terrazzo'], [/mosaic/i, 'mosaic'], [/subway/i, 'subway'], [/kota/i, 'kota'], [/microcement/i, 'micro'], [/stacked/i, 'stack'], [/pu stone/i, 'pu'], [/brass/i, 'brass'], [/ss 304|stainless/i, 'ss'], [/fluted/i, 'flute'], [/teak board/i, 'teak'], [/teak|wpc|hpl|hdhmr|board|plank/i, 'wood'], [/^(ms|aluminium) /i, 'coat'], [/emulsion|paint|putty/i, 'paint']];
 const slug = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), fam = n => /cement fibre|backlight panel|sink/i.test(n || '') ? '' : (FAM.find(z => z[0].test(n || '')) || [])[1] || '';
 // the real material in this colour ('' = none: the caller shows the plain colour)

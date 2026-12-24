@@ -2976,7 +2976,7 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
     q = Object.assign({}, q); var B = S.bq; if (B && B.dx) { if (B.ck && B.ck !== dzKey()) dzReset(); else { q.addons = arr(q.addons).concat([{ name: 'Changes in items', amount: Math.round(B.dx) }]); q.total += Math.round(B.dx); } }
     if (q.total < LWB()) { q.pay_now = dzAdv(q.total); q.before_dispatch = q.total - q.pay_now; } return q; }
   /* 434 (owner, 24 Dec): designs with a BOQ recipe (bars now, never cabins) — items + finishes final before the money. S.bq = {fin, slot, ed, add, ok, dx, lines, ck} goes with the design as cfg._bq */
-  var DZK = {}, DZM = null, DZV = '/boq.js?v=16';
+  var DZK = {}, DZM = null, DZV = '/boq.js?v=17';
   function dzCol(id) { return !!PRODS[id] && PRODS[id].col === 'bar-counters' && (PRODS[id].cz || {}).unit !== 'cabin'; }
   function dzLoad(id, cb) { if (!id || !dzCol(id)) return; if (DZK[id]) { if (cb) { if (DZK[id].kit) cb(); else DZK[id].w.push(cb); } return; } var z = DZK[id] = { w: cb ? [cb] : [] }, A = window.OUTRR_SUPA || {};
     Promise.all([new Function('u', 'return import(u)')(DZV), fetch(A.url + '/rest/v1/rpc/design_kit', { method: 'POST', headers: { apikey: A.anon, Authorization: 'Bearer ' + A.anon, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_sku: id }) }).then(function (r) { return r.ok ? r.json() : null; })])
@@ -3435,7 +3435,7 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
   };
   // 193j: things around the cabin / pergola in the designers — the planner's own things and rules (planner.js api) on a plan { site, items }; the design itself is the item marked _me
   var AR = { m: null, st: 0 };
-  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=734').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
+  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=735').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
   function arRe() { try { if (S && isPg(S.id)) p3Draw(); else mount3d(); } catch (e) {} }
   function arOn() { return !!(S && S.site && S.site.kind === 'terrace' && S.o && (isPg(S.id) || (S.studio && PRODS[S.id] && PRODS[S.id].cz.unit === 'cabin'))); }
   function arPlan() {
@@ -5690,6 +5690,15 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
       '<div class="pp-cta" id="ppCta"></div></section>';
     return h + '</div></div>';
   }
+  /* 636 (owner): "Questions?" as a small line with the number + WhatsApp wherever Pay is — no floating bar */
+  function ppQ(sm) { var lk = window.__cmLink, d = (lk && lk.d) || {}, p = String(d.phone || '9311040934').replace(/\D/g, '').slice(-10); if (p.length !== 10) p = '9311040934';
+    var nm = d.name || (lk ? 'LifeWall team' : 'our team'), msg = encodeURIComponent('Hi, I have a question about my proposal' + (S && S.propNo ? ' ' + S.propNo : '') + '.'), num = p.slice(0, 5) + ' ' + p.slice(5);
+    if (!document.getElementById('ppQCss')) { var st = document.createElement('style'); st.id = 'ppQCss'; st.textContent = '.pp-q{font-size:13px;color:#6A6258;margin:10px 0 0;line-height:1.5}.pp-q a{color:#8a3a1f;font-weight:600;text-decoration:none;white-space:nowrap}.pp-q a.wa{color:#128C4B}.pp-bar .pp-q{margin:2px 0 0;font-size:11.5px}'; document.head.appendChild(st); }
+    return '<p class="pp-q">' + (sm ? 'Questions? ' : 'Questions? Talk to ' + esc(nm) + ': ') + '<a href="tel:+91' + p + '" data-cmt="call">' + num + '</a> · <a class="wa" href="https://wa.me/91' + p + '?text=' + msg + '" target="_blank" rel="noopener" data-cmt="whatsapp">WhatsApp</a></p>'; }
+  /* 636: photos that load after the proposal opened (gallery comes in late on a link) go into the slider too */
+  function pnPics() { var tr = document.getElementById('pnTr'); if (!tr || !S) return; var x = PRODS[S.id], have = [].map.call(tr.querySelectorAll('img'), function (i) { return i.getAttribute('src'); }), more = []; try { more = (window.cardPics ? window.cardPics(S.id) : []).filter(function (u) { return u && have.indexOf(u) < 0; }).slice(0, 5); } catch (e) {} if (!more.length) return;
+    var ph = tr.querySelectorAll('figure.ph'), after = ph[ph.length - 1];
+    more.forEach(function (u) { var f = document.createElement('figure'); f.className = 'ph'; f.innerHTML = '<img src="' + esc(u) + '" alt="' + esc(short(x.n)) + '" loading="lazy"><figcaption><span>Reference photo</span></figcaption>'; if (after) { after.after(f); after = f; } else tr.prepend(f); }); pnNo(); }
   function propCta(q, noSave) { ppWho();   /* 568 (owner): a design's proposal is booked like a plan proposal — booking page, no cart */
     var el = document.getElementById('ppCta'), bar = document.getElementById('ppBar'); if (!el || !S) return; var x = PRODS[S.id], o = S.o;
     var cab = x.cz.unit === 'cabin', closed = x.oo === false, needPin = q && q.ok && (cab ? !(q.install && q.install.available) : q.delivery && q.delivery.fee == null), noInst = q && q.ok && o.install && q.install && !q.install.available && /^\d{6}$/.test(o.pin || ''), needOk = !o.drawing && !o.size_ok && x.cz.drawing !== 'always';
@@ -5697,11 +5706,11 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
     upPaint(q); dzPaint(); lfPaint(q); ptDraw(); if (dzCol(S.id)) dzTidy(); if (q && q.ok) dzTerms(q.total); ppSync(q);
     var B = S.bk, paid = B && B.status === 'paid', bk = q && q.ok ? bkAmt(q.total) : 0, dz = !!(q && q.ok && dzNew(q.total)), wt = dzCol(S.id) && !dzOn() && !!DZK[S.id] && !DZK[S.id].no; if (wt) off = true;
     if (dz) { var stB = document.querySelector('#mtoProp .pp-steps div'); if (stB) stB.innerHTML = '<b>' + (fullPay(q.total) ? 'Payment' : 'Advance') + '</b>' + (dzCol(S.id) ? 'Design, items and finishes approved' : 'Design and choices approved'); }
-    var lab = paid ? '✓ Booked · ' + B.booking_no : window.__cmLink && !dz && !wt ? 'Talk to your designer to book' : !(q && q.ok) ? (q && q.error) || 'Choose your size' : needPin || (o.install && !/^\d{6}$/.test(o.pin || '')) ? 'Enter your pincode' : noInst ? 'Installation not available here — pick “Install it yourself”' : needOk ? 'Confirm your size above' : hi ? 'Too big for the lift: talk to us first' : wt ? 'Loading…' : dz ? (fullPay(q.total) ? 'Pay ' : 'Pay advance · ') + rs(bk) : 'Book now · pay ' + rs(bk);
+    var lfQ = !paid && lfAsk() && !off; var lab = paid ? '✓ Booked · ' + B.booking_no : lfQ ? 'Choose your floor first ↑' : window.__cmLink && !dz && !wt ? 'Talk to your designer to book' : !(q && q.ok) ? (q && q.error) || 'Choose your size' : needPin || (o.install && !/^\d{6}$/.test(o.pin || '')) ? 'Enter your pincode' : noInst ? 'Installation not available here — pick “Install it yourself”' : needOk ? 'Confirm your size above' : hi ? 'Too big for the lift: talk to us first' : wt ? 'Loading…' : dz ? (fullPay(q.total) ? 'Pay ' : 'Pay advance · ') + rs(bk) : 'Book now · pay ' + rs(bk);
     el.innerHTML = '<button type="button" class="mto-go" data-pp="book"' + (off && !paid ? ' disabled' : '') + '>' + esc(lab) + '</button><button type="button" class="pp-more" data-pp="plan">+ Add more elements to your space</button>' +
-      '<p class="pp-mail">' + (paid ? 'Booking <b>' + esc(B.booking_no) + '</b> is paid — ' + (apOn(S.id) ? 'our team calls you for the site visit.' : 'we start making it.') : dz ? (fullPay(q.total) ? 'Full payment, as the order is ' + fullTxt() + '. ' : 'The rest, ' + rs(q.total - bk) + ', before dispatch. ') : (q && q.ok ? 'Booking amount ' + rs(bk) + ' (' + (q.total >= LWB() ? '10%, at least ₹2,00,000' : '10%') + ') — you can pay more on the booking page. ' : '')) + (S.propNo ? ' <b>Proposal ' + esc(S.propNo) + '</b> stays saved in <b>My account → Proposals</b>.' : '') + '</p>';
+      ppQ() + '<p class="pp-mail">' + (paid ? 'Booking <b>' + esc(B.booking_no) + '</b> is paid — ' + (apOn(S.id) ? 'our team calls you for the site visit.' : 'we start making it.') : dz ? (fullPay(q.total) ? 'Full payment, as the order is ' + fullTxt() + '. ' : 'The rest, ' + rs(q.total - bk) + ', before dispatch. ') : (q && q.ok ? 'Booking amount ' + rs(bk) + ' (' + (q.total >= LWB() ? '10%, at least ₹2,00,000' : '10%') + ') — you can pay more on the booking page. ' : '')) + (S.propNo ? ' <b>Proposal ' + esc(S.propNo) + '</b> stays saved in <b>My account → Proposals</b>.' : '') + '</p>';
     if (!noSave && q && q.ok) propSave();
-    if (bar) bar.innerHTML = '<div class="in"><div class="t">' + (q && q.ok ? (q.gx ? 'Total with GST<b>' : 'Total incl. GST<b>') + rs(q.total) + '</b>' : 'Your design') + '</div><button type="button" data-pp="' + (paid ? 'book' : off ? 'site' : 'book') + '">' + (paid ? '✓ Booked' : off ? 'Delivery & installation ↓' : (dz ? 'Pay ' : 'Book now · ') + rs(bk)) + '</button></div>';
+    if (bar) bar.innerHTML = '<div class="in"><div class="t">' + (q && q.ok ? (q.gx ? 'Total with GST<b>' : 'Total incl. GST<b>') + rs(q.total) + '</b>' : 'Your design') + ppQ(1) + '</div><button type="button" data-pp="' + (paid ? 'book' : off ? 'site' : 'book') + '">' + (paid ? '✓ Booked' : off ? 'Delivery & installation ↓' : lfQ ? 'Choose floor ↑' : (dz ? 'Pay ' : 'Book now · ') + rs(bk)) + '</button></div>';
   }
   /* 446 (owner, 24 Dec): the proposal in short — photos + drawings to swipe, summary, floor + pincode, short price; the rest opens on a tap. First on one bar (PN), then every design */
   function ppNew(id) { return /^MTO-BR-DL-ONYX$/.test(id) || /[?&]pn=1\b/.test(location.search); }
@@ -5737,7 +5746,7 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
     var have = [].map.call(tr.querySelectorAll('img'), function (i) { return i.getAttribute('src'); }), more = []; try { more = (window.cardPics ? window.cardPics(S.id) : []).filter(function (u) { return u && have.indexOf(u) < 0; }).slice(0, 5); } catch (e) {}
     more.forEach(function (u) { var f = document.createElement('figure'); f.className = 'ph'; f.innerHTML = '<img src="' + esc(u) + '" alt="' + esc(short(x.n)) + '" loading="lazy"><figcaption><span>Reference photo</span></figcaption>'; tr.appendChild(f); });
     tr.insertAdjacentHTML('afterend', '<div class="pn-nv"><span id="pnNo"></span><button type="button" data-pn="prev" aria-label="Previous picture">‹</button><button type="button" data-pn="next" aria-label="Next picture">›</button></div><div class="pn-f" id="pnF"></div>');
-    var tk = 0; tr.addEventListener('scroll', function () { if (tk) return; tk = 1; setTimeout(function () { tk = 0; pnNo(); }, 90); }, { passive: true });
+    var tk = 0; tr.addEventListener('scroll', function () { if (tk) return; tk = 1; setTimeout(function () { tk = 0; pnNo(); }, 90); }, { passive: true }); [1200, 3000, 6000, 12000].forEach(function (t) { setTimeout(pnPics, t); });
     // 2. floor + pincode, then the short price
     var site = ov.querySelector('#ppSite'), price = ov.querySelector('.pp-price'), sum = ov.querySelector('#mtoSum'), up = ov.querySelector('#ppUp'), cta = ov.querySelector('#ppCta');
     if (site) { top.after(site); var sh = site.querySelector('h2'), ss = site.querySelector('.sub'); if (sh) sh.textContent = 'Where does it go?'; if (ss) ss.textContent = 'Your pincode and floor set the delivery, lifting and installation price'; }
@@ -5816,7 +5825,7 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
   async function bkLoad() { if (S && window.__cmLink) { S.bk = window.__cmLink.bk || null; return; } if (!S || !S.did) return; var id = S.id; try { var r = await authRpc('my_design_booking', { p_design: S.did }); if (S && S.id === id && r && r.id) { S.bk = r; paint(); } } catch (e) {} }
   /* 590 (owner): a customiser booking → Flow builds its BOQ — the design as one line: its type, quantity in the design's unit, and the price split into base (spread over the design's BOQ items there), choices, installation, delivery; a cabin = one line per item */
   /* 622 (owner, 23 Dec): a booked customiser design has the planner's BOQ + Finishes (boq.js desk) — a button in every designer's header and on its proposal, only with a team pass that may edit */
-  var BQD = { did: '', b: null }, BQV = '/boq.js?v=16';
+  var BQD = { did: '', b: null }, BQV = '/boq.js?v=17';
   function bqTeam() { var A = window.ASSIST; return !!(A && A.token && !(A.rights || {}).ro && S && S.did && !S.host && !S.lkChild && S.fromPlan == null && !window.__cmLink); }
   function bqOpen() { var id = S.id, x = PRODS[id], it; try { it = cuCat(x, id) ? cuItem().it : null; } catch (e) {} it = it || { cat: 'design', pick: id, cfgId: id, w: num(S.o.l), d: num(S.o.w) };
     new Function('u', 'return import(u)')(BQV).then(function (m) { var pre = null;

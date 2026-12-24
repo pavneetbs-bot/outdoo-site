@@ -11,7 +11,7 @@ import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=5';
 import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom, bstGeom, ADDS as CB_ADDS, blkDoorC, blkXD } from './cabin3d.js?v=445';
 import * as TM from './terrace-match.js?v=5';
 import PCL from './vendor/pclip.js?v=1';
-import * as BQ from './boq.js?v=16';
+import * as BQ from './boq.js?v=17';
 try { P2.setPts(o => ptOf(o)); } catch (e) {}   /* 442 */
 /* 442 (owner, 24 Dec): the electrical / water point each element needs at the site and at which end — picked here or in its customiser (cfg.pts), shown on the proposal's 2D plan.
    Pergolas and cabins: on their own approval drawing. Bars: as you stand behind the counter, the rest: as you face it. */
@@ -5423,7 +5423,7 @@ function cmReq() { const cm = S.cm, r = cm && cm.req; if (!r || r.at) return; le
 function cmDesign(cm, v) {   /* a customiser design (pergola, cabin…): its proposal page; as a 'design' without any price */
   window.__cmLink = cm; document.body.classList.add('cm-on', cm.what === 'design' ? 'cm-dsg' : 'cm-prop'); cmCss();
   let n = 0; (function w() { let P = null; try { P = typeof PRODS !== 'undefined' ? PRODS : window.PRODS; } catch (e) {} if (window.mtoOpenProposal && P && P[v.sku] && P[v.sku].cz) { window.mtoOpenProposal(v.sku, v.cfg || {}, v.pincode); return; } if (n++ < 80) setTimeout(w, 250); else if (window.toast) window.toast('This design is not on the store right now — ask your designer'); })();
-  cmPing('open'); clearInterval(CMT); CMT = setInterval(() => cmPing(), 20000); ev('plan_link_open', { what: cm.what, t: 'design' }); cmTalk(true);
+  cmPing('open'); clearInterval(CMT); CMT = setInterval(() => cmPing(), 20000); ev('plan_link_open', { what: cm.what, t: 'design' }); cmTalk(false);   /* 636 (owner): no floating bar — the proposal shows the number + WhatsApp under every Pay button */
 }
 function cmPhone(cm) { const p = String((cm.d || {}).phone || '9311040934').replace(/\D/g, '').slice(-10); return p.length === 10 ? p : '9311040934'; }
 function cmTalkHtml(cm, inl) { const p = cmPhone(cm), nm = esc((cm.d || {}).name || 'your designer'), msg = encodeURIComponent('Hi ' + ((cm.d || {}).name || '') + ', I have a question about my ' + (cm.what === 'proposal' ? 'proposal' : 'design') + '.');

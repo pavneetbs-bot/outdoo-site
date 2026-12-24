@@ -1,7 +1,7 @@
 // outrr.in planner — BOQ tab of a booked plan (619, owner 23 Dec): what an element is made of, item by item.
 // The recipe (which items, how much per running ft) and the item list come from boq_kit() at selling rates — a cost never reaches the browser.
 // Picks start from the proposal's design; every change shows the difference from the booked price. Kept in su.boq = {el: {<bqid>: {slot, ed, add, ok}}}.
-import { calls, tx, txBig, about, css as callCss } from './barcall.js?v=3';
+import { calls, tx, txBig, about, css as callCss } from './barcall.js?v=4';
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const inr = n => '₹' + Math.round(Math.abs(n)).toLocaleString('en-IN');
 const U = { sqft: 'sq ft', rft: 'ft', kg: 'kg', m: 'm', nos: 'nos', set: 'set', lot: 'lot', hr: 'hr' }, un = u => U[u] || u || '';
