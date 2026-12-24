@@ -107,7 +107,7 @@ export function barModel(sp) {
   const ch = R.H - 0.47 - 0.15;                                                                  // under-counter height
   let ux = -L / 2 + 0.25; const ue = L / 2 - 0.25;
   for (let i = 0; i < sp.fridges && ux + 2 <= ue; i++) { bx(main, 1.9, ch, 0.06, ux + 0.95, 0.35 + 0.08 + ch / 2, back - 0.03, SS()); for (let k = 0; k < 5; k++) bx(main, 1.5, 0.04, 0.02, ux + 0.95, 0.55 + k * 0.12, back - 0.07, BLK()); bx(main, 0.06, ch * 0.5, 0.06, ux + 1.75, 0.35 + ch * 0.55, back - 0.09, BLK()); ux += 2.05; }
-  const sm = { hdhmr: mt('sh_hd', { map: frontMat('wood').map, color: 0xB9B2A8, roughness: 0.55 }), hpl: mt('sh_hpl', { map: frontMat('wood').map, roughness: 0.45 }), steel: SS() }[sp.storage];
+  const chm = mt('sh_char', { color: 0x2A2A2C, roughness: 0.9, metalness: 0 }), sm = { hdhmr: chm, hpl: chm, steel: SS() }[sp.storage];   // 431: shutters charcoal black matte (owner 24 Dec)
   while (ux + 1.4 <= ue) { const w = Math.min(2, ue - ux);
     if (sm) { bx(main, w - 0.04, ch, 0.06, ux + w / 2, 0.35 + 0.08 + ch / 2, back - 0.03, sm); bx(main, 0.05, 0.5, 0.05, ux + w - 0.2, 0.35 + ch * 0.6, back - 0.08, sp.storage === 'steel' ? BLK() : SS()); }
     else { const sh = mt('shelf', { color: 0x6A645D, roughness: 0.7 }), us = sinkX.some(([a, b]) => ux < b && ux + w > a); bx(main, w - 0.04, ch, 0.02, ux + w / 2, 0.35 + 0.08 + ch / 2, D / 2 - 0.2, mt('cav', { color: 0x3A3632 }));   // open shelves: two shelves + a divider (no middle shelf under a sink — its trap + pipes are there)
