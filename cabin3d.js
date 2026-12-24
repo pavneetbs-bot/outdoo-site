@@ -306,10 +306,11 @@ function extWalls(eg, lay, L, W, H, T, WM, runs) {   /* 470: walls only on the o
         if (bk[4] < H - 0.05) wall(qa, qb, Math.max(0, bk[4]), AE, 1);
         const sx = ox * 0.04 / T, sz = oz * 0.04 / T, dx2 = b[0] - a[0], dz2 = b[1] - a[1], l2 = Math.hypot(dx2, dz2), ms = box(eg, Math.hypot(q[0] - p[0], q[1] - p[1]), H, 0.04, mx + sx / 2, H / 2, mz + sz / 2, SK); ms.rotation.y = -Math.atan2(dz2, dx2); ms.userData.par = 1; ms.userData.keep = 1; }
       /* 532: the rest are sides of their own (extSides), drawn with the box's walls */ } } }
+function extFl(m, L, W) { if (!m || !m.map) return m; const k = '__xf' + m.uuid + '_' + (+L).toFixed(2) + '_' + (+W).toFixed(2); if (M[k]) return M[k]; const n = m.clone(); n.map = m.map.clone(); n.map.repeat.set(m.map.repeat.x / Math.max(1, +L), m.map.repeat.y / Math.max(1, +W)); n.map.needsUpdate = true; ['bumpMap', 'roughnessMap', 'normalMap'].forEach(q => { if (m[q]) { n[q] = m[q].clone(); n[q].repeat.copy(n.map.repeat); n[q].needsUpdate = true; } }); return (M[k] = n); }   /* 616: a box floor's map spans the cabin (UV 0..1); the joined area's slab has UVs in feet */
 function extDraw(g, roof, lay, L, W, H, T, WM, FLm, RM) { const runs = extRuns(lay, L, W); if (!runs.length) return; const eg = new THREE.Group(); eg.name = 'ext'; g.add(eg);
   for (const r of runs) { const sf = sideFrame(r.side, L, W), O = [sf.at(r.u0, -0.02)].concat(r.P.map(q => sf.at(q[0], q[1])), [sf.at(r.u1, -0.02)]), sh = new THREE.Shape(); O.forEach((q, k) => k ? sh.lineTo(q[0], q[1]) : sh.moveTo(q[0], q[1])); sh.closePath();
     const slab = (y0, t, m, par) => { const gm = new THREE.ExtrudeGeometry(sh, { depth: t, bevelEnabled: false }); gm.rotateX(Math.PI / 2); const ms = new THREE.Mesh(gm, m); ms.position.y = y0 + t; ms.castShadow = ms.receiveShadow = true; par.add(ms); return ms; };
-    slab(-0.6, 0.58, mat('deck'), eg); slab(-0.02, 0.04, FLm, eg); slab(H, 0.45, RM, roof);
+    slab(-0.6, 0.58, mat('deck'), eg); { const fm = slab(-0.02, 0.04, extFl(FLm, L, W), eg); fm.name = 'cfloor'; } slab(H, 0.45, RM, roof);   /* 616: the main floor's own look at the same size per foot (its pattern ran 4 times a foot — read as plain beige), dressed by the theme like the main floor */
   }
   extWalls(eg, lay, L, W, H, T, WM, runs); }
 export function cabShapes(lay, L, W, o, eo, CG) {   /* 420 (owner: "pure ko ek unit"): the cabin's outline from above — its box (grown by o) + every joined gap (its outer edge grown by eo), local feet */
@@ -964,7 +965,7 @@ function drawPlot(tg, t) {
 // 193j: things around the cabin (sofa, planters, a pergola…) drawn by space3d's own models, loaded the first time they're needed
 let AROUND = null, AROUND_LOADING = false;
 function aroundOn(tg, t, y) {
-  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=452').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
+  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=453').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
   try { const r = AROUND(t.around, { sel: t.asel != null ? t.asel : null, labels: !t.nolab }); r.g.position.y = y; tg.add(r.g); } catch (e) { if (window.console) console.warn(e); }
 }
 function itemAt(hits) { const h = hits[0]; if (!h) return null; let o = h.object, hd = null; while (o) { if (hd == null && o.userData && o.userData.it != null) hd = o; if (o.name === 'planitems') return hd; o = o.parent; } return null; }
