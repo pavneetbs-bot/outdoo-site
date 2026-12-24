@@ -11,7 +11,7 @@ import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=5';
 import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom, bstGeom, ADDS as CB_ADDS, blkDoorC, blkXD } from './cabin3d.js?v=445';
 import * as TM from './terrace-match.js?v=5';
 import PCL from './vendor/pclip.js?v=1';
-import * as BQ from './boq.js?v=18';
+import * as BQ from './boq.js?v=19';
 try { P2.setPts(o => ptOf(o)); } catch (e) {}   /* 442 */
 /* 442 (owner, 24 Dec): the electrical / water point each element needs at the site and at which end — picked here or in its customiser (cfg.pts), shown on the proposal's 2D plan.
    Pergolas and cabins: on their own approval drawing. Bars: as you stand behind the counter, the rest: as you face it. */
