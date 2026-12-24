@@ -64,14 +64,15 @@ function run(g, L, D, sp, ends) {
   // finished ends just outside the body (they used to share faces with the front + carcass — flickered)
   // their texture repeats by the end's own size (the front's repeat squeezed it into dense dark stripes that shimmered)
   let em = fm; if (fm.map) { em = M['e_' + fm.uuid] || (M['e_' + fm.uuid] = fm.clone()); em.map = T['e_' + fm.uuid] || (T['e_' + fm.uuid] = fm.map.clone()); em.map.needsUpdate = true; em.map.repeat.set(D / 2, (H - 0.47) / 2); }
+  if (sp.ledge && /onyx/i.test(sp.ledgeTop || '')) em = tm;   // 430 (owner): onyx only on the serving top + the customer's front face — ends are granite like the counter
   if (ends.l) bx(g, 0.12, H - 0.47, D, -L / 2 - 0.062, 0.35 + (H - 0.47) / 2, 0, em);
   if (ends.r) bx(g, 0.12, H - 0.47, D, L / 2 + 0.062, 0.35 + (H - 0.47) / 2, 0, em);
   const ov = sp.ledge ? 0.15 : 0.75; bx(g, L + 0.3, 0.12, D + ov, 0, H - 0.06, ov / 2, tm);   // the top, overhanging the front
   if (sp.ledge) {                                                                               // a raised serving ledge on the customer's side
     const onx = /onyx/i.test(sp.ledgeTop || '');
     if (onx) {   // 428 / 429 (owner): no brackets — MS posts inside the upstand carry a 20 × 20 frame that runs 6″ out (cantilever); 20 mm onyx on 10 mm toughened glass, lit by a 12 mm edge-lit LED panel (even light, no dark patches); underside closed by a black sheet with an LED profile; ~2½″ black steel edge on the front + ends
-      const F = D / 2, zb = F - 0.375, zf = F + 0.5, dz = zf - zb, zc = (zb + zf) / 2, W = L + 0.1, st = mt('blksteel', { color: 0x1A1A1A, metalness: 0.55, roughness: 0.4 }), gl = mt('ledgeglass', { color: 0xBFD3CF, roughness: 0.15, transparent: true, opacity: 0.6 }), lp = mt('ledpanel', { color: 0xFFF3DC, emissive: 0xFFE1A8, emissiveIntensity: 0.6 });
-      bx(g, L, 0.44, 0.3, 0, H + 0.22, F - 0.15, fm);                                            // the upstand (front face, onyx)
+      const F = D / 2, zb = F - 0.375, zf = F + 0.625, dz = zf - zb, zc = (zb + zf) / 2, W = L + 0.1, st = mt('blksteel', { color: 0x1A1A1A, metalness: 0.55, roughness: 0.4 }), gl = mt('ledgeglass', { color: 0xBFD3CF, roughness: 0.15, transparent: true, opacity: 0.6 }), lp = mt('ledpanel', { color: 0xFFF3DC, emissive: 0xFFE1A8, emissiveIntensity: 0.6 });
+      bx(g, L, 0.44, 0.28, 0, H + 0.22, F - 0.16, tm); bx(g, L, 0.44, 0.02, 0, H + 0.22, F - 0.01, fm);   // 430: the upstand = granite (bartender side) with an onyx skin only on the customer's face
       bx(g, W - 0.04, 0.01, dz - 0.02, 0, H + 0.445, zc - 0.01, st);                            // underside sheet
       bx(g, W - 0.04, 0.066, dz - 0.02, 0, H + 0.483, zc - 0.01, st);                           // 20 × 20 MS frame (as one box; the inside is hidden)
       bx(g, W - 0.04, 0.04, dz - 0.02, 0, H + 0.531, zc - 0.01, lp);                            // 12 mm LED light panel
@@ -101,7 +102,7 @@ export function barModel(sp) {
   let x = -L / 2 + 1.1;
   const sinkX = [];   // 429: the bays under a sink stay empty (pipes + waste trap)
   for (let i = 0; i < sp.sinks; i++) { sinkX.push([x - 0.25, x + 1.25]); bx(main, 1.5, 0.02, 1.1, x + 0.5, wy + 0.005, back + 0.75, mt('sinkb', { color: 0x8E9296, metalness: 0.8, roughness: 0.35 })); bx(main, 1.3, 0.03, 0.9, x + 0.5, wy + 0.01, back + 0.75, mt('sinkd', { color: 0x4C5054, metalness: 0.7, roughness: 0.4 }));
-    const t = cy(main, 0.04, 0.04, 0.9, x + 0.5, wy + 0.45, back + 0.2, SS(), 10); const sp2 = cy(main, 0.035, 0.035, 0.5, x + 0.5, wy + 0.88, back + 0.42, SS(), 10); sp2.rotation.x = Math.PI / 2; x += 1.9; }
+    const t = cy(main, 0.04, 0.04, 0.9, x + 0.5, wy + 0.45, back + 1.45, SS(), 10); const sp2 = cy(main, 0.035, 0.035, 0.5, x + 0.5, wy + 0.88, back + 1.23, SS(), 10); sp2.rotation.x = Math.PI / 2; x += 1.9; }
   for (let i = 0; i < sp.grills; i++) { bx(main, 1.9, 0.03, 1.3, x + 0.8, wy + 0.01, back + 0.8, SS()); bx(main, 1.6, 0.04, 1.0, x + 0.8, wy + 0.02, back + 0.8, BLK()); for (let k = 0; k < 4; k++) bx(main, 1.5, 0.05, 0.05, x + 0.8, wy + 0.05, back + 0.45 + k * 0.23, mt('grate', { color: 0x2A2A2A, metalness: 0.6, roughness: 0.5 })); x += 2.2; }
   const ch = R.H - 0.47 - 0.15;                                                                  // under-counter height
   let ux = -L / 2 + 0.25; const ue = L / 2 - 0.25;
