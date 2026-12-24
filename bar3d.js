@@ -67,7 +67,11 @@ function run(g, L, D, sp, ends) {
   if (ends.r) bx(g, 0.12, H - 0.47, D, L / 2 + 0.062, 0.35 + (H - 0.47) / 2, 0, em);
   const ov = sp.ledge ? 0.15 : 0.75; bx(g, L + 0.3, 0.12, D + ov, 0, H - 0.06, ov / 2, tm);   // the top, overhanging the front
   if (sp.ledge) {                                                                               // a raised serving ledge on the customer's side
-    bx(g, L, 0.55, 0.3, 0, H + 0.27, D / 2 - 0.15, fm); bx(g, L + 0.1, 0.1, 1.15, 0, H + 0.6, D / 2 + 0.2, lm);
+    bx(g, L, 0.55, 0.3, 0, H + 0.27, D / 2 - 0.15, fm);
+    if (/onyx/i.test(sp.ledgeTop || '')) {   // 428 (owner): onyx only on the ledge's top + the front; its front edge and ends = 1¼″ black granite nosing (onyx chips / can't be lit at the edge)
+      const gm = topMat('granite'), e = 0.105; bx(g, L + 0.1 - 2 * e, 0.1, 1.15 - e, 0, H + 0.6, D / 2 + 0.2 - e / 2, lm);
+      bx(g, L + 0.1, 0.13, e, 0, H + 0.585, D / 2 + 0.775 - e / 2, gm); bx(g, e, 0.13, 1.15 - e, -(L + 0.1) / 2 + e / 2, H + 0.585, D / 2 + 0.2 - e / 2, gm); bx(g, e, 0.13, 1.15 - e, (L + 0.1) / 2 - e / 2, H + 0.585, D / 2 + 0.2 - e / 2, gm);
+    } else bx(g, L + 0.1, 0.1, 1.15, 0, H + 0.6, D / 2 + 0.2, lm);
   }
   const topY = sp.ledge ? H + 0.65 : H;
   if (sp.led) { const s = new THREE.Mesh(new THREE.BoxGeometry(L - 0.2, 0.03, 0.03), mt('led', { color: 0xFFD9A0, emissive: 0xFFC27A, emissiveIntensity: 1.4 })); s.position.set(0, (sp.ledge ? H + 0.5 : H - 0.14), D / 2 + (sp.ledge ? 0.7 : 0.7)); g.add(s); }
