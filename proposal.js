@@ -500,17 +500,19 @@ export function bookSnap(plan, E, sel, add) { const M = mix(plan, E, sel, add), 
   return { total: Math.round(c.total), amount: bk.amt, disc_pct: c.dp || 0, brand: E.lw ? 'lifewall' : 'outrr',
     snap: { ref: plan.ref || '', name: plan.name || '', theme: plan.theme || '', gross: Math.round(c.gross), disc: c.disc, design: Math.round(c.design), fr: c.fr || 0, hk: c.hk || 0, secs: c.secs, ep: Math.round(c.ep || 0),
       all_p: Math.round(M.allP.total), all_l: Math.round(M.allL.total), auto: bk.auto, sel: sel || {}, add: add || {},
-      boq: boqOf(M), eps: (c.eps || []).filter(x => x.amt > 0).map(x => ({ k: x.k, n: x.n, pct: x.q != null ? x.q : x.pct, amt: x.amt })),
+      boq: logoAdd(boqOf(M), E.lw), eps: (c.eps || []).filter(x => x.amt > 0).map(x => ({ k: x.k, n: x.n, pct: x.q != null ? x.q : x.pct, amt: x.amt })),
       rows: M.rows.map(r => { const t = M.tierOf(r); return { id: r.id, num: r.num || null, name: r.name, s: r.s, tier: r.same ? 'same' : t, scope: M.scOf(r), on: M.on(r), amt: Math.round(M.amt(r, t) || 0), act: !!((r[t] || r.p || {}).act) }; }) } }; }
 // step 4 (owner, 20 Dec): what Flow's BOQ is built from at booking — every line in the estimate at the picked tier (client scope / removed / furniture left out),
 // with its outrr design + type, quantity in the design's unit, and the element it belongs to. As-per-actual lines come at ₹0 for the Estimation Lead.
+// 442 (owner): the logo goes on every pergola's front beam by the booking's brand — LifeWall project = LifeWall, else outrr; a ₹0 line so Flow's BOQ / WO carry it
+export function logoAdd(out, lw) { const b = lw ? 'LifeWall' : 'outrr'; out.filter(x => x.k === 'pergola').forEach(x => out.push({ k: 'logo', n: 'Logo laser-cut on the front beam — ' + b, loc: x.loc, grp: x.grp, u: 'nos', q: 1, rate: 0, amt: 0, act: false, tier: 'same', sku: null, typ: null, dq: null, spec: b + ' logo, laser-cut in the beam (no charge)', parts: null, bk: null, cb: null })); return out; }
 const SEC_N = { c: 'Civil & services', s: 'Structure & finishes', fd: 'Furniture & decor' };
 function boqOf(M) { const out = []; M.rows.forEach(r => { if (!M.on(r)) return; const t = M.tierOf(r), x = r[t] || r.p || r.l; if (!x) return;
     out.push({ k: x.k, n: x.n, loc: (r.num ? '#' + r.num + ' ' : '') + (r.name || x.n), grp: SEC_N[r.s] || 'Other work', u: x.u, q: Math.round((+x.q || 0) * 100) / 100,
       rate: x.act ? 0 : Math.round((+x.rate || 0) * 100) / 100, amt: x.act ? 0 : Math.round(+x.amt || 0), act: !!x.act, tier: r.same ? 'same' : t,
       sku: x.sku || null, typ: x.typ || null, dq: x.dq != null ? x.dq : null, spec: [x.spec, (x.opt || []).join(' · '), x.note].filter(Boolean).join(' — ').slice(0, 400) || null,
       parts: Array.isArray(x.parts) ? x.parts.slice(0, 40).map(p => ({ n: String(p.name || '').slice(0, 160), a: Math.round(+p.amount || 0) })) : null,
-      bk: x.bk || null, cb: Array.isArray(x.cb) && x.cb.length ? x.cb.slice(0, 60) : null }); });
+      bk: x.bk || null, cb: Array.isArray(x.cb) && x.cb.length ? x.cb.slice(0, 60) : null, pl: true }); });   /* 442: pl = a planner line — Flow leaves the design's noplan items (wiring kit) out */
   return out; }
 // 417 (owner): booking amount = 10 % of the total or the design fee, whichever is more; our team may lower it, never under 8 %
 export function booking(M, sel) { const c = M.cur, T = c.total || 0, auto = Math.max(Math.round(T * 0.10), Math.round(c.design * (1 - c.dp / 100)), M.lw ? Math.min(T, 200000) : 0), lo = Math.round(T * 0.08), v = +(sel || {}).tok > 0 ? Math.max(lo, Math.min(T, Math.round(+sel.tok))) : auto; return { amt: v, auto, lo, pct: T ? v / T * 100 : 0 }; }
