@@ -3458,7 +3458,7 @@ async function doSearch(){
   const inp=document.getElementById('q'), q=inp.value.trim();
   if(!q){toast('Type something to search');return;}
   inp.blur(); SQ=q; let ids;
-  PINS.__search=new Set(); try{ const rows=await _supaRpc('search_products',{q,p_limit:120}); ids=rows.map(r=>r.sku).filter(id=>PRODS[id]); PINS.__search=new Set(rows.filter(r=>r.pinned).map(r=>r.sku)); }
+  PINS.__search=new Set(); try{ const rows=await _supaRpc('search_products',{q,p_limit:500});   /* 628: 120 rows were mostly one maker's variants (6 cards) */ ids=rows.map(r=>r.sku).filter(id=>PRODS[id]); PINS.__search=new Set(rows.filter(r=>r.pinned).map(r=>r.sku)); }
   catch(e){ ids=_localSearch(q); }
   RANK={}; ids.forEach((id,i)=>RANK[id]=i); RANK_FOR='__search';
   _supaRpc('log_search',{p_kind:'search',p_q:q,p_results:ids.length}).catch(()=>{});
@@ -5127,7 +5127,7 @@ if(r.k==='cz'&&PRODS[r.sku]){var st=window.mtoState&&window.mtoState();if(!st||s
 <script>/* 358: a tester login (test emails) also sees the test partners' products, orders open — nobody else does */
 (function(){var done=null,run=async function(){try{var A=window.OUTRR_SUPA||{};if(!localStorage.getItem('outrr_session')||!window.acToken||!window.__outrrAddP||!A.url)return;var t=await window.acToken();if(!t||done===t)return;done=t;
 var r=await fetch(A.url+'/rest/v1/rpc/test_products',{method:'POST',headers:{apikey:A.anon,Authorization:'Bearer '+t,'Content-Type':'application/json'},body:'{}'});if(!r.ok)return;var a=await r.json();if(!Array.isArray(a)||!a.length)return;
-a.forEach(function(p){p.orders_open=true;window.__outrrAddP(p);if(PRODS[p.sku])PRODS[p.sku].tst=1});console.log('[outrr] test products',a.length);
+a.forEach(function(p){p.orders_open=true;window.__outrrAddP(p);if(PRODS[p.sku])PRODS[p.sku].tst=1});console.log('[outrr] test products',a.length);if(!window.__tstMsg){window.__tstMsg=1;try{var d=document.createElement('div');d.textContent='Testing mode · '+a.length+' test product'+(a.length>1?'s':'')+' loaded';d.style.cssText='position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:99999;background:#2E2E2E;color:#fff;font:600 13px Inter,sans-serif;padding:8px 14px;border-radius:20px;box-shadow:0 4px 14px rgba(0,0,0,.25)';document.body.appendChild(d);setTimeout(function(){d.remove()},7000)}catch(e){}}
 try{if(typeof lastCol!=='undefined'&&lastCol&&document.getElementById('plp')&&typeof renderPLP==='function')renderPLP()}catch(e){}}catch(e){console.warn('[outrr] test products',e)}};
 setTimeout(run,2500);setInterval(run,15000)})();</script>
 <script>/* 287 (owner): one project per account / device / connection — the message the server sends ("ONE_PROJECT|why|text") opens this box */(function(){
