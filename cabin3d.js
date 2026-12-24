@@ -881,17 +881,20 @@ function drawPlot(tg, t) {
   if (hi.right && cs !== 'right') { const H = hH('right'), L = hL('right', pd); box(tg, 0.75, H, L, pw + 0.4, Y + H / 2, L / 2, hw); }
   if (hi.back && !rb) { const H = hH('back'), L = hL('back', pw); box(tg, L, H, 0.75, L / 2, Y + H / 2, -0.4, hw); }
   // what's already on the roof
-  if (t.mstair && t.mstair.type) { const M0 = (t.blocks || []).find(b => b.type === 'mumty'); if (M0) {   // 263 (owner): stairs up onto the stairs room's roof — monkey ladder / MS staircase / spiral, on the wall asked
-    const GM = mstGeom(t, M0), sd = GM.sd, H = GM.H, ms = P('t_mst', 0x2E2E2E), tr = P('t_mstr', 0x4A4A4A), xs = sd === 'left' || sd === 'right', L = xs ? +M0.d : +M0.w, n = { left: [-1, 0], right: [1, 0], back: [0, -1], front: [0, 1] }[sd];
+  const drawMst = (M0, GM) => { if (!GM) return;   /* 446: shared by the stairs-room roof stairs and every structure's own stairs (b.st) */
+    const sd = GM.sd, H = GM.H, ms = P('t_mst', 0x2E2E2E), tr = P('t_mstr', 0x4A4A4A), xs = sd === 'left' || sd === 'right', L = xs ? +M0.d : +M0.w, n = { left: [-1, 0], right: [1, 0], back: [0, -1], front: [0, 1] }[sd];
     const o = xs ? [sd === 'left' ? +M0.x : +M0.x + +M0.w, +M0.z] : [+M0.x, sd === 'back' ? +M0.z : +M0.z + +M0.d], u = xs ? [0, 1] : [1, 0], at = (a, off, y) => [o[0] + u[0] * a + n[0] * off, Y + y, o[1] + u[1] * a + n[1] * off];
     const dr = M0.door === sd, put = (m, a, off, y) => { const p = at(a, off, y); m.position.set(p[0], p[1], p[2]); tg.add(m); m.castShadow = true; return m; }, bx = (w, h, d, a, off, y, mt) => put(new THREE.Mesh(new THREE.BoxGeometry(xs ? d : w, h, xs ? w : d), mt), a, off, y);
-    if (t.mstair.type === 'ladder') { const a = GM.a; [-0.7, 0.7].forEach(e => bx(0.1, H + 3, 0.1, a + e, 0.45, (H + 3) / 2, ms)); for (let y = 1; y < H + 2.5; y += 1) bx(1.4, 0.06, 0.06, a, 0.45, y, tr); bx(0.1, 0.1, 0.5, a - 0.7, 0.25, H - 0.5, ms); bx(0.1, 0.1, 0.5, a + 0.7, 0.25, H - 0.5, ms); }
-    else if (t.mstair.type === 'spiral') { const a = GM.a, c = at(a, 2.7, 0), col = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, H + 3, 10), ms); col.position.set(c[0], Y + (H + 3) / 2, c[2]); tg.add(col); const ns = Math.round(H / 0.62);
+    if (GM.type === 'ladder') { const a = GM.a; [-0.7, 0.7].forEach(e => bx(0.1, H + 3, 0.1, a + e, 0.45, (H + 3) / 2, ms)); for (let y = 1; y < H + 2.5; y += 1) bx(1.4, 0.06, 0.06, a, 0.45, y, tr); bx(0.1, 0.1, 0.5, a - 0.7, 0.25, H - 0.5, ms); bx(0.1, 0.1, 0.5, a + 0.7, 0.25, H - 0.5, ms); }
+    else if (GM.type === 'spiral') { const a = GM.a, c = at(a, 2.7, 0), col = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, H + 3, 10), ms); col.position.set(c[0], Y + (H + 3) / 2, c[2]); tg.add(col); const ns = Math.round(H / 0.62);
       for (let k = 0; k < ns; k++) { const ang = k * 0.42 + Math.atan2(n[0], n[1]) + Math.PI, st = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.1, 0.75), tr); st.position.set(c[0] + Math.cos(ang) * 1.25, Y + (k + 1) * H / ns, c[2] - Math.sin(ang) * 1.25); st.rotation.y = ang; st.castShadow = true; tg.add(st); } }
     else { const run = GM.run, a0 = GM.a0, W2 = GM.w, rv = GM.rev ? -1 : 1, ns = Math.round(H / 0.6);   // a straight MS flight along the wall — rising away from its foot (302: the foot is the end away from the parapet; width / length / place from the 2D plan)
       for (let k = 0; k < ns; k++) bx(run / ns + 0.05, 0.1, W2, rv > 0 ? a0 + (k + 0.5) * run / ns : a0 + run - (k + 0.5) * run / ns, W2 / 2 + 0.05, (k + 1) * H / ns, tr);
       const sl = Math.hypot(run, H), ang = Math.atan2(H, run) * rv, mk = off => { const m = new THREE.Mesh(new THREE.BoxGeometry(sl, 0.35, 0.1), ms); const p = at(a0 + run / 2, off, H / 2); m.position.set(p[0], p[1], p[2]); if (xs) { m.rotation.y = Math.PI / 2; m.rotation.x = 0; m.rotateZ(-ang); } else m.rotation.z = ang; m.castShadow = true; tg.add(m); };
-      mk(0.1); mk(W2 + 0.05); const hr = new THREE.Mesh(new THREE.BoxGeometry(sl, 0.06, 0.06), ms), p2 = at(a0 + run / 2, W2 + 0.05, H / 2 + 3); hr.position.set(p2[0], p2[1], p2[2]); if (xs) { hr.rotation.y = Math.PI / 2; hr.rotateZ(-ang); } else hr.rotation.z = ang; tg.add(hr); } } }
+      mk(0.1); mk(W2 + 0.05); const hr = new THREE.Mesh(new THREE.BoxGeometry(sl, 0.06, 0.06), ms), p2 = at(a0 + run / 2, W2 + 0.05, H / 2 + 3); hr.position.set(p2[0], p2[1], p2[2]); if (xs) { hr.rotation.y = Math.PI / 2; hr.rotateZ(-ang); } else hr.rotation.z = ang; tg.add(hr); }
+    if (GM.land) { const Ld = GM.land; bx(Ld.a1 - Ld.a0, 0.12, Ld.f, (Ld.a0 + Ld.a1) / 2, Ld.f / 2, H - 0.06, tr); [[Ld.a0 + 0.1, Ld.f - 0.1], [Ld.a1 - 0.1, Ld.f - 0.1]].forEach(([aa, ff]) => bx(0.1, H, 0.1, aa, ff, H / 2, ms)); bx(Ld.a1 - Ld.a0, 0.06, 0.06, (Ld.a0 + Ld.a1) / 2, Ld.f - 0.05, H + 3, ms); [Ld.a0 + 0.05, Ld.a1 - 0.05].forEach(aa => bx(0.06, 3, 0.06, aa, Ld.f - 0.05, H + 1.5, ms)); } };   /* a landing in front of a raised door */
+  if (t.mstair && GM.type) { const M0 = (t.blocks || []).find(b => b.type === 'mumty'); if (M0) drawMst(M0, mstGeom(t, M0)); }
+  (t.blocks || []).forEach(bk => { if (bk.st && bk.st.type && ['mumty', 'room', 'lift'].includes(bk.type) && (bk.st.state !== 'new' || t.hiOn !== false)) drawMst(bk, bstGeom(t, bk)); });
   if (t.pipes && t.pipes.face) { const M0 = (t.blocks || []).find(b => b.type === 'mumty'); if (M0) { const pv = P('t_pvc', 0x8C8C88), f = t.pipes.face, H0 = +M0.h || 9;   // 246: open plumbing pipes on the stairs-room wall
     const po = +t.pipes.off || 0; [-0.7, 0, 0.7].forEach((u0, k) => { const u = u0 + po, r = k === 1 ? 0.22 : 0.16, cx = f === 'left' ? M0.x - 0.3 : f === 'right' ? M0.x + M0.w + 0.3 : M0.x + M0.w / 2 + u, cz = f === 'back' ? M0.z - 0.3 : f === 'front' ? M0.z + M0.d + 0.3 : M0.z + M0.d / 2 + u;
       const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, H0 + 0.6, 12), pv); c.position.set(cx, Y + (H0 + 0.6) / 2, cz); c.castShadow = true; tg.add(c); }); } }
@@ -939,10 +942,10 @@ function drawPlot(tg, t) {
     else box(bg, bk.w + 0.6, 0.35, bk.d + 0.6, x, Y + h + 0.17, z, side2);
     if (bk.rbw && Array.isArray(bk.rbw.s) && bk.rbw.s.length && ['mumty', 'room', 'lift'].includes(bk.type)) { const th = +bk.rbw.t === 4 ? 0.375 : 0.75, hh = Math.max(1, Math.min(12, +bk.rbw.h || 3)), yb = Y + h + 0.35 + hh / 2, bm = bk.rbw.f === 'e' ? P('t_rbwe', 0xA85A3E) : wallm, cap = P('t_rbwc', 0xB9B1A4);   /* 442: the client's brick wall on the roof edge */
       bk.rbw.s.forEach(sd => { const xs = sd === 'left' || sd === 'right', sg = sd === 'right' || sd === 'front' ? 1 : -1; if (xs) { const px = x + sg * (bk.w / 2 - th / 2); box(bg, th, hh, bk.d, px, yb, z, bm); box(bg, th + 0.06, 0.06, bk.d + 0.06, px, Y + h + 0.35 + hh + 0.03, z, cap, false); } else { const pz = z + sg * (bk.d / 2 - th / 2); box(bg, bk.w, hh, th, x, yb, pz, bm); box(bg, bk.w + 0.06, 0.06, th + 0.06, x, Y + h + 0.35 + hh + 0.03, pz, cap, false); } }); }
-    if (bk.type !== 'lift' && !/tank|counter|column/i.test(bk.name || '')) {   // a door on the side that faces the open terrace (382: never on a water tank / counter / column)
+    if ((bk.type !== 'lift' || bk.door) && bk.type !== 'col' && !/tank|counter|column/i.test(bk.name || '')) {   /* 446: a lift room has a door once one is set (often raised: bk.ds) */   // a door on the side that faces the open terrace (382: never on a water tank / counter / column)
       const DD = { front: [0, 1], back: [0, -1], left: [-1, 0], right: [1, 0] }[bk.door], dx = DD ? DD[0] * pw : pw / 2 - x, dz = DD ? DD[1] * pd : pd / 2 - z, door = P('t_door', 0x6B4A2F);   // 221: bk.door = the side the door opens to (asked in the wizard)
-      const dh = Math.min(7, h - 1), xs = Math.abs(dx) / pw > Math.abs(dz) / pd, dsd = xs ? (dx > 0 ? 'right' : 'left') : (dz > 0 ? 'front' : 'back'), dc = blkDoorC(bk, dsd) - (xs ? bk.d : bk.w) / 2;   /* 608: where along the wall */
-      if (dh >= 4) if (xs) box(bg, 0.1, dh, Math.min(3.2, bk.d - 1), x + Math.sign(dx) * (bk.w / 2 + 0.05), Y + dh / 2, z + dc, door); else box(bg, Math.min(3.2, bk.w - 1), dh, 0.1, x + dc, Y + dh / 2, z + Math.sign(dz) * (bk.d / 2 + 0.05), door);
+      const ds = Math.max(0, Math.min(h - 4.5, +bk.ds || 0)), dh = Math.min(7, h - 1 - ds), xs = Math.abs(dx) / pw > Math.abs(dz) / pd, dsd = xs ? (dx > 0 ? 'right' : 'left') : (dz > 0 ? 'front' : 'back'), dc = blkDoorC(bk, dsd) - (xs ? bk.d : bk.w) / 2;   /* 608: where along the wall · 446: ds = raised from the floor */
+      if (dh >= 3.5) if (xs) box(bg, 0.1, dh, Math.min(3.2, bk.d - 1), x + Math.sign(dx) * (bk.w / 2 + 0.05), Y + ds + dh / 2, z + dc, door); else box(bg, Math.min(3.2, bk.w - 1), dh, 0.1, x + dc, Y + ds + dh / 2, z + Math.sign(dz) * (bk.d / 2 + 0.05), door);
     }
     blkXD(bk, t).forEach(d => { const xs = d.sd === 'left' || d.sd === 'right', L = xs ? +bk.d : +bk.w, dw = Math.max(2, Math.min(+d.w || 3, L - 0.6)), dh = Math.max(4, Math.min(+d.h || 7, h - 0.6)), u = Math.max(dw / 2 + 0.2, Math.min(L - dw / 2 - 0.2, +d.u || L / 2)) - L / 2, sg = d.sd === 'right' || d.sd === 'front' ? 1 : -1;   /* 614 */
       const m = d.t === 'glass' ? P('t_wgl', 0x9DB7C4) : d.t === 'ms' ? P('t_xdms', 0x4A4F54) : P('t_door', 0x6B4A2F), fr = P('t_wfr', 0x2E2E2E), yc = Y + dh / 2, px = xs ? x + sg * (bk.w / 2 + 0.05) : x + u, pz = xs ? z + u : z + sg * (bk.d / 2 + 0.05);
@@ -961,7 +964,7 @@ function drawPlot(tg, t) {
 // 193j: things around the cabin (sofa, planters, a pergola…) drawn by space3d's own models, loaded the first time they're needed
 let AROUND = null, AROUND_LOADING = false;
 function aroundOn(tg, t, y) {
-  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=449').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
+  if (!AROUND) { if (!AROUND_LOADING) { AROUND_LOADING = true; import('./space3d.js?v=450').then(m => { AROUND = m.itemsGroup; if (R.last) { R.key = ''; show(...R.last); } }).catch(() => {}); } return; }
   try { const r = AROUND(t.around, { sel: t.asel != null ? t.asel : null, labels: !t.nolab }); r.g.position.y = y; tg.add(r.g); } catch (e) { if (window.console) console.warn(e); }
 }
 function itemAt(hits) { const h = hits[0]; if (!h) return null; let o = h.object, hd = null; while (o) { if (hd == null && o.userData && o.userData.it != null) hd = o; if (o.name === 'planitems') return hd; o = o.parent; } return null; }
@@ -1915,7 +1918,7 @@ export function plotModel(t) { const tg = new THREE.Group(); tg.name = 'plot'; d
 export function sharedMat(n) { return mat(n); }
 // 263: the stairs room's roof projection per side (ft) — 2 ft, none on a side touching another room / lift, ≤ the gap to the parapet's inside face
 export function mstGeom(t, M0) {   // 302 (owner): the stairs onto the stairs room's roof — where along its wall, how long / wide, which way it rises (moved / sized on the 2D plan: t.mstair.a0 / a / run / w / rev)
-  const m = t.mstair; if (!m || !m.type || !M0) return null; const sd = m.side || 'left', xs = sd === 'left' || sd === 'right', L = xs ? +M0.d : +M0.w, dr = M0.door === sd, H = (+M0.h || 9) + 0.35, n = { left: [-1, 0], right: [1, 0], back: [0, -1], front: [0, 1] }[sd];
+  const m = t.mstair; if (!m || !m.type || !M0) return null; const sd = m.side || 'left', xs = sd === 'left' || sd === 'right', L = xs ? +M0.d : +M0.w, dr = M0.door === sd, H = m.H != null ? +m.H : (+M0.h || 9) + 0.35, n = { left: [-1, 0], right: [1, 0], back: [0, -1], front: [0, 1] }[sd];
   const o = xs ? [sd === 'left' ? +M0.x : +M0.x + +M0.w, +M0.z] : [+M0.x, sd === 'back' ? +M0.z : +M0.z + +M0.d], u = xs ? [0, 1] : [1, 0], at2 = (a, off) => [o[0] + u[0] * a + n[0] * off, o[1] + u[1] * a + n[1] * off];
   const P = 0.75, pw = +t.pw || 30, pd = +t.pd || 60, open = a => { const q = at2(a, 1.5); return Math.min(q[0] - P, pw - P - q[0], q[1] - P, pd - P - q[1]); }, cl = (v, a, b) => Math.max(a, Math.min(b, v)), nearA = open(-0.5) < 2.5, nearB = open(L + 0.5) < 2.5;
   const G = { type: m.type, sd, xs, L, H, n, o, u, dr };
@@ -1925,6 +1928,19 @@ export function mstGeom(t, M0) {   // 302 (owner): the stairs onto the stairs ro
   G.w = cl(+m.w || 2.6, 2, 4); G.run = cl(+m.run || Math.min(L - 0.6, H * 1.05), 4, Math.max(4, L - 0.3));
   if (m.a0 != null) { G.a0 = cl(+m.a0, 0, Math.max(0, L - G.run)); G.rev = !!m.rev; } else if (dr) { G.a0 = L - 0.3 - G.run; G.rev = false; } else { G.a0 = 0.3; G.rev = nearA && !nearB; }   // the foot away from the parapet (it rose from the parapet end)
   G.foot = box(G.a0, G.a0 + G.run, 0, G.w + 0.15); return G; }
+/* 446 (owner): a structure's own stairs / ladder — b.st {type ladder | ms | spiral, to roof | door, side, a, a0, rev, run, w, state old | new | refurb};
+   to 'door' = up to its raised main door (b.ds ft from the floor), on the door's wall, the top at the door with a landing in front */
+export function blkDoorSd(b) { return b.door || 'front'; }
+export function bstGeom(t, b) { const st = b && b.st; if (!st || !st.type) return null; const door = st.to === 'door' && +b.ds > 0.5, sd = door ? blkDoorSd(b) : st.side || 'left', H = door ? +b.ds : (+b.h || 9) + 0.35;
+  const m = Object.assign({}, st, { side: sd, H }); if (door) { delete m.a; delete m.a0; }
+  const G = mstGeom({ mstair: m, pw: t.pw, pd: t.pd, blocks: t.blocks }, b); if (!G || !door) return G;
+  const dc = blkDoorC(b, sd), L = G.L, at2 = (a, off) => [G.o[0] + G.u[0] * a + G.n[0] * off, G.o[1] + G.u[1] * a + G.n[1] * off], box = (a0, a1, f0, f1) => { const p = [at2(a0, f0), at2(a1, f0), at2(a0, f1), at2(a1, f1)], xsA = p.map(q => q[0]), zsA = p.map(q => q[1]); return { x: Math.min(...xsA), z: Math.min(...zsA), w: Math.max(...xsA) - Math.min(...xsA), d: Math.max(...zsA) - Math.min(...zsA) }; };
+  const un = (A, B) => { const x = Math.min(A.x, B.x), z = Math.min(A.z, B.z); return { x, z, w: Math.max(A.x + A.w, B.x + B.w) - x, d: Math.max(A.z + A.d, B.z + B.d) - z }; };
+  if (G.type === 'ladder') { G.a = st.a != null ? +st.a : dc; G.foot = box(G.a - 0.9, G.a + 0.9, 0, 0.9); return G; }
+  const lw = 3.2, la0 = dc - lw / 2, la1 = dc + lw / 2, lf = 3; G.land = { a0: la0, a1: la1, f: lf };
+  if (G.type === 'spiral') { const left = st.rev ? false : la0 - 3 >= -6; G.a = st.a != null ? +st.a : left ? la0 - 1.5 : la1 + 1.5; G.foot = un(box(G.a - 1.5, G.a + 1.5, 1.2, 4.2), box(la0, la1, 0, lf)); return G; }
+  G.w = Math.max(2, Math.min(4, +st.w || 2.6)); G.run = Math.max(3, Math.min(20, +st.run || H * 1.1)); G.rev = !!st.rev;
+  G.a0 = st.a0 != null ? +st.a0 : G.rev ? la1 : la0 - G.run; G.foot = un(box(G.a0, G.a0 + G.run, 0, G.w + 0.15), box(la0, la1, 0, lf)); return G; }
 export function mstGap(t, M0) {   // 266: where the stairs onto the stairs room's roof pass its chajja (side + a-range from the wall's start)
   const G = mstGeom(t, M0); if (!G) return null; const sd = G.sd;
   if (G.type === 'ladder') return { sd, g0: G.a - 1, g1: G.a + 1 };

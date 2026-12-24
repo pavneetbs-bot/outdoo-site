@@ -1633,14 +1633,14 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
     if (C3.st === 2) { try { if (!C3.ev) { C3.ev = 1; window.Cabin3D.onEvent(on3d); }
       arr(S.o.layout.places).forEach(function (p) { if (/part$/.test(p.key)) cbJoin(PRODS[S.id].cz.cabin, S.o.layout, p); });   /* 399: corners flush before every draw (old plans too) */
       if (h3) { var ih = S.o.layout.inside || {}; window.Cabin3D.show(el, PRODS[S.id].cz.cabin, S.o.layout, S.hostV3 || 'cut', { furn: (ih.furn && ih.furn.on) || ih.staff || (ih.wfit && ih.wfit.on) ? 'custom' : 'none', mvGate: true, mv: false, night: false, site: null, studio: false, look: null }); try { window.Cabin3D.resize(); } catch (e3) {} return; }
-      var tk3 = (PRODS[S.id].cz.cabin || {}).theme; if (tk3 && !TH3.m) { if (!TH3.st) { TH3.st = 1; new Function('u', 'return import(u)')('/space3d.js?v=449').then(function (mm) { TH3.m = mm; mount3d(); }, function () { TH3.st = -1; }); } if (TH3.st === 1) return; }   /* 542: a theme cabin design — its 3D dressed in that theme (space3d) */
+      var tk3 = (PRODS[S.id].cz.cabin || {}).theme; if (tk3 && !TH3.m) { if (!TH3.st) { TH3.st = 1; new Function('u', 'return import(u)')('/space3d.js?v=450').then(function (mm) { TH3.m = mm; mount3d(); }, function () { TH3.st = -1; }); } if (TH3.st === 1) return; }   /* 542: a theme cabin design — its 3D dressed in that theme (space3d) */
       window.Cabin3D.show(el, PRODS[S.id].cz.cabin, S.o.layout, S.view3, { dress: tk3 && TH3.m ? function (g) { TH3.m.cabTheme(g, tk3, S.o.layout); } : null, dressK: tk3 && TH3.m ? tk3 : '', sel: S.sel3 ? { bay: S.sel3 } : S.psel != null ? { pl: S.psel } : null, furn: DS_SOLO && S.studio ? (S.o.layout.inside && ((S.o.layout.inside.furn && S.o.layout.inside.furn.on) || S.o.layout.inside.staff) ? 'custom' : 'none') : S.furn || 'none', mvGate: !!(DS_SOLO && S.studio), mv: !!S.mv3c, night: S.night || false, site: S.studio ? tsOpts() : null, studio: !!(DS_SOLO && S.studio && !S.site), look: DS_SOLO && S.studio && !S.site && lookArr().length ? lookNow() : null }); cbMissPaint(); } catch (er) { C3.st = -1; if (window.console) console.warn(er); } return; }
     if (C3.st !== 0) return;
     try { var cv = document.createElement('canvas'); if (!(cv.getContext('webgl2') || cv.getContext('webgl'))) { C3.st = -1; return; } } catch (er) { C3.st = -1; return; }
     C3.st = 1;
     var ready = function () { C3.st = window.Cabin3D ? 2 : -1; if (S && S.pdp && document.getElementById('cbStage')) cbStage(); mount3d(); };   // 3D ready: show its views, furniture and edit bar
-    try { new Function('u', 'return import(u)')('/cabin3d.js?v=438').then(ready, function () { C3.st = -1; }); }   // dynamic import: not touched by the page's <head> changes
-    catch (er) { var sc = document.createElement('script'); sc.type = 'module'; sc.src = '/cabin3d.js?v=438'; sc.onload = ready; sc.onerror = function () { C3.st = -1; }; document.body.appendChild(sc); }
+    try { new Function('u', 'return import(u)')('/cabin3d.js?v=439').then(ready, function () { C3.st = -1; }); }   // dynamic import: not touched by the page's <head> changes
+    catch (er) { var sc = document.createElement('script'); sc.type = 'module'; sc.src = '/cabin3d.js?v=439'; sc.onload = ready; sc.onerror = function () { C3.st = -1; }; document.body.appendChild(sc); }
   }
   function wzIso(c, lay, small) {   // a 3D-looking sketch of the layout (front + right side), like the drawings
     var L = num(lay.L), W = num(lay.W), H = cbH(lay), bay = num(c.bay) || 4, C = 0.866, Sn = 0.5;
@@ -5389,7 +5389,7 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
       window.Pergola3D.show(document.getElementById('pg3St'), S.id, q, { night: P3.night, site: tsOpts(), deck: S.o.deck ? deckSize() : false, studio: DS_SOLO && !S.site, look: DS_SOLO && !S.site && lookArr().length ? lookNow() : null, furn: DS_SOLO || (S.site && S.site.kind === 'terrace') ? '' : S.o.furn === 'lounge' ? 'sofa' : S.o.furn || '' }); window.Pergola3D.resize(); } catch (e) { if (window.console) console.warn(e); } lk2Sync(); return; }
     if (P3.st !== 0) return; P3.st = 1;
     var ready = function () { P3.st = window.Pergola3D ? 2 : -1; p3Draw(); };
-    try { new Function('u', 'return import(u)')('/pergola3d.js?v=407').then(ready, function () { P3.st = -1; }); } catch (e) { P3.st = -1; }
+    try { new Function('u', 'return import(u)')('/pergola3d.js?v=408').then(ready, function () { P3.st = -1; }); } catch (e) { P3.st = -1; }
   }
   window.pg3Open = function (on) {
     if (!S || !isPg(S.id)) return; p3Css(); pgOrdSet(); var ov = document.getElementById('pg3');
@@ -5689,7 +5689,7 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
   function brKeys(id, x, o) { var k = (isCab(id) ? 'cabin' : isPg(id) ? 'pergola' : BRCOL[x.col] || 'bench').split(' '), tx = JSON.stringify(cfgOf(o || {}) || {}).toLowerCase() + ' ' + String(x.n || '').toLowerCase();
     if (/\bled\b|light|lamp|glow/.test(tx)) k.push('lt_'); if (isCab(id) && /wash|toilet|wc\b|shower/.test(JSON.stringify((o && o.layout) || (x.cz && x.cz.cabin && x.cz.cabin.layout) || {}).toLowerCase())) k.push('wroom'); return k; }
   function brFill() { var el = document.getElementById('ppBrands'); if (!el || !S) return; var id = S.id, x = PRODS[id]; if (!x) return;
-    new Function('u', 'return import(u)')('/proposal.js?v=115').then(function (m) { var el2 = document.getElementById('ppBrands'); if (!el2 || !S || S.id !== id || !m.brandGroups) return;
+    new Function('u', 'return import(u)')('/proposal.js?v=116').then(function (m) { var el2 = document.getElementById('ppBrands'); if (!el2 || !S || S.id !== id || !m.brandGroups) return;
       var g = m.brandGroups(brKeys(id, x, S.o)), tx = JSON.stringify(cfgOf(S.o) || {}).toLowerCase(); if (/glass/.test(tx) && !/no glass/.test(tx)) g.add('glass'); if (/alumin/.test(tx)) g.add('alu');
       var h = m.brandsHtml(m.brandList(g), '', true); if (!h) return;
       if (!document.getElementById('brCss')) { var st = document.createElement('style'); st.id = 'brCss'; st.textContent = m.BRAND_CSS + '#ppBrands .pq-sbt{font-size:12px;color:#8A7F73;margin:6px 0 0}'; document.head.appendChild(st); }
@@ -6128,7 +6128,7 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
   function cu3dDraw0() {   // 199b: the design in 3D at the customer's size, finish colour, pieces and light (space3d preview)
     var el = document.getElementById('cu3d'); if (!el || !S) return; var x = PRODS[S.id], m = x.cz, o = S.o, cp = document.getElementById('cuCap');
     if (cp) cp.textContent = [sizeTxt(m, o), o.colour, o.material && arr(m.materials).length > 1 ? o.material : ''].filter(Boolean).join(' · ') || short(x.n);   // the caption follows typing too
-    if (!CU3.m) { if (!CU3.st) { CU3.st = 1; new Function('u', 'return import(u)')('/space3d.js?v=449').then(function (mm) { CU3.m = mm; cu3dDraw(); }, function () { CU3.st = -1; var st3 = document.querySelector('#cuOv .cu-st'); if (st3) st3.classList.add('photo'); }); } return; }
+    if (!CU3.m) { if (!CU3.st) { CU3.st = 1; new Function('u', 'return import(u)')('/space3d.js?v=450').then(function (mm) { CU3.m = mm; cu3dDraw(); }, function () { CU3.st = -1; var st3 = document.querySelector('#cuOv .cu-st'); if (st3) st3.classList.add('photo'); }); } return; }
     if (CU3.m.pvTod) CU3.m.pvTod(CU.night || false);   // 421
     if (isFs(S.id)) { try { CU3.m.preview(el, [{ sku: S.id, m: m, o: o }], { studio: 'fs', look: lookNow() }); } catch (e) { if (window.console) console.warn(e); } cuFootSeen(); return; }   // 417
     if (isBn(S.id)) { try { CU3.m.preview(el, [{ code: S.id.slice(7), n: num(o.n) || seatLo(m) || 3 }], { studio: 'bench', look: lookNow() }); } catch (e) { if (window.console) console.warn(e); } cuFootSeen(); return; }   // 307
@@ -6477,9 +6477,13 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
       b.x = Math.max(P, Math.min(t.pw - P - b.w, b.x)); b.z = Math.max(P, Math.min(t.pd - P - b.d, b.z)); };
     // 239: a block dropped / turned / resized within 1 ft of the parapet or another block sits flush against it (no ½-ft gaps); a small overlap is pushed out instead of refused
     var twMag = function (t, b, j) { var P = 0.75, M1 = 1.05, os = t.blocks.filter(function (o, k) { return k !== j; }), ov = function (a0, a1, b0, b1) { return a0 < b1 - 0.01 && a1 > b0 + 0.01; };
-      var ax = function (pos, len, lim, edges) { var c = [[P, Math.abs(pos - P)], [lim - P - len, Math.abs(pos - (lim - P - len))]].concat(edges.map(function (v) { return [v, Math.abs(pos - v)]; })).filter(function (q) { return q[1] <= M1; }).sort(function (a, c2) { return a[1] - c2[1]; })[0]; return c ? c[0] : pos; };
-      if (b.side !== 'left' && b.side !== 'right') b.x = ax(b.x, b.w, t.pw, os.filter(function (o) { return ov(b.z, b.z + b.d, o.z, o.z + o.d); }).reduce(function (a, o) { return a.concat([o.x + o.w, o.x - b.w]); }, []));
-      if (b.side !== 'back' && b.side !== 'front') b.z = ax(b.z, b.d, t.pd, os.filter(function (o) { return ov(b.x, b.x + b.w, o.x, o.x + o.w); }).reduce(function (a, o) { return a.concat([o.z + o.d, o.z - b.d]); }, []));
+      var ax = function (pos, len, lim, edges, isX) { var c = [[P, Math.abs(pos - P)], [lim - P - len, Math.abs(pos - (lim - P - len))]].concat(edges.map(function (v) { return [v, Math.abs(pos - v)]; })).filter(function (q) { return q[1] <= M1 && (!OL || !olOut(OL, isX ? { x: q[0], z: b.z, w: b.w, d: b.d } : { x: b.x, z: q[0], w: b.w, d: b.d }, P - 0.03)); }).sort(function (a, c2) { return a[1] - c2[1]; })[0]; return c ? c[0] : pos; };
+      var OL = olGet(t) || (t.cuts && Object.keys(t.cuts).length ? olFromCuts(t) : null), ex = [], ez = [];   /* 446 (owner): a roof with cuts / steps — the parapet's inner face of every straight wall pulls too */
+      if (OL) OL.forEach(function (q, i) { var n = OL[(i + 1) % OL.length], dx = n[0] - q[0], dz = n[1] - q[1];
+        if (Math.abs(dx) < 0.05 && Math.abs(dz) > 0.5) { var X = q[0], z0 = Math.min(q[1], n[1]), z1 = Math.max(q[1], n[1]); if (!ov(b.z, b.z + b.d, z0, z1)) return; var zm = (Math.max(b.z, z0) + Math.min(b.z + b.d, z1)) / 2, sg = olIn(OL, X + 0.2, zm) ? 1 : -1; ex.push(sg > 0 ? X + P : X - P - b.w); }
+        else if (Math.abs(dz) < 0.05 && Math.abs(dx) > 0.5) { var Z = q[1], x0 = Math.min(q[0], n[0]), x1 = Math.max(q[0], n[0]); if (!ov(b.x, b.x + b.w, x0, x1)) return; var xm = (Math.max(b.x, x0) + Math.min(b.x + b.w, x1)) / 2, sz = olIn(OL, xm, Z + 0.2) ? 1 : -1; ez.push(sz > 0 ? Z + P : Z - P - b.d); } });
+      if (b.side !== 'left' && b.side !== 'right') b.x = ax(b.x, b.w, t.pw, ex.concat(os.filter(function (o) { return ov(b.z, b.z + b.d, o.z, o.z + o.d); }).reduce(function (a, o) { return a.concat([o.x + o.w, o.x - b.w]); }, [])), true);
+      if (b.side !== 'back' && b.side !== 'front') b.z = ax(b.z, b.d, t.pd, ez.concat(os.filter(function (o) { return ov(b.x, b.x + b.w, o.x, o.x + o.w); }).reduce(function (a, o) { return a.concat([o.z + o.d, o.z - b.d]); }, [])), false);
       os.forEach(function (o) { if (!(ov(b.x, b.x + b.w, o.x, o.x + o.w) && ov(b.z, b.z + b.d, o.z, o.z + o.d))) return;   // still overlapping a little → out the shortest way
         var px = [o.x + o.w - b.x, o.x - (b.x + b.w)], pz = [o.z + o.d - b.z, o.z - (b.z + b.d)], mx = Math.abs(px[0]) < Math.abs(px[1]) ? px[0] : px[1], mz = Math.abs(pz[0]) < Math.abs(pz[1]) ? pz[0] : pz[1];
         if (Math.min(Math.abs(mx), Math.abs(mz)) > 2.5) return; if (Math.abs(mx) <= Math.abs(mz)) b.x += mx; else b.z += mz; });
@@ -6554,7 +6558,7 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
       return t;
     };
     var tw3d = function () { var el = d.querySelector('#tw3d'); if (!el) return; var go = function (mm) { try { if (!st.site) st.site = twSite(); var first = el.dataset.on !== '1'; el.dataset.on = '1'; mm.show(el, { site: st.site, items: [], measure: !!st.meas }, { view: st.meas ? 'top' : '3d', place: false, on: twEv }); setTimeout(function () { try { mm.resize(); if (first) mm.home(); } catch (e) {} }, 60); } catch (e) {} };
-      if (d._s3) return go(d._s3); new Function('u', 'return import(u)')('/space3d.js?v=449').then(function (mm) { d._s3 = mm; go(mm); }, function () {}); };
+      if (d._s3) return go(d._s3); new Function('u', 'return import(u)')('/space3d.js?v=450').then(function (mm) { d._s3 = mm; go(mm); }, function () {}); };
     var twSum = function () {   // 222: every answer under the 3D, each with Change
       var a = st.a, S0 = st.site, tc = function (ty) { if (!S0) return ty === 'lift' ? (a.lift ? a.lw + ' × ' + a.ld + ' ft' : '') : ty === 'room' ? (a.room ? (a.rn || 1) + ' × (' + a.rw + ' × ' + a.rd + ' ft)' : '') : (a.shaft ? (a.sn || 1) + ' × (' + a.sw + ' × ' + a.sd + ' ft)' : '');
         return S0.blocks.filter(function (o) { return o.type === ty; }).map(function (o) { return o.w + ' × ' + o.d + ' ft'; }).join(', '); };
@@ -6851,6 +6855,10 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
           var MINB = { mumty: [4, 6], lift: [4, 4], room: [4, 4], shaft: [1.5, 1.5], troom: [4, 4], ac: [1.2, 3], col: [1, 1] }[p[1]] || [3, 3], W0 = nb.w, D1 = nb.d, smaller = false;
           for (var sc = 1; !ok && sc >= 0.2; sc = Math.round((sc - 0.1) * 10) / 10) { [[W0, D1], [D1, W0]].forEach(function (wd) { if (ok) return; nb.w = Math.max(MINB[0], Math.round(wd[0] * sc * 2) / 2); nb.d = Math.max(MINB[1], Math.round(wd[1] * sc * 2) / 2);
             for (var zz = 0.75; !ok && zz <= t.pd; zz += 0.5) for (var xx = 0.75; !ok && xx <= t.pw; xx += 0.5) { nb.x = p[1] === 'ac' ? t.pw - 0.75 - nb.w : xx; nb.z = zz; if (!twHit(t, nb, -1)) ok = true; } }); if (!ok) smaller = true; if (nb.w <= MINB[0] && nb.d <= MINB[1]) break; }
+          if (!ok && p[1] === 'ac') {   /* 446 (owner: 'no space left' for an AC): the right wall was the only place tried — try every wall, then anywhere, then put it in anyway to be moved */
+            var AW = [['left', function () { nb.w = 1.2; nb.d = 3; return [0.75, null]; }], ['back', function () { nb.w = 3; nb.d = 1.2; return [null, 0.75]; }], ['front', function () { nb.w = 3; nb.d = 1.2; return [null, t.pd - 0.75 - 1.2]; }], ['right', function () { nb.w = 1.2; nb.d = 3; return [t.pw - 0.75 - 1.2, null]; }], ['free', function () { nb.w = 1.2; nb.d = 3; return [null, null]; }]];
+            AW.forEach(function (aw) { if (ok) return; var fx = aw[1](); nb.side = aw[0]; for (var zz = 0.75; !ok && zz + nb.d <= t.pd - 0.74; zz += 0.25) for (var xx = 0.75; !ok && xx + nb.w <= t.pw - 0.74; xx += 0.25) { nb.x = fx[0] != null ? fx[0] : xx; nb.z = fx[1] != null ? fx[1] : zz; if (!twHit(t, nb, -1)) ok = true; } });
+            if (!ok) { nb.side = 'free'; nb.w = 1.2; nb.d = 3; nb.x = Math.max(0.75, t.pw / 2 - 0.6); nb.z = Math.max(0.75, t.pd / 2 - 1.5); t.blocks.push(nb); st.sel = t.blocks.length - 1; st.msg = 'AC put in the middle — drag it to where it really stands'; return paint(); } }
           if (ok) { t.blocks.push(nb); st.sel = t.blocks.length - 1; if (smaller) st.msg = 'Added smaller (' + szTxt(nb.w) + ' × ' + szTxt(nb.d) + ') to fit — set its exact size'; } else st.msg = 'No free space left for it'; }
         else if (bi != null && t.blocks[bi]) { var b = t.blocks[bi];
           if (p[0] === 'blk') b.lock = !b.lock;

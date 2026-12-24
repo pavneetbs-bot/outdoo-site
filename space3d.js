@@ -5,8 +5,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline, inDress, IN_OF, sharedMat, blkDoorC, blkXD } from './cabin3d.js?v=438';
-import { pergolaModel } from './pergola3d.js?v=407';
+import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline, inDress, IN_OF, sharedMat, blkDoorC, blkXD } from './cabin3d.js?v=439';
+import { pergolaModel } from './pergola3d.js?v=408';
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick, snappy, panOne, eveOn, eveOff, eveSky as eveSky3, EVE_SUN, skDraw } from './real3d.js?v=8';
 import { outline, sofaLayout } from './plan2d.js?v=82';
 import { plantModel, SWAY } from './plants3d.js?v=5';
@@ -1487,7 +1487,7 @@ function generic0(cat, w, d, h, it) {   // centred on (0, 0), on the floor; w al
       [[1.15, 0.32], [1.5, 0.22]].forEach(([rr, sr], k) => { const sp = new THREE.Mesh(new THREE.SphereGeometry(sr, 14, 10), sg); sp.position.set(Math.cos(a0 + k * 0.7) * rr, sr * 0.9, Math.sin(a0 + k * 0.7) * rr); sp.castShadow = !LITE; g.add(sp); });
       if (pq % 3 === 0) { const lo = noSh(plantModel(THREE, TROP_LF[pq % TROP_LF.length], 1.6, { pot: 'pot', seed: 3 })); lo.position.set(Math.cos(a0 + 2.6) * 1.3, 0, Math.sin(a0 + 2.6) * 1.3); g.add(lo); } }
   } else if (cat === 'bwall') {   // 458 (owner): an existing brick wall — exposed brick, a plastered top
-    const ht = Math.max(0.5, Math.min(14, +it.h || 4)), bm = it && !it.old && it.bfin !== 'brick' ? mat('bw_plast', 0xEDE7DC, { roughness: 0.92 }) : brickMat(w, ht); box(g, w, ht - 0.06, d, 0, (ht - 0.06) / 2, 0, bm);   /* 514: a new wall is plastered + painted unless exposed brick is picked */ box(g, w + 0.03, 0.06, d + 0.03, 0, ht - 0.03, 0, mat('bw_top', 0xB9B1A4, { roughness: 0.95 }));
+    const ht = Math.max(0.5, Math.min(14, +it.h || 4)), yb = Math.max(0, Math.min(20, +it.yb || 0)), bm = it && !it.old && it.bfin !== 'brick' ? mat('bw_plast', 0xEDE7DC, { roughness: 0.92 }) : brickMat(w, ht); box(g, w, ht - 0.06, d, 0, yb + (ht - 0.06) / 2, 0, bm);   /* 514: a new wall is plastered + painted unless exposed brick is picked · 446: yb = starts that high (on a structure / ledge) */ box(g, w + 0.03, 0.06, d + 0.03, 0, yb + ht - 0.03, 0, mat('bw_top', 0xB9B1A4, { roughness: 0.95 }));
   } else if (cat === 'planter' && it && it.pm) {   // 405 (owner): an existing planter as it is built — civil (brick + plaster, a coping on top) or fabricated (thin MS box on a recessed base)
     const ht = Math.max(1, Math.min(4, +it.h || 2));
     if (it.pm === 'fab') { const ms = mat('pm_ms', 0x3C3F42, { metalness: 0.55, roughness: 0.45 }); box(g, w - 0.12, 0.25, d - 0.12, 0, 0.125, 0, mat('pm_toe', 0x1E1F20)); pbox(g, w, d, 0, 0, ht, ms);
@@ -2619,7 +2619,7 @@ function pDown(e) { if (R) R.dirty = true;
   const mvG = i != null && R.P.moveG && R.P.moveG.includes(i) ? R.P.moveG : null;   /* 352 (owner): after the setup a picked thing moves only once Move is tapped (its group with it) */
   if (i != null && f && !mvG && (R.pan || R.P.noDrag || (() => { const q = R.P.items[i] || {}; return q.segs || q.box || q.lock; })())) { R.tapItem = i; return; }   // 259 (owner): a finger on a thing still turns / zooms the view — it is only a tap if it doesn't move
   if (i != null && f) { const it = R.P.items[i]; R.drag = { kind: 'item', i, obj: R.holders[i], f0: f.clone(), x0: +it.x, z0: +it.z, moved: false, fixed: mvG ? false : !!(it.segs || it.box || it.lock || R.P.noDrag), pos0: R.holders[i].position.clone(), grp: (mvG || [i]).filter(j => R.holders[j]).map(j => ({ o: R.holders[j], p0: R.holders[j].position.clone() })), snap: mvG ? 4 : 2 }; R.controls.enabled = false; e.preventDefault(); }
-  else R.tapEmpty = true;
+  else { R.tapEmpty = true; R.tapBlk = null; if (R.plot) { const hb = ray.intersectObject(R.plot, true), hh = hb.find(z => { let o = z.object; while (o && !o.userData.st) o = o.parent; return o; }); if (hh && (!h || hh.distance <= h.distance + 0.05)) { let o = hh.object; while (!o.userData.st) o = o.parent; R.tapBlk = o.userData.st.i; } } }   /* 446: a tap on a roof structure picks it (door / windows / stairs in the planner's left panel) */
 }
 export function pickAt(cx, cy) {   /* 480: the planner's right-click picks the thing under the pointer (no pointer events faked) */
   if (!R || !R.group || R.place || !R.renderer) return null; const ray = rayAt({ clientX: cx, clientY: cy }), hits = ray.intersectObjects(R.holders.filter(Boolean), true), h = hits.find(z => z.object.userData.hit != null) || hits[0];
@@ -2644,7 +2644,7 @@ function pUp(e) { if (R) R.dirty = true;
   if (d) { if (d.moved) H({ t: d.kind === 'block' ? 'block' : 'move', i: d.i, x: d.nx, z: d.nz }); else if (d.kind === 'item') H({ t: 'sel', i: d.i }); else if (d.kind === 'block') H({ t: 'bsel', i: d.i }); return; }
   const tap = R.down && Math.hypot(e.clientX - R.down.x, e.clientY - R.down.y) < 5;
   if (R.tapItem != null) { const i = R.tapItem; R.tapItem = null; if (tap && H) H({ t: 'sel', i }); R.tapEmpty = false; return; }
-  if (R.tapEmpty && tap) H({ t: 'sel', i: null });
+  if (R.tapEmpty && tap) { if (R.tapBlk != null) H({ t: 'blk3', i: R.tapBlk }); else H({ t: 'sel', i: null }); } R.tapBlk = null;
   R.tapEmpty = false;
 }
 window.Space3D = { show, onEvent, zoom, home, resize, snapshot, panMode, nightMode, topView, _r: () => R, _T: THREE };
