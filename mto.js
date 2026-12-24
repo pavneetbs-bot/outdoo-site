@@ -2752,9 +2752,9 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
     var c0 = arr((arr(m.materials)[0] || {}).colours)[0]; if (c0 && !S.o.colour) S.o.colour = c0.name;
     setTimeout(function () { try { colGal(); } catch (e) {} }, 0);   // 187
     var mats = arr(m.materials).filter(function (y) { return String(y.name || '').trim(); }), lo = mats.length ? Math.min.apply(null, mats.map(function (y) { return +y.rate || 0; })) : 0;
-    var pr = document.getElementById('pdPrice'); if (pr && isProp(id)) window.mtoPdpPrice(id, pr, document.getElementById('pdBreak'));
-    else var pr = document.getElementById('pdPrice'); if (pr && x.oo !== false) pr.innerHTML = '<span class="mfrom">From</span> ' + rs(x.p) + (u !== 'fixed' && u !== 'cabin' && u !== 'seat' && lo ? '<span class="mrplab">' + rs(lo) + ' / ' + uw + '</span>' : '');
-    var tl = document.querySelector('#pdp .taxline'); if (tl) { tl.style.display = ''; tl.textContent = 'Inclusive of GST · priced for your size and options below'; }
+    var pr = document.getElementById('pdPrice'); if (pr && isProp(id)) window.mtoPdpPrice(id, pr, document.getElementById('pdBreak'));   // 635: outrr designs — only their own rate line (the old 'From ₹… · Inclusive of GST' below used to overwrite it for a moment)
+    else { if (pr && x.oo !== false) pr.innerHTML = '<span class="mfrom">From</span> ' + rs(x.p) + (u !== 'fixed' && u !== 'cabin' && u !== 'seat' && lo ? '<span class="mrplab">' + rs(lo) + ' / ' + uw + '</span>' : '');
+      var tl = document.querySelector('#pdp .taxline'); if (tl) { tl.style.display = ''; tl.textContent = 'Inclusive of GST · priced for your size and options below'; } }
     var sk = document.getElementById('pdSku'); if (sk) sk.textContent = 'SKU ' + id + ' · ' + ((window.COLS_T && COLS_T(x.col)) || '') + ' · Made to Order';
     var own = /^MTO-/.test(id), instOn = m.install && (m.install.offered || m.install.required);
     var mt = document.getElementById('pdMat'); if (mt) mt.textContent = own ? 'outrr in-house design' + (instOn ? ' · installed by your nearest outrr installer' : '') : (x.mat || '');   // 7
@@ -5969,9 +5969,19 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
   function cuBtn() { p3Css(); propCss(); var x = PRODS[S.id], cab = x.cz.unit === 'cabin';
     return '<button type="button" class="pp-go" data-act="' + (cab ? 'cab' : 'cu') + '">Customise &amp; check price</button>'; }
   function unitWord(m) { if (m.pcs) return ''; return m.unit === 'length' ? 'running ft' : m.unit === 'area' || m.unit === 'face' ? 'sq ft' : ''; }
+  // 635 (owner): bars are priced to the customer per sq ft of their front (length × front height: 3′ 8″ with a serving ledge, else 3′ 6″) —
+  // the starting rate = a 10 ft bar with its usual choices (first option of every group, add-ons that come on), design price only
+  function barSq(id) { var x = PRODS[id]; if (!x || !x.cz || !/^MTO-BR-/.test(id) || x.cz.unit !== 'length') return null; var m = x.cz;
+    try { var g = arr(m.groups).reduce(function (a, y) { var f = arr(y.options).filter(function (z) { return String(z.name || '').trim(); })[0]; if (f) a[y.name] = f.name; return a; }, {});
+      var mt = arr(m.materials)[0] || {}, o = { l: 10, material: mt.name || '', colour: (arr(mt.colours)[0] || {}).name || '', groups: g, addons: arr(m.addons).filter(function (a) { return a.on; }).map(function (a) { return a.name; }), install: false, pin: '' };
+      var q = price(m, o); if (!q || !q.ok || !(+q.product > 0)) return null;
+      var fh = arr(m.groups).some(function (y) { return /serving ledge/i.test(y.name || ''); }) ? 11 / 3 : 3.5; return { v: Math.round(q.product / (10 * fh)), fh: fh };
+    } catch (e) { return null; } }
+  window.mtoBarSq = barSq;
   function propInfo(x, m, btn) {   // the card: the starting rate (public), the Customise button, what happens next
     propCss(); var mats = arr(m.materials).filter(function (y) { return y.name; }), uw = unitWord(m), line = '';
-    if (uw) { var lo = Math.min.apply(null, mats.map(function (y) { return +y.rate || Infinity; })); if (isFinite(lo) && lo > 0) line = '<div class="pg-rate"><span>Starts at</span><b>' + rs(lo) + ' <small>/ ' + uw + '</small></b><em>' + gT() + ' · ' + esc((mats.filter(function (y) { return +y.rate === lo; })[0] || {}).name || '') + '</em></div>'; }
+    var bq = barSq(S.id); if (bq) line = '<div class="pg-rate"><span>Starts at</span><b>' + rs(bq.v) + ' <small>/ sq ft of front</small></b><em>' + gT() + ' · ' + (bq.fh > 3.6 ? '3′ 8″' : '3′ 6″') + ' high front, with its usual top and storage</em></div>';
+    else if (uw) { var lo = Math.min.apply(null, mats.map(function (y) { return +y.rate || Infinity; })); if (isFinite(lo) && lo > 0) line = '<div class="pg-rate"><span>Starts at</span><b>' + rs(lo) + ' <small>/ ' + uw + '</small></b><em>' + gT() + ' · ' + esc((mats.filter(function (y) { return +y.rate === lo; })[0] || {}).name || '') + '</em></div>'; }
     else if (m.pcs && +PRODS[S.id].p > 0) line = '<div class="pg-rate"><span>Starts at</span><b>' + rs(+PRODS[S.id].p) + '</b><em>' + gT() + ' · smallest size, one piece</em></div>';
     else if (m.unit === 'fixed') { var best = Infinity; arr(m.sizes).forEach(function (z) { mats.slice(0, 6).forEach(function (mt) { var v = fixedAt(m, mt, z); if (+v > 0 && v < best) best = v; }); }); if (isFinite(best)) line = '<div class="pg-rate"><span>Starts at</span><b>' + rs(best) + '</b><em>' + gT() + ' · ' + esc((arr(m.sizes)[0] || {}).label || 'smallest size') + '</em></div>'; }
     var cab = m.unit === 'cabin', inst = m.install && m.install.offered;
@@ -5980,6 +5990,7 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
   }
   window.mtoRateHTML = function (id) {   // the price line of an outrr design: "Starts at ₹X / sq ft" (never a made-up total)
     var x = PRODS[id]; if (!x || !x.cz || !isProp(id)) return null; var m = x.cz, uw = unitWord(m), mats = arr(m.materials).filter(function (y) { return y.name; }), v = 0;
+    var bq = barSq(id); if (bq) return '<span class="mfrom">Starts at</span> ' + rs(bq.v) + '<span class="mrplab">/ sq ft of front</span>';
     if (m.unit === 'cabin') v = +x.p || 0;
     else if (uw) { var r = mats.map(function (y) { return +y.rate || 0; }).filter(Boolean); v = r.length ? Math.min.apply(null, r) : 0; }
     else { var best = Infinity; arr(m.sizes).forEach(function (z) { mats.slice(0, 6).forEach(function (mt) { var a = fixedAt(m, mt, z); if (+a > 0 && a < best) best = a; }); }); v = isFinite(best) ? best : +x.p || 0; }
