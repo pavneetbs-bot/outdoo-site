@@ -2976,7 +2976,7 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
     q = Object.assign({}, q); var B = S.bq; if (B && B.dx) { if (B.ck && B.ck !== dzKey()) dzReset(); else { q.addons = arr(q.addons).concat([{ name: 'Changes in items', amount: Math.round(B.dx) }]); q.total += Math.round(B.dx); } }
     if (q.total < LWB()) { q.pay_now = dzAdv(q.total); q.before_dispatch = q.total - q.pay_now; } return q; }
   /* 434 (owner, 24 Dec): designs with a BOQ recipe (bars now, never cabins) — items + finishes final before the money. S.bq = {fin, slot, ed, add, ok, dx, lines, ck} goes with the design as cfg._bq */
-  var DZK = {}, DZM = null, DZV = '/boq.js?v=17';
+  var DZK = {}, DZM = null, DZV = '/boq.js?v=18';
   function dzCol(id) { return !!PRODS[id] && PRODS[id].col === 'bar-counters' && (PRODS[id].cz || {}).unit !== 'cabin'; }
   function dzLoad(id, cb) { if (!id || !dzCol(id)) return; if (DZK[id]) { if (cb) { if (DZK[id].kit) cb(); else DZK[id].w.push(cb); } return; } var z = DZK[id] = { w: cb ? [cb] : [] }, A = window.OUTRR_SUPA || {};
     Promise.all([new Function('u', 'return import(u)')(DZV), fetch(A.url + '/rest/v1/rpc/design_kit', { method: 'POST', headers: { apikey: A.anon, Authorization: 'Bearer ' + A.anon, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_sku: id }) }).then(function (r) { return r.ok ? r.json() : null; })])
@@ -3435,7 +3435,7 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
   };
   // 193j: things around the cabin / pergola in the designers — the planner's own things and rules (planner.js api) on a plan { site, items }; the design itself is the item marked _me
   var AR = { m: null, st: 0 };
-  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=735').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
+  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=736').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
   function arRe() { try { if (S && isPg(S.id)) p3Draw(); else mount3d(); } catch (e) {} }
   function arOn() { return !!(S && S.site && S.site.kind === 'terrace' && S.o && (isPg(S.id) || (S.studio && PRODS[S.id] && PRODS[S.id].cz.unit === 'cabin'))); }
   function arPlan() {
@@ -5845,7 +5845,7 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
   async function bkLoad() { if (S && window.__cmLink) { S.bk = window.__cmLink.bk || null; return; } if (!S || !S.did) return; var id = S.id; try { var r = await authRpc('my_design_booking', { p_design: S.did }); if (S && S.id === id && r && r.id) { S.bk = r; paint(); } } catch (e) {} }
   /* 590 (owner): a customiser booking → Flow builds its BOQ — the design as one line: its type, quantity in the design's unit, and the price split into base (spread over the design's BOQ items there), choices, installation, delivery; a cabin = one line per item */
   /* 622 (owner, 23 Dec): a booked customiser design has the planner's BOQ + Finishes (boq.js desk) — a button in every designer's header and on its proposal, only with a team pass that may edit */
-  var BQD = { did: '', b: null }, BQV = '/boq.js?v=17';
+  var BQD = { did: '', b: null }, BQV = '/boq.js?v=18';
   function bqTeam() { var A = window.ASSIST; return !!(A && A.token && !(A.rights || {}).ro && S && S.did && !S.host && !S.lkChild && S.fromPlan == null && !window.__cmLink); }
   function bqOpen() { var id = S.id, x = PRODS[id], it; try { it = cuCat(x, id) ? cuItem().it : null; } catch (e) {} it = it || { cat: 'design', pick: id, cfgId: id, w: num(S.o.l), d: num(S.o.w) };
     new Function('u', 'return import(u)')(BQV).then(function (m) { var pre = null;
