@@ -5340,7 +5340,7 @@ async function openLink(t) {   // someone opened outrr.in/?p=<token>: a copy of 
 let CMT = null;
 function cmOpen(t, v) {
   if (v.what === 'render') { window.__rshot = t; document.body.classList.add('rshot'); }   /* 324: the hidden page that takes the 3D pictures for the Runway renders */
-  const cm = { tok: t, what: v.what, d: v.designer || {}, who: v.who || '', side: v.side || null, until: v.until || null, req: v.req || null, did: v.t === 'design' ? v.id : null, bk: v.booking || null };   /* 434 */
+  const cm = { tok: t, what: v.what, d: v.designer || {}, who: v.who || '', side: v.side || null, until: v.until || null, req: v.req || null, did: v.t === 'design' ? v.id : null, bk: v.booking || null, no: v.no || '', pin: v.pincode || '' };   /* 434 */
   if (v.t === 'design') return cmDesign(cm, v);
   const SF = setupFor(Object.assign({}, v, { id: 'cm' })), su = doneOpen(SF.su ? Object.assign({}, SF.su, { on: false }) : null, v.items) || SF.su; if (!(v.setup && v.setup.bsel)) v.setup = Object.assign({}, v.setup, { bsel: SF.bsel });
   const dsg = cm.what === 'design';

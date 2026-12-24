@@ -3427,7 +3427,7 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
   };
   // 193j: things around the cabin / pergola in the designers — the planner's own things and rules (planner.js api) on a plan { site, items }; the design itself is the item marked _me
   var AR = { m: null, st: 0 };
-  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=724').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
+  function arLoad() { if (AR.st) return; AR.st = 1; try { new Function('u', 'return import(u)')('/planner.js?v=725').then(function (m) { AR.m = m.api; AR.st = 2; if (S) { draw(); arRe(); } }, function () { AR.st = -1; }); } catch (e) { AR.st = -1; } }
   function arRe() { try { if (S && isPg(S.id)) p3Draw(); else mount3d(); } catch (e) {} }
   function arOn() { return !!(S && S.site && S.site.kind === 'terrace' && S.o && (isPg(S.id) || (S.studio && PRODS[S.id] && PRODS[S.id].cz.unit === 'cabin'))); }
   function arPlan() {
@@ -5633,7 +5633,7 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
       ov.addEventListener('input', function (e) { if (e.target.getAttribute && e.target.getAttribute('data-lf')) return; onInput(e); }); ov.addEventListener('change', function (e) { var u = e.target.closest && e.target.closest('[data-up]'); if (u) return upToggle(u.getAttribute('data-up'), u.checked); if (e.target.getAttribute && e.target.getAttribute('data-lf') && lfSet(e.target)) return; onChange(e); }); ov.addEventListener('click', propClick);
       bar = document.createElement('div'); bar.id = 'ppBar'; bar.className = 'pp-bar'; document.body.appendChild(bar); bar.addEventListener('click', propClick); }
     dzLoad(S.id); S.prop = true; S.prop0 = true; S.propAdded = false; var x = PRODS[S.id];
-    ov.setAttribute('aria-label', 'Your proposal — ' + x.n); S.upOn = {}; S.bk = null; ov.innerHTML = bkFix(propHTML()); ppOrg(ov); bkLoad(); brFill();
+    ov.setAttribute('aria-label', 'Your proposal — ' + x.n); S.upOn = {}; S.bk = null; ov.innerHTML = bkFix(propHTML()); ppOrg(ov); ppWho(); bkLoad(); brFill();
     ov.classList.add('open'); bar.classList.add('open'); document.body.classList.add('pp-on'); var bd = ov.querySelector('.pp-bd'); if (bd) bd.scrollTop = 0;
     paint(); propSave();
     try { if (window.otrack) otrack('view_proposal', { sku: S.id }); } catch (e) {}
@@ -5682,7 +5682,7 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
       '<div class="pp-cta" id="ppCta"></div></section>';
     return h + '</div></div>';
   }
-  function propCta(q, noSave) {   /* 568 (owner): a design's proposal is booked like a plan proposal — booking page, no cart */
+  function propCta(q, noSave) { ppWho();   /* 568 (owner): a design's proposal is booked like a plan proposal — booking page, no cart */
     var el = document.getElementById('ppCta'), bar = document.getElementById('ppBar'); if (!el || !S) return; var x = PRODS[S.id], o = S.o;
     var cab = x.cz.unit === 'cabin', closed = x.oo === false, needPin = q && q.ok && (cab ? !(q.install && q.install.available) : q.delivery && q.delivery.fee == null), noInst = q && q.ok && o.install && q.install && !q.install.available && /^\d{6}$/.test(o.pin || ''), needOk = !o.drawing && !o.size_ok && x.cz.drawing !== 'always';
     var hi = lfBad(q), off = hi || !(q && q.ok) || needPin || noInst || needOk || (o.install && !/^\d{6}$/.test(o.pin || '')) || (!!window.__cmLink && !(q && q.ok && dzNew(q.total) && window.__cmLink.what === 'proposal'));
@@ -5708,6 +5708,19 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
       '@media(min-width:761px){body.pp-on .cm-talk{bottom:84px!important}}body.cm-dsg .pn-px,body.cm-dsg .pn-f .m,body.cm-dsg .pn-x[data-cx=up]{display:none!important}@media(max-width:760px){.pn-tr{margin:12px -14px 0;padding:0 14px;scroll-padding:0 14px}.pn-f{grid-template-columns:1fr 1fr}.pn-x>summary{padding:14px}.pn-up{padding:0 14px 14px}.pp-bar .in{gap:10px}}';
     document.head.appendChild(st); }
   function pnSec(ov, re) { return [].filter.call(ov.querySelectorAll('.pp-w>.pp-s'), function (e) { var h = e.querySelector('h2'); return h && re.test(h.textContent); })[0]; }
+  /* 614 (owner): who the proposal is for, on top — a LifeWall link's lead, our team's lead, else the signed-in customer; never a guess. The mobile shows only to the customer himself and our team, not on a link that can be forwarded */
+  function ppWho() {
+    var ov = document.getElementById('mtoProp'), w = ov && ov.querySelector('.pp-w'); if (!w || !S) return; var lk = window.__cmLink, A = window.ASSIST, p = {};
+    if (lk) p = { n: lk.who, no: lk.no, by: (lk.d || {}).name, till: lk.until, link: 1 }; else if (A && A.token) p = A.lib ? {} : { n: A.name, ph: A.phone, city: A.city, by: A.staff }; else p = S.meP || {};
+    if (!lk && !(A && A.token) && !S.meP) { S.meP = {}; meLoad(S); }
+    var no = p.no || S.propNo || '', pin = /^\d{6}$/.test((S.o || {}).pin || '') ? S.o.pin : (lk && lk.pin) || '', L = pin && window.locFromPin ? locFromPin(pin) : null, C = L && L.city && typeof CITIES !== 'undefined' ? CITIES.filter(function (x) { return x.slug === L.city; })[0] : null, city = pin ? (C ? C.name : L && L.city ? L.city.replace(/-/g, ' ').replace(/\b\w/g, function (x) { return x.toUpperCase(); }) : '') : p.city || '';
+    var dt = function (d) { return new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }); }, c = function (k, v) { return v ? '<div><small>' + k + '</small><b>' + esc(v) + '</b></div>' : ''; }, ph = String(p.ph || '').replace(/\D/g, '').slice(-10);
+    var b = document.getElementById('ppWho'); if (!b) { if (!document.getElementById('pwCss')) { var st = document.createElement('style'); st.id = 'pwCss'; st.textContent = '.pp-who{display:flex;flex-wrap:wrap;gap:14px 32px;justify-content:space-between}.pp-who small{display:block;font-size:12.5px;color:#7A7268}.pp-who b{display:block;font-size:15px;line-height:1.35}.pp-who .to{flex:1 1 220px;min-width:0;overflow-wrap:anywhere}.pp-who .to b{font-size:19px}.pp-who .to span{display:block;font-size:14px;color:#4A443C;margin-top:2px}.pp-who .dt{display:grid;grid-template-columns:repeat(2,minmax(0,auto));gap:10px 28px;flex:1 1 240px}'; document.head.appendChild(st); }
+      b = document.createElement('section'); b.className = 'pp-s pp-who'; b.id = 'ppWho'; w.insertBefore(b, w.firstChild); }
+    var site = [city, pin].filter(Boolean).join(' · '), h = (p.n ? '<div class="to"><small>' + (lk && lk.what === 'design' ? 'Design for' : 'Proposal for') + '</small><b>' + esc(p.n) + '</b>' + (ph.length === 10 ? '<span>+91 ' + ph.slice(0, 5) + ' ' + ph.slice(5) + '</span>' : '') + (site ? '<span>' + esc(site) + '</span>' : '') + '</div>' : '') + '<div class="dt">' + c('Proposal no.', no) + c('Date', dt(Date.now())) + c('Valid till', p.till ? dt(p.till) : '') + c('Prepared by', p.by) + '</div>';
+    if (b.innerHTML !== h) b.innerHTML = h; b.hidden = !(p.n || no || p.by);
+  }
+  async function meLoad(s) { try { var t = window.acToken && await window.acToken(); if (!t) return; var A = window.OUTRR_SUPA || {}, r = await fetch(A.url + '/rest/v1/customers?select=name,phone,city&user_id=eq.' + encodeURIComponent(JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub), { headers: { apikey: A.anon, Authorization: 'Bearer ' + t } }), j = r.ok ? await r.json() : []; if (j[0]) { s.meP = { n: j[0].name, ph: j[0].phone, city: j[0].city }; if (S === s) ppWho(); } } catch (e) {} }
   function ppOrg(ov) {
     if (!S || !ppNew(S.id)) return; pnCss(); var w = ov.querySelector('.pp-w'), x = PRODS[S.id], top = w && w.querySelector('.pp-top'); if (!top) return; var cab = x.cz.unit === 'cabin';
     // 1. photos and drawings to swipe
@@ -5913,7 +5926,7 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
       if (!S.did && dsIn()) { var b0 = Object.assign({}, b); delete b0.pin; var r0 = await authRpc('design_save', { p_id: null, p: b0 }); if (r0 && r0.id) { S.did = r0.id; S.drev = r0.rev; S.dname = r0.name; } }
       b.design_id = S.did || null;   // 246: the saved design moves to stage Proposal
       var r = await authRpc('proposal_save', { p: Object.assign(b, extra || {}) });
-      S.propKey = key; if (r && r.stage) { S.dstage = r.stage; czSave(); } if (r && r.no) { S.propNo = r.no; S.propMail = r.email || ''; propCta(q, true); }
+      S.propKey = key; if (r && r.stage) { S.dstage = r.stage; czSave(); } if (r && r.no) { S.propNo = r.no; S.propMail = r.email || ''; propCta(q, true); ppWho(); }
     } catch (e) {} }, extra ? 0 : 1800);
   }
   function propBody() {   // what a saved design / proposal holds (246: also the customiser's autosave)
