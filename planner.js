@@ -4,11 +4,11 @@
 // Rules: nothing goes over the parapet / boundary, nothing sits on another thing or on a block (decking is a floor: things
 // stand on it); railings / gates snap to the edge, wall-type things to the parapet or a block when near. Blocks on the roof
 // move only in step 1. Undo / redo. Saved in this browser (localStorage outrr_plan). Phase 2: pick the real design per item + cart.
-import * as S3 from './space3d.js?v=443';
+import * as S3 from './space3d.js?v=444';
 import { layUrl } from './floorlay.js?v=13';
 import * as P2 from './plan2d.js?v=80';
 import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=5';
-import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom, ADDS as CB_ADDS, blkDoorC, blkXD } from './cabin3d.js?v=432';
+import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom, ADDS as CB_ADDS, blkDoorC, blkXD } from './cabin3d.js?v=433';
 import * as TM from './terrace-match.js?v=5';
 import PCL from './vendor/pclip.js?v=1';
 import * as BQ from './boq.js?v=8';
@@ -3216,6 +3216,7 @@ function suClick0(e) { const b = e.target.closest('[data-su]'); if (!b || b.disa
     case 'mesh': { const it = S.sel != null ? S.items[S.sel] : null; if (!it) break; if (it.cat === 'pergola') { const cur = Array.isArray(it.meshS) ? it.meshS.slice() : []; it.meshS = cur.includes(a[1]) ? cur.filter(x => x !== a[1]) : cur.concat(a[1]); if (!it.meshS.length) delete it.meshS; } else if (it.cat === 'cabin' || it.pod) { if (a[1] === '1') it.mesh = true; else delete it.mesh; } suToast(it.mesh || it.meshS ? 'Mosquito mesh added' : 'Mosquito mesh off'); save(); try { window.mtoRedraw && window.mtoRedraw(); } catch (e) {} break; }   /* 494 (owner): pleated mosquito mesh — cabin doors / windows, pergola sides */
     case 'shaft': su.shaft = a[1]; su.dirty = true; break;
     case 'rx': { su.wantX = su.wantX || {}; su.wantX[a[1]] = !su.wantX[a[1]]; su.dirty = true; break; }
+    case 'shc': { su.wantX = su.wantX || {}; if (a[1] === 'm') { su.shaftNew = a[2]; su.wantX.shaft = true; } else su.wantX.shaft = a[1] === '1'; exSync(); try { suShaftCov(); } catch (e) {} su.dirty = true; save(); suToast(su.wantX.shaft ? 'Shaft cover added' : 'Shaft cover taken off'); break; }   /* 572 (Daksh): add / remove a shaft cover from Main elements too */
     case 'mstn': if (su.mstNew !== a[1]) { su.mstNew = a[1]; su.dirty = true; } break;
     case 'sms': su.shaftMS = a[1] === '1'; su.dirty = true; break;
     case 'mst': { const m = su.mst = su.mst || {}; if (a[1] === 'act') { su.wantX = su.wantX || {}; su.wantX.mst = a[2] === 'change'; if (a[2] === 'change') { su.dirty = true; break; } } if (m[a[1]] !== a[2]) { m[a[1]] = a[2]; if (a[1] === 'has' && a[2] === 'none') { m.act = null; } su.dirty = true; } break; }
@@ -3995,6 +3996,8 @@ document.addEventListener('change', e => { const t = e.target; if (!t || !t.getA
 document.addEventListener('change', e => { const q = e.target && e.target.getAttribute && e.target.getAttribute('data-bqq'); if (q && S && S.bq) { S._gIn = Date.now(); suDo('bq:qs:' + q + ':' + e.target.value); } });
 function layChips(q) { return '<div class="pl-lay"><span>Show up to</span>' + EDL.filter(z => z[0] !== 'base' || !suSkip('base')).map(z => `<button type="button" data-su="lyr:${z[0]}" class="${z[0] === q ? 'on' : ''}" aria-pressed="${z[0] === q}">${z[1]}</button>`).join('') + '</div>'; }
 function edGo(q) { const su = S.su, i = SUQ.indexOf(q); if (i < 0) return false; rpReset(true); S.sel = null; S.suMv = false; S.tk = null; S.rb = null; S.suSz = false; su.q = i; if (suRefresh(q)) return true; if (q === 'plan' && su.elPos && su.elPos !== suElPos()) { const m = decorFit(); su.elPos = suElPos(); if (m) setTimeout(() => suToast(m), 50); } return false; }
+function shcHtml() { const bl = (S.site.blocks || []).filter(b => b.type === 'shaft'); if (!bl.length) return ''; const su = S.su || {}, X = su.wantX || {}, on = !!X.shaft, now = su.shaftNow && su.shaftNow !== 'none', ch = (c, o, t) => `<button type="button" data-su="${c}" class="${o ? 'on' : ''}">${t}</button>`;   /* 572 (Daksh): shaft cover from Main elements, same answer as Roof as it is */
+  return `<p class="pl-edl">Shaft cover${bl.length > 1 ? 's' : ''}</p><div class="pl-edp">${ch('shc:1', on, now ? 'New cover' : '+ Shaft cover')}${ch('shc:0', !on, now ? 'Keep the old one' : 'No cover')}</div>` + (on ? `<div class="pl-edp">${SMAT.map(z => ch('shc:m:' + z[0], (su.shaftNew || 'poly') === z[0], esc(z[1].replace(/ \(MS frame\)/, '')))).join('')}</div>` : ''); }
 function edCats(dec) { const B = S.bsel || {}, terr = S.site.kind === 'terrace', has = k => grpsOf(k).length; return CATS.filter(c => (!c.lawn || !terr) && (designs(c).length || c.always || has(c.k)) && !NOADD.has(c.k) && (dec ? DECOR.has(c.k) && !['planter', 'plant'].includes(c.k) && (has(c.k) || !['chair', 'table'].includes(c.k)) && (c.k !== 'stool' || has('bar')) : !DECOR.has(c.k) && !['turf', 'lights', 'planter'].includes(c.k) && (c.k !== 'rack' || has('bar')))); }
 function edCounts(dec) { const L = edCats(dec), on = L.filter(c => grpsOf(c.k).length), off = L.filter(c => !grpsOf(c.k).length); let h = '';
   const pk = c => { const g = grpsOf(c.k); return g.length > 1 ? `<div class="pl-edp">${g.map((z, n) => `<button type="button" data-su="edpk:${c.k}:${n}" class="${z.ix.includes(S.sel) ? 'on' : ''}">${esc(c.t)} ${n + 1}</button>`).join('')}</div>` : ''; };   /* 421 (owner): a tap on a thing here picks it on the plan / 3D */
@@ -4009,7 +4012,7 @@ function edBody(k) { const su = S.su || {}, row = ([t, v, ed]) => `<div class="p
   if (k === 'ex') { const R = suRemList(), chip = (c, on, tx) => `<button type="button" data-su="${c}" class="${on ? 'on' : ''}" aria-pressed="${!!on}">${tx}</button>`;
     const OL = S.items.map((o, j) => [o, j]).filter(([o]) => o && o.old && !att(o)), oln = OL.length ? '<p class="pl-edl">Already on the roof · tap one to pick it</p><div class="pl-edp">' + OL.map(([o, j]) => `<button type="button" data-su="edpo:${j}" class="${S.sel === j ? 'on' : ''}">${esc(String(o.label || (CAT[o.cat] || {}).t || o.cat).replace(/^Existing\s+/i, '').replace(/^./, m => m.toUpperCase()))}</button>`).join('') + '</div>' : '';
     return `<button type="button" class="pl-sela" data-su="rproof">Floor, walls, stairs room, shafts — open on the left</button><p class="pl-sub" style="margin:6px 0 8px">Or tap the roof / a structure on the plan.</p>` + oln + (R.length ? '<p class="pl-sub" style="margin:8px 0 0">Keep, refurbish or take down — in the panel on the left.</p>' : '') + `<button type="button" class="pl-sela" data-su="roof">Roof plan: doors, AC units, temp room, railing</button><p class="pl-sub" style="margin:6px 0 0">The roof is locked since you confirmed it — unlock it from the panel on the left.</p>`; }
-  if (k === 'el') { let h = edCounts(false); if (S.site.kind === 'terrace') h += scrSecHtml(); h += rbRows(); if (S.site.kind === 'terrace') { h += row(['North', su.north ? 'towards the ' + su.north.replace('-', ' ') : 'Not sure', 'want']); } return h + mistHtml(); }
+  if (k === 'el') { let h = edCounts(false) + shcHtml(); if (S.site.kind === 'terrace') h += scrSecHtml(); h += rbRows(); if (S.site.kind === 'terrace') { h += row(['North', su.north ? 'towards the ' + su.north.replace('-', ' ') : 'Not sure', 'want']); } return h + mistHtml(); }
   if (k === 'dec') return edCounts(true);   /* 468 (owner): Furniture & decor only — plants come with the theme */
   return ''; }
 function nfHead(k) { const su = S.su || {}, any = S.items.some(o => o && !o.old && !att(o) && !DECOR.has(o.cat));

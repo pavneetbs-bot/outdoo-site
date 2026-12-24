@@ -5,8 +5,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline, inDress, IN_OF, sharedMat, blkDoorC, blkXD } from './cabin3d.js?v=432';
-import { pergolaModel } from './pergola3d.js?v=401';
+import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline, inDress, IN_OF, sharedMat, blkDoorC, blkXD } from './cabin3d.js?v=433';
+import { pergolaModel } from './pergola3d.js?v=402';
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick, snappy, panOne, eveOn, eveOff, eveSky as eveSky3, EVE_SUN, skDraw } from './real3d.js?v=8';
 import { outline, sofaLayout } from './plan2d.js?v=80';
 import { plantModel, SWAY } from './plants3d.js?v=5';
@@ -19,7 +19,7 @@ import { acStudio, acSpec } from './ac3d.js?v=6';   // 309
 import { scStudio, scSpec, scModel } from './sculpt3d.js?v=4';   // 309b
 import { furnStudio, furnSpec, furnModel } from './furn3d.js?v=8';   // 310
 import { graffitiStudio, graffitiSpec, vgStudio, vgSpec, deckStudio, deckSpec } from './misc3d.js?v=6';   // 309
-import { barStudio, barSpec, barModel } from './bar3d.js?v=52';   // 295: the bar studio
+import { barStudio, barSpec, barModel } from './bar3d.js?v=53';   // 295: the bar studio
 import { fwStudio, fwModel, fwPicks } from './fw3d.js?v=7';
 import { rtsHas, rtsModel, lampShade } from './rts3d.js?v=4';
 import { grHas, grModel } from './gr3d.js?v=2';   // 604: The Garden Room furniture   // 311: fire pits / BBQ / cane lights
@@ -284,7 +284,7 @@ const hangOn = o => o && o.cat === 'water' && o.mech === 'hang' && !o.park;
 function deckHolesFor(P, wx, wz, rot, cx, cz) { const a = (+rot || 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), out = []; ((P && P.items) || []).filter(hangOn).forEach(o => { const [fw, fd] = foot(o), E = 0.05, pts = [[+o.x - E, +o.z - E], [+o.x + fw + E, +o.z - E], [+o.x - E, +o.z + fd + E], [+o.x + fw + E, +o.z + fd + E]].map(([x, z]) => { const dx = x - wx, dz = z - wz; return [cx + dx * c + dz * s, cz - dx * s + dz * c]; });
   out.push([Math.min(...pts.map(p => p[0])), Math.min(...pts.map(p => p[1])), Math.max(...pts.map(p => p[0])), Math.max(...pts.map(p => p[1]))]); }); return out; }
 const DECK_H = 5 / 12, deckTop = o => o && o.ef ? Math.max(0, +o.lvl || 0) : Math.max(DECK_H, +(o && o.lvl) || 0);/* 347: an existing elevated floor stands at its own height; a sunken one = 0 */
-const deckUnder = (it, P) => (P.items || []).some(o => o.cat === 'deck' && Math.abs(+o.x - +it.x) < 0.7 && Math.abs(+o.z - +it.z) < 0.7);   // 262: the deck item is drawn instead (same boards, same height as the cabin floor)
+/* 572 (Daksh): an existing elevated floor under a pergola is not its deck — the pergola's own deck is drawn on it */ const deckUnder = (it, P) => (P.items || []).some(o => o.cat === 'deck' && !o.ef && Math.abs(+o.x - +it.x) < 0.7 && Math.abs(+o.z - +it.z) < 0.7);   // 262: the deck item is drawn instead (same boards, same height as the cabin floor)
 /* 465 (owner: "deck pergola ke niche ho to post ke bahar har open side 6 inch"): a deck under a pergola runs 6″ past the posts on every open side (not into the parapet, a block or a built thing); local {l, r, b, f} for the item's own turn */
 const DK_STOP = new Set(['cabin', 'feature', 'water', 'vgarden', 'graffiti', 'bar', 'counter', 'fbench', 'bwall', 'jacuzzi', 'rack', 'wroom', 'staffr', 'sroom', 'proom']);
 function pgOver(it, P) { const [fw, fd] = foot(it), x0 = +it.x, z0 = +it.z, A = fw * fd; return (P.items || []).find(o => o !== it && o.cat === 'pergola' && (q => Math.max(0, Math.min(x0 + fw, +o.x + q[0]) - Math.max(x0, +o.x)) * Math.max(0, Math.min(z0 + fd, +o.z + q[1]) - Math.max(z0, +o.z)) > A * 0.6)(foot(o))); }
@@ -2253,7 +2253,7 @@ function pgProfile(hd, m) {   /* 424 (owner: "pergola ki profile hawa mei hai"):
 function itemLights(hd, it, P) { const lv = (P.site || {}).light; if (!lv) return; const W = curK(), gm = glow(LENS), w = it.w, d = it.d, h = +it.h || 3;
   if (['deck', 'bar', 'counter', 'fbench'].includes(it.cat) && it.shape !== 'curve') {   // 258 (owner): cove light under the edge — a warm glow on the floor round it + a soft lamp low down
     coveStrip(hd, w, d, 0, 0, 0.06); if (it.cat === 'deck' && !it.ef) deckCove(hd, w, d, deckTop(it), gm); const l = new THREE.PointLight(W, it.cat === 'deck' ? 1.6 : 1.1, Math.max(w, d) * 0.9 + 3, 2); l.position.set(0, 0.35, 0); hd.add(l); }
-  if (it.cat === 'pergola' && it.deck && !(P.items || []).some(o => o.cat === 'deck' && Math.abs(+o.x - +it.x) < 0.5 && Math.abs(+o.z - +it.z) < 0.5)) { coveStrip(hd, w, d, 0, 0, 0.06); deckCove(hd, w, d, 0.6, gm); }   /* 370: the pergola's own deck gets its cove too */
+  if (it.cat === 'pergola' && it.deck && !(P.items || []).some(o => o.cat === 'deck' && !o.ef && Math.abs(+o.x - +it.x) < 0.5 && Math.abs(+o.z - +it.z) < 0.5)) { coveStrip(hd, w, d, 0, 0, 0.06); deckCove(hd, w, d, 0.6, gm); }   /* 370: the pergola's own deck gets its cove too */
   if (it.cat === 'pergola') { const full = !!(((it.cfgId || it.pick) && !P.thTry) || P.fullPergola), y = (it.deck ? 0.6 : 0) + (+it.h || 8) - 0.45;   /* 259 (owner): on the beams, not in the air; 424: a designed pergola's profile goes under its own beams (pgProfile) */ 
     if (!full) hd.userData.pgFb = () => { [[w, 0.12, 0, -d / 2 + 0.3], [w, 0.12, 0, d / 2 - 0.3]].forEach(([a, b, x, z]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(a - 0.6, 0.08, b), gm); m.position.set(x, y, z); hd.add(m); }); [-w / 2 + 0.3, w / 2 - 0.3].forEach(x => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, d - 0.6), gm); m.position.set(x, y, 0); hd.add(m); }); };   /* 467: drawn only when the theme pergola's own beams can't be read */
     /* 420 (owner: "pergola ke niche profile light ki roshni nahi dikhti"): the profile throws light down — soft wide down-lights along it, a pool of warm light on the floor under the pergola */
