@@ -5,8 +5,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline, inDress, IN_OF, sharedMat, blkDoorC, blkXD } from './cabin3d.js?v=444';
-import { pergolaModel } from './pergola3d.js?v=413';
+import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline, inDress, IN_OF, sharedMat, blkDoorC, blkXD } from './cabin3d.js?v=445';
+import { pergolaModel } from './pergola3d.js?v=414';
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick, snappy, panOne, eveOn, eveOff, eveSky as eveSky3, EVE_SUN, skDraw } from './real3d.js?v=8';
 import { outline, sofaLayout } from './plan2d.js?v=83';
 import { plantModel, SWAY } from './plants3d.js?v=5';
@@ -2541,6 +2541,7 @@ function selTag(o, i, P) { o.userData.selOf = i; o.visible = P.sel === i; SELL.p
 function selShow(sel) { for (const o of SELL) o.visible = o.userData.selOf === sel; }
 function cpot(h, x, z, y0, w, d, m) { const ox = x < w / 2 ? -1 : 1, oz = z < d / 2 ? -1 : 1, px = x + ox * 0.7, pz = z + oz * 0.7, pt = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.45, 1.6, 20), m); pt.position.set(px, y0 + 0.8, pz); pt.castShadow = pt.receiveShadow = true; h.add(pt); const rim = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.05, 6, 20), m); rim.rotation.x = Math.PI / 2; rim.position.set(px, y0 + 1.6, pz); h.add(rim); const so = new THREE.Mesh(new THREE.CircleGeometry(0.58, 20), mat('pb_soil', 0x4A3A2A, { roughness: 1 })); so.rotation.x = -Math.PI / 2; so.position.set(px, y0 + 1.54, pz); h.add(so); return [px, pz]; }   // 544 (owner): a pot at the foot of every post with a creeper
 export function themePergola(th, w, d, h) { const T0 = THEME; THEME = th; try { const it = { cat: 'pergola', x: 0, z: 0, w: +w || 12, d: +d || 10, h: +h || 9, rot: 0 }; return model0(it, { site: {}, items: [it] }); } finally { THEME = T0; } }   // 543: the planner's theme pergolas as store designs (pergola3d / AR) — footprint 0..w × 0..d
+export function rekey() { if (R) R.key = null; }   // 630: build again on the next show (the catalogue arrived after a cabin was drawn as a plain box)
 export function show(el, P, opts) {
   opts = opts || {}; ensure(el); R.dirty = true; R.P = P; if (P.roofOff != null) R.roofOff = !!P.roofOff; R.place = !!opts.place; R.on = opts.on || null; THEME = P.theme || 'natural'; setPalette(THEME === 'modern' ? (P.mpal || (P.site || {}).mpal || 'greige') : 'charcoal'); night(P.night === 'eve' ? 'eve' : !!P.night);   // 223: a screen may take the 3D's events for itself (the terrace wizard)
   const t = P.site || {}, key = JSON.stringify([t, P.items, P.bad, P.labels, P.measure, P.theme, P.fmix, P.ptags, !!P.creepers, !!P.vwHint]), dims = [t.kind, t.pw, t.pd].join('x');
