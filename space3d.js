@@ -5,10 +5,10 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
-import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline, inDress, IN_OF, sharedMat, blkDoorC, blkXD } from './cabin3d.js?v=439';
-import { pergolaModel } from './pergola3d.js?v=408';
+import { cabinModel, plotModel, mumtyProj, railRuns, plotOutline, inDress, IN_OF, sharedMat, blkDoorC, blkXD } from './cabin3d.js?v=440';
+import { pergolaModel } from './pergola3d.js?v=409';
 import { pbrDress, roundSlabs, onTex, skyEnv as skyEnv2, fxInit as fxInit2, fxRender, nightTone, nightLights, dressTick, snappy, panOne, eveOn, eveOff, eveSky as eveSky3, EVE_SUN, skDraw } from './real3d.js?v=8';
-import { outline, sofaLayout } from './plan2d.js?v=82';
+import { outline, sofaLayout } from './plan2d.js?v=83';
 import { plantModel, SWAY } from './plants3d.js?v=5';
 import { layCanvas, layPeriod, layRot, SPECS as LSPEC } from './floorlay.js?v=13';
 import { studioFloor, wall as sWall, person as sPerson } from './studio3d.js?v=10';   // 294: the design studio setting (planters)
@@ -2616,11 +2616,15 @@ function pDown(e) { if (R) R.dirty = true;
   if (R.place) return;
   const hits = ray.intersectObjects(R.holders.filter(Boolean), true), h = hits.find(z => z.object.userData.hit != null) || hits[0];
   let i = null; if (h) { let o = h.object; while (o && o.userData.it == null) o = o.parent; if (o) i = o.userData.it; }
+  i = efOver(i, h);   /* 612 (owner): a tap through an open pergola onto the raised floor under it picks the pergola */
   const mvG = i != null && R.P.moveG && R.P.moveG.includes(i) ? R.P.moveG : null;   /* 352 (owner): after the setup a picked thing moves only once Move is tapped (its group with it) */
   if (i != null && f && !mvG && (R.pan || R.P.noDrag || (() => { const q = R.P.items[i] || {}; return q.segs || q.box || q.lock; })())) { R.tapItem = i; return; }   // 259 (owner): a finger on a thing still turns / zooms the view — it is only a tap if it doesn't move
   if (i != null && f) { const it = R.P.items[i]; R.drag = { kind: 'item', i, obj: R.holders[i], f0: f.clone(), x0: +it.x, z0: +it.z, moved: false, fixed: mvG ? false : !!(it.segs || it.box || it.lock || R.P.noDrag), pos0: R.holders[i].position.clone(), grp: (mvG || [i]).filter(j => R.holders[j]).map(j => ({ o: R.holders[j], p0: R.holders[j].position.clone() })), snap: mvG ? 4 : 2 }; R.controls.enabled = false; e.preventDefault(); }
   else { R.tapEmpty = true; R.tapBlk = null; if (R.plot) { const hb = ray.intersectObject(R.plot, true), hh = hb.find(z => { let o = z.object; while (o && !o.userData.st) o = o.parent; return o; }); if (hh && (!h || hh.distance <= h.distance + 0.05)) { let o = hh.object; while (!o.userData.st) o = o.parent; R.tapBlk = o.userData.st.i; } } }   /* 446: a tap on a roof structure picks it (door / windows / stairs in the planner's left panel) */
 }
+function efOver(i, h) { const L = R && R.P && R.P.items; if (i == null || !h || !L || !L[i] || !L[i].ef) return i; const px = h.point.x, pz = h.point.z; let best = null, ba = 1e9;
+  L.forEach((o, j) => { if (j === i || !o || o.ef || o.segs || o.att || o.mode === 'mst' || !R.holders[j]) return; const f = foot(o); if (px < +o.x || px > +o.x + f[0] || pz < +o.z || pz > +o.z + f[1]) return; const a = (o.cat === 'pergola' ? 1e6 : 0) + f[0] * f[1]; if (a < ba) { ba = a; best = j; } });
+  return best == null ? i : best; }
 export function pickAt(cx, cy) {   /* 480: the planner's right-click picks the thing under the pointer (no pointer events faked) */
   if (!R || !R.group || R.place || !R.renderer) return null; const ray = rayAt({ clientX: cx, clientY: cy }), hits = ray.intersectObjects(R.holders.filter(Boolean), true), h = hits.find(z => z.object.userData.hit != null) || hits[0];
   let i = null; if (h) { let o = h.object; while (o && o.userData.it == null) o = o.parent; if (o) i = o.userData.it; } const H = R.on || HANDLER; if (H) H({ t: 'sel', i }); return i; }

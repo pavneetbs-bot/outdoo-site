@@ -4,11 +4,11 @@
 // Rules: nothing goes over the parapet / boundary, nothing sits on another thing or on a block (decking is a floor: things
 // stand on it); railings / gates snap to the edge, wall-type things to the parapet or a block when near. Blocks on the roof
 // move only in step 1. Undo / redo. Saved in this browser (localStorage outrr_plan). Phase 2: pick the real design per item + cart.
-import * as S3 from './space3d.js?v=450';
+import * as S3 from './space3d.js?v=451';
 import { layUrl } from './floorlay.js?v=13';
-import * as P2 from './plan2d.js?v=82';
+import * as P2 from './plan2d.js?v=83';
 import { PLANT_LIGHT, plantSpread } from './plants3d.js?v=5';
-import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom, bstGeom, ADDS as CB_ADDS, blkDoorC, blkXD } from './cabin3d.js?v=439';
+import { cutHit, mumtyProj, mumtyCols, mstGap, mstGeom, bstGeom, ADDS as CB_ADDS, blkDoorC, blkXD } from './cabin3d.js?v=440';
 import * as TM from './terrace-match.js?v=5';
 import PCL from './vendor/pclip.js?v=1';
 import * as BQ from './boq.js?v=12';
@@ -3773,7 +3773,7 @@ function suUp00() { const D = SUD; SUD = null; if (!D) return; if (D.rot) return
   if (!D.mv && S.rb != null) { S.rb = null; if (D.i == null) return suPaint(); }
   if (!D.mv && S.tk != null) { if (D.i == null && S.tkMv) return; S.tk = null; S.tkMv = false; S.tkSz = false; if (D.i == null) return suPaint(); }
   if (!D.mv) {   // a tap
-    if (S.sel == null) { if (D.i == null && D.bk == null && D.pt) { const vis = [...D.svg.querySelectorAll('[data-it]')].map(g => +g.getAttribute('data-it')); let best = null; S.items.forEach((o, j) => { if (!o || o.cat !== 'pergola' || !vis.includes(j)) return; const f = foot(o); if (D.pt.x >= +o.x && D.pt.x <= +o.x + f[0] && D.pt.z >= +o.z && D.pt.z <= +o.z + f[1] && (best == null || f[0] * f[1] < foot(S.items[best])[0] * foot(S.items[best])[1])) best = j; }); if (best != null) D.i = best; if (D.i == null) { if (flPick(D.pt)) return suPaint(); if (S.fpk) { S.fpk = null; S.cshpP = null; S.cshpC = null; S.cshpK = null; return suPaint(); } } }   /* 441 (owner: "already built wale select hoke tools nahi aa rahe"): a pergola with things under it was picked only by its thin edge — a tap on its open floor picks it too */
+    if (S.sel == null) { const efT = D.i != null && S.items[D.i] && S.items[D.i].ef; if ((D.i == null || efT) && D.bk == null && D.pt) { const vis = [...D.svg.querySelectorAll('[data-it]')].map(g => +g.getAttribute('data-it')); let best = null; S.items.forEach((o, j) => { if (!o || o.ef || !(o.cat === 'pergola' || (efT && !o.segs && !o.att && o.mode !== 'mst')) || !vis.includes(j)) return; const f = foot(o); if (D.pt.x >= +o.x && D.pt.x <= +o.x + f[0] && D.pt.z >= +o.z && D.pt.z <= +o.z + f[1] && (best == null || f[0] * f[1] < foot(S.items[best])[0] * foot(S.items[best])[1])) best = j; }); if (best != null) D.i = best; if (D.i == null) { if (flPick(D.pt)) return suPaint(); if (S.fpk) { S.fpk = null; S.cshpP = null; S.cshpC = null; S.cshpK = null; return suPaint(); } } }   /* 441 (owner: "already built wale select hoke tools nahi aa rahe"): a pergola with things under it was picked only by its thin edge — a tap on its open floor picks it too */
       if (D.i != null) { if (S.fpk) { S.fpk = null; S.cshpP = null; S.cshpC = null; S.cshpK = null; } S.sel = D.i; S.suSz = false; S.suMv = false; S.msg = ''; suPaint(); } return; }
     if (D.i == null) { if (S.suMv) return; if (S.fpk) { S.fpk = null; S.cshpP = null; S.cshpC = null; S.cshpK = null; } S.sel = null; S.msel = null; S.selMore = false; S.suSz = false; S.msg = ''; return suPaint(); }   // in Move mode a slip onto the floor doesn't drop the pick   // empty floor = done
     if (grpOf(S.sel).includes(D.i)) { if (D.i !== S.sel) { S.sel = D.i; suPaint(); } else { const pop = SUEL.querySelector('.pl-tb'); if (pop) pop.style.visibility = ''; } return; }   // the other arm of an L: size it on its own
