@@ -3054,9 +3054,9 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
       if (S.prop) propCta(q);
       return;
     }
-    el.innerHTML = '<div class="rw"><span>' + (m.unit === 'fixed' ? esc(q.size) + (q.rate || arr(m.materials).length > 1 ? ' + ' + esc(q.material) : '') : m.unit === 'seat' ? q.qty + '-seat bench' : q.panels ? q.panels.width + ' ft × ' + esc(o.h) + ' ft high, ' + esc(q.material) : (function () { var bq = S && barSq(S.id); return bq ? (Math.round(q.qty * bq.fh * 10) / 10) + ' sq ft of front × ' + rs(q.rate / bq.fh) : q.qty + ' ' + UW(m.unit) + ' × ' + rs(q.rate); })()) + (q.min_charge_used ? ' (minimum)' : '') + '</span><span>' + rs(q.base) + '</span></div>' +
+    el.innerHTML = '<div class="rw" data-sk="' + esc('base|' + (q.material || '')) + '"><span>' + (m.unit === 'fixed' ? esc(q.size) + (q.rate || arr(m.materials).length > 1 ? ' + ' + esc(q.material) : '') : m.unit === 'seat' ? q.qty + '-seat bench' : q.panels ? q.panels.width + ' ft × ' + esc(o.h) + ' ft high, ' + esc(q.material) : (function () { var bq = S && barSq(S.id); return bq ? (Math.round(q.qty * bq.fh * 10) / 10) + ' sq ft of front × ' + rs(q.rate / bq.fh) : q.qty + ' ' + UW(m.unit) + ' × ' + rs(q.rate); })()) + (q.min_charge_used ? ' (minimum)' : '') + '</span><span>' + rs(q.base) + '</span></div>' +
       (q.panels ? '<div class="rw" style="font-size:12.5px;color:#6A6258"><span>' + esc(panelsText(q.panels)) + '</span><span></span></div>' : '') +
-      q.addons.map(function (a) { return '<div class="rw"><span>' + esc(a.name) + '</span><span>' + (a.amount ? rs(a.amount) : 'Included') + '</span></div>'; }).join('') +
+      q.addons.map(function (a) { var sk = a.group ? a.group + '|' + String(a.name).slice(String(a.group).length + 2) : 'addon|' + a.name; return '<div class="rw" data-sk="' + esc(sk) + '"><span>' + esc(a.name) + '</span><span>' + (a.amount ? rs(a.amount) : 'Included') + '</span></div>'; }).join('') +
       (ins || (q.install && q.install.pending) ? instRows(q, 'rw') : '') +
       '<div class="rw"><span>Delivery' + dlvNote(q) + '</span><span>' + dlvTxt(q) + '</span></div>' +
       gstRow(q) + '<div class="rw tt"><span>Total' + (q.gx ? ' with GST' : '') + '</span><span>' + rs(q.total) + '</span></div>' +
@@ -3065,7 +3065,20 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
       (S.prop ? '' : '<button class="mto-go" type="button" data-act="order"' + (needOk || closed || needPin || (o.install && q.install && !q.install.available) ? ' disabled' : '') + '>' + (closed ? 'Orders open soon' : needPin ? 'Enter your pincode' : needOk ? 'Confirm your size above' : 'Order now · pay ' + rs(q.pay_now)) + '</button>' + addBtn(needOk || closed || needPin || (o.install && q.install && !q.install.available)) +
       '<p style="text-align:center;font-size:13px;color:#CFC8BD;margin:10px 0 0">Buying for a project or 5+ pieces? <a style="color:#F2B49C;cursor:pointer" data-act="bulk">Get a bulk quote</a></p>');
     if (S.prop) propCta(q);
+    spPaint(el, q);
   }
+  /* 639 (owner, 25 Dec): every price line of an outrr design shows what it is made of (onyx, glass, LED panel…) — migration 457 design_split (shares only) */
+  var SPL = {};
+  function spGet(id, run, cb) { var k = id + '|' + run; if (SPL[k] !== undefined) { if (SPL[k] && SPL[k].then) SPL[k].then(cb); else cb(SPL[k]); return; } var C = window.OUTRR_SUPA || {}; if (!C.url) { SPL[k] = null; cb(null); return; }
+    SPL[k] = fetch(C.url + '/rest/v1/rpc/design_split', { method: 'POST', headers: { apikey: C.anon, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_sku: id, p_run: run }) }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(function (j) { SPL[k] = j || null; return SPL[k]; }); SPL[k].then(cb); }
+  function spPaint(el, q) { if (!el || !S || !q || !q.ok || !/^MTO-/.test(S.id)) return; var id = S.id, run = Math.max(1, Math.round(num(q.qty) || num(S.o.l) || 10));
+    spGet(id, run, function (j) { if (!j || !S || S.id !== id || !el.isConnected) return; var P = function (s) { return +String(s || '').replace(/[^\d.-]/g, '') || 0; }, ch = false;
+      [].forEach.call(el.querySelectorAll('.rw[data-sk]'), function (r) { if (r._sp) return; r._sp = 1; var sk = r.getAttribute('data-sk'), L = /^base\|/.test(sk) ? (j.base || {})[sk.slice(5)] || (function () { var b = j.base || {}, ks = Object.keys(b); return ks.length === 1 ? b[ks[0]] : null; })() : (j.opt || {})[sk];
+        var amt = r.lastElementChild ? P(r.lastElementChild.textContent) : 0; if (!L || L.length < 2 || !(amt > 0)) return;
+        var left = amt, h = L.map(function (x, i) { var a = i === L.length - 1 ? left : Math.round(amt * x.f); left -= a; return a > 0 ? '<div class="rw sp-r"><span>· ' + esc(x.n) + '</span><span>' + rs(a) + '</span></div>' : ''; }).join('');
+        r.insertAdjacentHTML('afterend', h); ch = true; });
+      if (ch) { spCss(); el._tdy = el.innerHTML; } }); }
+  function spCss() { if (document.getElementById('spCss')) return; var st = document.createElement('style'); st.id = 'spCss'; st.textContent = '.mto-sum .rw.sp-r{font-size:12.5px;color:#7A7268;padding-top:0;padding-bottom:2px;border:0}.mto-sum .rw.sp-r>span:first-child{padding-left:12px}'; document.head.appendChild(st); }
 
   function addBtn(off) {   // 190: keep shopping — the design goes into the cart with ready-to-ship items
     return '<button class="mto-go mto-go2" type="button" data-act="addcart"' + (off ? ' disabled' : '') + ' style="margin-top:8px;background:transparent;border:1.5px solid currentColor">' + (S.editK ? 'Update cart' : 'Add to cart') + '</button>';
@@ -5784,12 +5797,12 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
       if (/^Installation/i.test(t)) { inIns = true; ins += P(v); insN = (t.match(/\(([^)]*)\)/) || [])[1] || ''; return; }
       if (/^Team travel/i.test(t)) { ins += P(v); return; } if (sub) return;
       if (/^Lifting/i.test(t)) { lif = [t.replace(/\s*\(by labour\)/i, ''), v]; return; } if (/^Delivery/i.test(t)) { dlv = [t, v]; return; }
-      (inIns ? I : D).push([/sq ft of front/.test(t) ? 'Bar body · ' + t : cut(t), v]); });
+      (inIns ? I : D).push([/sq ft of front/.test(t) ? 'Bar body · ' + t : cut(t), v, r.getAttribute('data-sk')]); });
     var R = function (a, b, sm) { return '<div class="rw"><span>' + esc(a) + (sm ? '<small>' + esc(sm) + '</small>' : '') + '</span><span>' + esc(b) + '</span></div>'; };
-    var h = '<div class="pn-sh">Your design</div>' + D.map(function (r) { return R(r[0], r[1]); }).join('');
+    var h = '<div class="pn-sh">Your design</div>' + D.map(function (r) { return R(r[0], r[1]).replace('<div class="rw">', '<div class="rw"' + (r[2] ? ' data-sk="' + esc(r[2]) + '"' : '') + '>'); }).join('');
     h += '<div class="pn-sh">Installation &amp; delivery</div>' + (ins ? R('Installation', rs(ins), [insN, 'our team, travel included'].filter(Boolean).join(' · ')) : '') + I.map(function (r) { return R(r[0], r[1]); }).join('') + (lif ? R(lif[0], lif[1]) : '') + (dlv ? R(dlv[0].replace(/\s*\(.*$/, ''), dlv[1], (dlv[0].match(/\(([^)]*)\)/) || [])[1] || '') : '');
     if (gst) h += '<div class="rw pn-g"><span>' + esc(gst[0]) + '</span><span>' + esc(gst[1]) + '</span></div>'; if (tot) h += '<div class="rw tt"><span>' + esc(tot[0]) + '</span><span>' + esc(tot[1]) + '</span></div>';
-    el.innerHTML = h; el._tdy = el.innerHTML; el.classList.add('pn-sum'); }
+    el.innerHTML = h; el._tdy = el.innerHTML; el.classList.add('pn-sum'); if (S) spPaint(el, priceR(S.id, PRODS[S.id].cz, S.o, PCT)); }
   function ppSync(q) {
     var tr = document.getElementById('pnTr'); if (!tr || !S) return; var x = PRODS[S.id], m = x.cz, o = S.o, it = document.getElementById('ppItems');
     if (it) { var bc = it.querySelector('.bc'); if (bc) { [].forEach.call(tr.querySelectorAll('.bc-f,.pn-df'), function (e) { e.remove(); }); [].slice.call(bc.children).forEach(function (e) { if (e.tagName.toLowerCase() === 'svg') { e.classList.add('pn-df'); tr.parentElement.appendChild(e); } else tr.appendChild(e); }); [].slice.call(tr.parentElement.querySelectorAll('.pn-df')).slice(0, -1).forEach(function (e) { e.remove(); }); bc.remove(); pnNo(); }
@@ -5904,7 +5917,9 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
       Object.keys(UPK).forEach(function (k) { var cur = L[k]; arr(c[UPK[k]]).forEach(function (op) { if (!op.name || op.name === cur || !UPOK[k].test(op.name)) return; tryIt('l.' + k + '.' + op.name, UPL[k] + ': ' + op.name, '', ['layout', k], op.name); }); });
       arr(c.items).forEach(function (it) { if (['zinc', 'ceiling'].indexOf(it.key) < 0 || num((L.items || {})[it.key]) > 0) return; tryIt('i.' + it.key, it.name.replace(/ \(.*\)$/, ''), '', ['layout', 'items', it.key], 1); });
     } else {
-      arr(m.groups).forEach(function (g) { if (!g.name || /layout|mount|where|place|shape|seat depth|size|pieces/i.test(g.name)) return; var cur = (o.groups || {})[g.name] || (arr(g.options)[0] || {}).name;
+      arr(m.groups).forEach(function (g) { if (!g.name || /layout|mount|where|place|shape|seat depth|size|pieces|socket/i.test(g.name)) return; var op0 = (arr(g.options)[0] || {}).name, cur = (o.groups || {})[g.name] || op0;
+        if (cur && op0 && String(cur).replace(/ \(as shown\)$/, '') !== String(op0).replace(/ \(as shown\)$/, '') && !/\(as shown\)$/.test(cur)) return;   /* 639: the customer already picked here — no "upgrade" of it */
+        if (arr(g.options).filter(function (z) { return /^\d+ ?×/.test(z.name || ''); }).length > 1) return;
         arr(g.options).forEach(function (op) { if (!op.name || op.name === cur) return; tryIt('g.' + g.name + '.' + op.name, String(g.name).replace(/^(Finish|Extra) · /, '') + ': ' + String(op.name).split(' (')[0], '', ['groups', g.name], op.name); }); });
       arr(m.addons).forEach(function (a) { var n = a.name || a; if (!n || arr(o.addons).indexOf(n) >= 0) return; tryIt('a.' + n, String(n).split(' (')[0], 'Add-on', ['addons', n], true); });
       arr(m.materials).forEach(function (mt) { if (!mt.name || mt.name === o.material) return; tryIt('m.' + mt.name, ((m.labels && m.labels.material) || 'Material') + ': ' + mt.name, '', ['material'], mt.name); });
