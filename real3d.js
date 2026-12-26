@@ -144,7 +144,7 @@ export function roundSlabs(g, r) {   // every flat slab in g (thin, at least 1 f
 function skNat(g) { if (!g) return; g.traverse(o => { if (!o.isMesh) return; const m = Array.isArray(o.material) ? o.material[0] : o.material; if (!m) return; let nat = !!o.isInstancedMesh || !!(m.map && m.map.userData && m.map.userData.grass);   /* 593: grass green */ if (!nat && m.color) { const h = {}; m.color.getHSL(h); if (h.h > 0.45 && h.h < 0.58 && h.s > 0.45 && h.l > 0.3) nat = true; if (h.h > 0.2 && h.h < 0.45 && h.s > 0.35 && h.l < 0.6 && !m.map) nat = true; } if (!nat && m.emissive && (m.emissiveIntensity || 0) > 0.4 && m.emissive.r > 0.6 && m.emissive.b < 0.35) nat = true; let p = o.parent; while (!nat && p) { if (p.userData && p.userData.plant) nat = true; p = p.parent; } if (nat) o.layers.enable(1); else o.layers.disable(1); }); }
 function skInit(r) {
   const sz = r.getDrawingBufferSize(new THREE.Vector2()), w = sz.x, h = sz.y;
-  const ms = LITE ? 2 : 4;   /* 606: multisampled targets — the lines no longer shimmer while the view moves */
+  const ms = 0;   /* 643: no multisampled targets — on phones / Macs the multisampled depth texture broke the 3D Sketch (blank); the lines are still averaged inside each pixel in the shader */
   const mk = (dep) => { const t = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: ms }); if (dep) { t.depthTexture = new THREE.DepthTexture(w, h); t.depthTexture.type = THREE.UnsignedIntType; } return t; };
   const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false,
     uniforms: { tC: { value: null }, tN: { value: null }, tD: { value: null }, tM: { value: null }, px: { value: new THREE.Vector2(1 / w, 1 / h) }, nr: { value: 0.3 }, fr: { value: 1500 }, ex: { value: 1 }, nt: { value: 0 }, dpr: { value: 1 } },
@@ -201,9 +201,15 @@ function skInit(r) {
         gl_FragColor = vec4(col, 1.);
       }` }));
   const sc = new THREE.Scene(); sc.add(q); q.frustumCulled = false;
-  return { w, h, C: mk(true), N: mk(true), M: mk(true), q, sc, cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), nm: new THREE.MeshNormalMaterial(), bk: new THREE.MeshBasicMaterial({ color: 0x000000 }), wh: new THREE.MeshBasicMaterial({ color: 0xffffff }), g: null, gn: -1 };
+  return { w, h, C: mk(false), N: mk(true), M: mk(false), q, sc, cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), nm: new THREE.MeshNormalMaterial(), bk: new THREE.MeshBasicMaterial({ color: 0x000000 }), wh: new THREE.MeshBasicMaterial({ color: 0xffffff }), g: null, gn: -1 };
 }
 export function skDraw(H, r, sc, cam, group, night) {
+  if (H._skBad) { r.setRenderTarget(null); r.render(sc, cam); return; }
+  const lay0 = cam.layers.mask, bg0 = sc.background, ac0 = r.autoClear;
+  try { skDraw0(H, r, sc, cam, group, night); }
+  catch (e) { console.warn('[sketch] off', e); H._skBad = 1; sc.overrideMaterial = null; r.autoClear = ac0; cam.layers.mask = lay0; sc.background = bg0; r.setRenderTarget(null); r.render(sc, cam); }   /* 643: a sketch error never leaves the 3D blank */
+}
+function skDraw0(H, r, sc, cam, group, night) {
   let SK = H._sk; const sz = r.getDrawingBufferSize(new THREE.Vector2());
   if (!SK || SK.w !== sz.x || SK.h !== sz.y) { if (SK) { SK.C.dispose(); SK.N.dispose(); SK.M.dispose(); } SK = H._sk = skInit(r); }
   let n = 0; if (group) group.traverse(() => { n++; }); if (SK.g !== group || SK.gn !== n) { skNat(group); SK.g = group; SK.gn = n; }
