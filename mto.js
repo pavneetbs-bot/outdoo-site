@@ -2963,7 +2963,8 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
   /* 446 (owner, 24 Dec): outrr's own designs (MTO-*) are priced without GST, 18% is its own row on top. Starts at company_settings.mto_gst_from (the database starts at the same moment). */
   var GSTF = /[?&]gst=1\b/.test(location.search) ? 1 : 0, GSTP = GSTF === 1;   // ?gst=1 = a look before it starts (no payment)
   function gstX(id) { var x = PRODS[id]; return !!(GSTF && Date.now() >= GSTF && x && x.cz && /^MTO-/.test(id)); }
-  function gT(id) { return gstX(id || (S && S.id)) ? '+ 18% GST' : 'incl. GST'; }
+  function gT(id) { return gstX(id || (S && S.id)) ? 'incl. 18% GST' : 'incl. GST'; }
+  function gR(v, id) { return gstX(id || (S && S.id)) ? Math.round((+v || 0) * 1.18) : v; }   /* 640 (owner): every rate shown with GST in it */
   function nt(q) { return q && q.gx ? q.gx.net : q.total; }
   function LWB() { return S && gstX(S.id) ? 1180000 : 1000000; }   // the ₹10 lakh line is without GST
   function gAdd(v) { return Math.round((+v || 0) * 0.18); }
@@ -2976,7 +2977,7 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
     q = Object.assign({}, q); var B = S.bq; if (B && B.dx) { if (B.ck && B.ck !== dzKey()) dzReset(); else { q.addons = arr(q.addons).concat([{ name: 'Changes in items', amount: Math.round(B.dx) }]); q.total += Math.round(B.dx); } }
     if (q.total < LWB()) { q.pay_now = dzAdv(q.total); q.before_dispatch = q.total - q.pay_now; } return q; }
   /* 434 (owner, 24 Dec): designs with a BOQ recipe (bars now, never cabins) — items + finishes final before the money. S.bq = {fin, slot, ed, add, ok, dx, lines, ck} goes with the design as cfg._bq */
-  var DZK = {}, DZM = null, DZV = '/boq.js?v=19';
+  var DZK = {}, DZM = null, DZV = '/boq.js?v=20';
   function dzCol(id) { return !!PRODS[id] && PRODS[id].col === 'bar-counters' && (PRODS[id].cz || {}).unit !== 'cabin'; }
   function dzLoad(id, cb) { if (!id || !dzCol(id)) return; if (DZK[id]) { if (cb) { if (DZK[id].kit) cb(); else DZK[id].w.push(cb); } return; } var z = DZK[id] = { w: cb ? [cb] : [] }, A = window.OUTRR_SUPA || {};
     Promise.all([new Function('u', 'return import(u)')(DZV), fetch(A.url + '/rest/v1/rpc/design_kit', { method: 'POST', headers: { apikey: A.anon, Authorization: 'Bearer ' + A.anon, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_sku: id }) }).then(function (r) { return r.ok ? r.json() : null; })])
@@ -3071,7 +3072,7 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
   var SPL = {};
   function spGet(id, run, cb) { var k = id + '|' + run; if (SPL[k] !== undefined) { if (SPL[k] && SPL[k].then) SPL[k].then(cb); else cb(SPL[k]); return; } var C = window.OUTRR_SUPA || {}; if (!C.url) { SPL[k] = null; cb(null); return; }
     SPL[k] = fetch(C.url + '/rest/v1/rpc/design_split', { method: 'POST', headers: { apikey: C.anon, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_sku: id, p_run: run }) }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(function (j) { SPL[k] = j || null; return SPL[k]; }); SPL[k].then(cb); }
-  function spPaint(el, q) { if (!el || !S || !q || !q.ok || !/^MTO-/.test(S.id)) return; var id = S.id, run = Math.max(1, Math.round(num(q.qty) || num(S.o.l) || 10));
+  function spPaint(el, q) { return; /* 640 (owner): items never carry their own amount */ if (!el || !S || !q || !q.ok || !/^MTO-/.test(S.id)) return; var id = S.id, run = Math.max(1, Math.round(num(q.qty) || num(S.o.l) || 10));
     spGet(id, run, function (j) { if (!j || !S || S.id !== id || !el.isConnected) return; var P = function (s) { return +String(s || '').replace(/[^\d.-]/g, '') || 0; }, ch = false;
       [].forEach.call(el.querySelectorAll('.rw[data-sk]'), function (r) { if (r._sp) return; r._sp = 1; var sk = r.getAttribute('data-sk'), L = /^base\|/.test(sk) ? (j.base || {})[sk.slice(5)] || (function () { var b = j.base || {}, ks = Object.keys(b); return ks.length === 1 ? b[ks[0]] : null; })() : (j.opt || {})[sk];
         var amt = r.lastElementChild ? P(r.lastElementChild.textContent) : 0; if (!L || L.length < 2 || !(amt > 0)) return;
@@ -5561,7 +5562,7 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
   function pgPdpInfo(x, m) {   // under the Customise button on the product page: the base rate and what happens next
     propCss();
     var mats = arr(m.materials).filter(function (y) { return y.name && +y.rate; }), lo = mats.length ? Math.min.apply(null, mats.map(function (y) { return +y.rate; })) : 0;
-    return (lo ? '<div class="pg-rate"><span>Starts at</span><b>' + rs(lo) + ' <small>/ sq ft</small></b><em>' + gT() + ' · ' + esc(mats.filter(function (y) { return +y.rate === lo; })[0].name) + ', open roof</em></div>' : '') +
+    return (lo ? '<div class="pg-rate"><span>Starts at</span><b>' + rs(gR(lo)) + ' <small>/ sq ft</small></b><em>' + gT() + ' · ' + esc(mats.filter(function (y) { return +y.rate === lo; })[0].name) + ', open roof</em></div>' : '') +
       '<ol class="pg-next"><li><b>Customise in 3D</b> — size, finish, colour, roof, height, layout and add-ons</li><li><b>Get your proposal</b> — price, plan &amp; elevation drawings, specifications</li><li><b>Add to cart</b> — pay ' + PCT + '% now, the rest before dispatch</li></ol>' +
       (S.prop0 ? '<button type="button" class="pg-again" onclick="mtoProposal(true)">See your proposal →</button>' : '');
   }
@@ -5723,7 +5724,7 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
     el.innerHTML = '<button type="button" class="mto-go" data-pp="book"' + (off && !paid ? ' disabled' : '') + '>' + esc(lab) + '</button><button type="button" class="pp-more" data-pp="plan">+ Add more elements to your space</button>' +
       ppQ() + '<p class="pp-mail">' + (paid ? 'Booking <b>' + esc(B.booking_no) + '</b> is paid — ' + (apOn(S.id) ? 'our team calls you for the site visit.' : 'we start making it.') : dz ? (fullPay(q.total) ? 'Full payment, as the order is ' + fullTxt() + '. ' : 'The rest, ' + rs(q.total - bk) + ', before dispatch. ') : (q && q.ok ? 'Booking amount ' + rs(bk) + ' (' + (q.total >= LWB() ? '10%, at least ₹2,00,000' : '10%') + ') — you can pay more on the booking page. ' : '')) + (S.propNo ? ' <b>Proposal ' + esc(S.propNo) + '</b> stays saved in <b>My account → Proposals</b>.' : '') + '</p>';
     if (!noSave && q && q.ok) propSave();
-    if (bar) bar.innerHTML = '<div class="in"><div class="t">' + (q && q.ok ? (q.gx ? 'Total with GST<b>' : 'Total incl. GST<b>') + rs(q.total) + '</b>' : 'Your design') + ppQ(1) + '</div><button type="button" data-pp="' + (paid ? 'book' : off ? 'site' : 'book') + '">' + (paid ? '✓ Booked' : off ? 'Delivery & installation ↓' : lfQ ? 'Choose floor ↑' : (dz ? 'Pay ' : 'Book now · ') + rs(bk)) + '</button></div>';
+    if (bar) bar.innerHTML = '<div class="in"><div class="t">' + (q && q.ok ? 'Total incl. GST<b>' + rs(q.total) + '</b>' : 'Your design') + ppQ(1) + '</div><button type="button" data-pp="' + (paid ? 'book' : off ? 'site' : 'book') + '">' + (paid ? '✓ Booked' : off ? 'Delivery & installation ↓' : lfQ ? 'Choose floor ↑' : (dz ? 'Pay ' : 'Book now · ') + rs(bk)) + '</button></div>';
   }
   /* 446 (owner, 24 Dec): the proposal in short — photos + drawings to swipe, summary, floor + pincode, short price; the rest opens on a tap. First on one bar (PN), then every design */
   function ppNew(id) { return /^MTO-BR-DL-ONYX$/.test(id) || /[?&]pn=1\b/.test(location.search); }
@@ -5798,11 +5799,25 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
       if (/^Team travel/i.test(t)) { ins += P(v); return; } if (sub) return;
       if (/^Lifting/i.test(t)) { lif = [t.replace(/\s*\(by labour\)/i, ''), v]; return; } if (/^Delivery/i.test(t)) { dlv = [t, v]; return; }
       (inIns ? I : D).push([/sq ft of front/.test(t) ? 'Bar body · ' + t : cut(t), v, r.getAttribute('data-sk')]); });
+    /* 640 (owner, 26 Dec): every amount with GST in it (no GST row, one line under the total), and under each line every item of the drawing with what it is for — never its own cost */
+    var q0 = null; try { q0 = S && priceR(S.id, PRODS[S.id].cz, S.o, PCT); } catch (e) {} var gx = !!gst || !!(q0 && q0.gx), f = gx ? 1.18 : 1, T = tot ? P(tot[1]) : 0, sc = function (v) { var n = P(v); return n > 0 ? Math.round(n * f) : null; };
+    var am = []; D.forEach(function (r) { r[3] = sc(r[1]); if (r[3] != null) am.push(r[3]); }); I.forEach(function (r) { r[3] = sc(r[1]); if (r[3] != null) am.push(r[3]); });
+    var insX = ins ? Math.round(ins * f) : 0, lifX = lif ? sc(lif[1]) : null, dlvX = dlv ? sc(dlv[1]) : null; [insX, lifX, dlvX].forEach(function (v) { if (v) am.push(v); });
+    if (gx && T) { var big = D.filter(function (r) { return r[3] != null; }).sort(function (a, b) { return b[3] - a[3]; })[0], df = T - am.reduce(function (a, v) { return a + v; }, 0); if (big && Math.abs(df) < Math.max(50, T * 0.01)) big[3] += df; }
+    var V = function (r) { return r[3] != null ? rs(r[3]) : r[1]; }, lb = function (t) { return gx ? String(t).replace(/×\s*₹\s*([\d,]+)/, function (z, n) { return '× ' + rs(Math.round(P(n) * 1.18)); }) : t; };
     var R = function (a, b, sm) { return '<div class="rw"><span>' + esc(a) + (sm ? '<small>' + esc(sm) + '</small>' : '') + '</span><span>' + esc(b) + '</span></div>'; };
-    var h = '<div class="pn-sh">Your design</div>' + D.map(function (r) { return R(r[0], r[1]).replace('<div class="rw">', '<div class="rw"' + (r[2] ? ' data-sk="' + esc(r[2]) + '"' : '') + '>'); }).join('');
-    h += '<div class="pn-sh">Installation &amp; delivery</div>' + (ins ? R('Installation', rs(ins), [insN, 'our team, travel included'].filter(Boolean).join(' · ')) : '') + I.map(function (r) { return R(r[0], r[1]); }).join('') + (lif ? R(lif[0], lif[1]) : '') + (dlv ? R(dlv[0].replace(/\s*\(.*$/, ''), dlv[1], (dlv[0].match(/\(([^)]*)\)/) || [])[1] || '') : '');
-    if (gst) h += '<div class="rw pn-g"><span>' + esc(gst[0]) + '</span><span>' + esc(gst[1]) + '</span></div>'; if (tot) h += '<div class="rw tt"><span>' + esc(tot[0]) + '</span><span>' + esc(tot[1]) + '</span></div>';
-    el.innerHTML = h; el._tdy = el.innerHTML; el.classList.add('pn-sum'); if (S) spPaint(el, priceR(S.id, PRODS[S.id].cz, S.o, PCT)); }
+    var IT = {}, kit = typeof dzKit === 'function' && dzKit(); if (kit && DZM && DZM.brk) { try { var BL = DZM.brk(kit, dzItem(), S.bq, dzMore()), sks = D.map(function (r) { return String(r[2] || ''); }), bi = Math.max(0, sks.findIndex(function (k) { return /^base\|/.test(k); }));
+      BL.forEach(function (it) { var i = -1; if (it.g) i = sks.findIndex(function (k) { return k.split('|')[0].toLowerCase() === String(it.g).toLowerCase(); });
+        else if (!it.slot || it.from === 'material') i = bi; else if (it.from[0] === '+') { var rx = new RegExp(it.from.slice(1), 'i'); i = sks.findIndex(function (k) { return /^addon\|/.test(k) && rx.test(k.slice(6)); }); }
+        else { var rg = new RegExp(it.from, 'i'); i = sks.findIndex(function (k) { return !/^(base|addon)\|/.test(k) && rg.test(k.split('|')[0]); }); }
+        if (i < 0) i = bi; (IT[i] = IT[i] || []).push(it); }); } catch (e) {} }
+    var IR = function (L) { return (L || []).map(function (it) { return '<div class="rw pn-it"><span><i>' + it.num + '</i><b>' + esc(it.n) + (it.fin ? ' · ' + esc(it.fin) : '') + '</b>' + (it.why ? '<small>' + esc(it.why) + '</small>' : '') + '</span><span></span></div>'; }).join(''); };
+    var h = '<div class="pn-sh">Your design</div>' + D.map(function (r, i) { return R(lb(r[0]), V(r)).replace('<div class="rw">', '<div class="rw"' + (r[2] ? ' data-sk="' + esc(r[2]) + '"' : '') + '>') + IR(IT[i]); }).join('');
+    h += '<div class="pn-sh">Installation &amp; delivery</div>' + (ins ? R('Installation', rs(insX), [insN, 'our team, travel included'].filter(Boolean).join(' · ')) : '') + I.map(function (r) { return R(r[0], V(r)); }).join('') + (lif ? R(lif[0], lifX != null ? rs(lifX) : lif[1]) : '') + (dlv ? R(dlv[0].replace(/\s*\(.*$/, ''), dlvX != null ? rs(dlvX) : dlv[1], (dlv[0].match(/\(([^)]*)\)/) || [])[1] || '') : '');
+    if (gst && !gx) h += '<div class="rw pn-g"><span>' + esc(gst[0]) + '</span><span>' + esc(gst[1]) + '</span></div>'; if (tot) h += '<div class="rw tt"><span>' + esc(gx ? 'Total' : tot[0]) + '</span><span>' + esc(tot[1]) + '</span></div>' + (gx ? '<p class="pn-gi">All prices include 18% GST.</p>' : '');
+    if (Object.keys(IT).length) h += '<p class="pn-gi">The numbers are the numbers on the drawing. Items are listed to show what goes into your design; they are not priced one by one.</p>';
+    pnItCss(); el.innerHTML = h; el._tdy = el.innerHTML; el.classList.add('pn-sum'); }
+  function pnItCss() { if (document.getElementById('pnItCss')) return; var st = document.createElement('style'); st.id = 'pnItCss'; st.textContent = '.mto-sum .rw.pn-it{border:0;padding:3px 0 5px 4px;font-size:13px}.mto-sum .rw.pn-it>span:first-child{display:block;padding-left:26px;position:relative}.mto-sum .rw.pn-it i{position:absolute;left:0;top:1px;min-width:19px;height:19px;border-radius:10px;background:#A8482B;color:#fff;font:700 11px/19px Inter,sans-serif;font-style:normal;text-align:center}.mto-sum .rw.pn-it b{font-weight:600;color:#2E2E2E}.mto-sum .rw.pn-it small{display:block;color:#6d675e;font-size:12.5px;line-height:1.4;margin-top:1px}.mto-sum .pn-gi{margin:8px 0 0;font-size:12.5px;color:#6d675e}'; document.head.appendChild(st); }
   function ppSync(q) {
     var tr = document.getElementById('pnTr'); if (!tr || !S) return; var x = PRODS[S.id], m = x.cz, o = S.o, it = document.getElementById('ppItems');
     if (it) { var bc = it.querySelector('.bc'); if (bc) { [].forEach.call(tr.querySelectorAll('.bc-f,.pn-df'), function (e) { e.remove(); }); [].slice.call(bc.children).forEach(function (e) { if (e.tagName.toLowerCase() === 'svg') { e.classList.add('pn-df'); tr.parentElement.appendChild(e); } else tr.appendChild(e); }); [].slice.call(tr.parentElement.querySelectorAll('.pn-df')).slice(0, -1).forEach(function (e) { e.remove(); }); bc.remove(); pnNo(); }
@@ -5810,7 +5825,7 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
     var p1 = document.getElementById('ppPts'), p2 = document.getElementById('pnPts'); if (p1 && p2 && p1.parentElement !== p2) p2.appendChild(p1);
     var pd = document.querySelector('#mtoProp .pn-x[data-cx=pts]'); if (pd && !it) pd.hidden = !(p1 && p1.innerHTML);
     var f = document.getElementById('pnF'), c = function (k, v, cl) { return v ? '<div' + (cl ? ' class="' + cl + '"' : '') + '><small>' + k + '</small><b>' + v + '</b></div>' : ''; }, ok = q && q.ok, nw = ok && dzNew(q.total), B = document.getElementById('pnPx'), site = /^\d{6}$/.test(o.pin || '');
-    if (f) f.innerHTML = c('Size', esc(sizeTxt(m, o))) + c('Finish', esc(short(String(o.material || '')).slice(0, 46))) + c('Ready in', esc(daysTxt(m.make_days) || '')) + (ok ? c('Total' + (q.gx ? ' with GST' : ''), rs(q.total), 'm') + c(nw ? (fullPay(q.total) ? 'Pay now' : 'Advance') : 'Booking amount', rs(bkAmt(q.total)), 'm') + (nw && !fullPay(q.total) ? c('Before dispatch', rs(q.total - bkAmt(q.total)), 'm') : '') : '');
+    if (f) f.innerHTML = c('Size', esc(sizeTxt(m, o))) + c('Finish', esc(short(String(o.material || '')).slice(0, 46))) + c('Ready in', esc(daysTxt(m.make_days) || '')) + (ok ? c('Total' + (q.gx ? ' (incl. GST)' : ''), rs(q.total), 'm') + c(nw ? (fullPay(q.total) ? 'Pay now' : 'Advance') : 'Booking amount', rs(bkAmt(q.total)), 'm') + (nw && !fullPay(q.total) ? c('Before dispatch', rs(q.total - bkAmt(q.total)), 'm') : '') : '');
     var ru = document.getElementById('pnRule'); if (ru) { ru.hidden = !!(S.bk && S.bk.status === 'paid'); ru.innerHTML = apOn(S.id) ? '<b>You can cancel until you approve the drawing.</b> ' + canTx(S.id).replace(/^[^.]*\. /, '') + ' Damage or a making fault is ours to fix.' : '<b>Once you have paid, it can’t be changed, cancelled or refunded.</b> It is made for you. Damage or a making fault is ours to fix.'; }
     var nu = document.querySelectorAll('#pnUp .up-r').length, ux = document.querySelector('#mtoProp .pn-x[data-cx=up]'), ub = document.querySelector('#pnUp [data-pn=ups]'); if (ux) { ux.hidden = !nu; var us = ux.querySelector('summary small'), on = Object.keys(S.upOn || {}).length; if (us) us.textContent = on ? on + ' added' : nu + ' to choose from. Add one and the price changes at once'; } if (ub) ub.hidden = nu <= 3;
     var pr = document.querySelector('#mtoProp .pp-price'); if (pr) pr.classList.toggle('pn-one', !!(nw && !(S.bk && S.bk.status === 'paid'))); var iT = document.getElementById('mtoInstTxt'); if (iT && ok && q.install && q.install.available) iT.textContent = q.install.city || '';   // the price row has the amount
@@ -5820,8 +5835,9 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
     if (I.pending) h += R('Installation', 'Working it out…'); else if (o.install || (m.install && m.install.required)) h += R('Installation', !site ? 'Enter your pincode' : I.available ? rs((+q.install_fee || 0) - li) : 'Not available here', site && I.available ? 'Our team, travel included' : '');
     if (L) h += R('Taking it up to floor ' + L.floor, lfBad(q) ? 'Ask us' : li ? rs(li) : 'Free', L.method === 'lift' ? 'Every piece fits in the lift' : '');
     h += R('Delivery', dl ? dlvTxt(q) : 'Included', dl && dl.trip && dl.trip.name ? esc(dl.trip.name) + ', ' + dl.trip.km + ' km' : '');
-    if (q.gx) h += R('GST 18%', rs(q.gx.amt));
-    B.innerHTML = h + '<div class="t"><span>Total' + (q.gx ? ' with GST' : '') + '</span><span>' + rs(q.total) + '</span></div>' + '<p class="py">' + (q.gx ? '' : 'GST is included. ') + (nw ? (fullPay(q.total) ? 'Paid in full now.' : rs(bkAmt(q.total)) + ' now, ' + rs(q.total - bkAmt(q.total)) + ' when it is ready, before dispatch.') : rs(bkAmt(q.total)) + ' books it. The rest as your project moves.') + '</p>';
+    if (q.gx) { /* 640 (owner): every amount with GST in it, no GST row */ var gk = function (v) { return Math.round((+v || 0) * 1.18); }, eI = !I.pending && (o.install || (m.install && m.install.required)) && site && I.available ? gk((+q.install_fee || 0) - li) : 0, eL = L && !lfBad(q) && li ? gk(li) : 0, eD = dl && dl.fee != null ? gk(q.delivery_fee) : 0;
+      h = h.replace(rs(dx), rs(q.total - eI - eL - eD)); if (eI) h = h.replace(rs((+q.install_fee || 0) - li), rs(eI)); if (eL) h = h.replace('<span>' + rs(li) + '</span>', '<span>' + rs(eL) + '</span>'); if (eD) h = h.replace('<span>' + rs(q.delivery_fee) + '</span>', '<span>' + rs(eD) + '</span>'); }
+    B.innerHTML = h + '<div class="t"><span>Total</span><span>' + rs(q.total) + '</span></div>' + '<p class="py">' + (q.gx ? 'All prices include 18% GST. ' : 'GST is included. ') + (nw ? (fullPay(q.total) ? 'Paid in full now.' : rs(bkAmt(q.total)) + ' now, ' + rs(q.total - bkAmt(q.total)) + ' when it is ready, before dispatch.') : rs(bkAmt(q.total)) + ' books it. The rest as your project moves.') + '</p>';
   }
   /* 570 (owner): Brands we use on every outrr design's proposal — only the brands of what this design is made of (proposal.js brandGroups) */
   var BRCOL = { cabins: 'cabin', shade: 'pergola', 'bar-counters': 'bar', 'water-features': 'w_pump w_light', 'feature-walls': 'feature', 'privacy-screens': 'privacy', railings: 'railing', gates: 'gate', decking: 'deck', 'vertical-gardens': 'vgarden', graffiti: 'graffiti', 'ac-covers': 'accover', planters: 'bench', sculptures: 'bench', furniture: 'bench', 'parapet-coping': 'coping' };
@@ -5858,7 +5874,7 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
   async function bkLoad() { if (S && window.__cmLink) { S.bk = window.__cmLink.bk || null; return; } if (!S || !S.did) return; var id = S.id; try { var r = await authRpc('my_design_booking', { p_design: S.did }); if (S && S.id === id && r && r.id) { S.bk = r; paint(); } } catch (e) {} }
   /* 590 (owner): a customiser booking → Flow builds its BOQ — the design as one line: its type, quantity in the design's unit, and the price split into base (spread over the design's BOQ items there), choices, installation, delivery; a cabin = one line per item */
   /* 622 (owner, 23 Dec): a booked customiser design has the planner's BOQ + Finishes (boq.js desk) — a button in every designer's header and on its proposal, only with a team pass that may edit */
-  var BQD = { did: '', b: null }, BQV = '/boq.js?v=19';
+  var BQD = { did: '', b: null }, BQV = '/boq.js?v=20';
   function bqTeam() { var A = window.ASSIST; return !!(A && A.token && !(A.rights || {}).ro && S && S.did && !S.host && !S.lkChild && S.fromPlan == null && !window.__cmLink); }
   function bqOpen() { var id = S.id, x = PRODS[id], it; try { it = cuCat(x, id) ? cuItem().it : null; } catch (e) {} it = it || { cat: 'design', pick: id, cfgId: id, w: num(S.o.l), d: num(S.o.w) };
     new Function('u', 'return import(u)')(BQV).then(function (m) { var pre = null;
@@ -6024,24 +6040,24 @@ function roadSet(t, k) { t.road_front = !/^(back|l|r)$/.test(k); t.road_back = k
   window.mtoBarSq = barSq;
   function propInfo(x, m, btn) {   // the card: the starting rate (public), the Customise button, what happens next
     propCss(); var mats = arr(m.materials).filter(function (y) { return y.name; }), uw = unitWord(m), line = '';
-    var bq = barSq(S.id); if (bq) line = '<div class="pg-rate"><span>Starts at</span><b>' + rs(bq.v) + ' <small>/ sq ft of front</small></b><em>' + gT() + ' · ' + (bq.fh > 3.6 ? '3′ 8″' : '3′ 6″') + ' high front, with its usual top and storage</em></div>';
-    else if (uw) { var lo = Math.min.apply(null, mats.map(function (y) { return +y.rate || Infinity; })); if (isFinite(lo) && lo > 0) line = '<div class="pg-rate"><span>Starts at</span><b>' + rs(lo) + ' <small>/ ' + uw + '</small></b><em>' + gT() + ' · ' + esc((mats.filter(function (y) { return +y.rate === lo; })[0] || {}).name || '') + '</em></div>'; }
-    else if (m.pcs && +PRODS[S.id].p > 0) line = '<div class="pg-rate"><span>Starts at</span><b>' + rs(+PRODS[S.id].p) + '</b><em>' + gT() + ' · smallest size, one piece</em></div>';
-    else if (m.unit === 'fixed') { var best = Infinity; arr(m.sizes).forEach(function (z) { mats.slice(0, 6).forEach(function (mt) { var v = fixedAt(m, mt, z); if (+v > 0 && v < best) best = v; }); }); if (isFinite(best)) line = '<div class="pg-rate"><span>Starts at</span><b>' + rs(best) + '</b><em>' + gT() + ' · ' + esc((arr(m.sizes)[0] || {}).label || 'smallest size') + '</em></div>'; }
+    var bq = barSq(S.id); if (bq) line = '<div class="pg-rate"><span>Starts at</span><b>' + rs(gR(bq.v)) + ' <small>/ sq ft of front</small></b><em>' + gT() + ' · ' + (bq.fh > 3.6 ? '3′ 8″' : '3′ 6″') + ' high front, with its usual top and storage</em></div>';
+    else if (uw) { var lo = Math.min.apply(null, mats.map(function (y) { return +y.rate || Infinity; })); if (isFinite(lo) && lo > 0) line = '<div class="pg-rate"><span>Starts at</span><b>' + rs(gR(lo)) + ' <small>/ ' + uw + '</small></b><em>' + gT() + ' · ' + esc((mats.filter(function (y) { return +y.rate === lo; })[0] || {}).name || '') + '</em></div>'; }
+    else if (m.pcs && +PRODS[S.id].p > 0) line = '<div class="pg-rate"><span>Starts at</span><b>' + rs(gR(+PRODS[S.id].p)) + '</b><em>' + gT() + ' · smallest size, one piece</em></div>';
+    else if (m.unit === 'fixed') { var best = Infinity; arr(m.sizes).forEach(function (z) { mats.slice(0, 6).forEach(function (mt) { var v = fixedAt(m, mt, z); if (+v > 0 && v < best) best = v; }); }); if (isFinite(best)) line = '<div class="pg-rate"><span>Starts at</span><b>' + rs(gR(best)) + '</b><em>' + gT() + ' · ' + esc((arr(m.sizes)[0] || {}).label || 'smallest size') + '</em></div>'; }
     var cab = m.unit === 'cabin', inst = m.install && m.install.offered;
     return '<ol class="pg-next"><li><b>Customise' + (cab || isPg(S.id) ? ' in 3D' : '') + '</b> — ' + (cab ? 'size, doors, rooms, roof and finishes' : isPg(S.id) ? 'size, finish, colour, roof, height, layout and add-ons' : 'size, finish, colour and options') + '</li><li><b>Get your proposal</b> — price, drawings with sizes, specifications</li><li><b>Add to cart</b> — pay ' + PCT + '% now, the rest before dispatch' + (inst ? (m.install.required ? ' · installed by outrr' : ' · installed by outrr or by you') : '') + '</li></ol>' +
       (btn || '') + (S.prop0 ? '<button type="button" class="pg-again" onclick="mtoProposal(true)">See your proposal →</button>' : '');
   }
   window.mtoRateHTML = function (id) {   // the price line of an outrr design: "Starts at ₹X / sq ft" (never a made-up total)
     var x = PRODS[id]; if (!x || !x.cz || !isProp(id)) return null; var m = x.cz, uw = unitWord(m), mats = arr(m.materials).filter(function (y) { return y.name; }), v = 0;
-    var bq = barSq(id); if (bq) return '<span class="mfrom">Starts at</span> ' + rs(bq.v) + '<span class="mrplab">/ sq ft of front</span>';
+    var bq = barSq(id); if (bq) return '<span class="mfrom">Starts at</span> ' + rs(gR(bq.v, id)) + '<span class="mrplab">/ sq ft of front</span>';
     if (m.unit === 'cabin') v = +x.p || 0;
     else if (uw) { var r = mats.map(function (y) { return +y.rate || 0; }).filter(Boolean); v = r.length ? Math.min.apply(null, r) : 0; }
     else { var best = Infinity; arr(m.sizes).forEach(function (z) { mats.slice(0, 6).forEach(function (mt) { var a = fixedAt(m, mt, z); if (+a > 0 && a < best) best = a; }); }); v = isFinite(best) ? best : +x.p || 0; }
-    return v ? '<span class="mfrom">Starts at</span> ' + rs(v) + (uw && m.unit !== 'cabin' ? '<span class="mrplab">/ ' + uw + '</span>' : '') : '';
+    return v ? '<span class="mfrom">Starts at</span> ' + rs(gR(v, id)) + (uw && m.unit !== 'cabin' ? '<span class="mrplab">/ ' + uw + '</span>' : '') : '';
   };
   window.mtoPdpPrice = function (id, el, br) { var h = window.mtoRateHTML(id); if (h == null) return false; el.innerHTML = h; if (br) br.innerHTML = '';
-    var tl = document.querySelector('#pdp .taxline'); if (tl) { tl.style.display = ''; tl.textContent = (gstX(S.id) ? '+ 18% GST' : 'Incl. GST') + ' · your exact price comes on the proposal after you customise'; } return true; };
+    var tl = document.querySelector('#pdp .taxline'); if (tl) { tl.style.display = ''; tl.textContent = (gstX(S.id) ? 'Incl. 18% GST' : 'Incl. GST') + ' · your exact price comes on the proposal after you customise'; } return true; };
   function sizeTxt(m, o) {
     var u = m.unit; if (u === 'cabin') return o.layout ? fLW(o.layout.L, o.layout.W) : '';
     if (u === 'area') return num(o.l) && num(o.w) ? (m.round ? o.l + ' ft across' : o.l + ' × ' + o.w + ' ft') + (m.hr && num(o.h) ? ', ' + o.h + ' ft high' : '') + (num(o.pcs) > 1 ? ' · ' + o.pcs + ' pieces' : '') : '';
