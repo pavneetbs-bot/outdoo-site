@@ -142,25 +142,31 @@ export function roundSlabs(g, r) {   // every flat slab in g (thin, at least 1 f
 
 /* 588 / 589: the concept-sketch (3D sketch) renderer, shared by the planner (space3d) and the cabin inside view (cabin3d). H = any object that keeps its render targets (H._sk). */
 function skNat(g) { if (!g) return; g.traverse(o => { if (!o.isMesh) return; const m = Array.isArray(o.material) ? o.material[0] : o.material; if (!m) return; let nat = !!o.isInstancedMesh || !!(m.map && m.map.userData && m.map.userData.grass);   /* 593: grass green */ if (!nat && m.color) { const h = {}; m.color.getHSL(h); if (h.h > 0.45 && h.h < 0.58 && h.s > 0.45 && h.l > 0.3) nat = true; if (h.h > 0.2 && h.h < 0.45 && h.s > 0.35 && h.l < 0.6 && !m.map) nat = true; } if (!nat && m.emissive && (m.emissiveIntensity || 0) > 0.4 && m.emissive.r > 0.6 && m.emissive.b < 0.35) nat = true; let p = o.parent; while (!nat && p) { if (p.userData && p.userData.plant) nat = true; p = p.parent; } if (nat) o.layers.enable(1); else o.layers.disable(1); }); }
-function skNm() {   /* 644: normal + distance from the camera in alpha (0 = sky) */
+function skNm(dp) {   /* 644: normal + distance from the camera in alpha (0 = sky). 645: dp = the distance packed into RGBA (8-bit targets) */
   const m = new THREE.MeshNormalMaterial();
   m.onBeforeCompile = sh => { sh.vertexShader = 'varying float vSkD;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n\tvSkD = -mvPosition.z;');
-    sh.fragmentShader = 'varying float vSkD;\n' + sh.fragmentShader.replace('void main() {', 'void skMain() {') + '\nvoid main(){ skMain(); gl_FragColor.a = max(vSkD, 0.001); }'; };
-  m.customProgramCacheKey = () => 'skNm644'; return m;
+    sh.fragmentShader = 'varying float vSkD;\n' + sh.fragmentShader.replace('void main() {', 'void skMain() {') + (dp ? '\nvoid main(){ skMain(); gl_FragColor = packDepthToRGBA(clamp(vSkD / 4000., 0., 0.999)); }' : '\nvoid main(){ skMain(); gl_FragColor.a = max(vSkD, 0.001); }'); };
+  m.customProgramCacheKey = () => dp ? 'skDp645' : 'skNm644'; return m;
 }
-function skInit(r) {
+function skInit(r, lo) {
   const sz = r.getDrawingBufferSize(new THREE.Vector2()), w = sz.x, h = sz.y;
   const ms = 0;   /* 643: no multisampled targets — on phones / Macs the multisampled depth texture broke the 3D Sketch (blank); the lines are still averaged inside each pixel in the shader */
-  const mk = () => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: ms });   /* 644: no depth texture at all — on some Windows PCs it read as empty (sketch all white); distance is written in the normal pass's alpha */
+  const mk = () => new THREE.WebGLRenderTarget(w, h, { type: lo ? THREE.UnsignedByteType : THREE.HalfFloatType, samples: ms });   /* 645: lo = plain 8-bit targets (some PCs can't draw into half-float ones — sketch came out blank) */   /* 644: no depth texture at all — on some Windows PCs it read as empty (sketch all white); distance is written in the normal pass's alpha */
   const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false,
-    uniforms: { tC: { value: null }, tN: { value: null }, tM: { value: null }, px: { value: new THREE.Vector2(1 / w, 1 / h) }, nr: { value: 0.3 }, fr: { value: 1500 }, ex: { value: 1 }, nt: { value: 0 }, dpr: { value: 1 } },
+    uniforms: { tC: { value: null }, tN: { value: null }, tM: { value: null }, tD: { value: null }, px: { value: new THREE.Vector2(1 / w, 1 / h) }, nr: { value: 0.3 }, fr: { value: 1500 }, ex: { value: 1 }, nt: { value: 0 }, dpr: { value: 1 } },
     vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = vec4(position.xy, 0., 1.); }',
     fragmentShader: `#define TAPS ${LITE ? 2 : 4}
-      uniform sampler2D tC, tN, tM; uniform vec2 px; uniform float nr, fr, ex, nt, dpr; varying vec2 vU;
+      ${lo ? '#define LO 1\n#include <packing>' : ''}
+      uniform sampler2D tC, tN, tM, tD; uniform vec2 px; uniform float nr, fr, ex, nt, dpr; varying vec2 vU;
       vec3 aces(vec3 x){ x *= ex * 0.8; return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14), 0., 1.); }
       vec3 cl(vec2 u){ return pow(aces(texture2D(tC, u).rgb), vec3(1./2.2)); }
+      #ifdef LO
+      float ld(vec2 u){ return -unpackRGBAToDepth(texture2D(tD, u)) * 4000.; }
+      bool skyAt(vec2 u){ return texture2D(tN, u).a < .5; }
+      #else
       float ld(vec2 u){ return -texture2D(tN, u).a; }
       bool skyAt(vec2 u){ return texture2D(tN, u).a < 1e-4; }
+      #endif
       float lu(vec3 c){ return dot(c, vec3(.299,.587,.114)); }
       /* 606: lines worked out at several points inside each pixel and averaged, so a line slides smoothly instead of jumping pixel to pixel when the view moves */
       vec2 edg(vec2 u, vec2 o, bool sky, float L0){
@@ -208,7 +214,7 @@ function skInit(r) {
         gl_FragColor = vec4(col, 1.);
       }` }));
   const sc = new THREE.Scene(); sc.add(q); q.frustumCulled = false;
-  return { w, h, C: mk(), N: mk(), M: mk(), q, sc, cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), nm: skNm(), bk: new THREE.MeshBasicMaterial({ color: 0x000000 }), wh: new THREE.MeshBasicMaterial({ color: 0xffffff }), g: null, gn: -1 };
+  return { w, h, lo: !!lo, C: mk(), N: mk(), M: mk(), D: lo ? mk() : null, dp: lo ? skNm(1) : null, q, sc, cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), nm: skNm(), bk: new THREE.MeshBasicMaterial({ color: 0x000000 }), wh: new THREE.MeshBasicMaterial({ color: 0xffffff }), g: null, gn: -1 };
 }
 export function skDraw(H, r, sc, cam, group, night) {
   if (H._skBad) { r.setRenderTarget(null); r.render(sc, cam); return; }
@@ -218,7 +224,8 @@ export function skDraw(H, r, sc, cam, group, night) {
 }
 function skDraw0(H, r, sc, cam, group, night) {
   let SK = H._sk; const sz = r.getDrawingBufferSize(new THREE.Vector2());
-  if (!SK || SK.w !== sz.x || SK.h !== sz.y) { if (SK) { SK.C.dispose(); SK.N.dispose(); SK.M.dispose(); } SK = H._sk = skInit(r); }
+  const lo = H._skLo || (globalThis.__skLo ? 1 : 0);
+  if (!SK || SK.w !== sz.x || SK.h !== sz.y || SK.lo !== !!lo) { if (SK) { SK.C.dispose(); SK.N.dispose(); SK.M.dispose(); if (SK.D) SK.D.dispose(); } SK = H._sk = skInit(r, lo); SK.chk = 0; }
   let n = 0; if (group) group.traverse(() => { n++; }); if (SK.g !== group || SK.gn !== n) { skNat(group); SK.g = group; SK.gn = n; }
   const bg = sc.background, lay = cam.layers.mask, hid = [];
   sc.traverse(o => { if (o.isSprite && o.visible) { hid.push(o); o.visible = false; } });
@@ -228,7 +235,10 @@ function skDraw0(H, r, sc, cam, group, night) {
   const A = []; sc.traverse(o => { const m = o.material; if (o.isMesh && o.visible && m && !Array.isArray(m) && m.alphaTest > 0 && (m.alphaMap || m.map) && !o.layers.isEnabled(1)) { A.push(o); o.visible = false; } });
   const cut = (o, kind) => { const m = o.material, c = SK.ac || (SK.ac = new Map()), k = m.uuid + kind; let x = c.get(k);
     if (!x) { const t = m.alphaMap || m.map, ga = m.alphaMap ? 1 : 0; t.updateMatrix();
-      x = kind === 'n' ? new THREE.ShaderMaterial({ side: m.side, uniforms: { tx: { value: t }, ux: { value: t.matrix }, at: { value: m.alphaTest }, ga: { value: ga } },
+      x = kind === 'd' ? new THREE.ShaderMaterial({ side: m.side, uniforms: { tx: { value: t }, ux: { value: t.matrix }, at: { value: m.alphaTest }, ga: { value: ga } },
+          vertexShader: 'uniform mat3 ux; varying vec2 vU; varying float vD; void main(){ vU = (ux * vec3(uv, 1.)).xy; vec4 mv = modelViewMatrix * vec4(position, 1.); vD = -mv.z; gl_Position = projectionMatrix * mv; }',
+          fragmentShader: '#include <packing>\nuniform sampler2D tx; uniform float at, ga; varying vec2 vU; varying float vD; void main(){ vec4 q = texture2D(tx, vU); float a = ga > .5 ? q.g : q.a; if (a < at) discard; gl_FragColor = packDepthToRGBA(clamp(vD / 4000., 0., 0.999)); }' })
+        : kind === 'n' ? new THREE.ShaderMaterial({ side: m.side, uniforms: { tx: { value: t }, ux: { value: t.matrix }, at: { value: m.alphaTest }, ga: { value: ga } },
           vertexShader: 'uniform mat3 ux; varying vec2 vU; varying vec3 vN; varying float vD; void main(){ vU = (ux * vec3(uv, 1.)).xy; vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position, 1.); vD = -mv.z; gl_Position = projectionMatrix * mv; }',
           fragmentShader: 'uniform sampler2D tx; uniform float at, ga; varying vec2 vU; varying vec3 vN; varying float vD; void main(){ vec4 q = texture2D(tx, vU); float a = ga > .5 ? q.g : q.a; if (a < at) discard; vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; gl_FragColor = vec4(n * .5 + .5, max(vD, 0.001)); }' })
         : new THREE.MeshBasicMaterial({ color: 0x000000, map: m.map || null, alphaMap: m.alphaMap || null, alphaTest: m.alphaTest, side: m.side });
@@ -237,11 +247,29 @@ function skDraw0(H, r, sc, cam, group, night) {
     A.forEach(o => { o.material = cut(o, kind); o.visible = true; o.layers.enable(3); }); cam.layers.set(3); r.render(sc, cam);
     A.forEach((o, i) => { o.material = sv[i]; o.visible = false; o.layers.disable(3); }); cam.layers.mask = lay; r.autoClear = ac0; sc.background = bk0; };
   const cc0 = r.getClearColor(new THREE.Color()), ca0 = r.getClearAlpha();
-  sc.overrideMaterial = SK.nm; sc.background = null; r.setClearColor(0x000000, 0); r.setRenderTarget(SK.N); r.render(sc, cam); cutPass('n'); r.setClearColor(cc0, ca0);
+  sc.overrideMaterial = SK.nm; sc.background = null; r.setClearColor(0x000000, 0); r.setRenderTarget(SK.N); r.render(sc, cam); cutPass('n');
+  if (SK.lo) { sc.overrideMaterial = SK.dp; r.setRenderTarget(SK.D); r.render(sc, cam); cutPass('d'); }
+  r.setClearColor(cc0, ca0);
   sc.overrideMaterial = SK.bk; sc.background = new THREE.Color(0x000000); r.setRenderTarget(SK.M); r.render(sc, cam); cutPass('b');
   const ac = r.autoClear; r.autoClear = false; sc.overrideMaterial = SK.wh; cam.layers.set(1); const bg2 = sc.background; sc.background = null; r.render(sc, cam);
   r.autoClear = ac; cam.layers.mask = lay; sc.overrideMaterial = null; sc.background = bg; A.forEach(o => { o.visible = true; });
   hid.forEach(o => { o.visible = true; });
-  const u = SK.q.material.uniforms; u.tC.value = SK.C.texture; u.tN.value = SK.N.texture; u.tM.value = SK.M.texture; u.px.value.set(1 / sz.x, 1 / sz.y); u.nr.value = cam.near; u.fr.value = cam.far; u.ex.value = r.toneMappingExposure || 1; u.nt.value = night ? 1 : 0; u.dpr.value = r.getPixelRatio();
+  const u = SK.q.material.uniforms; u.tC.value = SK.C.texture; u.tN.value = SK.N.texture; u.tM.value = SK.M.texture; u.tD.value = SK.D ? SK.D.texture : null; u.px.value.set(1 / sz.x, 1 / sz.y); u.nr.value = cam.near; u.fr.value = cam.far; u.ex.value = r.toneMappingExposure || 1; u.nt.value = night ? 1 : 0; u.dpr.value = r.getPixelRatio();
   r.setRenderTarget(null); r.render(SK.sc, SK.cam);
+  if (SK.chk < 3) skCheck(H, r, SK, sc);
+}
+/* 645: the first frames check that the normal pass really drew something (some PCs draw nothing into half-float targets, no error — the sketch showed blank).
+   Nothing found → try plain 8-bit targets; still nothing → the normal 3D, never a blank screen */
+function skCheck(H, r, SK, sc) {
+  SK.chk++; let meshes = 0; sc.traverse(o => { if (o.isMesh && o.visible) meshes++; }); if (meshes < 3) { SK.chk--; return; }
+  const w = SK.w, h = SK.h, n = 48, hit = { v: 0 };
+  try {
+    const rd = (x, y) => { if (SK.lo) { const b = new Uint8Array(4); r.readRenderTargetPixels(SK.N, x, y, 1, 1, b); return b[3] > 127; } const b = new Uint16Array(4); r.readRenderTargetPixels(SK.N, x, y, 1, 1, b); return b[3] > 0; };
+    for (let i = 0; i < n && !hit.v; i++) { const x = Math.floor((i % 8 + 0.5) / 8 * w), y = Math.floor((Math.floor(i / 8) + 0.5) / 6 * h); if (rd(x, y)) hit.v = 1; }
+  } catch (e) { hit.v = -1; }
+  if (hit.v === 1) { SK.chk = 9; return; }
+  if (SK.chk < 2 && hit.v === 0) return;   /* one more frame — the first can be empty while things load */
+  console.warn('[sketch] normal pass empty', SK.lo ? '(8-bit too) → normal 3D' : '→ 8-bit targets');
+  if (!SK.lo) { H._skLo = 1; SK.chk = 9; } else { H._skBad = 1; SK.chk = 9; }
+  if (H.dirty !== undefined) H.dirty = true;
 }
