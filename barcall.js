@@ -32,7 +32,7 @@ export function calls(rows, xt, G, P) {
   const Lv = Math.min(G.L, 14), s = 380 / (Lv + 0.3), X = x => 10 + (x + 0.15) * s, topH = G.ledge ? G.lH : G.H, Y = h => (topH - h) * s, onx = rows.some(r => /^ledge\.onyx\./.test(r.id));
   const fm = by('front', 'mc')[0], tm = by('top', 'mc')[0], lm = by('ledge', 'm')[0], sm = by('store')[0], strip = by('led', 'm')[0], drv = by('led', 'd')[0], up = by('ledge', 'b')[0];
   const F = fill(fm, '#E9E0D2'), T = fill(tm, '#CFC6B8'), LG = fill(lm, '#CFC6B8'), ST = fill(sm, '#F2ECE2'), UP = fill(up || (G.ledge ? fm : null), '#E9E0D2');
-  const more = re => { const i = xt.findIndex(m => re.test(m[1])); return i < 0 ? null : { num: rows.length + i + 1, n: xt[i][0] }; };
+  const more = re => { const i = xt.findIndex(m => re.test(m[1])); return i < 0 ? null : { num: rows.reduce((a, r) => Math.max(a, r.num || 0), 0) + i + 1, n: xt[i][0] }; };
   let out = '';
   { /* 1. the guests' side */
     let b = rc(X(0.15), Y(G.toe), (Lv - 0.3) * s, G.toe * s, '#2B2A28') + rc(X(0), Y(G.H - G.tt), Lv * s, (G.H - G.tt - G.toe) * s, F) + rc(X(-0.15), Y(G.H), (Lv + 0.3) * s, Math.max(3, G.tt * s), T);
