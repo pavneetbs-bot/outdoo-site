@@ -225,7 +225,7 @@ export function skDraw(H, r, sc, cam, group, night) {
 function skDraw0(H, r, sc, cam, group, night) {
   let SK = H._sk; const sz = r.getDrawingBufferSize(new THREE.Vector2());
   const lo = H._skLo || (globalThis.__skLo ? 1 : 0);
-  if (!SK || SK.w !== sz.x || SK.h !== sz.y || SK.lo !== !!lo) { if (SK) { SK.C.dispose(); SK.N.dispose(); SK.M.dispose(); if (SK.D) SK.D.dispose(); } SK = H._sk = skInit(r, lo); SK.chk = 0; }
+  if (!SK || SK.w !== sz.x || SK.h !== sz.y || SK.lo !== !!lo) { if (SK) { SK.C.dispose(); SK.N.dispose(); SK.M.dispose(); if (SK.D) SK.D.dispose(); if (SK.T) SK.T.dispose(); } SK = H._sk = skInit(r, lo); SK.chk = 0; }
   let n = 0; if (group) group.traverse(() => { n++; }); if (SK.g !== group || SK.gn !== n) { skNat(group); SK.g = group; SK.gn = n; }
   const bg = sc.background, lay = cam.layers.mask, hid = [];
   sc.traverse(o => { if (o.isSprite && o.visible) { hid.push(o); o.visible = false; } });
@@ -258,6 +258,25 @@ function skDraw0(H, r, sc, cam, group, night) {
   r.setRenderTarget(null); r.render(SK.sc, SK.cam);
   if (SK.chk < 3) skCheck(H, r, SK, sc);
 }
+/* 646: the normal pass can be fine and still the last step (the sketch shader on screen) draw nothing on some Windows GPUs — no error, screen white.
+   Draw that step once into a small 8-bit target cleared to magenta: still magenta = nothing drawn; all plain paper although things are there = wrong too */
+function skComp(r, SK) {
+  if (globalThis.__skFail) return 'test';
+  try {
+    const pr = r.properties.get(SK.q.material), pg = pr && pr.currentProgram;
+    if (pg && pg.diagnostics && pg.diagnostics.runnable === false) return 'shader error';
+    const W = 64, Hh = 48, t = SK.T || (SK.T = new THREE.WebGLRenderTarget(W, Hh, { type: THREE.UnsignedByteType }));
+    const cc = r.getClearColor(new THREE.Color()), ca = r.getClearAlpha(), ac = r.autoClear;
+    r.setClearColor(0xff00ff, 1); r.autoClear = true; r.setRenderTarget(t); r.render(SK.sc, SK.cam); r.setClearColor(cc, ca); r.autoClear = ac;
+    const b = new Uint8Array(W * Hh * 4); r.readRenderTargetPixels(t, 0, 0, W, Hh, b); r.setRenderTarget(null);
+    let mag = 0, pap = 0; const n = W * Hh;
+    for (let i = 0; i < n; i++) { const R = b[i * 4], G = b[i * 4 + 1], B = b[i * 4 + 2];
+      if (R > 240 && G < 20 && B > 240) mag++; else if (Math.abs(R - 248) < 5 && Math.abs(G - 248) < 5 && Math.abs(B - 246) < 5) pap++; }
+    if (mag > n * 0.9) return 'nothing drawn';
+    if (pap > n * 0.998) return 'all blank paper';
+    return 'ok';
+  } catch (e) { console.warn('[sketch] check', e); return 'ok'; }
+}
 /* 645: the first frames check that the normal pass really drew something (some PCs draw nothing into half-float targets, no error — the sketch showed blank).
    Nothing found → try plain 8-bit targets; still nothing → the normal 3D, never a blank screen */
 function skCheck(H, r, SK, sc) {
@@ -267,9 +286,9 @@ function skCheck(H, r, SK, sc) {
     const rd = (x, y) => { if (SK.lo) { const b = new Uint8Array(4); r.readRenderTargetPixels(SK.N, x, y, 1, 1, b); return b[3] > 127; } const b = new Uint16Array(4); r.readRenderTargetPixels(SK.N, x, y, 1, 1, b); return b[3] > 0; };
     for (let i = 0; i < n && !hit.v; i++) { const x = Math.floor((i % 8 + 0.5) / 8 * w), y = Math.floor((Math.floor(i / 8) + 0.5) / 6 * h); if (rd(x, y)) hit.v = 1; }
   } catch (e) { hit.v = -1; }
-  if (hit.v === 1) { SK.chk = 9; return; }
+  if (hit.v === 1) { const cv = skComp(r, SK); if (cv === 'ok') { SK.chk = 9; console.info('[sketch] ok', SK.lo ? '8-bit' : 'half-float'); return; } hit.v = 0; SK.chk = 9; console.warn('[sketch] final picture', cv); }   /* 646: also check the final picture */
   if (SK.chk < 2 && hit.v === 0) return;   /* one more frame — the first can be empty while things load */
-  console.warn('[sketch] normal pass empty', SK.lo ? '(8-bit too) → normal 3D' : '→ 8-bit targets');
+  console.warn('[sketch] not drawn', SK.lo ? '(8-bit too) → normal 3D' : '→ 8-bit targets');
   if (!SK.lo) { H._skLo = 1; SK.chk = 9; } else { H._skBad = 1; SK.chk = 9; }
   if (H.dirty !== undefined) H.dirty = true;
 }
