@@ -70,7 +70,7 @@ async function load(){
   B=I.booking;const lw=B.brand==='lifewall';
   document.title=(lw?'Book your LifeWall project':'Book your project')+' · '+B.booking_no;
   {const g=$('#lg');g.src=lw?'/img/lifewall-logo-w.png':'/img/outrr-lockup-white.png';g.alt=lw?'LifeWall':'outrr';g.style.visibility=''}
-  if(B.status==='paid'){done();return}
+  if(B.status==='paid'){gstOn=!!(B.details&&B.details.gst&&B.details.gst.gstin);done();return}
   if(B.status==='cancelled'){app.innerHTML='<div class="load">This booking was cancelled. Please ask your designer for a new one.</div>';return}
   amt=Math.max(+B.amount||0,+B.min||0);mode=B.mode==='other'&&lw&&I.reps&&I.reps.length?'other':'online';
   const d=B.details||{},L=I.lead||{};gstOn=!!(d.gst&&d.gst.gstin);
@@ -153,7 +153,7 @@ function paint(){
 function btn(){const go=$('#go');if(!go)return;go.textContent=busy?'Please wait…':mode==='online'?B.adv?`Pay ${inr(amt)}`:`Pay ${inr(amt)} & book`:`Confirm booking · ${inr(amt)} paid to ${rep?rep.name:'the LifeWall team'}`;
   go.disabled=busy||!$('#tc').checked||(mode==='other'&&codeVal().length<6)}
 function codeVal(){return [...document.querySelectorAll('#code input')].map(x=>x.value).join('')}
-function details(){const d={};document.querySelectorAll('[data-k]').forEach(i=>d[i.dataset.k]=i.value.trim());if(gstOn){d.gst={};document.querySelectorAll('[data-g]').forEach(i=>d.gst[i.dataset.g]=i.value.trim());d.gst.gstin=(d.gst.gstin||'').toUpperCase()}return d}
+function details(){if(!document.querySelector('[data-k]'))return Object.assign({},B&&B.details||{});const d={};document.querySelectorAll('[data-k]').forEach(i=>d[i.dataset.k]=i.value.trim());if(gstOn){d.gst={};document.querySelectorAll('[data-g]').forEach(i=>d.gst[i.dataset.g]=i.value.trim());d.gst.gstin=(d.gst.gstin||'').toUpperCase()}return d}
 async function save(extra){const p=Object.assign({amount:Math.round(amt),details:details(),terms:$('#tc').checked,ua:navigator.userAgent,ver:(contract&&contract.name)||''},extra||{});
   const g=await rpc('book_set',{p_id:ID,p});B=Object.assign(B,g);B._d=Object.assign(B._d||{},g.details||{});return g}
 function err(id,m){const e=$(id);if(!e)return;e.textContent=m||'';e.classList.toggle('on',!!m)}
@@ -229,14 +229,20 @@ function done(){stp(3);busy=false;const ask=B.status==='paid'&&(B.dues||[]).find
   app.innerHTML=`<div class="cnt"><div class="tick"${ask?' style="background:var(--t)"':''}>${ask?'₹':paid?'✓':'…'}</div><div class="eb">${ask?'Payment due':full?'Payment received':oth?'Booking received':paid?'Booking confirmed':'Confirming your payment'}</div><h1>${ask?esc(ask.title)+' · '+inr(ask.amount):full?'Paid in full. Thank you'+(first?', '+esc(first):'')+'!':oth?'Thank you'+(first?', '+esc(first):'')+'!':paid?'Congratulations'+(first?', '+esc(first):'')+'!':'Almost there'}</h1>
   ${oth&&!ask?`<div class="pnote"><b>This is not a payment confirmation.</b> Our accounts team will check your payment against our bank records and confirm it to you separately. We have emailed you the same.</div>`:''}<p class="lead">${ask?({dispatch:'It is ready. Pay this and we send it to you.',drawings:'Your drawings are approved. Pay this and we start making it.',handover:'The work is complete. This is the last payment.'}[ask.kind]||'Your add-on, as agreed with our team.'):full?'There is nothing more to pay. We have emailed you the receipt.':oth?`We have recorded your booking. Our team will call you within 24 hours to fix the site visit.`:paid?`${B.adv?'Your order is in, with the items and finishes of your proposal approved. We make it to the drawing you approved.':'Your project is booked. Our team will call you within 24 hours to fix the site visit.'}`:`We received your payment and are confirming it with the bank. This page updates by itself — please don't pay again.`}</p>
   ${ask?duesHtml():''}<div class="kv"><div class="row"><span>Booking no.</span><b>${esc(B.booking_no)}</b></div><div class="row"><span>${oth?'Booking amount (to be confirmed)':'Amount paid'}</span><b>${inr(B.paid_amount||B.amount)}</b></div>${B.pay_ref?`<div class="row"><span>Reference</span><b>${esc(B.pay_ref)}</b></div>`:''}${dt?`<div class="row"><span>${oth?'Recorded on':'Paid on'}</span><b>${dt}</b></div>`:''}<div class="row"><span>Project</span><b>${esc(B.plan)}${B.option?' · '+esc(B.option):''}</b></div></div>
-  ${ask?'':duesHtml()}
+  ${ask?'':duesHtml()}${docsHtml()}
   <div class="next"${ask||full?' style="display:none"':''}>${B.adv?'':'<div><i>1</i><span><b>Site visit &amp; measurements</b><small>Our team calls you to fix a time.</small></span></div>'}${lw?`<div><i>${B.adv?1:2}</i><span><b>Your LifeWall Flow login</b><small>${B.mode==='other'?'Our team sends your Flow login once they have checked the payment.':'Sent to your email — sign in with a code, set your PIN and follow your project every day.'}</small></span></div>`:''}<div><i>${(lw?3:2)-(B.adv?1:0)}</i><span><b>${B.adv?'We make it':'Drawings for your approval'}</b><small>${B.adv?(+B.total-(+B.paid_amount||+B.amount)>1?'The rest is paid when it is ready, before dispatch.':'Photos shared before dispatch.'):'The next payment only after you approve them.'}</small></span></div></div>
   <div class="prom"><div><small>outrr · a LifeWall Group company</small><b>Furniture, plants &amp; decor${th?' for your '+esc(th)+' design':''}</b><span>Picked to match your space — sofas, planters, lights and more, delivered.</span></div><a href="https://outrr.in/?utm_source=booking&utm_medium=web&utm_campaign=booked" target="_blank" rel="noopener">Shop the look →</a></div></div>`;
-  app.querySelectorAll('[data-due]').forEach(e=>e.onclick=()=>payDue(e.dataset.due,e));
+  app.querySelectorAll('[data-due]').forEach(e=>e.onclick=()=>payDue(e.dataset.due,e));{const a=$('#docA');if(a)a.onclick=()=>openContract()}if(paid&&B.terms_at&&/agreement/.test(location.hash)&&!done._a){done._a=1;openContract()}
   if(!DUE1){scrollTo(0,0)}const nx=app.querySelector('.kv.due');if(nx&&nx.querySelector('[data-due]')&&!DUE1)scrollTo(0,0);DUE1=0;if(!paid)setTimeout(async()=>{await refresh();done()},6000)}
 
 // contract: LifeWall's customer contract (Flow knowledge base) filled with this booking — shown here, downloadable
 function loadJs(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('Could not load the contract — check your internet'));document.head.appendChild(s)})}
+/* 458: the signed agreement + the proposal, after booking (also the links in the booking mail) */
+function tDay(){return new Date(B&&B.terms_at||Date.now()).toLocaleDateString('en-IN',{day:'2-digit',month:'long',year:'numeric'})}
+function accAdd(){if(!B||!B.terms_at)return;const d=new Date(B.terms_at),nm=(B.details&&B.details.name)||'',mb=$('#mB');if(!mb||mb.querySelector('.acc'))return;
+  mb.insertAdjacentHTML('beforeend','<div class="acc" style="margin-top:18px;padding:12px 14px;border:1px solid #ddd;border-radius:10px;background:#faf7f1;font:13.5px/1.5 Inter,sans-serif"><b>Accepted online</b><br>'+esc(nm)+(nm?' · ':'')+d.toLocaleString('en-IN',{day:'2-digit',month:'long',year:'numeric',hour:'numeric',minute:'2-digit'})+' · booking '+esc(B.booking_no||'')+'</div>')}
+function docsHtml(){if(B.status!=='paid')return '';const P=B.prop_url,T=B.terms_at;if(!P&&!T)return '';
+  return `<div class="kv" style="text-align:left"><h2 style="font-size:17px;margin-bottom:8px">Your documents</h2><div style="display:flex;gap:10px;flex-wrap:wrap">${P?`<a class="btn sec" style="width:auto;flex:1;min-width:150px;text-align:center;text-decoration:none" href="${esc(P)}" target="_blank" rel="noopener">Your proposal</a>`:''}${T?`<button class="btn sec" style="width:auto;flex:1;min-width:150px" id="docA">Your agreement</button>`:''}</div><small style="display:block;color:var(--mut);margin-top:8px">The proposal you booked (rates fixed) and the agreement you accepted — also in your booking email.</small></div>`}
 async function openContract(){const mO=$('#mO'),mB=$('#mB');mO.classList.add('on');$('#mD').style.display='none';
   if(B.brand!=='lifewall'){openOutrr();return}
   if(!I.contract||!I.contract.url){$('#mT').textContent='Terms of sale';mB.innerHTML='<p>Your booking follows <a href="/terms/" target="_blank">outrr’s terms of sale</a> and the payment terms on this page.</p>'+(B.brand==='lifewall'?'<p style="color:#888">The contract could not be loaded right now — close this and try again in a minute.</p>':'');return}
@@ -245,7 +251,7 @@ async function openContract(){const mO=$('#mO'),mB=$('#mB');mO.classList.add('on
     if(!window.PizZip)await loadJs('https://cdn.jsdelivr.net/npm/pizzip@3.1.7/dist/pizzip.min.js');
     if(!window.docxtemplater)await loadJs('https://cdn.jsdelivr.net/npm/docxtemplater@3.47.4/build/docxtemplater.js');
     if(!window.mammoth)await loadJs('https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js');
-    const buf=await (await fetch(I.contract.url)).arrayBuffer(),d=details(),C=I.company||{},today=new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'long',year:'numeric'});
+    const buf=await (await fetch(I.contract.url)).arrayBuffer(),d=details(),C=I.company||{},today=tDay();
     const site=[d.address,d.city,d.pincode].filter(Boolean).join(', ')||'—';
     const src={'customers.name':d.name||'—','customers.email':d.email||'—','customers.phone':d.phone||'—','customers.address':site,'customers.gst_number':(gstOn&&d.gst&&d.gst.gstin)||'—','customers.pan_number':'—',
       'projects.name':B.plan+(B.option?' · '+B.option:''),'projects.project_value':inr(net())+' + GST','projects.start_date':'After the drawings are approved','projects.end_date':'As per approved item schedule','projects.address':site,'projects.project_type':'Outdoor design & build',
@@ -254,14 +260,14 @@ async function openContract(){const mO=$('#mO'),mB=$('#mB');mO.classList.add('on
     (I.placeholders||[]).forEach(p=>{const k=String(p.k||'').replace(/[{%}]/g,'');if(!k||V[k]!=null)return;V[k]=src[p.s]!=null?src[p.s]:(String(p.s||'').startsWith('signature.')?'_______________':'');V[k.toLowerCase()]=V[k]});
     const doc=new window.docxtemplater(new window.PizZip(buf),{delimiters:{start:'{',end:'}'},paragraphLoop:true,linebreaks:true,nullGetter:()=>''});doc.render(V);
     const blob=doc.getZip().generate({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
-    const h=await window.mammoth.convertToHtml({arrayBuffer:await blob.arrayBuffer()});mB.innerHTML=h.value||'<p>—</p>';contract={name:I.contract.name};
+    const h=await window.mammoth.convertToHtml({arrayBuffer:await blob.arrayBuffer()});mB.innerHTML=h.value||'<p>—</p>';contract={name:I.contract.name};accAdd();
     const md=$('#mD');md.style.display='';md.onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(I.contract.name||'LifeWall contract.docx').replace(/\.docx$/i,'')+' — '+(d.name||'')+'.docx';a.click()};
   }catch(e){mB.innerHTML='<p>'+esc(e.message||'Could not open the contract')+'</p>'}}
 // outrr bookings: outrr's Made to Order customer agreement (book/outrr-agreement.md = admin data/customer-mto-agreement.md), filled with this booking — shown here, downloadable (.docx)
 async function openOutrr(){const mB=$('#mB');$('#mT').textContent='Made to Order Customer Agreement (outrr)';mB.innerHTML='<p style="color:#888;font-family:Inter">Filling your agreement…</p>';
   try{
     const [txt,C]=await Promise.all([fetch('/book/outrr-agreement.md?v=1').then(r=>{if(!r.ok)throw new Error('Could not load the agreement — check your internet');return r.text()}),rpc('company_public',{}).catch(()=>({}))]);
-    const d=details(),today=new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'long',year:'numeric'}),site=[d.address,d.city,d.pincode].filter(Boolean).join(', ')||'—';
+    const d=details(),today=tDay(),site=[d.address,d.city,d.pincode].filter(Boolean).join(', ')||'—';
     const on={adv:!!B.adv,pc:!!B.design&&!B.adv,proj:!B.design,cart:false};on.site=on.pc||on.proj;
     const V={company_name:C.legal_name||'Outrr (LifeWall Group)',company_address:C.address||'—',company_gst:C.gstin||'—',company_email:C.support_email||C.email||'support@outrr.in',grievance_officer:'our Grievance Officer',
       customer_name:d.name||'—',customer_phone:d.phone||'—',customer_email:d.email||'—',site_address:site,booking_no:B.booking_no||'—',design_name:(B.plan||'—')+(B.option?' · '+B.option:''),order_value:inr(net()),date:today};
@@ -273,7 +279,7 @@ async function openOutrr(){const mB=$('#mB');$('#mT').textContent='Made to Order
       if(p&&p.t==='p')p.x+=' '+l;else B2.push({t:'p',x:l})});
     const bk=B2.filter(Boolean),ih=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
     mB.innerHTML=bk.map(b=>b.t==='tb'?'<table style="margin:6px 0 12px">'+b.r.map((r,i)=>'<tr>'+r.map(c=>i?'<td>'+ih(c)+'</td>':'<td><b>'+ih(c)+'</b></td>').join('')+'</tr>').join('')+'</table>':b.t==='ul'?'<ul>'+b.i.map(x=>'<li>'+ih(x)+'</li>').join('')+'</ul>':'<'+b.t+'>'+ih(b.x)+'</'+b.t+'>').join('');
-    contract={name:'outrr Made to Order customer agreement v1'};
+    contract={name:'outrr Made to Order customer agreement v1'};accAdd();
     if(!window.PizZip)await loadJs('https://cdn.jsdelivr.net/npm/pizzip@3.1.7/dist/pizzip.min.js');
     const X=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
     const runs=s=>String(s).split(/(\*\*.+?\*\*)/).filter(Boolean).map(z=>/^\*\*/.test(z)?'<w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">'+X(z.slice(2,-2))+'</w:t></w:r>':'<w:r><w:t xml:space="preserve">'+X(z)+'</w:t></w:r>').join('');
